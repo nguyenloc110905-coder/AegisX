@@ -52,7 +52,7 @@ class NetworkCollector:
         except (psutil.AccessDenied, psutil.Error):
             return []
 
-        observations = [self._observed(record) for record in records[: self._max_connections]]
+        observations: list[Observation] = []
         if not snapshot_complete:
             return observations
 
@@ -81,12 +81,26 @@ class NetworkCollector:
             pid = int(pid)
             if pid <= 0:
                 raise ValueError("socket PID must be positive when present")
+
+        # Resolve exe/cmdline from PID for accurate process attribution
+        exe = ""
+        cmdline = ""
+        if pid is not None:
+            try:
+                proc = psutil.Process(pid)
+                exe = proc.exe() or ""
+                cmdline = " ".join(proc.cmdline()) or ""
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess, OSError):
+                pass
+
         data: dict[str, Any] = {
             "pid": pid,
             "local_ip": local_ip,
             "local_port": local_port,
             "protocol": protocol,
             "state": state,
+            "executable": exe,
+            "cmdline": cmdline,
         }
         is_listener = connection.status == psutil.CONN_LISTEN or not connection.raddr
         identity: tuple[str | int, ...]

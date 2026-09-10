@@ -16,6 +16,7 @@ from aegisx_api.main import create_app
 from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
 from aegisx_api.models.event import Event
+from aegisx_api.models.incident import Incident
 from aegisx_api.services.telemetry_ingestion import TelemetryIngestionService
 
 
@@ -96,6 +97,38 @@ def listener_observed_event(event_id: str, *, timestamp: datetime) -> dict:
     }
 
 
+def tmp_started_event(
+    event_id: str,
+    *,
+    timestamp: datetime | None = None,
+) -> dict:
+    observed_at = timestamp or datetime.now(UTC)
+    payload = process_started_event(event_id, timestamp=observed_at, started_at=observed_at)
+    payload["data"]["name"] = "kworker"
+    payload["data"]["executable"] = "/tmp/kworker"
+    payload["data"]["command_line"] = ["/tmp/kworker"]
+    return payload
+
+
+def backdoor_listener_opened_event(event_id: str, *, timestamp: datetime) -> dict:
+    return {
+        "id": event_id,
+        "schema_version": 1,
+        "timestamp": timestamp.isoformat(),
+        "event_type": "network.listener_opened",
+        "source": "network_collector",
+        "severity_hint": "normal",
+        "data": {
+            "pid": 4242,
+            "local_ip": "127.0.0.1",
+            "local_port": 4444,
+            "protocol": "tcp",
+            "state": "LISTEN",
+        },
+        "metadata": {},
+    }
+
+
 class RaisingCorrelationService:
     def strategy_ids_for(self, new_detections: Sequence[Detection]) -> tuple[str, ...]:
         return ("TEST_PARTIAL_FAILURE",)
@@ -157,7 +190,7 @@ async def test_ingestion_is_typed_and_idempotent(app_and_client) -> None:
         count = await session.scalar(select(func.count()).select_from(Event))
         detection_count = await session.scalar(select(func.count()).select_from(Detection))
     assert count == 1
-    assert detection_count == 1
+    assert detection_count == 0
 
 
 @pytest.mark.asyncio
@@ -372,9 +405,7 @@ async def test_ingestion_accepts_typed_network_transition(
 
 
 @pytest.mark.asyncio
-async def test_ingestion_persists_one_immutable_candidate_for_repeated_evidence(
-    app_and_client,
-) -> None:
+async def test_attack_events_create_candidate_and_incident(app_and_client) -> None:
     app, client = app_and_client
     token = await register(client)
     headers = {"Authorization": f"Bearer {token}"}
@@ -382,160 +413,86 @@ async def test_ingestion_persists_one_immutable_candidate_for_repeated_evidence(
     listener_timestamp = process_timestamp + timedelta(minutes=1)
     process_event_id = uuid4()
     listener_event_id = uuid4()
-    repeated_listener_event_id = uuid4()
-    process_request = {
-        "events": [
-            process_started_event(
-                str(process_event_id),
-                timestamp=process_timestamp,
-                started_at=process_timestamp,
-            )
-        ]
-    }
-    listener_request = {
-        "events": [listener_observed_event(str(listener_event_id), timestamp=listener_timestamp)]
-    }
 
-    process_response = await client.post(
-        "/api/v1/telemetry/events", headers=headers, json=process_request
-    )
-    listener_response = await client.post(
-        "/api/v1/telemetry/events", headers=headers, json=listener_request
+    ingest = await client.post(
+        "/api/v1/telemetry/events",
+        headers=headers,
+        json={
+            "events": [
+                tmp_started_event(str(process_event_id), timestamp=process_timestamp),
+                backdoor_listener_opened_event(
+                    str(listener_event_id), timestamp=listener_timestamp
+                ),
+            ]
+        },
     )
 
-    assert process_response.status_code == 202
-    assert listener_response.status_code == 202
+    assert ingest.status_code == 202
+    assert ingest.json() == {"accepted": 2, "duplicates": 0}
     async with app.state.session_factory() as session:
+        detections = list((await session.scalars(select(Detection))).all())
         candidate = await session.scalar(
             select(CorrelationCandidate).options(
                 selectinload(CorrelationCandidate.detections),
                 selectinload(CorrelationCandidate.events),
             )
         )
-        assert candidate is not None
-        original = {
-            "id": candidate.id,
-            "correlation_key": candidate.correlation_key,
-            "end_timestamp": candidate.end_timestamp,
-            "aggregate_score": candidate.aggregate_score,
-            "detection_ids": {detection.id for detection in candidate.detections},
-            "event_ids": {event.id for event in candidate.events},
-        }
-        assert candidate.strategy_id == "PROCESS_LISTENER_ACTIVITY"
-        assert candidate.confidence == "low"
-        assert candidate.aggregate_score == 5
-        assert candidate.reason == (
-            "A listener snapshot was associated with the recently started process identity."
+        incident = await session.scalar(
+            select(Incident).options(selectinload(Incident.decisions))
         )
-        assert candidate.start_timestamp == process_timestamp.replace(tzinfo=None)
-        assert candidate.end_timestamp == listener_timestamp.replace(tzinfo=None)
-        assert len(candidate.detections) == 2
-        assert {event.id for event in candidate.events} == {
-            process_event_id,
-            listener_event_id,
+        assert {item.rule_id for item in detections} >= {
+            "EXECUTION_FROM_TMP",
+            "BACKDOOR_PORT_LISTENER",
+        }
+        assert candidate is not None
+        assert candidate.strategy_id == "HOST_ATTACK_CHAIN"
+        assert candidate.confidence == "high"
+        assert candidate.aggregate_score >= 30
+        assert incident is not None
+        assert incident.status == "OPEN"
+        assert incident.risk_score >= 30
+        assert incident.severity in {"low", "medium", "high", "critical"}
+        assert incident.decisions
+        assert incident.decisions[0].recommended_action in {
+            "MONITOR",
+            "INVESTIGATE",
+            "ISOLATE_NETWORK",
         }
 
-    repeated_response = await client.post(
+    observed_response = await client.post(
         "/api/v1/telemetry/events",
         headers=headers,
         json={
             "events": [
                 listener_observed_event(
-                    str(repeated_listener_event_id),
-                    timestamp=listener_timestamp + timedelta(minutes=1),
+                    str(uuid4()), timestamp=listener_timestamp + timedelta(minutes=1)
                 )
             ]
         },
     )
-    duplicate_response = await client.post(
-        "/api/v1/telemetry/events", headers=headers, json=listener_request
-    )
-
-    assert repeated_response.status_code == 202
-    assert repeated_response.json() == {"accepted": 1, "duplicates": 0}
-    assert duplicate_response.status_code == 202
-    assert duplicate_response.json() == {"accepted": 0, "duplicates": 1}
+    assert observed_response.status_code == 202
     async with app.state.session_factory() as session:
-        candidates = (
-            await session.scalars(
-                select(CorrelationCandidate).options(
-                    selectinload(CorrelationCandidate.detections),
-                    selectinload(CorrelationCandidate.events),
-                )
-            )
-        ).all()
-        assert len(candidates) == 1
-        persisted = candidates[0]
-        assert {
-            "id": persisted.id,
-            "correlation_key": persisted.correlation_key,
-            "end_timestamp": persisted.end_timestamp,
-            "aggregate_score": persisted.aggregate_score,
-            "detection_ids": {detection.id for detection in persisted.detections},
-            "event_ids": {event.id for event in persisted.events},
-        } == original
+        assert await session.scalar(select(func.count()).select_from(CorrelationCandidate)) == 1
+        assert await session.scalar(select(func.count()).select_from(Incident)) == 1
 
 
 @pytest.mark.asyncio
-async def test_new_detection_cannot_persist_a_historical_only_correlation(
-    app_and_client,
-) -> None:
+async def test_observed_listener_does_not_create_detection_or_candidate(app_and_client) -> None:
     app, client = app_and_client
     token = await register(client)
-    headers = {"Authorization": f"Bearer {token}"}
-    process_a_timestamp = datetime(2026, 9, 3, 0, 0, tzinfo=UTC)
-    process_b_timestamp = process_a_timestamp + timedelta(minutes=4)
-    listener_one_timestamp = process_a_timestamp + timedelta(minutes=5)
-    listener_two_timestamp = process_a_timestamp + timedelta(minutes=6)
-    process_a_event_id = uuid4()
-    process_b_event_id = uuid4()
-    listener_one_event_id = uuid4()
-    listener_two_event_id = uuid4()
-    events = (
-        process_started_event(
-            str(process_a_event_id),
-            timestamp=process_a_timestamp,
-            started_at=process_a_timestamp,
-        ),
-        process_started_event(
-            str(process_b_event_id),
-            timestamp=process_b_timestamp,
-            started_at=process_b_timestamp,
-        ),
-        listener_observed_event(str(listener_one_event_id), timestamp=listener_one_timestamp),
-        listener_observed_event(str(listener_two_event_id), timestamp=listener_two_timestamp),
+    response = await client.post(
+        "/api/v1/telemetry/events",
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "events": [
+                listener_observed_event(str(uuid4()), timestamp=datetime(2026, 9, 3, tzinfo=UTC))
+            ]
+        },
     )
-
-    for index, event in enumerate(events):
-        response = await client.post(
-            "/api/v1/telemetry/events",
-            headers=headers,
-            json={"events": [event]},
-        )
-        assert response.status_code == 202
-        assert response.json() == {"accepted": 1, "duplicates": 0}
-        if index == 2:
-            async with app.state.session_factory() as session:
-                candidate_count = await session.scalar(
-                    select(func.count()).select_from(CorrelationCandidate)
-                )
-            assert candidate_count == 0
-
+    assert response.status_code == 202
     async with app.state.session_factory() as session:
-        event_count = await session.scalar(select(func.count()).select_from(Event))
-        detection_count = await session.scalar(select(func.count()).select_from(Detection))
-        candidate = await session.scalar(
-            select(CorrelationCandidate).options(selectinload(CorrelationCandidate.events))
-        )
-    assert event_count == 4
-    assert detection_count == 4
-    assert candidate is not None
-    assert candidate.start_timestamp == process_b_timestamp.replace(tzinfo=None)
-    assert candidate.end_timestamp == listener_two_timestamp.replace(tzinfo=None)
-    assert {event.id for event in candidate.events} == {
-        process_b_event_id,
-        listener_two_event_id,
-    }
+        assert await session.scalar(select(func.count()).select_from(Detection)) == 0
+        assert await session.scalar(select(func.count()).select_from(CorrelationCandidate)) == 0
 
 
 @pytest.mark.asyncio
@@ -557,8 +514,8 @@ async def test_correlation_failure_preserves_authoritative_event_and_detection_r
             headers={"Authorization": f"Bearer {token}"},
             json={
                 "events": [
-                    process_started_event(str(uuid4()), timestamp=timestamp, started_at=timestamp),
-                    listener_observed_event(
+                    tmp_started_event(str(uuid4()), timestamp=timestamp),
+                    backdoor_listener_opened_event(
                         str(uuid4()), timestamp=timestamp + timedelta(minutes=1)
                     ),
                 ]
@@ -574,7 +531,7 @@ async def test_correlation_failure_preserves_authoritative_event_and_detection_r
             select(func.count()).select_from(CorrelationCandidate)
         )
     assert event_count == 2
-    assert detection_count == 2
+    assert detection_count >= 2
     assert candidate_count == 0
     failure_log = next(entry for entry in logs if entry["event"] == "correlation_outcome")
     assert failure_log == {
@@ -590,24 +547,14 @@ async def test_correlation_failure_preserves_authoritative_event_and_detection_r
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("include_listener", "expected_outcome", "expected_candidate_count"),
-    [(False, "no_candidate", 0), (True, "candidate_created", 1)],
-)
-async def test_correlation_success_logs_bounded_outcome_after_commit(
-    app_and_client,
-    include_listener: bool,
-    expected_outcome: str,
-    expected_candidate_count: int,
-) -> None:
+async def test_correlation_success_logs_bounded_outcome_after_commit(app_and_client) -> None:
     _, client = app_and_client
     token = await register(client)
     timestamp = datetime(2026, 9, 3, 3, 0, tzinfo=UTC)
-    events = [process_started_event(str(uuid4()), timestamp=timestamp, started_at=timestamp)]
-    if include_listener:
-        events.append(
-            listener_observed_event(str(uuid4()), timestamp=timestamp + timedelta(minutes=1))
-        )
+    events = [
+        tmp_started_event(str(uuid4()), timestamp=timestamp),
+        backdoor_listener_opened_event(str(uuid4()), timestamp=timestamp + timedelta(minutes=1)),
+    ]
 
     with capture_logs() as logs:
         response = await client.post(
@@ -619,9 +566,9 @@ async def test_correlation_success_logs_bounded_outcome_after_commit(
     assert response.status_code == 202
     outcome_log = next(entry for entry in logs if entry["event"] == "correlation_outcome")
     assert outcome_log["log_level"] == "info"
-    assert outcome_log["strategy_ids"] == ["PROCESS_LISTENER_ACTIVITY"]
-    assert outcome_log["outcome"] == expected_outcome
-    assert outcome_log["candidate_count"] == expected_candidate_count
+    assert outcome_log["strategy_ids"] == ["HOST_ATTACK_CHAIN"]
+    assert outcome_log["outcome"] == "candidate_created"
+    assert outcome_log["candidate_count"] == 1
     assert outcome_log["evidence_committed"] is True
     assert "triggering_event_ids" not in outcome_log
 

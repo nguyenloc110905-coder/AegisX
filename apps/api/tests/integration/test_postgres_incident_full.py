@@ -8,18 +8,18 @@ import asyncio
 import hashlib
 import os
 from datetime import UTC, datetime, timedelta
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import func, select, text
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from aegisx_api.config import Settings
 from aegisx_api.incident.policies import (
     IncidentDecision,
-    IncidentPromotionPolicy,
     IncidentPolicyRegistry,
+    IncidentPromotionPolicy,
 )
 from aegisx_api.main import create_app
 from aegisx_api.models.correlation import CorrelationCandidate
@@ -62,7 +62,7 @@ class _EligiblePolicy(IncidentPromotionPolicy):
         self.score_threshold = score_threshold
         self.evidence_window_s = evidence_window_s
 
-    def evaluate(self, candidate: Any) -> Optional[IncidentDecision]:
+    def evaluate(self, candidate: Any) -> IncidentDecision | None:
         if candidate.aggregate_score < self.score_threshold:
             return None
         gk = hashlib.sha256(
@@ -181,7 +181,8 @@ async def _make_candidate(
 @pytest.mark.integration
 def test_migration_upgrade_downgrade_upgrade(_pg_url: str) -> None:
     """Alembic round-trip: downgrade to 0004 then upgrade back to 0005."""
-    import subprocess, sys
+    import subprocess
+    import sys
 
     env = {**os.environ, "DATABASE_URL": _pg_url.replace("+asyncpg", "+asyncpg")}
 
@@ -195,8 +196,8 @@ def test_migration_upgrade_downgrade_upgrade(_pg_url: str) -> None:
         )
         assert result.returncode == 0, result.stderr
 
-    alembic("downgrade", "0004_correlation_foundation")
-    alembic("upgrade", "0005_incident_foundation")
+    alembic("downgrade", "0005_incident_foundation")
+    alembic("upgrade", "0006_decision_foundation")
 
     # Confirm head via asyncio-free psycopg2 connection (pure psycopg2 not available,
     # so just re-check via alembic current output)
@@ -207,7 +208,7 @@ def test_migration_upgrade_downgrade_upgrade(_pg_url: str) -> None:
         capture_output=True,
         text=True,
     )
-    assert "0005_incident_foundation" in result.stdout + result.stderr
+    assert "0006_decision_foundation" in result.stdout + result.stderr
 
 
 # ---------------------------------------------------------------------------
@@ -226,9 +227,9 @@ async def test_no_active_group_unique_constraint(_settings: Settings, _svc: Inci
             did = device.id
 
             # Force-create two Incidents with same grouping_key (distinct IDs)
-            gk = hashlib.sha256(b"same-group").hexdigest()
-            ik1 = hashlib.sha256(b"i1").hexdigest()
-            ik2 = hashlib.sha256(b"i2").hexdigest()
+            gk = hashlib.sha256(uuid4().bytes).hexdigest()
+            ik1 = hashlib.sha256(uuid4().bytes).hexdigest()
+            ik2 = hashlib.sha256(uuid4().bytes).hexdigest()
             ts1 = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
             ts2 = datetime(2026, 1, 2, 0, 0, tzinfo=UTC)
             i1 = Incident(
@@ -263,12 +264,14 @@ async def test_no_active_group_unique_constraint(_settings: Settings, _svc: Inci
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_no_production_policy_for_process_listener_activity(_settings: Settings) -> None:
-    """The global production registry must have no policy for PROCESS_LISTENER_ACTIVITY."""
+    """PROCESS_LISTENER_ACTIVITY remains a telemetry grouping strategy without promotion."""
+    from aegisx_api.incident.defaults import register_default_incident_policies
     from aegisx_api.incident.policies import registry as global_registry
+
+    register_default_incident_policies()
     policies = global_registry.get_policies_for_strategy("PROCESS_LISTENER_ACTIVITY")
-    assert policies == [], (
-        "PROCESS_LISTENER_ACTIVITY must have NO production promotion policy"
-    )
+    assert policies == []
+    assert global_registry.get_policies_for_strategy("HOST_ATTACK_CHAIN")
 
 
 # ---------------------------------------------------------------------------
@@ -787,3 +790,83 @@ def test_advisory_lock_timeout_is_configurable_via_settings():
 
     svc = IncidentService(lock_timeout_ms=500)
     assert svc._lock_timeout_ms == 500
+
+
+# ---------------------------------------------------------------------------
+# Decision Foundation: Evaluate Incident Action
+# ---------------------------------------------------------------------------
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_decision_service_creates_persisted_decision(
+    _settings: Settings, _svc: IncidentService
+) -> None:
+    app = create_app(_settings)
+    async with app.router.lifespan_context(app):
+        sf = app.state.session_factory
+        async with sf() as session:
+            device = await _make_device(session)
+            
+            # Create a full Incident
+            c1 = await _make_candidate(session, device)
+            async with session.begin_nested():
+                await _svc.process_candidate(session, c1)
+            await session.flush()
+            
+            inc = await session.scalar(
+                select(Incident).where(Incident.device_id == device.id)
+            )
+            assert inc is not None
+            
+            # Setup decision policies and service
+            from aegisx_api.decision.policies import (
+                ActionDecisionOutcome,
+                ActionDecisionPolicy,
+                ActionPolicyRegistry,
+            )
+            from aegisx_api.decision.services import ActionDecisionService
+            from aegisx_api.models.incident import ActionDecision
+
+            class TestPostgresDecisionPolicy(ActionDecisionPolicy):
+                def __init__(self):
+                    self.policy_id = "POSTGRES_TEST_POLICY"
+                    self.policy_version = 1
+                    self.name = "Test Postgres"
+                    self.description = "Test only"
+
+                def evaluate(self, incident: Incident):
+                    return ActionDecisionOutcome(
+                        policy_id=self.policy_id,
+                        policy_version=self.policy_version,
+                        recommended_action="TEST_ACTION",
+                        approval_semantics="REQUIRES_OPERATOR",
+                        reason="Test DB constraint validation",
+                    )
+            
+            test_registry = ActionPolicyRegistry()
+            test_registry.register(TestPostgresDecisionPolicy())
+            
+            decision_svc = ActionDecisionService()
+            decision_svc._registry = test_registry
+            
+            # Evaluate the incident
+            await decision_svc.evaluate_incident(session, inc.id)
+            await session.commit()
+            
+        async with sf() as session:
+            # Verify persistence
+            decision = await session.scalar(
+                select(ActionDecision).where(ActionDecision.incident_id == inc.id)
+            )
+            assert decision is not None
+            assert decision.policy_id == "POSTGRES_TEST_POLICY"
+            assert decision.recommended_action == "TEST_ACTION"
+            assert decision.approval_semantics == "REQUIRES_OPERATOR"
+            assert decision.incident_version_at_evaluation == inc.version
+            assert decision.risk_score_at_evaluation == inc.risk_score
+            assert decision.severity_at_evaluation == inc.severity
+            
+            d = await session.get(Device, device.id)
+            if d:
+                await session.delete(d)
+                await session.commit()

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from aegisx_api.detection.defaults import create_default_engine
 from aegisx_api.detection.engine import DetectionEngine
 from aegisx_api.detection.registry import RuleRegistry
 from aegisx_api.detection.types import RuleMatch
@@ -17,7 +18,7 @@ class FakeRule:
     category: str = "test"
     severity: str = "low"
     score_contribution: int = 7
-    event_types: frozenset[str] = frozenset({"system.status"})
+    event_types: frozenset[str] = frozenset({"process.started"})
     matches: bool = True
 
     def evaluate(self, source_event):
@@ -27,7 +28,7 @@ class FakeRule:
 
 
 def test_registry_indexes_rules_and_rejects_duplicate_ids() -> None:
-    first = FakeRule("FIRST")
+    first = FakeRule("FIRST", event_types=frozenset({"system.status"}))
     second = FakeRule("SECOND", event_types=frozenset({"process.started"}))
     registry = RuleRegistry([first, second])
 
@@ -38,7 +39,7 @@ def test_registry_indexes_rules_and_rejects_duplicate_ids() -> None:
 
 
 def test_engine_returns_results_only_for_matching_relevant_rules() -> None:
-    source = event("system.status", {"hostname": "test"})
+    source = event("process.started", {"hostname": "test"})
     engine = DetectionEngine(RuleRegistry([FakeRule("MATCH"), FakeRule("NO_MATCH", matches=False)]))
 
     results = engine.evaluate(source)
@@ -55,3 +56,15 @@ def test_engine_returns_results_only_for_matching_relevant_rules() -> None:
 
 def test_engine_returns_no_results_for_event_without_registered_rules() -> None:
     assert DetectionEngine(RuleRegistry([])).evaluate(event("system.status", {})) == []
+
+
+def test_default_engine_skips_telemetry_only_event_types() -> None:
+    engine = create_default_engine()
+    assert engine.evaluate(event("process.resource_usage", {"pid": 1})) == []
+    assert engine.evaluate(
+        event(
+            "network.listener_observed",
+            {"protocol": "tcp", "local_ip": "127.0.0.1", "local_port": 80},
+        )
+    ) == []
+    assert engine.evaluate(event("system.status", {"hostname": "test"})) == []

@@ -74,11 +74,11 @@ class ProcessCollector:
                     KeyError,
                     TypeError,
                     ValueError,
-                    psutil.AccessDenied,
                     psutil.NoSuchProcess,
-                    psutil.ZombieProcess,
                 ):
                     snapshot_complete = False
+                except (psutil.AccessDenied, psutil.ZombieProcess):
+                    pass
         except (psutil.AccessDenied, psutil.Error):
             return []
 
@@ -86,7 +86,6 @@ class ProcessCollector:
         for identity, info in bounded_records:
             if snapshot_complete and previous is not None and identity.key not in previous:
                 observations.append(self._started_observation(identity, info))
-            observations.append(self._resource_observation(identity.pid, info))
 
         if not snapshot_complete:
             return observations
@@ -125,18 +124,6 @@ class ProcessCollector:
                 "user": info.get("username"),
                 "command_line": self._bound_command_line(info.get("cmdline")),
                 "started_at": identity.started_at,
-            },
-        )
-
-    def _resource_observation(self, pid: int, info: dict[str, Any]) -> Observation:
-        memory_info = info.get("memory_info")
-        return Observation(
-            event_type="process.resource_usage",
-            source=self.source,
-            data={
-                "pid": pid,
-                "cpu_percent": float(info.get("cpu_percent") or 0.0),
-                "memory_bytes": int(getattr(memory_info, "rss", 0)),
             },
         )
 

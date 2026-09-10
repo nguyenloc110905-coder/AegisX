@@ -3,20 +3,19 @@
 These tests run against an in-process registry using test-only promotion policies.
 No production promotion policy is introduced here.
 """
-from datetime import UTC, datetime, timedelta
-from typing import Any, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 import pytest
 
 from aegisx_api.incident.policies import (
     IncidentDecision,
-    IncidentPromotionPolicy,
     IncidentPolicyRegistry,
+    IncidentPromotionPolicy,
     registry,
 )
 from aegisx_api.services.incident import IncidentService
-
 
 # ---------------------------------------------------------------------------
 # Test-only promotion policy helpers
@@ -39,7 +38,7 @@ class AlwaysPromotePolicy(IncidentPromotionPolicy):
         self.description = "Promotes any candidate — for testing only"
         self.score_threshold = score_threshold
 
-    def evaluate(self, candidate: Any) -> Optional[IncidentDecision]:
+    def evaluate(self, candidate: Any) -> IncidentDecision | None:
         import hashlib
 
         grouping_key = hashlib.sha256(str(candidate.device_id).encode()).hexdigest()
@@ -63,7 +62,7 @@ class NeverPromotePolicy(IncidentPromotionPolicy):
         self.name = "Never Promote Test Policy"
         self.description = "Never promotes — for testing only"
 
-    def evaluate(self, candidate: Any) -> Optional[IncidentDecision]:
+    def evaluate(self, candidate: Any) -> IncidentDecision | None:
         return None
 
 
@@ -143,7 +142,7 @@ def test_registry_multi_strategy() -> None:
         name = "Multi"
         description = "Multi strategy policy"
 
-        def evaluate(self, candidate: Any) -> Optional[IncidentDecision]:
+        def evaluate(self, candidate: Any) -> IncidentDecision | None:
             return None
 
     p = MultiStrategy()
@@ -186,15 +185,13 @@ def test_hash_to_lock_id_different_keys_mostly_different() -> None:
 @pytest.mark.parametrize(
     ("risk", "expected"),
     [
-        (0, "informational"),
-        (9, "informational"),
-        (10, "low"),
-        (29, "low"),
-        (30, "medium"),
-        (59, "medium"),
-        (60, "high"),
-        (79, "high"),
-        (80, "critical"),
+        (0, "low"),
+        (30, "low"),
+        (31, "medium"),
+        (60, "medium"),
+        (61, "high"),
+        (85, "high"),
+        (86, "critical"),
         (100, "critical"),
     ],
 )

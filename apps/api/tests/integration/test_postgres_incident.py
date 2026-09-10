@@ -1,7 +1,6 @@
 import hashlib
 import os
 from datetime import UTC, datetime, timedelta
-from typing import Optional
 from uuid import uuid4
 
 import pytest
@@ -19,7 +18,7 @@ from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
 from aegisx_api.models.device import Device
 from aegisx_api.models.event import Event
-from aegisx_api.models.incident import Incident, IncidentStatusTransition
+from aegisx_api.models.incident import Incident
 
 
 class EligiblePromotionPolicy(IncidentPromotionPolicy):
@@ -31,7 +30,7 @@ class EligiblePromotionPolicy(IncidentPromotionPolicy):
         self.description = "Test policy for integration tests"
         self.score_threshold = score_threshold
 
-    def evaluate(self, candidate: CorrelationCandidate) -> Optional[IncidentDecision]:
+    def evaluate(self, candidate: CorrelationCandidate) -> IncidentDecision | None:
         if candidate.aggregate_score >= self.score_threshold:
             return IncidentDecision(
                 policy_id=self.policy_id,

@@ -22,6 +22,7 @@ from aegisx_agent.credentials import AgentCredentials, load_credentials, save_cr
 from aegisx_agent.events import NormalizedEvent, Observation, normalize_observation
 from aegisx_agent.identity import load_or_create_identity
 from aegisx_agent.outbox import AsyncOutbox
+from aegisx_agent.collectors.ebpf_process import EBPFProcessCollector
 
 
 class RunResult(BaseModel):
@@ -108,6 +109,12 @@ async def collect_once(
                 state_path=settings.state_directory / "network-state.json",
             ),
         ]
+        
+        # If eBPF is enabled, add it alongside the standard ProcessCollector
+        if settings.use_ebpf:
+            ebpf = EBPFProcessCollector()
+            resolved_collectors.append(ebpf)
+
         events = [
             normalize_observation(observation)
             for collector in resolved_collectors

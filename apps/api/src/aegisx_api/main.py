@@ -8,7 +8,9 @@ from aegisx_api.api.router import router
 from aegisx_api.config import Settings, get_settings
 from aegisx_api.correlation.defaults import create_default_correlation_engine
 from aegisx_api.db.session import create_engine, create_session_factory
+from aegisx_api.decision.defaults import register_default_action_policies
 from aegisx_api.detection.defaults import create_default_engine
+from aegisx_api.incident.defaults import register_default_incident_policies
 from aegisx_api.logging import configure_logging
 from aegisx_api.services.correlation import CorrelationService
 from aegisx_api.services.incident import IncidentService
@@ -24,6 +26,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app(settings: Settings | None = None) -> FastAPI:
     resolved_settings = settings or get_settings()
     configure_logging(resolved_settings.log_level)
+    register_default_incident_policies()
+    register_default_action_policies()
 
     app = FastAPI(
         title=resolved_settings.api_title,

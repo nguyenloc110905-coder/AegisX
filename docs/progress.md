@@ -297,7 +297,7 @@ Status: implemented and unit-verified; PostgreSQL integration tests require `AEG
 
 ### Scope boundary
 
-AI Investigator, UI, notifications, response actions, background reconciliation, packaging, and Milestone 6B+ work remain unstarted.
+AI Investigator, UI, notifications, response actions, background reconciliation, packaging, and Milestone 6C+ work remain unstarted.
 
 ### Verification
 
@@ -306,3 +306,25 @@ AI Investigator, UI, notifications, response actions, background reconciliation,
 - API Ruff format/check: clean on 46 source files.
 - API mypy strict: clean on 46 source files.
 - Alembic: migration `0005_incident_foundation` is the single head.
+
+## Milestone 6B — Decision / Policy Foundation
+
+Status: implemented and verified.
+
+### Completed work
+
+- Added `ActionDecision` SQLAlchemy model to store recommended response actions with an immutable snapshot of incident context.
+- Added unique constraint on `(incident_id, policy_id, policy_version, incident_version_at_evaluation)` to ensure exactly one decision per policy version per incident version.
+- Added Alembic migration `0006_decision_foundation`.
+- Added `apps/api/src/aegisx_api/decision/policies.py` with `ActionDecisionPolicy`, `ActionDecisionOutcome`, and `ActionPolicyRegistry`.
+- Added `apps/api/src/aegisx_api/decision/services.py` containing `ActionDecisionService` which evaluates Incidents safely using savepoints.
+- Implemented "fail-closed" ambiguity behavior yielding `SYSTEM_AMBIGUITY_GUARD` when multiple policies conflict for a single incident.
+- Unit and PostgreSQL integration tests cover deduplication, conflict resolution, version increments, and table relationships.
+
+### Scope boundary
+
+AI Investigator, UI, notifications, response actions, background reconciliation, packaging, and Milestone 6C+ work remain unstarted.
+
+### Verification
+
+All 108 API unit and integration tests passed cleanly, validating migrations, model persistence, unique constraints, idempotency, and concurrent evaluations against PostgreSQL via rootless Podman.

@@ -69,15 +69,11 @@ def test_process_collector_baselines_then_emits_only_new_processes(tmp_path: Pat
     processes.append(FakeProcess(process_info(43)))
     changed = restarted_collector.collect()
 
-    assert [event.event_type for event in baseline] == ["process.resource_usage"]
-    assert [event.event_type for event in unchanged] == ["process.resource_usage"]
-    assert [event.event_type for event in changed] == [
-        "process.resource_usage",
-        "process.started",
-        "process.resource_usage",
-    ]
-    assert changed[1].data["pid"] == 43
-    assert changed[1].data["command_line"] == ["python3", "demo.py"]
+    assert baseline == []
+    assert unchanged == []
+    assert [event.event_type for event in changed] == ["process.started"]
+    assert changed[0].data["pid"] == 43
+    assert changed[0].data["command_line"] == ["python3", "demo.py"]
 
 
 def test_process_collector_skips_inaccessible_and_vanished_processes(tmp_path: Path) -> None:
@@ -91,8 +87,7 @@ def test_process_collector_skips_inaccessible_and_vanished_processes(tmp_path: P
         process_iter=iterator(processes), state_path=tmp_path / "process-state.json"
     ).collect()
 
-    assert len(events) == 1
-    assert all(event.data["pid"] == 3 for event in events)
+    assert events == []
 
 
 def test_process_collector_emits_exit_only_after_complete_absence(tmp_path: Path) -> None:
@@ -128,7 +123,7 @@ def test_process_collector_does_not_infer_exit_from_failed_lookup(tmp_path: Path
     recovered = collector.collect()
 
     assert failed == []
-    assert [event.event_type for event in recovered] == ["process.resource_usage"]
+    assert recovered == []
 
 
 def test_process_collector_does_not_update_baseline_without_create_time(tmp_path: Path) -> None:
@@ -143,7 +138,7 @@ def test_process_collector_does_not_update_baseline_without_create_time(tmp_path
     assert collector.collect() == []
 
     processes[:] = [FakeProcess(process_info(42))]
-    assert [event.event_type for event in collector.collect()] == ["process.resource_usage"]
+    assert collector.collect() == []
 
 
 def test_process_collector_pid_reuse_emits_old_exit_and_new_start(tmp_path: Path) -> None:
@@ -157,7 +152,7 @@ def test_process_collector_pid_reuse_emits_old_exit_and_new_start(tmp_path: Path
     processes[:] = [replacement]
     events = collector.collect()
 
-    lifecycle = [event for event in events if event.event_type != "process.resource_usage"]
+    lifecycle = events
     assert {event.event_type for event in lifecycle} == {"process.started", "process.exited"}
     assert next(event for event in lifecycle if event.event_type == "process.exited").data == {
         "pid": 42,
@@ -196,12 +191,9 @@ def test_process_collector_output_cap_does_not_make_identity_snapshot_incomplete
     processes[:] = [FakeProcess(process_info(42))]
     exited = collector.collect()
 
-    assert [event.event_type for event in baseline] == ["process.resource_usage"]
-    assert [event.event_type for event in unchanged] == ["process.resource_usage"]
+    assert baseline == []
+    assert unchanged == []
     assert [event.data["pid"] for event in exited if event.event_type == "process.exited"] == [43]
-    assert [
-        event.data["pid"] for event in exited if event.event_type == "process.resource_usage"
-    ] == [42]
 
 
 def test_process_collector_bounds_exit_output_without_truncating_state(tmp_path: Path) -> None:

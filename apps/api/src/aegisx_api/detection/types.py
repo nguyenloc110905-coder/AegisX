@@ -5,6 +5,16 @@ from uuid import UUID
 
 type DetectionSeverity = Literal["informational", "low", "medium", "high", "critical"]
 
+# Snapshot/metrics telemetry — persist as events, never evaluate detection rules.
+TELEMETRY_ONLY_EVENT_TYPES: frozenset[str] = frozenset(
+    {
+        "process.resource_usage",
+        "network.listener_observed",
+        "network.connection_observed",
+        "system.status",
+    }
+)
+
 
 @dataclass(frozen=True)
 class RuleMatch:

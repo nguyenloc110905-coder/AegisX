@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from aegisx_api.incident.policies import registry
 from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.incident import Incident, IncidentStatusTransition
+from aegisx_api.decision.services import ActionDecisionService
 
 logger = structlog.get_logger(__name__)
 
@@ -22,6 +23,7 @@ class IncidentService:
     ) -> None:
         self._evidence_window = evidence_window
         self._lock_timeout_ms = lock_timeout_ms
+        self._decision_service = ActionDecisionService()
         self._registry = registry
 
     def _hash_to_lock_id(self, grouping_key: str) -> int:
@@ -70,14 +72,15 @@ class IncidentService:
         window = self._evidence_window
 
         try:
-            # We assume this is called inside a nested transaction (savepoint)
-            await session.execute(
-                text(f"SET LOCAL statement_timeout = '{self._lock_timeout_ms}ms'")
-            )
-            await session.execute(
-                text("SELECT pg_advisory_xact_lock(:lock_id)"), {"lock_id": lock_id}
-            )
-            await session.execute(text("SET LOCAL statement_timeout = '0'"))
+            bind = session.get_bind()
+            if bind.dialect.name == "postgresql":
+                await session.execute(
+                    text(f"SET LOCAL statement_timeout = '{self._lock_timeout_ms}ms'")
+                )
+                await session.execute(
+                    text("SELECT pg_advisory_xact_lock(:lock_id)"), {"lock_id": lock_id}
+                )
+                await session.execute(text("SET LOCAL statement_timeout = '0'"))
         except Exception:
             logger.error(
                 "incident_promotion_failed",
@@ -208,6 +211,9 @@ class IncidentService:
             )
             session.add(transition)
 
+        await session.flush()
+        await self._decision_service.evaluate_incident(session, incident.id)
+
         logger.info(
             "incident_promotion_success",
             candidate_id=str(candidate.id),
@@ -219,12 +225,10 @@ class IncidentService:
         )
 
     def _compute_severity(self, risk: int) -> str:
-        if risk < 10:
-            return "informational"
-        if risk < 30:
+        if risk <= 30:
             return "low"
-        if risk < 60:
+        if risk <= 60:
             return "medium"
-        if risk < 80:
+        if risk <= 85:
             return "high"
         return "critical"

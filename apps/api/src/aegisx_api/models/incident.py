@@ -191,6 +191,11 @@ class Incident(Base):
         cascade="all, delete-orphan",
         order_by="IncidentStatusTransition.occurred_at",
     )
+    decisions: Mapped[list["ActionDecision"]] = relationship(
+        back_populates="incident",
+        cascade="all, delete-orphan",
+        order_by="ActionDecision.created_at",
+    )
 
     __mapper_args__ = {"version_id_col": version}
 
@@ -227,3 +232,51 @@ class IncidentStatusTransition(Base):
     incident_version: Mapped[int] = mapped_column(Integer)
 
     incident: Mapped["Incident"] = relationship(back_populates="status_transitions")
+
+
+class ActionDecision(Base):
+    __tablename__ = "action_decisions"
+    __table_args__ = (
+        CheckConstraint(
+            "approval_semantics IN ('AUTO_EXECUTE', 'REQUIRES_OPERATOR')",
+            name="valid_approval_semantics",
+        ),
+        CheckConstraint("incident_version_at_evaluation > 0", name="valid_incident_version_at_evaluation"),
+        CheckConstraint("risk_score_at_evaluation >= 0 AND risk_score_at_evaluation <= 100", name="valid_risk_score_eval"),
+        CheckConstraint(
+            "severity_at_evaluation IN ('informational', 'low', 'medium', 'high', 'critical')",
+            name="valid_severity_eval",
+        ),
+        CheckConstraint("confidence_at_evaluation IN ('low', 'medium', 'high')", name="valid_confidence_eval"),
+        ForeignKeyConstraint(
+            ["incident_id"],
+            ["incidents.id"],
+            name="fk_action_decisions_incident_id_incidents",
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint(
+            "incident_id",
+            "policy_id",
+            "policy_version",
+            "incident_version_at_evaluation",
+            name="uq_action_decisions_idempotency",
+        ),
+        Index("ix_action_decisions_incident_id", "incident_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    incident_id: Mapped[UUID] = mapped_column()
+    policy_id: Mapped[str] = mapped_column(String(128))
+    policy_version: Mapped[int] = mapped_column(Integer)
+    recommended_action: Mapped[str] = mapped_column(String(64))
+    approval_semantics: Mapped[str] = mapped_column(String(32))
+    reason: Mapped[str] = mapped_column(String(2048))
+    
+    incident_version_at_evaluation: Mapped[int] = mapped_column(Integer)
+    risk_score_at_evaluation: Mapped[int] = mapped_column(Integer)
+    severity_at_evaluation: Mapped[str] = mapped_column(String(16))
+    confidence_at_evaluation: Mapped[str] = mapped_column(String(16))
+    
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=func.now())
+
+    incident: Mapped["Incident"] = relationship(back_populates="decisions")

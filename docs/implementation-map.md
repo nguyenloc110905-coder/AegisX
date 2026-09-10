@@ -161,6 +161,10 @@ AegisX/
 
 **Status: Milestone 6A foundation implemented.** `models/incident.py` defines `Incident` (with status/disposition lifecycle, sliding-window evidence timestamps, advisory-lock-based promotion, and optimistic-locking `version` column) and `IncidentStatusTransition` (audit trail). `incident/policies.py` defines `IncidentPromotionPolicy` and `IncidentPolicyRegistry`. `services/incident.py` hosts `IncidentService` with the full promotion pipeline. Alembic `0005_incident_foundation` owns the schema. No production promotion policy for `PROCESS_LISTENER_ACTIVITY` was introduced. `PROCESS_LISTENER_ACTIVITY` remains low confidence, score 5, and does NOT automatically create an Incident.
 
+### Decision / Policy
+
+**Status: Milestone 6B foundation implemented.** `models/incident.py` defines `ActionDecision` to store immutable evaluation snapshots. `decision/policies.py` provides `ActionDecisionPolicy`, `ActionDecisionOutcome` and `ActionPolicyRegistry`. `decision/services.py` hosts `ActionDecisionService` which evaluates Incidents within a nested savepoint, handles version-based idempotency, and implements a fail-closed strategy for ambiguous policy results. Alembic `0006_decision_foundation` owns the schema. No automated execution pipeline exists yet.
+
 ### AI Investigator
 
 **Status: not implemented.** There is no provider interface, prompt, model, endpoint, or stored analysis.

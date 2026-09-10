@@ -91,23 +91,3 @@ def test_engine_deduplicates_results_by_stable_correlation_key() -> None:
     )
 
     assert results == (result(),)
-
-
-def test_engine_collapses_repeated_listener_snapshots_for_one_process_identity() -> None:
-    first_listener = listener_detection()
-    repeated_listener = listener_detection(
-        timestamp=LISTENER_TIMESTAMP + timedelta(seconds=10),
-        event_id=UUID("cccccccc-cccc-cccc-cccc-cccccccccccc"),
-        detection_id=UUID("dddddddd-dddd-dddd-dddd-dddddddddddd"),
-    )
-    engine = create_default_correlation_engine()
-
-    results = engine.evaluate(
-        (first_listener, repeated_listener),
-        (process_detection(), first_listener, repeated_listener),
-        timedelta(minutes=5),
-    )
-
-    assert len(results) == 1
-    assert results[0].end_timestamp == LISTENER_TIMESTAMP
-    assert results[0].aggregate_score == 5

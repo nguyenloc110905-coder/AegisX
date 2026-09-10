@@ -9,13 +9,11 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from aegisx_api.correlation.engine import CorrelationEngine
 from aegisx_api.correlation.types import CorrelationResult
+from aegisx_api.detection.defaults import BEHAVIORAL_RULE_IDS
 from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
 
-_RELEVANT_RULE_IDS = ("PROCESS_STARTED", "LISTENER_OBSERVED")
-_PROCESS_LISTENER_REASON = (
-    "A listener snapshot was associated with the recently started process identity."
-)
+_RELEVANT_RULE_IDS = tuple(sorted(BEHAVIORAL_RULE_IDS))
 
 
 class CorrelationService:
@@ -102,7 +100,8 @@ class CorrelationService:
                 end_timestamp=result.end_timestamp,
                 confidence=result.confidence,
                 aggregate_score=result.aggregate_score,
-                reason=_PROCESS_LISTENER_REASON,
+                reason=result.reason
+                or "Behavioral detections were associated on this device.",
                 detections=[detections_by_id[item_id] for item_id in result.detection_ids],
                 events=[events_by_id[item_id] for item_id in result.event_ids],
             )
@@ -115,13 +114,9 @@ class CorrelationService:
     def _evidence_for_anchor(
         anchor: Detection, evidence: Sequence[Detection]
     ) -> tuple[Detection, ...]:
-        if anchor.rule_id != "LISTENER_OBSERVED":
-            return tuple(evidence)
-        return tuple(
-            detection
-            for detection in evidence
-            if detection.rule_id != anchor.rule_id or detection.id == anchor.id
-        )
+        if anchor.rule_id not in BEHAVIORAL_RULE_IDS:
+            return ()
+        return tuple(evidence)
 
     @staticmethod
     def _restore_utc_timezone(detections: Sequence[Detection]) -> None:
