@@ -350,6 +350,7 @@ Status: implemented and smoke-tested.
 
 - Recovered only the visual intent of the discarded Textual prototype; removed its Gemini/AI wording, nonexistent `Incident.decisions` dependency, fake incidents, and unsafe unbounded ORM access.
 - Added a read-only console repository that returns bounded immutable display records and counts for Devices, Events, Detections, CorrelationCandidates, and Incidents. Device token digests and raw Event payloads are not exposed.
+- Added the operator Overview read model: active `OPEN`/`INVESTIGATING` Incidents are ordered by persisted severity, risk, evidence time, and UUID; Detection matches are grouped server-side by device, rule, severity, and score over the inclusive `[now - 24h, now]` window. The read does not select raw Event payloads, token digests, or command-line fields and does not alter stored evidence.
 - Added a five-tab Textual console with number-key navigation, manual `r` refresh, bounded failure messages, and `q` exit.
 - `aegisx run` now starts API/agent quietly and runs the console in the foreground. `aegisx run --no-ui` preserves raw log mode. Console exit or interruption triggers the existing ownership-aware process cleanup.
 - Fixed launcher child-process session handling after a detached TUI left mouse-report escape sequences reaching Bash as bogus commands. Launcher children now remain in the launcher's foreground terminal process group, with a real process-group regression test.
@@ -365,6 +366,7 @@ Status: implemented and smoke-tested.
 - API suite against isolated PostgreSQL: `105 passed`; agent suite: `43 passed`; launcher suite: `41 passed`.
 - API, agent, and launcher Ruff format/check passed; strict mypy passed on 51, 16, and 7 source files respectively.
 - Console-focused repository and Textual pilot coverage passed 3 tests, including refresh and secret-safe failure output.
+- Operator Overview repository coverage passed `5 tests`, including inclusive time boundaries, deterministic Incident UUID tie-breaking, immutable secret-safe rows, and aggregation of 1,000 stored Detections into one display group without deleting history. Console Ruff and API strict mypy checks passed.
 - Launcher regression verification passed 42 tests; launcher Ruff and strict mypy remained clean.
 - Compose validation, foundation validation, Alembic current/heads, and whitespace checks passed. The isolated console verification database was removed afterward.
 

@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -11,13 +11,17 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.sql.elements import ColumnElement
 
 from aegisx_api.console.types import (
+    AttentionIncidentRow,
     CandidateRow,
     DashboardCounts,
     DashboardSnapshot,
+    DetectionGroupRow,
     DetectionRow,
     DeviceRow,
     EventRow,
     IncidentRow,
+    OverviewCounts,
+    OverviewSnapshot,
     TelemetryStatus,
 )
 from aegisx_api.models.correlation import CorrelationCandidate
@@ -58,9 +62,162 @@ class ConsoleRepository:
     async def load(self, limit: int = 200) -> DashboardSnapshot:
         bounded_limit = min(max(limit, 1), 500)
         current_time = self._now()
+        cutoff = current_time - timedelta(hours=24)
+        severity_rank = case(
+            (Incident.severity == "critical", 4),
+            (Incident.severity == "high", 3),
+            (Incident.severity == "medium", 2),
+            (Incident.severity == "low", 1),
+            else_=0,
+        )
+        detection_severity_rank = case(
+            (Detection.severity == "critical", 4),
+            (Detection.severity == "high", 3),
+            (Detection.severity == "medium", 2),
+            (Detection.severity == "low", 1),
+            else_=0,
+        )
+        detection_window = (
+            Detection.timestamp >= cutoff,
+            Detection.timestamp <= current_time,
+        )
         async with self._session_factory() as session:
+            active_devices = await self._count(session, Device, Device.is_active.is_(True))
+            active_incidents = await self._count(
+                session,
+                Incident,
+                Incident.status.in_(("OPEN", "INVESTIGATING")),
+            )
+            detection_matches_24h = await self._count(
+                session,
+                Detection,
+                and_(*detection_window),
+            )
+            detection_group_subquery = (
+                select(
+                    Detection.device_id,
+                    Detection.rule_id,
+                    Detection.severity,
+                    Detection.score_contribution,
+                )
+                .where(*detection_window)
+                .group_by(
+                    Detection.device_id,
+                    Detection.rule_id,
+                    Detection.severity,
+                    Detection.score_contribution,
+                )
+                .subquery()
+            )
+            detection_groups_24h = int(
+                (await session.scalar(select(func.count()).select_from(detection_group_subquery)))
+                or 0
+            )
+            attention = tuple(
+                AttentionIncidentRow(
+                    id=row.id,
+                    device_id=row.device_id,
+                    device_name=row.device_name,
+                    title=row.title,
+                    severity=row.severity,
+                    risk_score=row.risk_score,
+                    status=row.status,
+                    confidence=row.confidence,
+                    disposition=row.disposition,
+                    last_evidence_at=self._as_utc(row.last_evidence_at),
+                )
+                for row in (
+                    await session.execute(
+                        select(
+                            Incident.id,
+                            Incident.device_id,
+                            Device.name.label("device_name"),
+                            Incident.title,
+                            Incident.severity,
+                            Incident.risk_score,
+                            Incident.status,
+                            Incident.confidence,
+                            Incident.disposition,
+                            Incident.last_evidence_at,
+                        )
+                        .join(Device, Device.id == Incident.device_id)
+                        .where(Incident.status.in_(("OPEN", "INVESTIGATING")))
+                        .order_by(
+                            severity_rank.desc(),
+                            Incident.risk_score.desc(),
+                            Incident.last_evidence_at.desc(),
+                            Incident.id.asc(),
+                        )
+                        .limit(bounded_limit)
+                    )
+                ).all()
+            )
+            group_match_count = func.count(Detection.id).label("match_count")
+            first_match_at = func.min(Detection.timestamp).label("first_match_at")
+            last_match_at = func.max(Detection.timestamp).label("last_match_at")
+            detection_groups = tuple(
+                DetectionGroupRow(
+                    device_id=row.device_id,
+                    device_name=row.device_name,
+                    rule_id=row.rule_id,
+                    severity=row.severity,
+                    score=row.score,
+                    match_count=row.match_count,
+                    first_match_at=self._as_utc(row.first_match_at),
+                    last_match_at=self._as_utc(row.last_match_at),
+                )
+                for row in (
+                    await session.execute(
+                        select(
+                            Detection.device_id,
+                            func.min(Device.name).label("device_name"),
+                            Detection.rule_id,
+                            Detection.severity,
+                            Detection.score_contribution.label("score"),
+                            group_match_count,
+                            first_match_at,
+                            last_match_at,
+                        )
+                        .join(Device, Device.id == Detection.device_id)
+                        .where(*detection_window)
+                        .group_by(
+                            Detection.device_id,
+                            Detection.rule_id,
+                            Detection.severity,
+                            Detection.score_contribution,
+                        )
+                        .order_by(
+                            detection_severity_rank.desc(),
+                            Detection.score_contribution.desc(),
+                            last_match_at.desc(),
+                            Detection.device_id.asc(),
+                            Detection.rule_id.asc(),
+                        )
+                        .limit(bounded_limit)
+                    )
+                ).all()
+            )
+            overview = OverviewSnapshot(
+                counts=OverviewCounts(
+                    active_devices=active_devices,
+                    recent_devices=await self._count(
+                        session,
+                        Device,
+                        and_(
+                            Device.is_active.is_(True),
+                            Device.last_seen_at >= current_time - self._stale_after,
+                        ),
+                    ),
+                    active_incidents=active_incidents,
+                    detection_groups_24h=detection_groups_24h,
+                    detection_matches_24h=detection_matches_24h,
+                ),
+                attention=attention,
+                detection_groups=detection_groups,
+                generated_at=current_time,
+            )
             counts = DashboardCounts(
-                devices=await self._count(session, Device, Device.is_active.is_(True)),
+                devices=active_devices,
                 events=await self._count(session, Event),
                 detections=await self._count(session, Detection),
                 candidates=await self._count(session, CorrelationCandidate),
@@ -75,12 +232,25 @@ class ConsoleRepository:
                     kernel=row.kernel,
                     architecture=row.architecture,
                     enrollment="enabled" if row.is_active else "disabled",
-                    telemetry_status=self._telemetry_status(row, current_time),
+                    telemetry_status=self._telemetry_status(
+                        is_active=row.is_active,
+                        last_seen_at=row.last_seen_at,
+                        current_time=current_time,
+                    ),
                     last_seen_at=row.last_seen_at,
                 )
                 for row in (
-                    await session.scalars(
-                        select(Device)
+                    await session.execute(
+                        select(
+                            Device.id,
+                            Device.name,
+                            Device.os,
+                            Device.os_version,
+                            Device.kernel,
+                            Device.architecture,
+                            Device.is_active,
+                            Device.last_seen_at,
+                        )
                         .order_by(Device.last_seen_at.desc().nullslast())
                         .limit(bounded_limit)
                     )
@@ -100,8 +270,21 @@ class ConsoleRepository:
                     severity=row.severity_hint,
                 )
                 for row in (
-                    await session.scalars(
-                        select(Event).order_by(Event.timestamp.desc()).limit(bounded_limit)
+                    await session.execute(
+                        select(
+                            Event.id,
+                            Event.timestamp,
+                            Event.event_type,
+                            Event.process_id,
+                            Event.executable,
+                            Event.local_ip,
+                            Event.local_port,
+                            Event.remote_ip,
+                            Event.remote_port,
+                            Event.severity_hint,
+                        )
+                        .order_by(Event.timestamp.desc())
+                        .limit(bounded_limit)
                     )
                 ).all()
             )
@@ -115,8 +298,17 @@ class ConsoleRepository:
                     reason=row.reason,
                 )
                 for row in (
-                    await session.scalars(
-                        select(Detection).order_by(Detection.timestamp.desc()).limit(bounded_limit)
+                    await session.execute(
+                        select(
+                            Detection.id,
+                            Detection.timestamp,
+                            Detection.rule_id,
+                            Detection.severity,
+                            Detection.score_contribution,
+                            Detection.reason,
+                        )
+                        .order_by(Detection.timestamp.desc())
+                        .limit(bounded_limit)
                     )
                 ).all()
             )
@@ -130,8 +322,15 @@ class ConsoleRepository:
                     reason=row.reason,
                 )
                 for row in (
-                    await session.scalars(
-                        select(CorrelationCandidate)
+                    await session.execute(
+                        select(
+                            CorrelationCandidate.id,
+                            CorrelationCandidate.start_timestamp,
+                            CorrelationCandidate.strategy_id,
+                            CorrelationCandidate.confidence,
+                            CorrelationCandidate.aggregate_score,
+                            CorrelationCandidate.reason,
+                        )
                         .order_by(CorrelationCandidate.start_timestamp.desc())
                         .limit(bounded_limit)
                     )
@@ -149,26 +348,54 @@ class ConsoleRepository:
                     disposition=row.disposition,
                 )
                 for row in (
-                    await session.scalars(
-                        select(Incident)
+                    await session.execute(
+                        select(
+                            Incident.id,
+                            Incident.last_evidence_at,
+                            Incident.title,
+                            Incident.severity,
+                            Incident.risk_score,
+                            Incident.status,
+                            Incident.confidence,
+                            Incident.disposition,
+                        )
                         .order_by(Incident.last_evidence_at.desc())
                         .limit(bounded_limit)
                     )
                 ).all()
             )
-        return DashboardSnapshot(counts, devices, events, detections, candidates, incidents)
+        return DashboardSnapshot(
+            counts=counts,
+            overview=overview,
+            devices=devices,
+            events=events,
+            detections=detections,
+            candidates=candidates,
+            incidents=incidents,
+        )
 
-    def _telemetry_status(self, device: Device, current_time: datetime) -> TelemetryStatus:
-        if not device.is_active:
+    def _telemetry_status(
+        self,
+        *,
+        is_active: bool,
+        last_seen_at: datetime | None,
+        current_time: datetime,
+    ) -> TelemetryStatus:
+        if not is_active:
             return "disabled"
-        if device.last_seen_at is None:
+        if last_seen_at is None:
             return "never"
-        last_seen_at = device.last_seen_at
         if last_seen_at.tzinfo is None:
             last_seen_at = last_seen_at.replace(tzinfo=UTC)
         if current_time.tzinfo is None:
             current_time = current_time.replace(tzinfo=UTC)
         return "recent" if last_seen_at >= current_time - self._stale_after else "stale"
+
+    @staticmethod
+    def _as_utc(value: datetime) -> datetime:
+        if value.tzinfo is None:
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
     async def close(self) -> None:
         if self._engine is not None:

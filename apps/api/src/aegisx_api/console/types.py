@@ -16,6 +16,49 @@ class DashboardCounts:
 
 
 @dataclass(frozen=True)
+class OverviewCounts:
+    active_devices: int
+    recent_devices: int
+    active_incidents: int
+    detection_groups_24h: int
+    detection_matches_24h: int
+
+
+@dataclass(frozen=True)
+class AttentionIncidentRow:
+    id: UUID
+    device_id: UUID
+    device_name: str
+    title: str
+    severity: str
+    risk_score: int
+    status: str
+    confidence: str
+    disposition: str
+    last_evidence_at: datetime
+
+
+@dataclass(frozen=True)
+class DetectionGroupRow:
+    device_id: UUID
+    device_name: str
+    rule_id: str
+    severity: str
+    score: int
+    match_count: int
+    first_match_at: datetime
+    last_match_at: datetime
+
+
+@dataclass(frozen=True)
+class OverviewSnapshot:
+    counts: OverviewCounts
+    attention: tuple[AttentionIncidentRow, ...]
+    detection_groups: tuple[DetectionGroupRow, ...]
+    generated_at: datetime
+
+
+@dataclass(frozen=True)
 class DeviceRow:
     id: UUID
     name: str
@@ -77,6 +120,7 @@ class IncidentRow:
 @dataclass(frozen=True)
 class DashboardSnapshot:
     counts: DashboardCounts
+    overview: OverviewSnapshot
     devices: tuple[DeviceRow, ...]
     events: tuple[EventRow, ...]
     detections: tuple[DetectionRow, ...]

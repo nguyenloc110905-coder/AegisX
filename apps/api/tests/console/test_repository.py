@@ -1,7 +1,9 @@
+from dataclasses import FrozenInstanceError
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from aegisx_api.console.repository import ConsoleRepository
@@ -11,6 +13,96 @@ from aegisx_api.models.detection import Detection
 from aegisx_api.models.device import Device
 from aegisx_api.models.event import Event
 from aegisx_api.models.incident import Incident
+
+
+def _device(*, device_id: UUID, name: str, last_seen_at: datetime) -> Device:
+    return Device(
+        id=device_id,
+        external_id=f"console-{device_id}",
+        name=name,
+        os="Linux",
+        os_version="Test Linux",
+        kernel="6.12",
+        architecture="x86_64",
+        token_digest=device_id.hex * 2,
+        is_active=True,
+        last_seen_at=last_seen_at,
+    )
+
+
+def _event(*, event_id: UUID, device_id: UUID, timestamp: datetime) -> Event:
+    return Event(
+        id=event_id,
+        device_id=device_id,
+        schema_version=1,
+        timestamp=timestamp,
+        event_type="process.started",
+        source="test",
+        severity_hint="normal",
+        data={"must_not": "reach overview"},
+        metadata_={"must_not": "reach overview"},
+        process_id=42,
+        parent_process_id=1,
+        executable="/usr/bin/python",
+    )
+
+
+def _detection(
+    *,
+    device_id: UUID,
+    timestamp: datetime,
+    rule_id: str,
+    severity: str,
+    score: int,
+) -> tuple[Event, Detection]:
+    event_id = uuid4()
+    return (
+        _event(event_id=event_id, device_id=device_id, timestamp=timestamp),
+        Detection(
+            device_id=device_id,
+            source_event_id=event_id,
+            rule_id=rule_id,
+            timestamp=timestamp,
+            severity=severity,
+            score_contribution=score,
+            reason="Verified rule match.",
+            evidence_event_ids=[str(event_id)],
+        ),
+    )
+
+
+def _incident(
+    *,
+    incident_id: UUID,
+    device_id: UUID,
+    title: str,
+    status: str,
+    severity: str,
+    risk_score: int,
+    last_evidence_at: datetime,
+) -> Incident:
+    resolved = status == "RESOLVED"
+    return Incident(
+        id=incident_id,
+        device_id=device_id,
+        incident_key=incident_id.hex * 2,
+        policy_id="TEST_POLICY",
+        policy_version=1,
+        grouping_key="c" * 64,
+        title=title,
+        summary="Test evidence summary.",
+        status=status,
+        disposition="BENIGN" if resolved else "UNDETERMINED",
+        severity=severity,
+        risk_score=risk_score,
+        confidence="high",
+        promotion_score_threshold=30,
+        promotion_confidence_threshold="medium",
+        evidence_window_seconds=3600,
+        first_evidence_at=last_evidence_at - timedelta(minutes=5),
+        last_evidence_at=last_evidence_at,
+        closed_at=last_evidence_at if resolved else None,
+    )
 
 
 @pytest.mark.asyncio
@@ -102,6 +194,20 @@ async def test_repository_loads_bounded_display_records_without_device_secret() 
         )
         await session.commit()
 
+    select_statements: list[str] = []
+
+    def capture_selects(
+        _connection: object,
+        _cursor: object,
+        statement: str,
+        _parameters: object,
+        _context: object,
+        _executemany: bool,
+    ) -> None:
+        if statement.lstrip().upper().startswith("SELECT"):
+            select_statements.append(statement)
+
+    sqlalchemy_event.listen(engine.sync_engine, "before_cursor_execute", capture_selects)
     repository = ConsoleRepository(session_factory, engine=engine)
     snapshot = await repository.load(limit=1)
 
@@ -116,6 +222,10 @@ async def test_repository_loads_bounded_display_records_without_device_secret() 
     assert snapshot.detections[0].rule_id == "PROCESS_STARTED"
     assert snapshot.candidates[0].strategy_id == "PROCESS_LISTENER_ACTIVITY"
     assert snapshot.incidents[0].title == "Test incident"
+    emitted_selects = "\n".join(select_statements)
+    assert "devices.token_digest" not in emitted_selects
+    assert "events.data" not in emitted_selects
+    assert "events.metadata" not in emitted_selects
 
     await repository.close()
 
@@ -165,4 +275,233 @@ async def test_repository_derives_enrollment_and_telemetry_status_at_boundaries(
         "never": ("enabled", "never"),
         "disabled": ("disabled", "disabled"),
     }
+    await repository.close()
+
+
+@pytest.mark.asyncio
+async def test_repository_loads_priority_and_inclusive_24_hour_overview() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    evaluation_time = datetime(2026, 9, 13, 12, 0, tzinfo=UTC)
+    cutoff = evaluation_time - timedelta(hours=24)
+    primary_device_id = UUID("00000000-0000-0000-0000-000000000010")
+    secondary_device_id = UUID("00000000-0000-0000-0000-000000000020")
+    async with session_factory() as session:
+        session.add_all(
+            [
+                _device(
+                    device_id=primary_device_id,
+                    name="primary-workstation",
+                    last_seen_at=evaluation_time - timedelta(seconds=90),
+                ),
+                _device(
+                    device_id=secondary_device_id,
+                    name="secondary-workstation",
+                    last_seen_at=evaluation_time - timedelta(seconds=91),
+                ),
+                _incident(
+                    incident_id=UUID("10000000-0000-0000-0000-000000000001"),
+                    device_id=secondary_device_id,
+                    title="Investigating high-risk activity",
+                    status="INVESTIGATING",
+                    severity="high",
+                    risk_score=80,
+                    last_evidence_at=evaluation_time - timedelta(minutes=2),
+                ),
+                _incident(
+                    incident_id=UUID("10000000-0000-0000-0000-000000000002"),
+                    device_id=primary_device_id,
+                    title="Open critical activity",
+                    status="OPEN",
+                    severity="critical",
+                    risk_score=90,
+                    last_evidence_at=evaluation_time - timedelta(minutes=3),
+                ),
+                _incident(
+                    incident_id=UUID("10000000-0000-0000-0000-000000000003"),
+                    device_id=primary_device_id,
+                    title="Resolved critical activity",
+                    status="RESOLVED",
+                    severity="critical",
+                    risk_score=100,
+                    last_evidence_at=evaluation_time - timedelta(minutes=1),
+                ),
+            ]
+        )
+        for detection in (
+            _detection(
+                device_id=primary_device_id,
+                timestamp=cutoff,
+                rule_id="LISTENER_OPENED",
+                severity="low",
+                score=5,
+            ),
+            _detection(
+                device_id=primary_device_id,
+                timestamp=evaluation_time - timedelta(hours=1),
+                rule_id="LISTENER_OPENED",
+                severity="low",
+                score=5,
+            ),
+            _detection(
+                device_id=secondary_device_id,
+                timestamp=evaluation_time,
+                rule_id="PROCESS_STARTED",
+                severity="informational",
+                score=0,
+            ),
+            _detection(
+                device_id=primary_device_id,
+                timestamp=cutoff - timedelta(microseconds=1),
+                rule_id="LISTENER_OPENED",
+                severity="low",
+                score=5,
+            ),
+        ):
+            session.add_all(detection)
+        await session.commit()
+
+    repository = ConsoleRepository(
+        session_factory,
+        engine=engine,
+        stale_after=timedelta(seconds=90),
+        now=lambda: evaluation_time,
+    )
+    snapshot = await repository.load(limit=20)
+
+    assert [row.status for row in snapshot.overview.attention] == [
+        "OPEN",
+        "INVESTIGATING",
+    ]
+    assert [row.severity for row in snapshot.overview.attention] == ["critical", "high"]
+    assert snapshot.overview.counts.active_devices == 2
+    assert snapshot.overview.counts.recent_devices == 1
+    assert snapshot.overview.counts.active_incidents == 2
+    assert snapshot.overview.counts.detection_groups_24h == 2
+    assert snapshot.overview.counts.detection_matches_24h == 3
+    assert snapshot.overview.detection_groups[0].match_count == 2
+    assert snapshot.overview.detection_groups[0].first_match_at == cutoff
+    assert snapshot.overview.detection_groups[0].last_match_at == evaluation_time - timedelta(
+        hours=1
+    )
+    limited_snapshot = await repository.load(limit=1)
+    assert len(limited_snapshot.overview.detection_groups) == 1
+    assert limited_snapshot.overview.counts.detection_groups_24h == 2
+    assert snapshot.overview.generated_at == evaluation_time
+    assert not hasattr(snapshot.overview.detection_groups[0], "payload")
+    assert not hasattr(snapshot.overview.attention[0], "token_digest")
+    with pytest.raises(FrozenInstanceError):
+        snapshot.overview.counts.active_devices = 0  # type: ignore[misc]
+
+    await repository.close()
+
+
+@pytest.mark.asyncio
+async def test_repository_orders_attention_by_incident_uuid_after_equal_priority() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    evaluation_time = datetime(2026, 9, 13, 12, 0, tzinfo=UTC)
+    device_id = UUID("00000000-0000-0000-0000-000000000030")
+    highest_risk_id = UUID("20000000-0000-0000-0000-000000000004")
+    newest_id = UUID("20000000-0000-0000-0000-000000000003")
+    later_id = UUID("20000000-0000-0000-0000-000000000002")
+    earlier_id = UUID("20000000-0000-0000-0000-000000000001")
+    tie_time = evaluation_time - timedelta(minutes=5)
+    async with session_factory() as session:
+        session.add(
+            _device(device_id=device_id, name="tie-workstation", last_seen_at=evaluation_time)
+        )
+        session.add_all(
+            [
+                _incident(
+                    incident_id=newest_id,
+                    device_id=device_id,
+                    title="Newest equal-risk incident",
+                    status="OPEN",
+                    severity="medium",
+                    risk_score=50,
+                    last_evidence_at=evaluation_time - timedelta(minutes=1),
+                ),
+                _incident(
+                    incident_id=highest_risk_id,
+                    device_id=device_id,
+                    title="Highest-risk incident",
+                    status="OPEN",
+                    severity="medium",
+                    risk_score=60,
+                    last_evidence_at=evaluation_time - timedelta(minutes=10),
+                ),
+                _incident(
+                    incident_id=later_id,
+                    device_id=device_id,
+                    title="Second stable identifier",
+                    status="OPEN",
+                    severity="medium",
+                    risk_score=50,
+                    last_evidence_at=tie_time,
+                ),
+                _incident(
+                    incident_id=earlier_id,
+                    device_id=device_id,
+                    title="First stable identifier",
+                    status="OPEN",
+                    severity="medium",
+                    risk_score=50,
+                    last_evidence_at=tie_time,
+                ),
+            ]
+        )
+        await session.commit()
+
+    repository = ConsoleRepository(session_factory, engine=engine, now=lambda: evaluation_time)
+    snapshot = await repository.load()
+
+    assert [str(row.id) for row in snapshot.overview.attention] == [
+        str(highest_risk_id),
+        str(newest_id),
+        str(earlier_id),
+        str(later_id),
+    ]
+    await repository.close()
+
+
+@pytest.mark.asyncio
+async def test_repository_aggregates_many_detection_matches_without_deleting_history() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    evaluation_time = datetime(2026, 9, 13, 12, 0, tzinfo=UTC)
+    device_id = UUID("00000000-0000-0000-0000-000000000040")
+    async with session_factory() as session:
+        session.add(
+            _device(
+                device_id=device_id,
+                name="busy-workstation",
+                last_seen_at=evaluation_time,
+            )
+        )
+        for _ in range(1_000):
+            session.add_all(
+                _detection(
+                    device_id=device_id,
+                    timestamp=evaluation_time - timedelta(minutes=1),
+                    rule_id="PROCESS_STARTED",
+                    severity="informational",
+                    score=0,
+                )
+            )
+        await session.commit()
+
+    repository = ConsoleRepository(session_factory, engine=engine, now=lambda: evaluation_time)
+    snapshot = await repository.load(limit=20)
+
+    assert snapshot.overview.detection_groups[0].match_count == 1_000
+    assert snapshot.overview.counts.detection_groups_24h == 1
+    assert snapshot.overview.counts.detection_matches_24h == 1_000
+    assert snapshot.counts.detections == 1_000
     await repository.close()
