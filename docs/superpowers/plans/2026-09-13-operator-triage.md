@@ -216,7 +216,7 @@ assert len(evidence.events) == 1
 assert await repository.load_incident_evidence(uuid4()) is None
 ```
 
-Assert returned `EventRow` has promoted safe fields only and no `data` or `metadata_` attribute. Assert `limit=0` becomes one and `limit=9999` becomes 500 at repository input, while evidence types are independently capped by that normalized limit.
+Assert returned `EventRow` has promoted safe fields only and no `data` or `metadata_` attribute. Assert `limit=0` becomes one and `limit=9999` becomes 200 for drill-down queries, while evidence types are independently capped by that normalized limit.
 
 - [ ] **Step 2: Run the focused tests and verify RED**
 
@@ -255,7 +255,7 @@ Import `Protocol` from `typing`. This protocol is the only database-facing depen
 
 - [ ] **Step 4: Implement bounded drill-down queries**
 
-Add one `_bounded_limit(limit: int) -> int` helper and use it from all public query methods. `load_detection_group` filters by both immutable Device UUID and exact rule ID, orders by `(Detection.timestamp DESC, Detection.id ASC)`, and selects no Event payload.
+Add `_bounded_limit(limit: int, *, maximum: int = 500) -> int`. The dashboard load keeps its existing maximum of 500; both drill-down methods pass `maximum=200`. `load_detection_group` filters by both immutable Device UUID and exact rule ID, orders by `(Detection.timestamp DESC, Detection.id ASC)`, and selects no Event payload.
 
 `load_incident_evidence` first verifies the Incident ID exists, then issues three separate server-bounded queries through `incident_correlation_candidates`, `incident_detections`, and `incident_events`. Each query filters by the exact Incident UUID, orders by its domain timestamp descending plus ID, and applies the normalized limit before mapping. Do not eager-load complete relationship collections and slice them in Python.
 
