@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Protocol
 from uuid import UUID
 
 TelemetryStatus = Literal["recent", "stale", "never", "disabled"]
@@ -126,3 +126,23 @@ class DashboardSnapshot:
     detections: tuple[DetectionRow, ...]
     candidates: tuple[CandidateRow, ...]
     incidents: tuple[IncidentRow, ...]
+
+
+@dataclass(frozen=True)
+class IncidentEvidenceSnapshot:
+    incident_id: UUID
+    candidates: tuple[CandidateRow, ...]
+    detections: tuple[DetectionRow, ...]
+    events: tuple[EventRow, ...]
+
+
+class ConsoleDataSource(Protocol):
+    async def load(self, limit: int = 200) -> DashboardSnapshot: ...
+
+    async def load_detection_group(
+        self, device_id: UUID, rule_id: str, limit: int = 200
+    ) -> tuple[DetectionRow, ...]: ...
+
+    async def load_incident_evidence(
+        self, incident_id: UUID, limit: int = 200
+    ) -> IncidentEvidenceSnapshot | None: ...

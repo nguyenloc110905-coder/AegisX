@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import (
@@ -19,6 +20,7 @@ from aegisx_api.console.types import (
     DetectionRow,
     DeviceRow,
     EventRow,
+    IncidentEvidenceSnapshot,
     IncidentRow,
     OverviewCounts,
     OverviewSnapshot,
@@ -28,7 +30,16 @@ from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
 from aegisx_api.models.device import Device
 from aegisx_api.models.event import Event
-from aegisx_api.models.incident import Incident
+from aegisx_api.models.incident import (
+    Incident,
+    incident_correlation_candidates,
+    incident_detections,
+    incident_events,
+)
+
+
+def _bounded_limit(limit: int, *, maximum: int = 500) -> int:
+    return min(max(limit, 1), maximum)
 
 
 class ConsoleRepository:
@@ -60,7 +71,7 @@ class ConsoleRepository:
         )
 
     async def load(self, limit: int = 200) -> DashboardSnapshot:
-        bounded_limit = min(max(limit, 1), 500)
+        bounded_limit = _bounded_limit(limit)
         current_time = self._now()
         cutoff = current_time - timedelta(hours=24)
         severity_rank = case(
@@ -372,6 +383,163 @@ class ConsoleRepository:
             detections=detections,
             candidates=candidates,
             incidents=incidents,
+        )
+
+    async def load_detection_group(
+        self,
+        device_id: UUID,
+        rule_id: str,
+        limit: int = 200,
+    ) -> tuple[DetectionRow, ...]:
+        bounded_limit = _bounded_limit(limit, maximum=200)
+        async with self._session_factory() as session:
+            rows = (
+                await session.execute(
+                    select(
+                        Detection.id,
+                        Detection.timestamp,
+                        Detection.rule_id,
+                        Detection.severity,
+                        Detection.score_contribution,
+                        Detection.reason,
+                    )
+                    .where(
+                        Detection.device_id == device_id,
+                        Detection.rule_id == rule_id,
+                    )
+                    .order_by(Detection.timestamp.desc(), Detection.id.asc())
+                    .limit(bounded_limit)
+                )
+            ).all()
+        return tuple(
+            DetectionRow(
+                id=row.id,
+                timestamp=self._as_utc(row.timestamp),
+                rule_id=row.rule_id,
+                severity=row.severity,
+                score=row.score_contribution,
+                reason=row.reason,
+            )
+            for row in rows
+        )
+
+    async def load_incident_evidence(
+        self,
+        incident_id: UUID,
+        limit: int = 200,
+    ) -> IncidentEvidenceSnapshot | None:
+        bounded_limit = _bounded_limit(limit, maximum=200)
+        async with self._session_factory() as session:
+            matching_incident_id = await session.scalar(
+                select(Incident.id).where(Incident.id == incident_id).limit(1)
+            )
+            if matching_incident_id is None:
+                return None
+
+            candidate_rows = (
+                await session.execute(
+                    select(
+                        CorrelationCandidate.id,
+                        CorrelationCandidate.start_timestamp,
+                        CorrelationCandidate.strategy_id,
+                        CorrelationCandidate.confidence,
+                        CorrelationCandidate.aggregate_score,
+                        CorrelationCandidate.reason,
+                    )
+                    .join(
+                        incident_correlation_candidates,
+                        incident_correlation_candidates.c.candidate_id == CorrelationCandidate.id,
+                    )
+                    .where(incident_correlation_candidates.c.incident_id == incident_id)
+                    .order_by(
+                        CorrelationCandidate.start_timestamp.desc(),
+                        CorrelationCandidate.id.asc(),
+                    )
+                    .limit(bounded_limit)
+                )
+            ).all()
+            detection_rows = (
+                await session.execute(
+                    select(
+                        Detection.id,
+                        Detection.timestamp,
+                        Detection.rule_id,
+                        Detection.severity,
+                        Detection.score_contribution,
+                        Detection.reason,
+                    )
+                    .join(
+                        incident_detections,
+                        incident_detections.c.detection_id == Detection.id,
+                    )
+                    .where(incident_detections.c.incident_id == incident_id)
+                    .order_by(Detection.timestamp.desc(), Detection.id.asc())
+                    .limit(bounded_limit)
+                )
+            ).all()
+            event_rows = (
+                await session.execute(
+                    select(
+                        Event.id,
+                        Event.timestamp,
+                        Event.event_type,
+                        Event.process_id,
+                        Event.executable,
+                        Event.local_ip,
+                        Event.local_port,
+                        Event.remote_ip,
+                        Event.remote_port,
+                        Event.severity_hint,
+                    )
+                    .join(
+                        incident_events,
+                        incident_events.c.event_id == Event.id,
+                    )
+                    .where(incident_events.c.incident_id == incident_id)
+                    .order_by(Event.timestamp.desc(), Event.id.asc())
+                    .limit(bounded_limit)
+                )
+            ).all()
+
+        return IncidentEvidenceSnapshot(
+            incident_id=matching_incident_id,
+            candidates=tuple(
+                CandidateRow(
+                    id=row.id,
+                    timestamp=self._as_utc(row.start_timestamp),
+                    strategy_id=row.strategy_id,
+                    confidence=row.confidence,
+                    score=row.aggregate_score,
+                    reason=row.reason,
+                )
+                for row in candidate_rows
+            ),
+            detections=tuple(
+                DetectionRow(
+                    id=row.id,
+                    timestamp=self._as_utc(row.timestamp),
+                    rule_id=row.rule_id,
+                    severity=row.severity,
+                    score=row.score_contribution,
+                    reason=row.reason,
+                )
+                for row in detection_rows
+            ),
+            events=tuple(
+                EventRow(
+                    id=row.id,
+                    timestamp=self._as_utc(row.timestamp),
+                    event_type=row.event_type,
+                    process_id=row.process_id,
+                    executable=row.executable,
+                    local_ip=row.local_ip,
+                    local_port=row.local_port,
+                    remote_ip=row.remote_ip,
+                    remote_port=row.remote_port,
+                    severity=row.severity_hint,
+                )
+                for row in event_rows
+            ),
         )
 
     def _telemetry_status(

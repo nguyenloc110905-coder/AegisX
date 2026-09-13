@@ -54,11 +54,14 @@ def _detection(
     rule_id: str,
     severity: str,
     score: int,
+    detection_id: UUID | None = None,
 ) -> tuple[Event, Detection]:
     event_id = uuid4()
+    detection_kwargs = {"id": detection_id} if detection_id is not None else {}
     return (
         _event(event_id=event_id, device_id=device_id, timestamp=timestamp),
         Detection(
+            **detection_kwargs,
             device_id=device_id,
             source_event_id=event_id,
             rule_id=rule_id,
@@ -68,6 +71,26 @@ def _detection(
             reason="Verified rule match.",
             evidence_event_ids=[str(event_id)],
         ),
+    )
+
+
+def _candidate(
+    *,
+    candidate_id: UUID,
+    device_id: UUID,
+    timestamp: datetime,
+    correlation_key: str,
+) -> CorrelationCandidate:
+    return CorrelationCandidate(
+        id=candidate_id,
+        device_id=device_id,
+        correlation_key=correlation_key,
+        strategy_id="PROCESS_LISTENER_ACTIVITY",
+        start_timestamp=timestamp,
+        end_timestamp=timestamp,
+        confidence="low",
+        aggregate_score=5,
+        reason="Observed related activity.",
     )
 
 
@@ -504,4 +527,229 @@ async def test_repository_aggregates_many_detection_matches_without_deleting_his
     assert snapshot.overview.counts.detection_groups_24h == 1
     assert snapshot.overview.counts.detection_matches_24h == 1_000
     assert snapshot.counts.detections == 1_000
+    await repository.close()
+
+
+@pytest.mark.asyncio
+async def test_repository_loads_exact_bounded_detection_group() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    evaluation_time = datetime(2026, 9, 13, 12, 0, tzinfo=UTC)
+    device_one_id = UUID("00000000-0000-0000-0000-000000000050")
+    device_two_id = UUID("00000000-0000-0000-0000-000000000060")
+    first_tie_id = UUID("30000000-0000-0000-0000-000000000001")
+    second_tie_id = UUID("30000000-0000-0000-0000-000000000002")
+    matching_detections: list[Detection] = []
+
+    async with session_factory() as session:
+        session.add_all(
+            [
+                _device(
+                    device_id=device_one_id,
+                    name="first-drilldown-device",
+                    last_seen_at=evaluation_time,
+                ),
+                _device(
+                    device_id=device_two_id,
+                    name="second-drilldown-device",
+                    last_seen_at=evaluation_time,
+                ),
+            ]
+        )
+        for index in range(201):
+            detection_pair = _detection(
+                device_id=device_one_id,
+                timestamp=evaluation_time
+                if index < 2
+                else evaluation_time - timedelta(seconds=index),
+                rule_id="PROCESS_STARTED",
+                severity="informational",
+                score=0,
+                detection_id=UUID(int=first_tie_id.int + index),
+            )
+            session.add_all(detection_pair)
+            matching_detections.append(detection_pair[1])
+        session.add_all(
+            _detection(
+                device_id=device_two_id,
+                timestamp=evaluation_time + timedelta(minutes=1),
+                rule_id="PROCESS_STARTED",
+                severity="informational",
+                score=0,
+            )
+        )
+        session.add_all(
+            _detection(
+                device_id=device_one_id,
+                timestamp=evaluation_time + timedelta(minutes=2),
+                rule_id="LISTENER_OPENED",
+                severity="low",
+                score=5,
+            )
+        )
+        await session.commit()
+
+    repository = ConsoleRepository(session_factory, engine=engine)
+
+    zero_bounded_rows = await repository.load_detection_group(
+        device_one_id, "PROCESS_STARTED", limit=0
+    )
+    assert [row.id for row in zero_bounded_rows] == [first_tie_id]
+
+    maximum_bounded_rows = await repository.load_detection_group(
+        device_one_id, "PROCESS_STARTED", limit=9_999
+    )
+    assert len(maximum_bounded_rows) == 200
+    assert [row.id for row in maximum_bounded_rows[:2]] == [first_tie_id, second_tie_id]
+    assert matching_detections[-1].id not in {row.id for row in maximum_bounded_rows}
+    await repository.close()
+
+
+@pytest.mark.asyncio
+async def test_repository_loads_independently_bounded_incident_evidence() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    evaluation_time = datetime(2026, 9, 13, 12, 0, tzinfo=UTC)
+    device_id = UUID("00000000-0000-0000-0000-000000000070")
+    incident_id = UUID("40000000-0000-0000-0000-000000000001")
+    first_candidate_id = UUID("50000000-0000-0000-0000-000000000001")
+    first_detection_id = UUID("60000000-0000-0000-0000-000000000001")
+    first_event_id = UUID("70000000-0000-0000-0000-000000000001")
+    incident = _incident(
+        incident_id=incident_id,
+        device_id=device_id,
+        title="Bounded evidence incident",
+        status="OPEN",
+        severity="medium",
+        risk_score=40,
+        last_evidence_at=evaluation_time,
+    )
+    linked_candidates: list[CorrelationCandidate] = []
+    linked_detections: list[Detection] = []
+    linked_events: list[Event] = []
+
+    async with session_factory() as session:
+        session.add(
+            _device(
+                device_id=device_id,
+                name="evidence-device",
+                last_seen_at=evaluation_time,
+            )
+        )
+        for index in range(201):
+            timestamp = evaluation_time if index < 2 else evaluation_time - timedelta(seconds=index)
+            event_id = UUID(int=first_event_id.int + index)
+            detection_id = UUID(int=first_detection_id.int + index)
+            candidate = _candidate(
+                candidate_id=UUID(int=first_candidate_id.int + index),
+                device_id=device_id,
+                timestamp=timestamp,
+                correlation_key=f"{index + 1:064x}",
+            )
+            event_row = _event(event_id=event_id, device_id=device_id, timestamp=timestamp)
+            detection = Detection(
+                id=detection_id,
+                device_id=device_id,
+                source_event_id=event_id,
+                rule_id="PROCESS_STARTED",
+                timestamp=timestamp,
+                severity="informational",
+                score_contribution=0,
+                reason="Verified rule match.",
+                evidence_event_ids=[str(event_id)],
+            )
+            linked_candidates.append(candidate)
+            linked_detections.append(detection)
+            linked_events.append(event_row)
+
+        incident.candidates.extend(linked_candidates)
+        incident.detections.extend(linked_detections)
+        incident.events.extend(linked_events)
+        session.add(incident)
+
+        unrelated_event_id = uuid4()
+        session.add_all(
+            [
+                _candidate(
+                    candidate_id=uuid4(),
+                    device_id=device_id,
+                    timestamp=evaluation_time + timedelta(minutes=1),
+                    correlation_key="f" * 64,
+                ),
+                _event(
+                    event_id=unrelated_event_id,
+                    device_id=device_id,
+                    timestamp=evaluation_time + timedelta(minutes=1),
+                ),
+                Detection(
+                    device_id=device_id,
+                    source_event_id=unrelated_event_id,
+                    rule_id="PROCESS_STARTED",
+                    timestamp=evaluation_time + timedelta(minutes=1),
+                    severity="informational",
+                    score_contribution=0,
+                    reason="Unrelated rule match.",
+                    evidence_event_ids=[str(unrelated_event_id)],
+                ),
+            ]
+        )
+        await session.commit()
+
+    select_statements: list[str] = []
+
+    def capture_selects(
+        _connection: object,
+        _cursor: object,
+        statement: str,
+        _parameters: object,
+        _context: object,
+        _executemany: bool,
+    ) -> None:
+        if statement.lstrip().upper().startswith("SELECT"):
+            select_statements.append(statement)
+
+    sqlalchemy_event.listen(engine.sync_engine, "before_cursor_execute", capture_selects)
+    repository = ConsoleRepository(session_factory, engine=engine)
+
+    minimum_bounded = await repository.load_incident_evidence(incident_id, limit=0)
+    assert minimum_bounded is not None
+    assert minimum_bounded.incident_id == incident_id
+    assert [row.id for row in minimum_bounded.candidates] == [first_candidate_id]
+    assert [row.id for row in minimum_bounded.detections] == [first_detection_id]
+    assert [row.id for row in minimum_bounded.events] == [first_event_id]
+    assert minimum_bounded.events[0].event_type == "process.started"
+    assert minimum_bounded.events[0].process_id == 42
+    assert minimum_bounded.events[0].executable == "/usr/bin/python"
+    assert minimum_bounded.events[0].severity == "normal"
+    assert not hasattr(minimum_bounded.events[0], "data")
+    assert not hasattr(minimum_bounded.events[0], "metadata_")
+    emitted_selects = "\n".join(select_statements)
+    assert "events.data" not in emitted_selects
+    assert "events.metadata" not in emitted_selects
+
+    maximum_bounded = await repository.load_incident_evidence(incident_id, limit=9_999)
+    assert maximum_bounded is not None
+    assert len(maximum_bounded.candidates) == 200
+    assert len(maximum_bounded.detections) == 200
+    assert len(maximum_bounded.events) == 200
+    assert [row.id for row in maximum_bounded.candidates[:2]] == [
+        first_candidate_id,
+        UUID(int=first_candidate_id.int + 1),
+    ]
+    assert [row.id for row in maximum_bounded.detections[:2]] == [
+        first_detection_id,
+        UUID(int=first_detection_id.int + 1),
+    ]
+    assert [row.id for row in maximum_bounded.events[:2]] == [
+        first_event_id,
+        UUID(int=first_event_id.int + 1),
+    ]
+    assert linked_candidates[-1].id not in {row.id for row in maximum_bounded.candidates}
+    assert linked_detections[-1].id not in {row.id for row in maximum_bounded.detections}
+    assert linked_events[-1].id not in {row.id for row in maximum_bounded.events}
+    assert await repository.load_incident_evidence(uuid4()) is None
     await repository.close()
