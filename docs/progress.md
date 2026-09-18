@@ -370,6 +370,12 @@ Status: implemented and smoke-tested.
 - Console-focused repository and Textual pilot coverage passed 3 tests, including refresh and secret-safe failure output.
 - Operator Overview repository coverage passed `5 tests`, including inclusive time boundaries, deterministic Incident UUID tie-breaking, immutable secret-safe rows, and aggregation of 1,000 stored Detections into one display group without deleting history. Console Ruff and API strict mypy checks passed.
 - Console repository coverage passed `7 tests` after ID-based drill-down, including exact immutable-key filtering, deterministic timestamp/UUID ordering, missing-Incident handling, independent 200-row evidence caps, and SQL-level Event payload redaction. Console Ruff format/check and API strict mypy passed.
+- Dedicated triage-query verification used the password-free URL class
+  `postgresql+asyncpg://<user>:<password>@127.0.0.1:5432/aegisx_console_test`, migrated
+  through `0006_event_retention_index (head)`, and passed the new PostgreSQL integration test
+  `1 passed`. Without `AEGISX_TEST_POSTGRES_URL`, the same test produced the required explicit
+  `1 skipped`; the isolated database was dropped after verification while the development database
+  remained present.
 - Launcher regression verification passed 42 tests; launcher Ruff and strict mypy remained clean.
 - Compose validation, foundation validation, Alembic current/heads, and whitespace checks passed. The isolated console verification database was removed afterward.
 
