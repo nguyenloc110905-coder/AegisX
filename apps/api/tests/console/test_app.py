@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -261,8 +262,11 @@ async def test_empty_attention_uses_non_verdict_copy() -> None:
 
     async with app.run_test() as pilot:
         await pilot.pause()
-        empty_copy = str(app.query_one("#attention-empty", Static).render())
+        empty_state = app.query_one("#attention-empty", Static)
+        empty_copy = str(empty_state.render())
+        empty_display = empty_state.display
 
+    assert empty_display is True
     assert "No active incidents detected" in empty_copy
     assert all(word not in empty_copy.lower() for word in ("safe", "clean", "attack-free"))
 
@@ -284,6 +288,35 @@ async def test_enter_on_signal_group_filters_detections_by_immutable_keys() -> N
         assert app.query_one("#tbl-detections", DataTable).row_count == 1
         assert "LISTENER_OPENED" in str(app.query_one("#tbl-detections", DataTable).get_row_at(0))
         assert app.query_one("#tabs", TabbedContent).active == "detections"
+
+
+@pytest.mark.asyncio
+async def test_queued_group_selection_cannot_retarget_after_reordered_refresh() -> None:
+    initial_snapshot = snapshot()
+    source = FakeConsoleDataSource(initial_snapshot)
+    app = AegisXConsole(source)
+
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        groups = app.query_one("#tbl-signal-groups", DataTable)
+        old_row_key = groups.coordinate_to_cell_key(groups.cursor_coordinate).row_key
+        queued_selection = DataTable.RowSelected(groups, 0, old_row_key)
+        source.main_snapshot = replace(
+            initial_snapshot,
+            overview=replace(
+                initial_snapshot.overview,
+                detection_groups=tuple(reversed(initial_snapshot.overview.detection_groups)),
+            ),
+        )
+
+        await pilot.press("r")
+        await pilot.pause()
+        groups.post_message(queued_selection)
+        await pilot.pause()
+
+        assert source.detection_group_calls == []
+        assert "Evidence no longer available" in str(app.query_one("#log-panel", Static).render())
+        assert app.query_one("#tabs", TabbedContent).active == "overview"
 
 
 @pytest.mark.asyncio
@@ -391,8 +424,61 @@ async def test_failed_refresh_retains_last_snapshot_and_marks_data_stale() -> No
         log_text = str(app.query_one("#log-panel", Static).render())
         assert app.query_one("#tbl-attention", DataTable).row_count == 1
         assert app.query_one("#tbl-signal-groups", DataTable).row_count == 2
+        source.failure = None
+        await pilot.press("r")
+        await pilot.pause()
+        refreshed_log_text = str(app.query_one("#log-panel", Static).render())
 
     assert "Data stale" in log_text
+    assert GENERATED_AT.astimezone().strftime("%Y-%m-%d %H:%M:%S") in log_text
+    assert "must-not-leak" not in log_text
+    assert "Connected" in refreshed_log_text
+    assert "Data stale" not in refreshed_log_text
+
+
+@pytest.mark.asyncio
+async def test_successful_drilldown_preserves_stale_warning() -> None:
+    source = FakeConsoleDataSource(snapshot())
+    app = AegisXConsole(source)
+
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        source.failure = RuntimeError("password=must-not-leak")
+        await pilot.press("r")
+        await pilot.pause()
+        groups = app.query_one("#tbl-signal-groups", DataTable)
+        groups.focus()
+        groups.move_cursor(row=0)
+        await pilot.press("enter")
+        await pilot.pause()
+        log_text = str(app.query_one("#log-panel", Static).render())
+
+    assert "Data stale" in log_text
+    assert "Detection filter" in log_text
+    assert GENERATED_AT.astimezone().strftime("%Y-%m-%d %H:%M:%S") in log_text
+    assert "must-not-leak" not in log_text
+
+
+@pytest.mark.asyncio
+async def test_failed_drilldown_preserves_stale_warning() -> None:
+    source = FakeConsoleDataSource(snapshot())
+    source.detection_group_result = ()
+    app = AegisXConsole(source)
+
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        source.failure = RuntimeError("password=must-not-leak")
+        await pilot.press("r")
+        await pilot.pause()
+        groups = app.query_one("#tbl-signal-groups", DataTable)
+        groups.focus()
+        groups.move_cursor(row=0)
+        await pilot.press("enter")
+        await pilot.pause()
+        log_text = str(app.query_one("#log-panel", Static).render())
+
+    assert "Data stale" in log_text
+    assert "Evidence no longer available" in log_text
     assert GENERATED_AT.astimezone().strftime("%Y-%m-%d %H:%M:%S") in log_text
     assert "must-not-leak" not in log_text
 
@@ -406,6 +492,8 @@ async def test_initial_failure_shows_unavailable_without_zero_counts() -> None:
     async with app.run_test() as pilot:
         await pilot.pause()
         log_text = str(app.query_one("#log-panel", Static).render())
+        empty_state = app.query_one("#attention-empty", Static)
+        empty_display = empty_state.display
         stats_text = " ".join(
             str(app.query_one(f"#{widget_id}", Static).render())
             for widget_id in (
@@ -417,5 +505,6 @@ async def test_initial_failure_shows_unavailable_without_zero_counts() -> None:
         )
 
     assert "Data unavailable" in log_text
+    assert empty_display is False
     assert "must-not-leak" not in log_text
     assert "0" not in stats_text
