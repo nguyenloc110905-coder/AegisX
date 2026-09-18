@@ -353,7 +353,16 @@ Status: implemented and smoke-tested.
 - Added the operator Overview read model: active `OPEN`/`INVESTIGATING` Incidents are ordered by persisted severity, risk, evidence time, and UUID; Detection matches are grouped server-side by device, rule, severity, and score over the inclusive `[now - 24h, now]` window. The read does not select raw Event payloads, token digests, or command-line fields and does not alter stored evidence.
 - Added ID-based read-only drill-down for an exact `(device_id, rule_id)` Detection group and an exact Incident UUID. Incident Candidate, Detection, and Event associations are queried separately with server-side ordering and limits rather than eager-loading complete relationship collections.
 - Drill-down limits normalize independently to `1..200`; the general dashboard retains its separate maximum of 500. Event evidence exposes only promoted display fields and does not select raw `data` or `metadata` payloads.
-- Added a five-tab Textual console with number-key navigation, manual `r` refresh, bounded failure messages, and `q` exit.
+- Added a six-tab Textual console that opens on Overview. Keys `1` through `6` select Overview
+  and the five stored-evidence domains, `Enter` follows immutable Incident or Detection-group keys,
+  `c` reloads the unfiltered snapshot, `r` refreshes manually, and `q` exits.
+- Overview prioritizes active Incidents and grouped trailing-24-hour Detection activity ahead of
+  lifetime evidence volume. The empty state is the non-verdict copy `No active incidents detected;
+  monitoring remains active.`; stored Event, Detection, Candidate, and Incident totals remain
+  explicitly labeled as stored evidence in status.
+- A failed refresh retains every table from the last successful snapshot and reports `Data stale`
+  with that snapshot's timestamp. A first-load failure reports `Data unavailable` without rendering
+  zero counts, and bounded UI errors never expose the underlying exception text.
 - `aegisx run` now starts API/agent quietly and runs the console in the foreground. `aegisx run --no-ui` preserves raw log mode. Console exit or interruption triggers the existing ownership-aware process cleanup.
 - Fixed launcher child-process session handling after a detached TUI left mouse-report escape sequences reaching Bash as bogus commands. Launcher children now remain in the launcher's foreground terminal process group, with a real process-group regression test.
 
@@ -377,6 +386,9 @@ Status: implemented and smoke-tested.
   `1 skipped`; the isolated database was dropped after verification while the development database
   remained present.
 - Launcher regression verification passed 42 tests; launcher Ruff and strict mypy remained clean.
+- Overview/navigation Textual coverage passed `9 tests`, including exact immutable-key drill-down,
+  clear-filter reload, disappeared-evidence retention, non-verdict empty copy, stale snapshot
+  retention, and secret-safe initial failure. Console Ruff format/check and API strict mypy passed.
 - Compose validation, foundation validation, Alembic current/heads, and whitespace checks passed. The isolated console verification database was removed afterward.
 
 ### Scope boundary

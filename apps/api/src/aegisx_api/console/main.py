@@ -13,7 +13,7 @@ async def _run() -> None:
         stale_after=timedelta(seconds=settings.device_stale_after_seconds),
     )
     try:
-        await AegisXConsole(repository.load).run_async()
+        await AegisXConsole(repository).run_async()
     finally:
         await repository.close()
 

@@ -1,6 +1,6 @@
-from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import ClassVar
+from uuid import UUID
 
 from rich.text import Text
 from textual.app import App, ComposeResult
@@ -8,7 +8,13 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.widgets import DataTable, Footer, Header, Static, TabbedContent, TabPane
 
-from aegisx_api.console.types import DashboardSnapshot
+from aegisx_api.console.types import (
+    CandidateRow,
+    ConsoleDataSource,
+    DashboardSnapshot,
+    DetectionRow,
+    EventRow,
+)
 
 
 def _timestamp(value: datetime | None) -> str:
@@ -41,6 +47,9 @@ class AegisXConsole(App[None]):
             background: #0d1b2a; content-align: center middle; }
     TabbedContent { height: 1fr; }
     TabPane { padding: 0; }
+    .section-title { height: 1; padding: 0 1; color: #8fb8d8; }
+    #attention-empty { height: 1; padding: 0 1; color: #8fb8d8; }
+    #tbl-attention, #tbl-signal-groups { height: 1fr; }
     DataTable { height: 1fr; border: round #1e3a5f; background: #060d14; }
     #coverage-panel { height: 3; padding: 0 1; color: #e0a84f; }
     #log-panel { height: 3; padding: 0 1; color: #8fb8d8; }
@@ -48,36 +57,50 @@ class AegisXConsole(App[None]):
     BINDINGS: ClassVar[list[Binding | tuple[str, str] | tuple[str, str, str]]] = [
         Binding("q", "quit", "Quit"),
         Binding("r", "refresh_data", "Refresh"),
-        Binding("1", "switch_tab('devices')", "Devices"),
-        Binding("2", "switch_tab('events')", "Events"),
-        Binding("3", "switch_tab('detections')", "Detections"),
-        Binding("4", "switch_tab('candidates')", "Candidates"),
-        Binding("5", "switch_tab('incidents')", "Incidents"),
+        Binding("c", "clear_filter", "Clear filter"),
+        Binding("enter", "drill_down", "Drill down"),
+        Binding("1", "switch_tab('overview')", "Overview"),
+        Binding("2", "switch_tab('devices')", "Devices"),
+        Binding("3", "switch_tab('events')", "Events"),
+        Binding("4", "switch_tab('detections')", "Detections"),
+        Binding("5", "switch_tab('candidates')", "Candidates"),
+        Binding("6", "switch_tab('incidents')", "Incidents"),
     ]
 
-    def __init__(self, loader: Callable[[], Awaitable[DashboardSnapshot]]) -> None:
+    def __init__(self, data_source: ConsoleDataSource) -> None:
         super().__init__()
-        self._loader = loader
+        self._data_source = data_source
+        self._last_snapshot: DashboardSnapshot | None = None
+        self._incident_row_ids: dict[str, UUID] = {}
+        self._detection_group_keys: dict[str, tuple[UUID, str]] = {}
 
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical():
             with Horizontal(id="stats"):
                 yield Static("…", id="stat-devices", classes="stat")
-                yield Static("…", id="stat-events", classes="stat")
-                yield Static("…", id="stat-detections", classes="stat")
-                yield Static("…", id="stat-candidates", classes="stat")
                 yield Static("…", id="stat-incidents", classes="stat")
+                yield Static("…", id="stat-matches", classes="stat")
+                yield Static("…", id="stat-generated", classes="stat")
             with TabbedContent(id="tabs"):
-                with TabPane("Devices [1]", id="devices"):
+                with TabPane("Overview [1]", id="overview"):
+                    yield Static("Needs attention", classes="section-title")
+                    yield Static(
+                        "No active incidents detected; monitoring remains active.",
+                        id="attention-empty",
+                    )
+                    yield DataTable(id="tbl-attention", cursor_type="row", zebra_stripes=True)
+                    yield Static("Detection activity · trailing 24 hours", classes="section-title")
+                    yield DataTable(id="tbl-signal-groups", cursor_type="row", zebra_stripes=True)
+                with TabPane("Devices [2]", id="devices"):
                     yield DataTable(id="tbl-devices", cursor_type="row", zebra_stripes=True)
-                with TabPane("Events [2]", id="events"):
+                with TabPane("Events [3]", id="events"):
                     yield DataTable(id="tbl-events", cursor_type="row", zebra_stripes=True)
-                with TabPane("Detections [3]", id="detections"):
+                with TabPane("Detections [4]", id="detections"):
                     yield DataTable(id="tbl-detections", cursor_type="row", zebra_stripes=True)
-                with TabPane("Candidates [4]", id="candidates"):
+                with TabPane("Candidates [5]", id="candidates"):
                     yield DataTable(id="tbl-candidates", cursor_type="row", zebra_stripes=True)
-                with TabPane("Incidents [5]", id="incidents"):
+                with TabPane("Incidents [6]", id="incidents"):
                     yield DataTable(id="tbl-incidents", cursor_type="row", zebra_stripes=True)
             yield Static(
                 "Polling telemetry only; AegisX does not prevent attacks and may miss activity "
@@ -95,26 +118,120 @@ class AegisXConsole(App[None]):
         self.query_one("#log-panel", Static).update("Refreshing…")
         self.run_worker(self._refresh(), exclusive=True)
 
+    def action_clear_filter(self) -> None:
+        self.query_one("#log-panel", Static).update("Reloading unfiltered snapshot…")
+        self.run_worker(self._refresh(), exclusive=True)
+
     def action_switch_tab(self, tab_id: str) -> None:
         self.query_one("#tabs", TabbedContent).active = tab_id
 
+    async def action_drill_down(self) -> None:
+        focused = self.focused
+        if not isinstance(focused, DataTable):
+            return
+        row_key = self._selected_row_key(focused)
+        if row_key is None:
+            return
+        await self._drill_down(focused, row_key)
+
+    async def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
+        if event.row_key.value is not None:
+            await self._drill_down(event.data_table, event.row_key.value)
+
+    async def _drill_down(self, table: DataTable[object], row_key: str) -> None:
+        if table.id in {"tbl-attention", "tbl-incidents"}:
+            incident_id = self._incident_row_ids.get(row_key)
+            if incident_id is not None:
+                await self._load_incident_evidence(incident_id)
+        elif table.id == "tbl-signal-groups":
+            group_key = self._detection_group_keys.get(row_key)
+            if group_key is not None:
+                await self._load_detection_group(*group_key)
+
     async def _refresh(self) -> None:
         try:
-            snapshot = await self._loader()
+            snapshot = await self._data_source.load()
         except Exception:
-            self.query_one("#log-panel", Static).update(
-                "Unable to load dashboard data. Check `aegisx doctor` or service logs."
-            )
+            if self._last_snapshot is None:
+                message = "Data unavailable · run aegisx doctor"
+            else:
+                message = (
+                    "Data stale · last successful "
+                    f"{_timestamp(self._last_snapshot.overview.generated_at)} · run aegisx doctor"
+                )
+            self.query_one("#log-panel", Static).update(message)
             return
-        self._update_stats(snapshot)
+        self._update_overview_stats(snapshot)
         self._fill_tables(snapshot)
+        self._last_snapshot = snapshot
         self.query_one("#log-panel", Static).update(
-            f"Connected · {snapshot.counts.events} events · "
-            f"{snapshot.counts.detections} detections · "
-            "rule matches are not automatic alerts · press r to refresh"
+            f"Connected · generated {_timestamp(snapshot.overview.generated_at)} · "
+            f"stored evidence: {snapshot.counts.events} events, "
+            f"{snapshot.counts.detections} detections, "
+            f"{snapshot.counts.candidates} candidates, "
+            f"{snapshot.counts.open_incidents} open incidents · "
+            "rule matches are not automatic alerts · press Enter to inspect or c to clear filter"
         )
 
+    async def _load_detection_group(self, device_id: UUID, rule_id: str) -> None:
+        try:
+            rows = await self._data_source.load_detection_group(device_id, rule_id)
+        except Exception:
+            self._show_missing_evidence()
+            return
+        if not rows:
+            self._show_missing_evidence()
+            return
+        self._fill_detections(rows)
+        self.query_one("#tabs", TabbedContent).active = "detections"
+        self.query_one("#tbl-detections", DataTable).focus()
+        self.query_one("#log-panel", Static).update(
+            f"Detection filter · device {device_id} · rule {rule_id} · c clears filter"
+        )
+
+    async def _load_incident_evidence(self, incident_id: UUID) -> None:
+        try:
+            evidence = await self._data_source.load_incident_evidence(incident_id)
+        except Exception:
+            self._show_missing_evidence()
+            return
+        if evidence is None:
+            self._show_missing_evidence()
+            return
+        self._fill_candidates(evidence.candidates)
+        self._fill_detections(evidence.detections)
+        self._fill_events(evidence.events)
+        self.query_one("#tabs", TabbedContent).active = "candidates"
+        self.query_one("#tbl-candidates", DataTable).focus()
+        self.query_one("#log-panel", Static).update(
+            f"Incident evidence · {incident_id} · c clears filter"
+        )
+
+    def _show_missing_evidence(self) -> None:
+        self.query_one("#log-panel", Static).update(
+            "Evidence no longer available · refresh with r · run aegisx doctor if this persists"
+        )
+
+    @staticmethod
+    def _selected_row_key(table: DataTable[object]) -> str | None:
+        if table.row_count == 0:
+            return None
+        return table.coordinate_to_cell_key(table.cursor_coordinate).row_key.value
+
     def _configure_tables(self) -> None:
+        self.query_one("#tbl-attention", DataTable).add_columns(
+            "Severity",
+            "Risk",
+            "Status",
+            "Disposition",
+            "Device",
+            "Incident",
+            "Confidence",
+            "Last evidence",
+        )
+        self.query_one("#tbl-signal-groups", DataTable).add_columns(
+            "Rule", "Device", "Severity", "Score", "Count", "First", "Last"
+        )
         self.query_one("#tbl-devices", DataTable).add_columns(
             "Name",
             "Enrollment",
@@ -138,13 +255,16 @@ class AegisXConsole(App[None]):
             "Time", "Title", "Severity", "Risk", "Status", "Confidence", "Disposition"
         )
 
-    def _update_stats(self, snapshot: DashboardSnapshot) -> None:
+    def _update_overview_stats(self, snapshot: DashboardSnapshot) -> None:
+        overview = snapshot.overview
         values = {
-            "stat-devices": (snapshot.counts.devices, "DEVICES"),
-            "stat-events": (snapshot.counts.events, "EVENTS"),
-            "stat-detections": (snapshot.counts.detections, "DETECTIONS"),
-            "stat-candidates": (snapshot.counts.candidates, "CANDIDATES"),
-            "stat-incidents": (snapshot.counts.open_incidents, "OPEN INCIDENTS"),
+            "stat-devices": (
+                f"{overview.counts.active_devices} / {overview.counts.recent_devices}",
+                "ACTIVE / RECENT DEVICES",
+            ),
+            "stat-incidents": (overview.counts.active_incidents, "ACTIVE INCIDENTS"),
+            "stat-matches": (overview.counts.detection_matches_24h, "MATCHES · 24H"),
+            "stat-generated": (_timestamp(overview.generated_at), "GENERATED"),
         }
         for widget_id, (value, label) in values.items():
             self.query_one(f"#{widget_id}", Static).update(
@@ -152,13 +272,45 @@ class AegisXConsole(App[None]):
             )
 
     def _fill_tables(self, snapshot: DashboardSnapshot) -> None:
+        attention = self.query_one("#tbl-attention", DataTable)
+        groups = self.query_one("#tbl-signal-groups", DataTable)
         devices = self.query_one("#tbl-devices", DataTable)
-        events = self.query_one("#tbl-events", DataTable)
-        detections = self.query_one("#tbl-detections", DataTable)
-        candidates = self.query_one("#tbl-candidates", DataTable)
         incidents = self.query_one("#tbl-incidents", DataTable)
-        for table in (devices, events, detections, candidates, incidents):
+        for table in (attention, groups, devices, incidents):
             table.clear()
+
+        incident_row_ids: dict[str, UUID] = {}
+        detection_group_keys: dict[str, tuple[UUID, str]] = {}
+        for incident_row in snapshot.overview.attention:
+            row_key = str(incident_row.id)
+            attention.add_row(
+                _severity(incident_row.severity),
+                str(incident_row.risk_score),
+                incident_row.status,
+                incident_row.disposition,
+                incident_row.device_name,
+                incident_row.title[:60],
+                incident_row.confidence,
+                _timestamp(incident_row.last_evidence_at),
+                key=row_key,
+            )
+            incident_row_ids[row_key] = incident_row.id
+        self.query_one("#attention-empty", Static).display = not snapshot.overview.attention
+
+        for index, group_row in enumerate(snapshot.overview.detection_groups):
+            row_key = f"group-{index}"
+            groups.add_row(
+                group_row.rule_id,
+                group_row.device_name,
+                _severity(group_row.severity),
+                str(group_row.score),
+                str(group_row.match_count),
+                _timestamp(group_row.first_match_at),
+                _timestamp(group_row.last_match_at),
+                key=row_key,
+            )
+            detection_group_keys[row_key] = (group_row.device_id, group_row.rule_id)
+
         for device_row in snapshot.devices:
             devices.add_row(
                 device_row.name,
@@ -171,43 +323,62 @@ class AegisXConsole(App[None]):
                 device_row.architecture,
                 key=str(device_row.id),
             )
-        for event_row in snapshot.events:
-            events.add_row(
-                _timestamp(event_row.timestamp),
-                event_row.event_type,
-                str(event_row.process_id or "—"),
-                (event_row.executable or "—")[-36:],
-                _endpoint(event_row.local_ip, event_row.local_port),
-                _endpoint(event_row.remote_ip, event_row.remote_port),
-                _severity(event_row.severity),
-                key=str(event_row.id),
-            )
-        for detection_row in snapshot.detections:
-            detections.add_row(
-                _timestamp(detection_row.timestamp),
-                detection_row.rule_id,
-                _severity(detection_row.severity),
-                str(detection_row.score),
-                detection_row.reason[:80],
-                key=str(detection_row.id),
-            )
-        for candidate_row in snapshot.candidates:
-            candidates.add_row(
-                _timestamp(candidate_row.timestamp),
-                candidate_row.strategy_id,
-                candidate_row.confidence,
-                str(candidate_row.score),
-                candidate_row.reason[:80],
-                key=str(candidate_row.id),
-            )
-        for incident_row in snapshot.incidents:
+        self._fill_events(snapshot.events)
+        self._fill_detections(snapshot.detections)
+        self._fill_candidates(snapshot.candidates)
+        for domain_incident_row in snapshot.incidents:
+            row_key = str(domain_incident_row.id)
             incidents.add_row(
-                _timestamp(incident_row.timestamp),
-                incident_row.title[:60],
-                _severity(incident_row.severity),
-                str(incident_row.risk_score),
-                incident_row.status,
-                incident_row.confidence,
-                incident_row.disposition,
-                key=str(incident_row.id),
+                _timestamp(domain_incident_row.timestamp),
+                domain_incident_row.title[:60],
+                _severity(domain_incident_row.severity),
+                str(domain_incident_row.risk_score),
+                domain_incident_row.status,
+                domain_incident_row.confidence,
+                domain_incident_row.disposition,
+                key=row_key,
+            )
+            incident_row_ids[row_key] = domain_incident_row.id
+        self._incident_row_ids = incident_row_ids
+        self._detection_group_keys = detection_group_keys
+
+    def _fill_events(self, rows: tuple[EventRow, ...]) -> None:
+        table = self.query_one("#tbl-events", DataTable)
+        table.clear()
+        for row in rows:
+            table.add_row(
+                _timestamp(row.timestamp),
+                row.event_type,
+                str(row.process_id or "—"),
+                (row.executable or "—")[-36:],
+                _endpoint(row.local_ip, row.local_port),
+                _endpoint(row.remote_ip, row.remote_port),
+                _severity(row.severity),
+                key=str(row.id),
+            )
+
+    def _fill_detections(self, rows: tuple[DetectionRow, ...]) -> None:
+        table = self.query_one("#tbl-detections", DataTable)
+        table.clear()
+        for row in rows:
+            table.add_row(
+                _timestamp(row.timestamp),
+                row.rule_id,
+                _severity(row.severity),
+                str(row.score),
+                row.reason[:80],
+                key=str(row.id),
+            )
+
+    def _fill_candidates(self, rows: tuple[CandidateRow, ...]) -> None:
+        table = self.query_one("#tbl-candidates", DataTable)
+        table.clear()
+        for row in rows:
+            table.add_row(
+                _timestamp(row.timestamp),
+                row.strategy_id,
+                row.confidence,
+                str(row.score),
+                row.reason[:80],
+                key=str(row.id),
             )
