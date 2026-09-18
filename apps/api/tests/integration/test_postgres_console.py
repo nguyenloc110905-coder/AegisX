@@ -399,6 +399,10 @@ async def test_console_queries_on_migrated_postgresql_are_exact_and_read_only() 
         evidence_incident.candidates.extend(linked_candidates)
         evidence_incident.detections.extend(linked_detection_rows)
         evidence_incident.events.extend(linked_event_rows)
+        other_evidence_incident = incident_rows[-1]
+        other_evidence_incident.candidates.append(unrelated_candidate)
+        other_evidence_incident.detections.append(unrelated_detection)
+        other_evidence_incident.events.append(unrelated_event)
         session.add_all(
             [
                 *incident_rows,
@@ -412,84 +416,96 @@ async def test_console_queries_on_migrated_postgresql_are_exact_and_read_only() 
         )
         await session.commit()
 
-    counts_before_reads = await _row_counts(session_factory)
+    try:
+        counts_before_reads = await _row_counts(session_factory)
 
-    snapshot = await repository.load(limit=50)
-    boundary_groups = [
-        row for row in snapshot.overview.detection_groups if row.rule_id == "POSTGRES_BOUNDARY_RULE"
-    ]
-    assert [row.device_id for row in boundary_groups] == [
-        other_device_id,
-        primary_device_id,
-    ]
-    primary_group = next(row for row in boundary_groups if row.device_id == primary_device_id)
-    assert snapshot.overview.counts.active_incidents == 8
-    assert snapshot.overview.counts.detection_groups_24h == 2
-    assert snapshot.overview.counts.detection_matches_24h == 3
-    assert primary_group.match_count == 2
-    assert primary_group.first_match_at == cutoff
-    assert primary_group.last_match_at == evaluation_time - timedelta(hours=1)
+        snapshot = await repository.load(limit=50)
+        boundary_groups = [
+            row
+            for row in snapshot.overview.detection_groups
+            if row.rule_id == "POSTGRES_BOUNDARY_RULE"
+        ]
+        assert [row.device_id for row in boundary_groups] == [
+            other_device_id,
+            primary_device_id,
+        ]
+        primary_group = next(row for row in boundary_groups if row.device_id == primary_device_id)
+        assert snapshot.overview.counts.active_incidents == 8
+        assert snapshot.overview.counts.detection_groups_24h == 2
+        assert snapshot.overview.counts.detection_matches_24h == 3
+        assert primary_group.match_count == 2
+        assert primary_group.first_match_at == cutoff
+        assert primary_group.last_match_at == evaluation_time - timedelta(hours=1)
 
-    assert [row.id for row in snapshot.overview.attention] == [
-        critical_id,
-        high_risk_id,
-        high_newer_id,
-        high_tie_first_id,
-        high_tie_second_id,
-        medium_id,
-        low_id,
-        informational_id,
-    ]
-    assert resolved_id not in {row.id for row in snapshot.overview.attention}
+        assert [row.id for row in snapshot.overview.attention] == [
+            critical_id,
+            high_risk_id,
+            high_newer_id,
+            high_tie_first_id,
+            high_tie_second_id,
+            medium_id,
+            low_id,
+            informational_id,
+        ]
+        assert resolved_id not in {row.id for row in snapshot.overview.attention}
 
-    detection_group = await repository.load_detection_group(
-        primary_device_id, "POSTGRES_BOUNDARY_RULE"
-    )
-    assert [row.id for row in detection_group] == [
-        after_detection_id,
-        inside_detection_id,
-        cutoff_detection_id,
-        before_detection_id,
-    ]
-    assert cross_device_detection_id not in {row.id for row in detection_group}
+        detection_group = await repository.load_detection_group(
+            primary_device_id, "POSTGRES_BOUNDARY_RULE"
+        )
+        assert [row.id for row in detection_group] == [
+            after_detection_id,
+            inside_detection_id,
+            cutoff_detection_id,
+            before_detection_id,
+        ]
+        assert cross_device_detection_id not in {row.id for row in detection_group}
 
-    evidence = await repository.load_incident_evidence(medium_id)
-    assert evidence is not None
-    assert evidence.incident_id == medium_id
-    assert [row.id for row in evidence.candidates] == [
-        linked_candidate_first_id,
-        linked_candidate_second_id,
-    ]
-    assert [row.id for row in evidence.detections] == [
-        linked_detection_first_id,
-        linked_detection_second_id,
-    ]
-    assert [row.id for row in evidence.events] == [
-        linked_event_first_id,
-        linked_event_second_id,
-    ]
-    assert unrelated_candidate_id not in {row.id for row in evidence.candidates}
-    assert unrelated_detection_id not in {row.id for row in evidence.detections}
-    assert unrelated_event_id not in {row.id for row in evidence.events}
+        evidence = await repository.load_incident_evidence(medium_id)
+        assert evidence is not None
+        assert evidence.incident_id == medium_id
+        assert [row.id for row in evidence.candidates] == [
+            linked_candidate_first_id,
+            linked_candidate_second_id,
+        ]
+        assert [row.id for row in evidence.detections] == [
+            linked_detection_first_id,
+            linked_detection_second_id,
+        ]
+        assert [row.id for row in evidence.events] == [
+            linked_event_first_id,
+            linked_event_second_id,
+        ]
+        assert unrelated_candidate_id not in {row.id for row in evidence.candidates}
+        assert unrelated_detection_id not in {row.id for row in evidence.detections}
+        assert unrelated_event_id not in {row.id for row in evidence.events}
 
-    assert await _row_counts(session_factory) == counts_before_reads
+        other_evidence = await repository.load_incident_evidence(resolved_id)
+        assert other_evidence is not None
+        assert other_evidence.incident_id == resolved_id
+        assert [row.id for row in other_evidence.candidates] == [unrelated_candidate_id]
+        assert [row.id for row in other_evidence.detections] == [unrelated_detection_id]
+        assert [row.id for row in other_evidence.events] == [unrelated_event_id]
 
-    async with session_factory() as session:
-        devices = list(
-            (
-                await session.scalars(
-                    select(Device).where(
-                        Device.external_id.in_(
-                            (
-                                f"postgres-console-primary-{external_suffix}",
-                                f"postgres-console-other-{external_suffix}",
+        assert await _row_counts(session_factory) == counts_before_reads
+    finally:
+        try:
+            async with session_factory() as session:
+                devices = list(
+                    (
+                        await session.scalars(
+                            select(Device).where(
+                                Device.external_id.in_(
+                                    (
+                                        f"postgres-console-primary-{external_suffix}",
+                                        f"postgres-console-other-{external_suffix}",
+                                    )
+                                )
                             )
                         )
-                    )
+                    ).all()
                 )
-            ).all()
-        )
-        for device in devices:
-            await session.delete(device)
-        await session.commit()
-    await repository.close()
+                for device in devices:
+                    await session.delete(device)
+                await session.commit()
+        finally:
+            await repository.close()
