@@ -1,5 +1,140 @@
 # Progress
 
+## Operator triage Overview and evidence drill-down
+
+Status: complete and verified on the feature branch; polling limitations remain explicit.
+
+- Added immutable Overview read models and bounded, redacted SQL projections. Active attention
+  means `OPEN`/`INVESTIGATING` workflow, ordered by severity/risk/evidence time/UUID, not malware
+  attribution. The inclusive trailing 24-hour Detection summary uses SQL grouping/count/min/max.
+- Added exact Incident UUID association drill-down and device UUID/rule ID Detection history,
+  independently capped at 200 rows per evidence list. Read-only aggregation preserves evidence.
+- Made Overview the default console tab with keys `1`–`6`, Enter drill-down, `c` clear, stable
+  UUID-based selection and stale-generation rejection, truthful empty/error states,
+  confidence/disposition, and polling warnings. Refresh reloads unfiltered tables.
+- Added real PostgreSQL boundary, ordering, isolation, association, redaction, and no-mutation
+  checks, plus UI refresh/filter/failure coverage. No migration, promotion policy, or response
+  behavior changed. Alembic remains at `0006_event_retention_index`.
+- Updated the [operator manual](aegisx-cli-manual.md) and
+  [implementation map](implementation-map.md) with the current workflow and limitations.
+
+### Verification commands and results
+
+Verified at code commit `4655410` on 2026-09-18 and refreshed on 2026-09-22 (Asia/Ho_Chi_Minh).
+The final run produced:
+
+| Command | Result |
+|---|---|
+| `uv run --project apps/api pytest apps/api/tests/console -q` | 19 passed, 9.23s |
+| `AEGISX_TEST_POSTGRES_URL=... uv run --project apps/api pytest apps/api/tests/integration -q` | 22 passed, 5.92s; no skips |
+| `AEGISX_TEST_POSTGRES_URL=... uv run --project apps/api pytest apps/api/tests -q` | 143 passed, 16.26s; no skips |
+| `uv run --project apps/agent pytest apps/agent/tests -q` | 84 passed, 0.54s |
+| `AEGISX_AGENT_STATE_DIR=<fresh-test-directory> uv run --project tools/launcher pytest tools/launcher/tests -q` | 67 passed, 0.16s |
+| `uv run --project apps/api ruff format --check apps/api/src apps/api/tests` | 83 files already formatted |
+| `uv run --project apps/agent ruff format --check apps/agent/src apps/agent/tests` | 31 files already formatted |
+| `uv run --project tools/launcher ruff format --check tools/launcher/src tools/launcher/tests` | 11 files already formatted |
+| `uv run --project apps/api ruff check apps/api/src apps/api/tests` | All checks passed |
+| `uv run --project apps/agent ruff check apps/agent/src apps/agent/tests` | All checks passed |
+| `uv run --project tools/launcher ruff check tools/launcher/src tools/launcher/tests` | All checks passed |
+| `(cd apps/api && uv run mypy)` | No issues in 56 source files |
+| `(cd apps/agent && uv run mypy)` | No issues in 19 source files |
+| `(cd tools/launcher && uv run mypy)` | No issues in 7 source files |
+| `sh scripts/check-foundation.sh` | Passed |
+| `docker compose --env-file .env.example config --quiet` | Exit 0 |
+| `podman compose --env-file .env.example config --quiet` | Exit 0 |
+
+The fresh database `aegisx_console_test` was created on 2026-09-18, migrated from empty through all
+six revisions, and used for the first complete run (143 API and 22 integration tests). It remained
+after the interrupted session and was reused for the final verification above. The password-free
+connection shape was `postgresql+asyncpg://...@127.0.0.1:5432/aegisx_console_test`. No development
+database was reset or dropped.
+
+The Incident migration round-trip test intentionally ends at `0005_incident_foundation`, so after
+the full suite the following commands were run again with `DATABASE_URL` set to that test URL:
+
+```bash
+uv run --project apps/api alembic -c apps/api/alembic.ini upgrade head
+uv run --project apps/api alembic -c apps/api/alembic.ini current
+uv run --project apps/api alembic -c apps/api/alembic.ini heads
+```
+
+Both `current` and the single `heads` result were `0006_event_retention_index (head)`.
+After test processes exited, `pg_stat_activity` showed zero sessions for `aegisx_console_test`;
+the termination query was restricted to that exact database and affected zero sessions.
+`DROP DATABASE aegisx_console_test` succeeded. Enumeration of the two named databases then returned
+only `aegisx`. Runtime verification used the existing rootless Podman PostgreSQL service; both
+Compose providers passed configuration validation, which alone does not prove Docker runtime access.
+
+### Controlled host acceptance
+
+On 2026-09-18 the owner's existing launcher held the singleton lock, so it was left untouched;
+`aegisx run` correctly refused. Direct feature console smoke succeeded. A temporary acceptance
+harness initially read the UI before its database worker completed; it stopped its listener in
+`finally`, was corrected to await the worker, and was rerun after the interrupted session. No
+production fix was required and incomplete runs are not counted as acceptance.
+
+On 2026-09-22, current process inspection found no owner launcher or test listener. The existing
+PostgreSQL container was stopped and the rootless socket inactive. `aegisx doctor` passed and
+`aegisx local-verify` checked 10,956 valid Events. Started the user Podman socket without enabling
+persistence, then ran `AEGISX_COMPOSE_COMMAND='podman compose' aegisx run` in this feature worktree.
+API readiness passed and the real foreground console rendered Overview. The controlled run used
+the normal agent state path and UID 1000.
+
+```bash
+ss -ltn '( sport = :49152 )'
+python3 -m http.server 49152 --bind 127.0.0.1
+python3 -c 'import time; time.sleep(0.1)'
+aegisx local-verify
+```
+
+The listener served an empty temporary directory. Before starting it, waited 35 seconds and
+observed advancing complete network baselines without that endpoint. Listener PID `13266` ran
+from `2026-09-21T17:01:09.833879Z` to `17:02:21.373182Z` (over two 30-second collection intervals),
+then received SIGINT (Ctrl-C equivalent) and exited 0. Waited another 70 seconds; two later complete
+baseline snapshots excluded the endpoint. All following timestamps are UTC, equivalent to
+2026-09-22 local time.
+
+| Evidence | Before at 17:00:34 | After at 17:03:31 |
+|---|---:|---:|
+| Event | 33,467 | 33,686 |
+| Detection | 2,222 | 2,223 |
+| Candidate | 6 | 6 |
+| Incident | 3 | 3 |
+
+Only the targeted listener's rows are attributed to the experiment; aggregate Event counts also
+include normal background collection. Device UUID: `f20eb0f5-0e5a-4455-9925-f98069ae7aba`.
+
+- Open Event `96406d7b-2a62-49d4-ab61-8f01b3b562c9`, observed at
+  `17:01:36.625995Z`, yielded Detection `abf3b869-70f3-4fb7-b87e-bcbc12e70881`,
+  rule `LISTENER_OPENED`, severity `low`, score 5.
+- Close Event `55375312-9316-4bc1-8262-c7a34ab87a9e`, observed at
+  `17:02:37.224740Z`, created no Detection under the current rules. Exactly one opened and one
+  closed Event remained for this endpoint/run; repeated snapshots did not duplicate the Detection.
+- Overview showed the device's low/5 listener group with 3 matches (including 2 unrelated earlier
+  matches). Live PostgreSQL-backed Textual Enter navigation reached the exact new Detection UUID;
+  its source-Event FK was checked against the open Event above. `c` and `r` reloaded successfully.
+  Overview counts were 23 active Devices, 1 recent Device, 3 active Incidents, 2 groups and 43
+  Detection matches. The actual foreground console also refreshed with `r` and exited with `q`.
+- SQL counts plus ordered-ID digests for all four pre-test evidence sets matched afterward,
+  proving no pre-existing evidence IDs were deleted. No prune/reset command was run.
+- The 0.1-second benign process PID `14321` had zero matching Events after the complete scans.
+  This was missed activity, explicitly a polling limitation, not a successful detection.
+- The endpoint was absent from final network baselines; `ss` showed no listener on 49152, and an
+  unprivileged bind to `127.0.0.1:49152` succeeded after cleanup.
+- Final `aegisx local-verify`: `valid=true checked_events=11343 first_bad_sequence=none
+  failure_category=none`. `q` restored terminal modes; no launcher/API/agent/console/test-server
+  process or port-8000 listener remained, and `launcher.json` was removed. Launcher-owned
+  PostgreSQL stopped normally without volume deletion. The user socket was returned to inactive;
+  the empty HTTP directory and isolated launcher-test directory were removed.
+
+Polling still misses short-lived processes and suppresses transitions when complete snapshots
+cannot be established. The current informational/low rules and low-confidence process/listener
+Candidate do not establish malware and have no production Incident-promotion policy. Group detail
+is device/rule history, not a 24-hour severity/score-only filter; refresh clears filters. No
+external targets, exploit payloads, credential attempts, privilege changes, persistence, firewall changes,
+response actions, or blocking were involved. `git diff --check` and the milestone whitespace check
+passed. Branch review/integration is handled separately; this task does not push or merge.
+
 ## Milestone 0 — Repository Foundation
 
 Status: complete with Docker access limitation documented below.

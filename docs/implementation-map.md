@@ -1,7 +1,8 @@
 # AegisX Current Implementation Map
 
 This document maps the source code through the verified Milestone 6A Incident Foundation,
-one-command developer bundle, telemetry signal-quality hardening, and the endpoint local journal. It does not treat plans,
+one-command developer bundle, telemetry signal-quality hardening, endpoint local journal, and
+operator triage Overview. It does not treat plans,
 backlogs, or README claims as implementation evidence.
 
 ## 1. Current status
@@ -36,7 +37,8 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 - Network lifecycle fidelity depends on complete snapshots; malformed or denied OS data intentionally defers transition comparison.
 - Operational logging beyond correlation: JSON agent cycle logs and bounded correlation outcome logs exist, but there is no request correlation middleware or centralized exception logging.
 - Agent service lifecycle: continuous CLI execution exists, but no systemd unit/install/uninstall flow exists.
-- API architecture: telemetry ingestion has a service boundary; device registration still persists directly in its route and there are no repository modules.
+- API architecture: telemetry ingestion has a service boundary; device registration still persists
+  directly in its route. The console has a read-only repository, but write paths do not.
 - Integration coverage: the core Device/Event/Detection/CorrelationCandidate flow has automated PostgreSQL coverage; most fast API tests still use SQLite for isolation.
 
 ### Planned only / not implemented
@@ -50,7 +52,10 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Verified checks
 
-- API: 127 pytest cases passed with PostgreSQL integration enabled; Ruff
+Latest operator-triage verification: 2026-09-22 local time; exact commands and host observations
+are recorded in [progress.md](progress.md#operator-triage-overview-and-evidence-drill-down).
+
+- API: 143 pytest cases passed with PostgreSQL integration enabled; Ruff
   format/lint passed; strict mypy passed on 56 source files.
 - Agent: 84 pytest cases passed; Ruff format/lint passed; strict mypy passed on 19 source files.
 - Launcher: 67 pytest cases passed with isolated state; Ruff format/lint passed; strict mypy
@@ -106,7 +111,7 @@ AegisX/
 │   │   │   └── schemas/
 │   │   │       ├── device.py             # Registration request/response models.
 │   │   │       └── event.py              # Discriminated event payload/envelope models.
-│   │   └── tests/                         # 127 API/unit/PostgreSQL integration cases.
+│   │   └── tests/                         # 143 API/unit/PostgreSQL integration cases.
 │   ├── agent/
 │   │   ├── pyproject.toml                # Agent CLI package and quality configuration.
 │   │   ├── src/aegisx_agent/
@@ -204,7 +209,34 @@ journal retention.
 
 ### Terminal Operator Console
 
-**Status: implemented.** `aegisx_api.console.repository` performs bounded read-only queries and maps accepted ORM models into immutable display records without token material or raw payloads. It derives enrollment separately from configurable telemetry recency (`recent`, `stale`, `never`, `disabled`). `aegisx_api.console.app` renders separate Devices, Events, Detections, CorrelationCandidates, and Incidents tabs plus a persistent polling limitation warning. It does not contain AI, Decision/Policy, response execution, fake demo incidents, or Incident promotion behavior.
+**Status: implemented.** The read boundary is
+`ConsoleDataSource -> ConsoleRepository -> OverviewSnapshot -> AegisXConsole`.
+`ConsoleDataSource` is the typed UI-facing protocol; the repository executes bounded SQL and maps
+explicit projections into immutable display records. `DashboardSnapshot` carries the Overview
+alongside the detailed tables. No schema change or migration is required for operator triage;
+Alembic remains at `0006_event_retention_index`.
+
+Overview is the default landing page. `Needs attention` filters `OPEN`/`INVESTIGATING` Incidents
+and orders severity, risk, last evidence, then UUID. The inclusive trailing 24-hour Activity summary
+groups Detections by device UUID, rule, severity, and score with SQL count/min/max. Counts are
+database-wide for the predicate rather than counts of the capped display rows. Read models exclude
+tokens, raw payloads, metadata, and command lines. Enrollment remains separate from configurable
+telemetry recency (`recent`, `stale`, `never`, `disabled`).
+
+Enter follows immutable Incident UUIDs into independently capped Candidate/Detection/Event
+association queries, or exact device UUID/rule IDs into retained Detection history. Each drill-down
+list is capped at 200 in SQL and has deterministic timestamp/UUID ordering. Group drill-down is
+broader than the 24-hour severity/score bucket; its banner names the device UUID and rule ID.
+Generation-scoped group keys reject queued selections from older snapshots. Both `r` and `c`
+reload unfiltered tables; filters are not retained across refresh. Failed detail reads preserve
+current tables and show `Evidence no longer available`; failed main refreshes preserve existing
+content with a stale warning that remains visible during subsequent drill-down. A failed first
+load never claims there are no active Incidents.
+
+The six tabs are Overview, Devices, Events, Detections, Candidates, and Incidents (`1` through `6`).
+The persistent polling warning and explicit empty/error states avoid implying complete coverage or
+malware attribution. The console adds no AI, Decision/Policy, response execution, fake Incident,
+or Incident promotion behavior.
 
 ### Notification / UI
 
@@ -257,7 +289,9 @@ The most complete implemented flow is one agent collection cycle through Postgre
 - `db/session.py` uses `create_async_engine(..., pool_pre_ping=True)` and `async_sessionmaker(..., expire_on_commit=False)`. `session_scope()` exists but is currently unused; request sessions come from `get_database_session()`.
 - `Device` has identity/platform fields, unique token digest, active flag, timestamps, and a one-to-many Event relationship.
 - `Event` has envelope fields, JSON payload/metadata, process fields, network fields, and device/time/process/network indexes.
-- No repository modules exist. `register_device()` still accesses SQLAlchemy directly, while `TelemetryIngestionService` owns the transactional telemetry/detection/correlation persistence flow.
+- `ConsoleRepository` owns read-only console queries. `register_device()` still accesses SQLAlchemy
+  directly, while `TelemetryIngestionService` owns transactional telemetry/detection/correlation
+  persistence; neither write path has a repository abstraction.
 - `0001_device_event` creates Device/Event, `0002_network_fields` adds network columns/indexes, `0003_detection_foundation` creates Detection storage, `0004_correlation_foundation` creates Candidate/evidence storage, and `0005_incident_foundation` creates Incident/audit/evidence storage. Alembic async environment loads `Base.metadata` and settings.
 - Fast persistence/API tests use SQLite. A marked integration test requires `AEGISX_TEST_POSTGRES_URL` and validates registration, authenticated ingestion, promoted fields, Candidate evidence/idempotency, and cleanup against PostgreSQL after Alembic migration.
 

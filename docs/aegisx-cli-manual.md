@@ -36,12 +36,56 @@ Console keys:
 
 | Key | Action |
 |---|---|
-| `1`–`5` | Devices, Events, Detections, Candidates, Incidents |
+| `1` | Overview (default landing page) |
+| `2` | Devices |
+| `3` | Events |
+| `4` | Detections |
+| `5` | Candidates |
+| `6` | Incidents |
+| Enter | Follow the selected Incident or activity group to its evidence |
+| `c` | Clear the current evidence filter |
 | `r` | Refresh the bounded read-only view |
 | `q` | Quit and clean up launcher-owned processes |
 
 Use `aegisx run --no-ui` for API and agent logs instead of the console. Use `aegisx stop` to stop the
 Compose PostgreSQL service. Normal stop does not delete its volume.
+
+### Read Overview before investigating
+
+`Needs attention` lists Incidents whose workflow is `OPEN` or `INVESTIGATING`, ordered by severity,
+risk score, latest evidence, then UUID. Active workflow does not mean confirmed malware. Read the
+confidence and disposition as well as severity. `No active incidents detected` is not a guarantee
+that the endpoint is safe: polling and the current small rule pack leave coverage gaps.
+
+The Activity summary (`Detection activity · trailing 24 hours`) groups deterministic Detection
+matches by device, rule, severity, and score.
+Its trailing 24-hour interval includes both boundaries, from refresh time minus 24 hours through
+refresh time. Match totals and first/last timestamps summarize existing evidence; aggregation does
+not delete, merge, or rewrite the stored Events or Detections. Overview counts cover the matching
+database rows even when a displayed table is capped.
+
+Select an attention row and press Enter to open that exact Incident's linked Candidates,
+Detections, and Events. Select an activity group and press Enter to open Detections for the exact
+device UUID and rule ID. Group drill-down includes retained history beyond the summary's 24 hours
+and may include other severity/score variants of that rule; the filter banner identifies the device
+UUID and rule ID.
+Evidence lists are bounded to 200 rows per list. Use `3`, `4`, and `5` to inspect the filtered
+Incident evidence. Both `r` (refresh) and `c` reload the unfiltered snapshot, so enter the selected
+group or Incident again after refreshing. UUIDs, not row positions
+or device names, identify the evidence. The view intentionally omits raw payloads, command lines,
+metadata, and credentials.
+
+A failed refresh retains the last successful tables with a `Data stale` warning. Failed or missing
+drill-down keeps the current tables and reports `Evidence no longer available`; those retained rows
+must not be interpreted as evidence for the failed selection. First-load failure reports
+`Data unavailable`, not an empty/safe verdict.
+
+The current rules report process starts as informational and listener-opened transitions as low
+severity (score 5). A benign Python development listener is not automatically malicious and the
+current low-confidence process/listener Candidate has no production Incident-promotion policy.
+The agent normally polls every 30 seconds; short-lived activity may be missed. Opened/closed
+transitions require consecutive complete snapshots, and timestamps show observation time rather
+than an exact kernel event time. This console is read-only and performs no response or blocking.
 
 ## Data status and retention
 
