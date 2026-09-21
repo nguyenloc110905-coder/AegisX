@@ -9,6 +9,12 @@ Status: complete and verified on the feature branch; polling limitations remain 
   attribution. The inclusive trailing 24-hour Detection summary uses SQL grouping/count/min/max.
 - Added exact Incident UUID association drill-down and device UUID/rule ID Detection history,
   independently capped at 200 rows per evidence list. Read-only aggregation preserves evidence.
+- Final-review hardening now keeps severity and score in the Detection-group identity, follows a
+  selected Detection to its exact safe-field source Event, labels retained scope separately for
+  each evidence table, and runs detail reads in cancellable generation-guarded workers. A newer
+  selection or refresh supersedes an older read without blocking tab navigation or Quit.
+- Overview section titles render displayed rows against total matching rows. The repository still
+  performs bounded SQL reads and does not expose Event payloads, metadata, tokens, or command lines.
 - Made Overview the default console tab with keys `1`–`6`, Enter drill-down, `c` clear, stable
   UUID-based selection and stale-generation rejection, truthful empty/error states,
   confidence/disposition, and polling warnings. Refresh reloads unfiltered tables.
@@ -17,6 +23,40 @@ Status: complete and verified on the feature branch; polling limitations remain 
   behavior changed. Alembic remains at `0006_event_retention_index`.
 - Updated the [operator manual](aegisx-cli-manual.md) and
   [implementation map](implementation-map.md) with the current workflow and limitations.
+
+### Read-only audit of the three existing development Incidents
+
+On 2026-09-22, a PostgreSQL `BEGIN READ ONLY` transaction audited all three rows without deleting,
+updating, or attaching evidence:
+
+| Incident | Policy/version | Candidate / Detection / Event links | Provenance finding |
+|---|---|---:|---|
+| `75a1be00-4460-4a75-ac20-7d533b230aff` | `P` / 1 | 0 / 0 / 0 | Title `T`; synthetic development row with no evidence relationship |
+| `ad30a7ae-2d90-4c0e-8857-c1bc9143ae3b` | `P` / 1 | 0 / 0 / 0 | Title `T`; synthetic development row with no evidence relationship |
+| `2452dff1-202a-4bba-95d9-fe60fbe4a85c` | `TEST_ELIGIBLE` / 1 | 2 / 2 / 2 | `TEST_STRATEGY`, `TEST_RULE`, and source/type `test`; test provenance |
+
+The third Incident links Candidates `2a7c3f94-61fc-4ee4-a7ee-3ff3e9236402` and
+`5d1bcd70-dcba-445c-8ba5-4c64020b5b43`, Detections
+`bcfadc79-dd8b-45f6-97e0-929bba290f47` and `ddba9797-00b0-4c39-8cc4-64bf7eb2c9fe`, and Events
+`9393febb-c820-4256-bee9-c66990178ec7` and `bf0af23e-7090-461d-92bb-ed1cd836ed01`. It has one
+system-created `OPEN` transition. These are test/development artifacts, not proof of attacks on the
+host. The two evidence-less `P` rows expose old synthetic data quality debt; this read-only audit did
+not repair or remove them.
+
+### Final-review hardening verification
+
+The continuation inspected the interrupted fixer's entire uncommitted diff before accepting it.
+Focused console/repository coverage produced `28 passed`; the combined focused console plus
+PostgreSQL-console file produced `29 passed, 1 skipped` only while the PostgreSQL URL was absent.
+After creating and migrating the dedicated `aegisx_console_test` database, its console integration
+file produced `2 passed`, and the complete API suite with PostgreSQL produced `153 passed`.
+
+Full API Ruff format checked 83 files, Ruff check passed, strict mypy reported no issues in 56
+source files, `scripts/check-foundation.sh` passed, and `git diff --check` passed. Alembic was restored
+to the single `0006_event_retention_index (head)`. The exact dedicated test database had zero active
+sessions, was dropped, and enumeration confirmed only the unchanged development database `aegisx`;
+the PostgreSQL service and rootless Podman socket started for verification were stopped without
+deleting the persistent volume.
 
 ### Verification commands and results
 

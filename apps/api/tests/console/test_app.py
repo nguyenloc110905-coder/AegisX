@@ -1,3 +1,4 @@
+import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
@@ -111,6 +112,7 @@ def snapshot(*, attention: bool = True) -> DashboardSnapshot:
         detections=(
             DetectionRow(
                 id=UUID("00000000-0000-0000-0000-000000000301"),
+                source_event_id=UUID("00000000-0000-0000-0000-000000000201"),
                 timestamp=GENERATED_AT,
                 rule_id="PROCESS_STARTED",
                 severity="informational",
@@ -147,6 +149,7 @@ def group_detections() -> tuple[DetectionRow, ...]:
     return (
         DetectionRow(
             id=UUID("00000000-0000-0000-0000-000000000302"),
+            source_event_id=UUID("00000000-0000-0000-0000-000000000203"),
             timestamp=GENERATED_AT,
             rule_id="LISTENER_OPENED",
             severity="low",
@@ -172,6 +175,7 @@ def incident_evidence() -> IncidentEvidenceSnapshot:
         detections=(
             DetectionRow(
                 id=UUID("00000000-0000-0000-0000-000000000303"),
+                source_event_id=UUID("00000000-0000-0000-0000-000000000202"),
                 timestamp=GENERATED_AT,
                 rule_id="INCIDENT_DETECTION",
                 severity="medium",
@@ -204,6 +208,12 @@ class FakeConsoleDataSource:
         self.detection_group_calls: list[tuple[UUID, str, int]] = []
         self.incident_evidence_calls: list[tuple[UUID, int]] = []
         self.detection_group_result = group_detections()
+        self.group_filters: list[tuple[str | None, int | None]] = []
+        self.event_result: EventRow | None = replace(
+            main_snapshot.events[0],
+            id=group_detections()[0].source_event_id,
+            event_type="outside.snapshot",
+        )
         self.incident_evidence_result: IncidentEvidenceSnapshot | None = incident_evidence()
 
     async def load(self, limit: int = 200) -> DashboardSnapshot:
@@ -213,10 +223,21 @@ class FakeConsoleDataSource:
         return self.main_snapshot
 
     async def load_detection_group(
-        self, device_id: UUID, rule_id: str, limit: int = 200
+        self,
+        device_id: UUID,
+        rule_id: str,
+        limit: int = 200,
+        *,
+        severity: str | None = None,
+        score: int | None = None,
     ) -> tuple[DetectionRow, ...]:
         self.detection_group_calls.append((device_id, rule_id, limit))
+        self.group_filters.append((severity, score))
         return self.detection_group_result
+
+    async def load_event(self, event_id: UUID) -> EventRow | None:
+        assert event_id == group_detections()[0].source_event_id
+        return self.event_result
 
     async def load_incident_evidence(
         self, incident_id: UUID, limit: int = 200
@@ -508,3 +529,154 @@ async def test_initial_failure_shows_unavailable_without_zero_counts() -> None:
     assert empty_display is False
     assert "must-not-leak" not in log_text
     assert "0" not in stats_text
+
+
+@pytest.mark.asyncio
+async def test_detection_enter_loads_exact_source_event_outside_default_list() -> None:
+    source = FakeConsoleDataSource(snapshot())
+    app = AegisXConsole(source)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.query_one("#tbl-signal-groups", DataTable).focus()
+        await pilot.press("enter")
+        await pilot.pause()
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.query_one("#tabs", TabbedContent).active == "events"
+        events = app.query_one("#tbl-events", DataTable)
+        assert events.row_count == 1
+        assert events.coordinate_to_cell_key(events.cursor_coordinate).row_key.value == str(
+            group_detections()[0].source_event_id
+        )
+        text = str(app.query_one("#log-panel", Static).render())
+        assert str(group_detections()[0].id) in text
+        assert str(group_detections()[0].source_event_id) in text
+
+
+@pytest.mark.asyncio
+async def test_mixed_detail_navigation_reports_retained_scope_and_staleness() -> None:
+    source = FakeConsoleDataSource(snapshot())
+    app = AegisXConsole(source)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.query_one("#tbl-attention", DataTable).focus()
+        await pilot.press("enter")
+        await pilot.pause()
+        source.failure = RuntimeError("password=must-not-leak")
+        await pilot.press("r")
+        await pilot.pause()
+        await pilot.press("1")
+        app.query_one("#tbl-signal-groups", DataTable).focus()
+        await pilot.press("enter")
+        await pilot.pause()
+        assert "Detection filter" in str(app.query_one("#log-panel", Static).render())
+        for key in ("3", "5"):
+            await pilot.press(key)
+            text = str(app.query_one("#log-panel", Static).render())
+            assert "Incident evidence" in text
+            assert str(INCIDENT_ID) in text
+            assert "Data stale" in text
+            assert "Detection filter" not in text
+            assert "must-not-leak" not in text
+
+
+class DelayedConsoleDataSource(FakeConsoleDataSource):
+    def __init__(self) -> None:
+        super().__init__(snapshot())
+        self.started = asyncio.Event()
+        self.release = asyncio.Event()
+        self.finished = asyncio.Event()
+        self.cancelled = False
+
+    async def load_incident_evidence(
+        self,
+        incident_id: UUID,
+        limit: int = 200,
+    ) -> IncidentEvidenceSnapshot | None:
+        self.started.set()
+        try:
+            await self.release.wait()
+        except asyncio.CancelledError:
+            # A slow dependency may finish despite cancellation: results still must be ignored.
+            self.cancelled = True
+            await self.release.wait()
+        self.finished.set()
+        return self.incident_evidence_result
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("action", ["tab", "quit", "selection", "refresh"])
+async def test_slow_detail_keeps_navigation_responsive_and_discards_superseded_results(
+    action,
+) -> None:
+    source = DelayedConsoleDataSource()
+    app = AegisXConsole(source)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        attention = app.query_one("#tbl-attention", DataTable)
+        attention.focus()
+        row_key = attention.coordinate_to_cell_key(attention.cursor_coordinate).row_key
+        attention.post_message(DataTable.RowSelected(attention, 0, row_key))
+        await asyncio.wait_for(source.started.wait(), timeout=2)
+        try:
+            async with asyncio.timeout(2):
+                if action == "tab":
+                    await pilot.press("3")
+                    await pilot.pause()
+                    assert app.query_one("#tabs", TabbedContent).active == "events"
+                elif action == "quit":
+                    await pilot.press("q")
+                    assert app._exit is True
+                elif action == "selection":
+                    app.query_one("#tbl-signal-groups", DataTable).focus()
+                    await pilot.press("enter")
+                    await pilot.pause()
+                    assert "LISTENER_OPENED" in str(
+                        app.query_one("#tbl-detections", DataTable).get_row_at(0)
+                    )
+                else:
+                    await pilot.press("r")
+                    await pilot.pause()
+                    assert len(source.load_calls) == 2
+        finally:
+            source.release.set()
+        await asyncio.wait_for(source.finished.wait(), timeout=2)
+        if action in {"selection", "refresh"}:
+            await pilot.pause()
+            assert source.cancelled is True
+            expected_rule = "LISTENER_OPENED" if action == "selection" else "PROCESS_STARTED"
+            assert expected_rule in str(app.query_one("#tbl-detections", DataTable).get_row_at(0))
+            assert "INCIDENT_CANDIDATE" not in str(
+                app.query_one("#tbl-candidates", DataTable).get_row_at(0)
+            )
+
+
+@pytest.mark.asyncio
+async def test_group_enter_uses_severity_score_and_overview_shows_truncation() -> None:
+    initial = snapshot()
+    groups = tuple(
+        replace(initial.overview.detection_groups[0], severity=severity, score=score)
+        for severity, score in (("low", 5), ("low", 8), ("medium", 8))
+    )
+    initial = replace(
+        initial,
+        overview=replace(
+            initial.overview,
+            detection_groups=groups,
+            counts=replace(initial.overview.counts, detection_groups_24h=10, active_incidents=12),
+        ),
+    )
+    source = FakeConsoleDataSource(initial)
+    app = AegisXConsole(source)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        assert "3 of 10" in str(app.query_one("#groups-title", Static).render())
+        assert "1 of 12" in str(app.query_one("#attention-title", Static).render())
+        for index in range(3):
+            await pilot.press("1")
+            table = app.query_one("#tbl-signal-groups", DataTable)
+            table.focus()
+            table.move_cursor(row=index)
+            await pilot.press("enter")
+            await pilot.pause()
+        assert source.group_filters == [("low", 5), ("low", 8), ("medium", 8)]

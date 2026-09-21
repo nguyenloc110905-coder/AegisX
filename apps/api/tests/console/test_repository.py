@@ -597,6 +597,7 @@ async def test_repository_loads_exact_bounded_detection_group() -> None:
         device_one_id, "PROCESS_STARTED", limit=0
     )
     assert [row.id for row in zero_bounded_rows] == [first_tie_id]
+    assert zero_bounded_rows[0].source_event_id == matching_detections[0].source_event_id
 
     maximum_bounded_rows = await repository.load_detection_group(
         device_one_id, "PROCESS_STARTED", limit=9_999
@@ -725,6 +726,7 @@ async def test_repository_loads_independently_bounded_incident_evidence() -> Non
     assert minimum_bounded.events[0].process_id == 42
     assert minimum_bounded.events[0].executable == "/usr/bin/python"
     assert minimum_bounded.events[0].severity == "normal"
+    assert minimum_bounded.detections[0].source_event_id == first_event_id
     assert not hasattr(minimum_bounded.events[0], "data")
     assert not hasattr(minimum_bounded.events[0], "metadata_")
     emitted_selects = "\n".join(select_statements)
@@ -753,3 +755,90 @@ async def test_repository_loads_independently_bounded_incident_evidence() -> Non
     assert linked_events[-1].id not in {row.id for row in maximum_bounded.events}
     assert await repository.load_incident_evidence(uuid4()) is None
     await repository.close()
+
+
+@pytest.mark.asyncio
+async def test_detection_source_event_resolves_outside_snapshot_without_raw_payload() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    now = datetime(2026, 9, 13, 12, tzinfo=UTC)
+    device_id = uuid4()
+    old_event, detection = _detection(
+        device_id=device_id,
+        timestamp=now - timedelta(days=2),
+        rule_id="PROCESS_STARTED",
+        severity="informational",
+        score=0,
+    )
+    newer_event = _event(event_id=uuid4(), device_id=device_id, timestamp=now)
+    repository = ConsoleRepository(factory, engine=engine, now=lambda: now)
+    statements: list[str] = []
+
+    def capture(_conn, _cursor, statement, _parameters, _context, _executemany):
+        statements.append(statement)
+
+    try:
+        async with factory() as session:
+            session.add(_device(device_id=device_id, name="source-event", last_seen_at=now))
+            session.add_all([old_event, detection, newer_event])
+            await session.commit()
+        sqlalchemy_event.listen(engine.sync_engine, "before_cursor_execute", capture)
+        snapshot = await repository.load(limit=1)
+        assert [row.id for row in snapshot.events] == [newer_event.id]
+        assert snapshot.detections[0].source_event_id == old_event.id
+        statements.clear()
+        event = await repository.load_event(old_event.id)
+        assert event is not None
+        assert event.id == old_event.id
+        assert event.executable == "/usr/bin/python"
+        assert not hasattr(event, "data")
+        assert not hasattr(event, "metadata_")
+        assert await repository.load_event(uuid4()) is None
+        assert all("LIMIT" in query and "WHERE" in query for query in statements)
+        assert all(
+            "events.data" not in query and "events.metadata" not in query for query in statements
+        )
+    finally:
+        await repository.close()
+
+
+@pytest.mark.asyncio
+async def test_same_device_rule_groups_keep_distinct_severity_and_score() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    now = datetime(2026, 9, 13, 12, tzinfo=UTC)
+    device_id = uuid4()
+    repository = ConsoleRepository(factory, engine=engine, now=lambda: now)
+    try:
+        async with factory() as session:
+            session.add(_device(device_id=device_id, name="group-identity", last_seen_at=now))
+            for severity, score in (("low", 5), ("low", 8), ("medium", 8)):
+                session.add_all(
+                    _detection(
+                        device_id=device_id,
+                        timestamp=now,
+                        rule_id="SAME_RULE",
+                        severity=severity,
+                        score=score,
+                    )
+                )
+            await session.commit()
+        overview = (await repository.load()).overview
+        assert overview.counts.detection_groups_24h == 3
+        assert [
+            (row.severity, row.score, row.match_count) for row in overview.detection_groups
+        ] == [
+            ("medium", 8, 1),
+            ("low", 8, 1),
+            ("low", 5, 1),
+        ]
+        rows = await repository.load_detection_group(
+            device_id, "SAME_RULE", severity="low", score=8
+        )
+        assert [(row.severity, row.score) for row in rows] == [("low", 8)]
+    finally:
+        await repository.close()

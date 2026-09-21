@@ -302,6 +302,7 @@ class ConsoleRepository:
             detections = tuple(
                 DetectionRow(
                     id=row.id,
+                    source_event_id=row.source_event_id,
                     timestamp=row.timestamp,
                     rule_id=row.rule_id,
                     severity=row.severity,
@@ -312,6 +313,7 @@ class ConsoleRepository:
                     await session.execute(
                         select(
                             Detection.id,
+                            Detection.source_event_id,
                             Detection.timestamp,
                             Detection.rule_id,
                             Detection.severity,
@@ -390,23 +392,29 @@ class ConsoleRepository:
         device_id: UUID,
         rule_id: str,
         limit: int = 200,
+        *,
+        severity: str | None = None,
+        score: int | None = None,
     ) -> tuple[DetectionRow, ...]:
         bounded_limit = _bounded_limit(limit, maximum=200)
+        filters = [Detection.device_id == device_id, Detection.rule_id == rule_id]
+        if severity is not None:
+            filters.append(Detection.severity == severity)
+        if score is not None:
+            filters.append(Detection.score_contribution == score)
         async with self._session_factory() as session:
             rows = (
                 await session.execute(
                     select(
                         Detection.id,
+                        Detection.source_event_id,
                         Detection.timestamp,
                         Detection.rule_id,
                         Detection.severity,
                         Detection.score_contribution,
                         Detection.reason,
                     )
-                    .where(
-                        Detection.device_id == device_id,
-                        Detection.rule_id == rule_id,
-                    )
+                    .where(*filters)
                     .order_by(Detection.timestamp.desc(), Detection.id.asc())
                     .limit(bounded_limit)
                 )
@@ -414,6 +422,7 @@ class ConsoleRepository:
         return tuple(
             DetectionRow(
                 id=row.id,
+                source_event_id=row.source_event_id,
                 timestamp=self._as_utc(row.timestamp),
                 rule_id=row.rule_id,
                 severity=row.severity,
@@ -421,6 +430,41 @@ class ConsoleRepository:
                 reason=row.reason,
             )
             for row in rows
+        )
+
+    async def load_event(self, event_id: UUID) -> EventRow | None:
+        async with self._session_factory() as session:
+            row = (
+                await session.execute(
+                    select(
+                        Event.id,
+                        Event.timestamp,
+                        Event.event_type,
+                        Event.process_id,
+                        Event.executable,
+                        Event.local_ip,
+                        Event.local_port,
+                        Event.remote_ip,
+                        Event.remote_port,
+                        Event.severity_hint,
+                    )
+                    .where(Event.id == event_id)
+                    .limit(1)
+                )
+            ).one_or_none()
+        if row is None:
+            return None
+        return EventRow(
+            id=row.id,
+            timestamp=self._as_utc(row.timestamp),
+            event_type=row.event_type,
+            process_id=row.process_id,
+            executable=row.executable,
+            local_ip=row.local_ip,
+            local_port=row.local_port,
+            remote_ip=row.remote_ip,
+            remote_port=row.remote_port,
+            severity=row.severity_hint,
         )
 
     async def load_incident_evidence(
@@ -462,6 +506,7 @@ class ConsoleRepository:
                 await session.execute(
                     select(
                         Detection.id,
+                        Detection.source_event_id,
                         Detection.timestamp,
                         Detection.rule_id,
                         Detection.severity,
@@ -517,6 +562,7 @@ class ConsoleRepository:
             detections=tuple(
                 DetectionRow(
                     id=row.id,
+                    source_event_id=row.source_event_id,
                     timestamp=self._as_utc(row.timestamp),
                     rule_id=row.rule_id,
                     severity=row.severity,

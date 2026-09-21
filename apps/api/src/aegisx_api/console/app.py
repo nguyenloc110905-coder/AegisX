@@ -1,3 +1,4 @@
+from collections.abc import Callable, Coroutine
 from datetime import datetime
 from typing import ClassVar
 from uuid import UUID
@@ -73,8 +74,12 @@ class AegisXConsole(App[None]):
         self._last_snapshot: DashboardSnapshot | None = None
         self._data_stale = False
         self._snapshot_generation = 0
+        self._request_generation = 0
+        self._table_scopes: dict[str, str] = {}
+        self._snapshot_status = "Starting…"
         self._incident_row_ids: dict[str, UUID] = {}
-        self._detection_group_keys: dict[str, tuple[UUID, str]] = {}
+        self._detection_group_keys: dict[str, tuple[UUID, str, str, int]] = {}
+        self._detection_sources: dict[str, UUID] = {}
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -86,13 +91,17 @@ class AegisXConsole(App[None]):
                 yield Static("…", id="stat-generated", classes="stat")
             with TabbedContent(id="tabs"):
                 with TabPane("Overview [1]", id="overview"):
-                    yield Static("Needs attention", classes="section-title")
+                    yield Static("Needs attention", id="attention-title", classes="section-title")
                     yield Static(
                         "No active incidents detected; monitoring remains active.",
                         id="attention-empty",
                     )
                     yield DataTable(id="tbl-attention", cursor_type="row", zebra_stripes=True)
-                    yield Static("Detection activity · trailing 24 hours", classes="section-title")
+                    yield Static(
+                        "Detection activity · trailing 24 hours",
+                        id="groups-title",
+                        classes="section-title",
+                    )
                     yield DataTable(id="tbl-signal-groups", cursor_type="row", zebra_stripes=True)
                 with TabPane("Devices [2]", id="devices"):
                     yield DataTable(id="tbl-devices", cursor_type="row", zebra_stripes=True)
@@ -114,61 +123,95 @@ class AegisXConsole(App[None]):
 
     def on_mount(self) -> None:
         self._configure_tables()
-        self.run_worker(self._refresh(), exclusive=True)
+        self.action_refresh_data()
+
+    def _start_read(self, read: Callable[[int], Coroutine[None, None, None]]) -> None:
+        self._request_generation += 1
+        self.run_worker(read(self._request_generation), group="data", exclusive=True)
+
+    def _is_current(self, generation: int) -> bool:
+        return generation == self._request_generation and not self._exit
 
     def action_refresh_data(self) -> None:
         self._set_status("Refreshing…")
-        self.run_worker(self._refresh(), exclusive=True)
+        self._start_read(self._refresh)
 
     def action_clear_filter(self) -> None:
         self._set_status("Reloading unfiltered snapshot…")
-        self.run_worker(self._refresh(), exclusive=True)
+        self._start_read(self._refresh)
 
     def action_switch_tab(self, tab_id: str) -> None:
         self.query_one("#tabs", TabbedContent).active = tab_id
+        table_id = "attention" if tab_id == "overview" else tab_id
+        self.query_one(f"#tbl-{table_id}", DataTable).focus()
 
-    async def action_drill_down(self) -> None:
+    def on_tabbed_content_tab_activated(self, event: TabbedContent.TabActivated) -> None:
+        self._set_status("")
+
+    def action_drill_down(self) -> None:
         focused = self.focused
         if not isinstance(focused, DataTable):
             return
         row_key = self._selected_row_key(focused)
         if row_key is None:
             return
-        await self._drill_down(focused, row_key)
+        self._drill_down(focused, row_key)
 
-    async def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
+    def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
         if event.row_key.value is not None:
-            await self._drill_down(event.data_table, event.row_key.value)
+            self._drill_down(event.data_table, event.row_key.value)
 
-    async def _drill_down(self, table: DataTable[object], row_key: str) -> None:
+    def _drill_down(self, table: DataTable[object], row_key: str) -> None:
         if table.id in {"tbl-attention", "tbl-incidents"}:
             incident_id = self._incident_row_ids.get(row_key)
             if incident_id is None:
                 self._show_missing_evidence()
                 return
-            await self._load_incident_evidence(incident_id)
+            self._start_read(
+                lambda generation: self._load_incident_evidence(incident_id, generation)
+            )
         elif table.id == "tbl-signal-groups":
             group_key = self._detection_group_keys.get(row_key)
             if group_key is None:
                 self._show_missing_evidence()
                 return
-            await self._load_detection_group(*group_key)
+            self._start_read(lambda generation: self._load_detection_group(*group_key, generation))
+        elif table.id == "tbl-detections":
+            event_id = self._detection_sources.get(row_key)
+            if event_id is None:
+                self._show_missing_evidence()
+                return
+            self._start_read(
+                lambda generation: self._load_source_event(row_key, event_id, generation)
+            )
 
-    async def _refresh(self) -> None:
+    async def _refresh(self, generation: int) -> None:
         try:
             snapshot = await self._data_source.load()
         except Exception:
+            if not self._is_current(generation):
+                return
             if self._last_snapshot is None:
+                self._snapshot_status = "Data unavailable"
                 self._set_status("Data unavailable", recommend_doctor=True)
             else:
                 self._data_stale = True
                 self._set_status("")
             return
+        if not self._is_current(generation):
+            return
         self._update_overview_stats(snapshot)
         self._fill_tables(snapshot)
         self._last_snapshot = snapshot
         self._data_stale = False
-        self._set_status(
+        self._table_scopes.clear()
+        for tab, rows, total in (
+            ("events", snapshot.events, snapshot.counts.events),
+            ("detections", snapshot.detections, snapshot.counts.detections),
+            ("candidates", snapshot.candidates, snapshot.counts.candidates),
+        ):
+            self._table_scopes[tab] = f"Stored {tab} · showing {len(rows)} of {total}"
+        self._snapshot_status = (
             f"Connected · generated {_timestamp(snapshot.overview.generated_at)} · "
             f"stored evidence: {snapshot.counts.events} events, "
             f"{snapshot.counts.detections} detections, "
@@ -176,28 +219,49 @@ class AegisXConsole(App[None]):
             f"{snapshot.counts.open_incidents} open incidents · "
             "rule matches are not automatic alerts · press Enter to inspect or c to clear filter"
         )
+        self._set_status("")
 
-    async def _load_detection_group(self, device_id: UUID, rule_id: str) -> None:
+    async def _load_detection_group(
+        self,
+        device_id: UUID,
+        rule_id: str,
+        severity: str,
+        score: int,
+        generation: int,
+    ) -> None:
         try:
-            rows = await self._data_source.load_detection_group(device_id, rule_id)
+            rows = await self._data_source.load_detection_group(
+                device_id,
+                rule_id,
+                severity=severity,
+                score=score,
+            )
         except Exception:
-            self._show_missing_evidence()
+            if self._is_current(generation):
+                self._show_missing_evidence()
+            return
+        if not self._is_current(generation):
             return
         if not rows:
             self._show_missing_evidence()
             return
         self._fill_detections(rows)
+        self._table_scopes["detections"] = (
+            f"Detection filter · device {device_id} · rule {rule_id} · {severity} / {score} · "
+            f"{len(rows)} rows (limit 200; retained history) · c clears filter"
+        )
         self.query_one("#tabs", TabbedContent).active = "detections"
         self.query_one("#tbl-detections", DataTable).focus()
-        self._set_status(
-            f"Detection filter · device {device_id} · rule {rule_id} · c clears filter"
-        )
+        self._set_status("")
 
-    async def _load_incident_evidence(self, incident_id: UUID) -> None:
+    async def _load_incident_evidence(self, incident_id: UUID, generation: int) -> None:
         try:
             evidence = await self._data_source.load_incident_evidence(incident_id)
         except Exception:
-            self._show_missing_evidence()
+            if self._is_current(generation):
+                self._show_missing_evidence()
+            return
+        if not self._is_current(generation):
             return
         if evidence is None:
             self._show_missing_evidence()
@@ -205,9 +269,38 @@ class AegisXConsole(App[None]):
         self._fill_candidates(evidence.candidates)
         self._fill_detections(evidence.detections)
         self._fill_events(evidence.events)
+        for tab, rows in (
+            ("candidates", evidence.candidates),
+            ("detections", evidence.detections),
+            ("events", evidence.events),
+        ):
+            self._table_scopes[tab] = (
+                f"Incident evidence · {incident_id} · {len(rows)} {tab} "
+                "(limit 200) · c clears filter"
+            )
         self.query_one("#tabs", TabbedContent).active = "candidates"
         self.query_one("#tbl-candidates", DataTable).focus()
-        self._set_status(f"Incident evidence · {incident_id} · c clears filter")
+        self._set_status("")
+
+    async def _load_source_event(self, detection_id: str, event_id: UUID, generation: int) -> None:
+        try:
+            event = await self._data_source.load_event(event_id)
+        except Exception:
+            if self._is_current(generation):
+                self._show_missing_evidence()
+            return
+        if not self._is_current(generation):
+            return
+        if event is None:
+            self._show_missing_evidence()
+            return
+        self._fill_events((event,))
+        self._table_scopes["events"] = (
+            f"Detection {detection_id} · source Event {event_id} · c clears filter"
+        )
+        self.query_one("#tabs", TabbedContent).active = "events"
+        self.query_one("#tbl-events", DataTable).focus()
+        self._set_status("")
 
     def _show_missing_evidence(self) -> None:
         self._set_status(
@@ -226,6 +319,11 @@ class AegisXConsole(App[None]):
             )
         if detail:
             parts.append(detail)
+        scope = self._table_scopes.get(self.query_one("#tabs", TabbedContent).active)
+        if scope:
+            parts.append(scope)
+        elif not detail:
+            parts.append(self._snapshot_status)
         if self._data_stale or recommend_doctor:
             parts.append("run aegisx doctor")
         self.query_one("#log-panel", Static).update(" · ".join(parts))
@@ -275,6 +373,15 @@ class AegisXConsole(App[None]):
 
     def _update_overview_stats(self, snapshot: DashboardSnapshot) -> None:
         overview = snapshot.overview
+        self.query_one("#attention-title", Static).update(
+            f"Needs attention · showing {len(overview.attention)} of "
+            f"{overview.counts.active_incidents}"
+        )
+        self.query_one("#groups-title", Static).update(
+            "Detection activity · trailing 24 hours · "
+            f"showing {len(overview.detection_groups)} of "
+            f"{overview.counts.detection_groups_24h} groups"
+        )
         values = {
             "stat-devices": (
                 f"{overview.counts.active_devices} / {overview.counts.recent_devices}",
@@ -298,7 +405,7 @@ class AegisXConsole(App[None]):
             table.clear()
 
         incident_row_ids: dict[str, UUID] = {}
-        detection_group_keys: dict[str, tuple[UUID, str]] = {}
+        detection_group_keys: dict[str, tuple[UUID, str, str, int]] = {}
         next_generation = self._snapshot_generation + 1
         for incident_row in snapshot.overview.attention:
             row_key = str(incident_row.id)
@@ -328,7 +435,12 @@ class AegisXConsole(App[None]):
                 _timestamp(group_row.last_match_at),
                 key=row_key,
             )
-            detection_group_keys[row_key] = (group_row.device_id, group_row.rule_id)
+            detection_group_keys[row_key] = (
+                group_row.device_id,
+                group_row.rule_id,
+                group_row.severity,
+                group_row.score,
+            )
 
         for device_row in snapshot.devices:
             devices.add_row(
@@ -380,6 +492,7 @@ class AegisXConsole(App[None]):
     def _fill_detections(self, rows: tuple[DetectionRow, ...]) -> None:
         table = self.query_one("#tbl-detections", DataTable)
         table.clear()
+        self._detection_sources = {str(row.id): row.source_event_id for row in rows}
         for row in rows:
             table.add_row(
                 _timestamp(row.timestamp),

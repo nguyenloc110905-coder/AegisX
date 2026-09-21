@@ -42,7 +42,7 @@ Console keys:
 | `4` | Detections |
 | `5` | Candidates |
 | `6` | Incidents |
-| Enter | Follow the selected Incident or activity group to its evidence |
+| Enter | Follow the selected Incident, activity group, or Detection to its evidence |
 | `c` | Clear the current evidence filter |
 | `r` | Refresh the bounded read-only view |
 | `q` | Quit and clean up launcher-owned processes |
@@ -66,14 +66,22 @@ database rows even when a displayed table is capped.
 
 Select an attention row and press Enter to open that exact Incident's linked Candidates,
 Detections, and Events. Select an activity group and press Enter to open Detections for the exact
-device UUID and rule ID. Group drill-down includes retained history beyond the summary's 24 hours
-and may include other severity/score variants of that rule; the filter banner identifies the device
-UUID and rule ID.
+device UUID, rule ID, severity, and score bucket. Group drill-down includes retained history beyond
+the summary's 24 hours but does not mix other severity/score variants. Select a Detection and press
+Enter to load its exact immutable source Event, even when that Event is outside the default bounded
+Event table. Only the promoted safe Event fields are shown; raw payload and metadata remain hidden.
 Evidence lists are bounded to 200 rows per list. Use `3`, `4`, and `5` to inspect the filtered
 Incident evidence. Both `r` (refresh) and `c` reload the unfiltered snapshot, so enter the selected
 group or Incident again after refreshing. UUIDs, not row positions
 or device names, identify the evidence. The view intentionally omits raw payloads, command lines,
 metadata, and credentials.
+
+The Overview headings say `showing N of TOTAL`, so a bounded table is not mistaken for the full
+database result. The status line is scoped to the active table: after opening Incident evidence,
+switching among Events, Detections, and Candidates continues to name that Incident; a later
+Detection-group filter changes only the Detection table's scope. Detail reads run in cancellable
+background workers, so tabs and `q` remain responsive. A newer selection or refresh supersedes an
+older unfinished read and prevents its result from replacing newer data.
 
 A failed refresh retains the last successful tables with a `Data stale` warning. Failed or missing
 drill-down keeps the current tables and reports `Evidence no longer available`; those retained rows

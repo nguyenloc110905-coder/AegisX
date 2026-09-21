@@ -224,14 +224,21 @@ tokens, raw payloads, metadata, and command lines. Enrollment remains separate f
 telemetry recency (`recent`, `stale`, `never`, `disabled`).
 
 Enter follows immutable Incident UUIDs into independently capped Candidate/Detection/Event
-association queries, or exact device UUID/rule IDs into retained Detection history. Each drill-down
-list is capped at 200 in SQL and has deterministic timestamp/UUID ordering. Group drill-down is
-broader than the 24-hour severity/score bucket; its banner names the device UUID and rule ID.
-Generation-scoped group keys reject queued selections from older snapshots. Both `r` and `c`
+association queries, or exact device UUID/rule/severity/score buckets into retained Detection
+history. Enter on a Detection follows its immutable `source_event_id` through an exact, bounded,
+safe-field Event projection even when the source Event is outside the default Event list. Each
+drill-down list is capped at 200 in SQL and has deterministic timestamp/UUID ordering. Headings show
+displayed rows versus total matching Overview rows.
+
+Detail queries run in an exclusive cancellable Textual worker group instead of inside the message
+handler. Request generations reject results from cancelled dependencies that finish late, so a
+newer selection or refresh cannot be overwritten. Tabs and Quit remain responsive while a query is
+pending. Evidence provenance is tracked per table: mixed Incident and Detection-group drill-downs
+describe the active table's real retained scope rather than one global filter. Both `r` and `c`
 reload unfiltered tables; filters are not retained across refresh. Failed detail reads preserve
 current tables and show `Evidence no longer available`; failed main refreshes preserve existing
-content with a stale warning that remains visible during subsequent drill-down. A failed first
-load never claims there are no active Incidents.
+content with a stale warning that remains visible during subsequent drill-down. A failed first load
+never claims there are no active Incidents.
 
 The six tabs are Overview, Devices, Events, Detections, Candidates, and Incidents (`1` through `6`).
 The persistent polling warning and explicit empty/error states avoid implying complete coverage or

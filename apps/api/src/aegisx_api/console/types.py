@@ -88,6 +88,7 @@ class EventRow:
 @dataclass(frozen=True)
 class DetectionRow:
     id: UUID
+    source_event_id: UUID
     timestamp: datetime
     rule_id: str
     severity: str
@@ -140,8 +141,16 @@ class ConsoleDataSource(Protocol):
     async def load(self, limit: int = 200) -> DashboardSnapshot: ...
 
     async def load_detection_group(
-        self, device_id: UUID, rule_id: str, limit: int = 200
+        self,
+        device_id: UUID,
+        rule_id: str,
+        limit: int = 200,
+        *,
+        severity: str | None = None,
+        score: int | None = None,
     ) -> tuple[DetectionRow, ...]: ...
+
+    async def load_event(self, event_id: UUID) -> EventRow | None: ...
 
     async def load_incident_evidence(
         self, incident_id: UUID, limit: int = 200
