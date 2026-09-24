@@ -52,13 +52,23 @@ Compose PostgreSQL service. Normal stop does not delete its volume.
 
 ### Read Overview before investigating
 
-`Needs attention` lists Incidents whose workflow is `OPEN` or `INVESTIGATING`, ordered by severity,
-risk score, latest evidence, then UUID. Active workflow does not mean confirmed malware. Read the
-confidence and disposition as well as severity. `No active incidents detected` is not a guarantee
-that the endpoint is safe: polling and the current small rule pack leave coverage gaps.
+The device card reads `ENROLLED / RECENT / STALE`. `ENROLLED` means collection is enabled for the
+stored device record; it does **not** mean the endpoint is online. `RECENT` means its last telemetry
+arrived within the configured freshness threshold (90 seconds by default). Every enrolled record
+that is older or has never reported is counted as `STALE`.
 
-The Activity summary (`Detection activity · trailing 24 hours`) groups deterministic Detection
-matches by device, rule, severity, and score.
+`Needs attention` lists only `OPEN`/`INVESTIGATING` Incidents that still have at least one linked
+CorrelationCandidate, Detection, and Event. They are ordered by severity, risk score, latest
+evidence, then UUID. An active workflow does not mean confirmed malware. Active Incident records
+with incomplete evidence links are excluded and reported in the warning line instead of being
+silently presented as trustworthy security cases. Read confidence and disposition as well as
+severity. An empty list is not a guarantee that the endpoint is safe: polling and the current small
+rule pack leave coverage gaps.
+
+The Security Signals summary groups deterministic positive-score Detection matches by device,
+rule, severity, and score over the trailing 24 hours. Score-zero matches, such as ordinary verified
+process starts, remain stored and visible in `Detections [4]` but are counted separately as
+informational rather than filling the operator's priority table.
 Its trailing 24-hour interval includes both boundaries, from refresh time minus 24 hours through
 refresh time. Match totals and first/last timestamps summarize existing evidence; aggregation does
 not delete, merge, or rewrite the stored Events or Detections. Overview counts cover the matching

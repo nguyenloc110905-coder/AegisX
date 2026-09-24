@@ -17,11 +17,14 @@ class DashboardCounts:
 
 @dataclass(frozen=True)
 class OverviewCounts:
-    active_devices: int
+    enrolled_devices: int
     recent_devices: int
-    active_incidents: int
-    detection_groups_24h: int
-    detection_matches_24h: int
+    stale_devices: int
+    evidence_backed_incidents: int
+    invalid_active_incidents: int
+    security_signal_groups_24h: int
+    security_signal_matches_24h: int
+    informational_matches_24h: int
 
 
 @dataclass(frozen=True)

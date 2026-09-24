@@ -332,8 +332,10 @@ Detection/Correlation/Incident database thứ hai.
 
 ```text
 Overview [1]
-   +-- Needs attention: Incident OPEN / INVESTIGATING
-   `-- Detection activity 24 giờ: nhóm theo device + rule + severity + score
+   +-- ENROLLED / RECENT / STALE: trạng thái đăng ký và độ mới telemetry
+   +-- Needs attention: Incident OPEN / INVESTIGATING có đủ Candidate + Detection + Event
+   +-- Cảnh báo Incident active thiếu liên kết bằng chứng
+   `-- Security signals 24 giờ: Detection score > 0, nhóm theo device + rule + severity + score
 
 Devices [2]     danh sách endpoint và độ mới telemetry
 Events [3]      bằng chứng kỹ thuật đã redact, không hiện raw payload
@@ -352,8 +354,8 @@ Thao tác:
   line, metadata, token.
 - Console chỉ đọc. Nó không kill process, block network, sửa Incident hay xóa bằng chứng.
 
-Operator Triage đã qua final review sạch trên nhánh `feature/operator-triage`, gồm source-Event
-traceability, scope riêng từng bảng và query có thể hủy. Nhánh này chưa được merge vào `main`.
+Operator Triage đã được merge vào `main`, gồm source-Event traceability, scope riêng từng bảng và
+query có thể hủy. Detection điểm 0 vẫn được lưu để điều tra nhưng không chiếm bảng Security signals.
 
 ## 13. Retention và kiểm tra dữ liệu
 

@@ -1,8 +1,48 @@
 # Progress
 
+## Operator signal hygiene
+
+Status: complete and verified.
+
+- Replaced the misleading `ACTIVE / RECENT DEVICES` card with
+  `ENROLLED / RECENT / STALE`. Enrollment is configuration state; recent means telemetry within the
+  configured 90-second default threshold.
+- The Overview security table and 24-hour headline now include only deterministic Detection matches
+  with `score_contribution > 0`. Score-zero matches remain unchanged in PostgreSQL and remain
+  inspectable in `Detections [4]`; their 24-hour count is shown separately as informational.
+- `Needs attention` now requires an active Incident to have at least one linked Candidate,
+  Detection, and Event. Active rows missing any of those relationships are counted in a visible data
+  quality warning and are not silently treated as actionable security cases.
+- Added a pytest session guard that refuses `AEGISX_TEST_POSTGRES_URL` when it targets the exact
+  development database `aegisx`. The guard's allow/refuse boundaries are unit-tested.
+- No Event, Detection, Candidate, device record, telemetry semantic, risk score, Incident workflow,
+  or response behavior was changed. No database migration is required.
+
+Focused verification: 34 console/guard tests passed. A fresh dedicated PostgreSQL database was
+migrated through `0006_event_retention_index`; its console integration file passed 2 tests,
+including positive-score/informational separation and incomplete-Incident exclusion. Pointing the
+test URL at `aegisx` was rejected before collection with exit code 4.
+
+Before cleanup, a new PostgreSQL custom-format backup was validated with `pg_restore --list` and
+stored mode `0600` at
+`/home/nguyenloc/.local/state/aegisx/backups/aegisx-pre-signal-hygiene-20260924.dump`. A guarded
+transaction then deleted only the three previously audited development/test Incident IDs. The two
+evidence-less `P/1` rows and the `TEST_ELIGIBLE/1` row had to retain their audited identities and
+link counts or the transaction would abort. Post-delete read-only verification found zero of those
+Incident IDs and confirmed that the two linked Candidates, two Detections, and two Events from the
+test Incident still exist. No Device, Event, Detection, or Candidate was deleted; the development
+database now has zero Incident rows.
+
+Final verification on 2026-09-24: the complete API suite ran with all PostgreSQL integration tests
+enabled and passed `159` tests; agent passed `84`; launcher passed `67` with isolated state. Ruff
+format/check and strict mypy passed for API, agent, and launcher. Docker Compose and Podman Compose
+configuration validation, `scripts/check-foundation.sh`, and `git diff --check` passed. The isolated
+database was restored to the single `0006_event_retention_index (head)`, showed zero sessions, and
+was dropped; the development database was not reset or dropped.
+
 ## Operator triage Overview and evidence drill-down
 
-Status: complete and verified on the feature branch; polling limitations remain explicit.
+Status: complete, verified, and merged; polling limitations remain explicit.
 
 - Added immutable Overview read models and bounded, redacted SQL projections. Active attention
   means `OPEN`/`INVESTIGATING` workflow, ordered by severity/risk/evidence time/UUID, not malware

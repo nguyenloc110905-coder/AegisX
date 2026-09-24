@@ -51,11 +51,14 @@ def snapshot(*, attention: bool = True) -> DashboardSnapshot:
         counts=DashboardCounts(1, 1, 1, 1, 1),
         overview=OverviewSnapshot(
             counts=OverviewCounts(
-                active_devices=1,
+                enrolled_devices=3,
                 recent_devices=1,
-                active_incidents=len(attention_rows),
-                detection_groups_24h=2,
-                detection_matches_24h=3,
+                stale_devices=2,
+                evidence_backed_incidents=len(attention_rows),
+                invalid_active_incidents=2,
+                security_signal_groups_24h=1,
+                security_signal_matches_24h=2,
+                informational_matches_24h=1,
             ),
             attention=attention_rows,
             detection_groups=(
@@ -66,16 +69,6 @@ def snapshot(*, attention: bool = True) -> DashboardSnapshot:
                     severity="low",
                     score=5,
                     match_count=2,
-                    first_match_at=GENERATED_AT,
-                    last_match_at=GENERATED_AT,
-                ),
-                DetectionGroupRow(
-                    device_id=OTHER_DEVICE_ID,
-                    device_name="server",
-                    rule_id="PROCESS_STARTED",
-                    severity="informational",
-                    score=0,
-                    match_count=1,
                     first_match_at=GENERATED_AT,
                     last_match_at=GENERATED_AT,
                 ),
@@ -260,7 +253,7 @@ async def test_console_opens_on_overview_and_populates_attention_tables() -> Non
         assert attention.coordinate_to_cell_key(attention.cursor_coordinate).row_key.value == str(
             INCIDENT_ID
         )
-        assert app.query_one("#tbl-signal-groups", DataTable).row_count == 2
+        assert app.query_one("#tbl-signal-groups", DataTable).row_count == 1
         assert app.query_one("#tbl-devices", DataTable).row_count == 1
         assert str(app.query_one("#coverage-panel", Static).render()) == (
             "Polling telemetry only; AegisX does not prevent attacks and may miss activity "
@@ -268,6 +261,15 @@ async def test_console_opens_on_overview_and_populates_attention_tables() -> Non
         )
         assert "rule matches are not automatic alerts" in str(
             app.query_one("#log-panel", Static).render()
+        )
+        assert "3 / 1 / 2" in str(app.query_one("#stat-devices", Static).render())
+        assert "ENROLLED / RECENT / STALE" in str(app.query_one("#stat-devices", Static).render())
+        assert "SECURITY SIGNALS" in str(app.query_one("#stat-matches", Static).render())
+        assert "1 informational matches" in str(
+            app.query_one("#informational-summary", Static).render()
+        )
+        assert "2 active incident records missing complete evidence" in str(
+            app.query_one("#incident-quality-warning", Static).render()
         )
         await pilot.press("6")
         assert app.query_one("#tabs", TabbedContent).active == "incidents"
@@ -279,15 +281,31 @@ async def test_console_opens_on_overview_and_populates_attention_tables() -> Non
 
 @pytest.mark.asyncio
 async def test_empty_attention_uses_non_verdict_copy() -> None:
-    app = AegisXConsole(FakeConsoleDataSource(snapshot(attention=False)))
+    empty_snapshot = snapshot(attention=False)
+    empty_snapshot = replace(
+        empty_snapshot,
+        overview=replace(
+            empty_snapshot.overview,
+            counts=replace(
+                empty_snapshot.overview.counts,
+                invalid_active_incidents=0,
+                informational_matches_24h=0,
+            ),
+        ),
+    )
+    app = AegisXConsole(FakeConsoleDataSource(empty_snapshot))
 
     async with app.run_test() as pilot:
         await pilot.pause()
         empty_state = app.query_one("#attention-empty", Static)
         empty_copy = str(empty_state.render())
         empty_display = empty_state.display
+        warning_display = app.query_one("#incident-quality-warning", Static).display
+        informational_display = app.query_one("#informational-summary", Static).display
 
     assert empty_display is True
+    assert warning_display is False
+    assert informational_display is False
     assert "No active incidents detected" in empty_copy
     assert all(word not in empty_copy.lower() for word in ("safe", "clean", "attack-free"))
 
@@ -444,7 +462,7 @@ async def test_failed_refresh_retains_last_snapshot_and_marks_data_stale() -> No
 
         log_text = str(app.query_one("#log-panel", Static).render())
         assert app.query_one("#tbl-attention", DataTable).row_count == 1
-        assert app.query_one("#tbl-signal-groups", DataTable).row_count == 2
+        assert app.query_one("#tbl-signal-groups", DataTable).row_count == 1
         source.failure = None
         await pilot.press("r")
         await pilot.pause()
@@ -663,7 +681,11 @@ async def test_group_enter_uses_severity_score_and_overview_shows_truncation() -
         overview=replace(
             initial.overview,
             detection_groups=groups,
-            counts=replace(initial.overview.counts, detection_groups_24h=10, active_incidents=12),
+            counts=replace(
+                initial.overview.counts,
+                security_signal_groups_24h=10,
+                evidence_backed_incidents=12,
+            ),
         ),
     )
     source = FakeConsoleDataSource(initial)

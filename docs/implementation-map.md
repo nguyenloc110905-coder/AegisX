@@ -30,6 +30,10 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 - Local Telemetry Journal Foundation: schema-v2 in-place legacy migration, append-before-send,
   persistent `PENDING`/`ACKED`/`QUARANTINED` rows, deterministic priority retention, logical quota,
   bounded gap reporting, checksum verification, and Docker-free local maintenance commands.
+- Operator signal hygiene: Overview separates enrolled/recent/stale devices, shows only
+  positive-score Detections as 24-hour security signals, retains score-zero matches as
+  informational evidence, and excludes active Incident records missing Candidate/Detection/Event
+  links while reporting their count.
 
 ### Partially implemented
 
@@ -52,10 +56,10 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Verified checks
 
-Latest operator-triage verification: 2026-09-22 local time; exact commands and host observations
-are recorded in [progress.md](progress.md#operator-triage-overview-and-evidence-drill-down).
+Latest operator-signal-hygiene verification: 2026-09-24 local time; exact commands and cleanup
+evidence are recorded in [progress.md](progress.md#operator-signal-hygiene).
 
-- API: 143 pytest cases passed with PostgreSQL integration enabled; Ruff
+- API: 159 pytest cases passed with PostgreSQL integration enabled; Ruff
   format/lint passed; strict mypy passed on 56 source files.
 - Agent: 84 pytest cases passed; Ruff format/lint passed; strict mypy passed on 19 source files.
 - Launcher: 67 pytest cases passed with isolated state; Ruff format/lint passed; strict mypy
@@ -300,7 +304,11 @@ The most complete implemented flow is one agent collection cycle through Postgre
   directly, while `TelemetryIngestionService` owns transactional telemetry/detection/correlation
   persistence; neither write path has a repository abstraction.
 - `0001_device_event` creates Device/Event, `0002_network_fields` adds network columns/indexes, `0003_detection_foundation` creates Detection storage, `0004_correlation_foundation` creates Candidate/evidence storage, and `0005_incident_foundation` creates Incident/audit/evidence storage. Alembic async environment loads `Base.metadata` and settings.
-- Fast persistence/API tests use SQLite. A marked integration test requires `AEGISX_TEST_POSTGRES_URL` and validates registration, authenticated ingestion, promoted fields, Candidate evidence/idempotency, and cleanup against PostgreSQL after Alembic migration.
+- Fast persistence/API tests use SQLite. Marked integration tests require
+  `AEGISX_TEST_POSTGRES_URL` and validate registration, authenticated ingestion, promoted fields,
+  Candidate evidence/idempotency, console aggregation, and cleanup against PostgreSQL after
+  Alembic migration. The test session refuses the exact development database name `aegisx`; use a
+  separately created test database.
 
 ## 7. Agent implementation
 

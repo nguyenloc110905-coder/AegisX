@@ -49,6 +49,8 @@ class AegisXConsole(App[None]):
     TabbedContent { height: 1fr; }
     TabPane { padding: 0; }
     .section-title { height: 1; padding: 0 1; color: #8fb8d8; }
+    .quality-note { display: none; height: 1; padding: 0 1; color: #e0a84f; }
+    #informational-summary { color: #8fb8d8; }
     #attention-empty { display: none; height: 1; padding: 0 1; color: #8fb8d8; }
     #tbl-attention, #tbl-signal-groups { height: 1fr; }
     DataTable { height: 1fr; border: round #1e3a5f; background: #060d14; }
@@ -96,12 +98,14 @@ class AegisXConsole(App[None]):
                         "No active incidents detected; monitoring remains active.",
                         id="attention-empty",
                     )
+                    yield Static("", id="incident-quality-warning", classes="quality-note")
                     yield DataTable(id="tbl-attention", cursor_type="row", zebra_stripes=True)
                     yield Static(
                         "Detection activity · trailing 24 hours",
                         id="groups-title",
                         classes="section-title",
                     )
+                    yield Static("", id="informational-summary", classes="quality-note")
                     yield DataTable(id="tbl-signal-groups", cursor_type="row", zebra_stripes=True)
                 with TabPane("Devices [2]", id="devices"):
                     yield DataTable(id="tbl-devices", cursor_type="row", zebra_stripes=True)
@@ -216,7 +220,7 @@ class AegisXConsole(App[None]):
             f"stored evidence: {snapshot.counts.events} events, "
             f"{snapshot.counts.detections} detections, "
             f"{snapshot.counts.candidates} candidates, "
-            f"{snapshot.counts.open_incidents} open incidents · "
+            f"{snapshot.counts.open_incidents} open incident records · "
             "rule matches are not automatic alerts · press Enter to inspect or c to clear filter"
         )
         self._set_status("")
@@ -375,20 +379,39 @@ class AegisXConsole(App[None]):
         overview = snapshot.overview
         self.query_one("#attention-title", Static).update(
             f"Needs attention · showing {len(overview.attention)} of "
-            f"{overview.counts.active_incidents}"
+            f"{overview.counts.evidence_backed_incidents}"
         )
         self.query_one("#groups-title", Static).update(
-            "Detection activity · trailing 24 hours · "
+            "Security signals · trailing 24 hours · "
             f"showing {len(overview.detection_groups)} of "
-            f"{overview.counts.detection_groups_24h} groups"
+            f"{overview.counts.security_signal_groups_24h} groups"
         )
+        incident_warning = self.query_one("#incident-quality-warning", Static)
+        incident_warning.update(
+            f"{overview.counts.invalid_active_incidents} active incident records missing complete "
+            "evidence links; excluded from Needs attention."
+        )
+        incident_warning.display = overview.counts.invalid_active_incidents > 0
+        informational_summary = self.query_one("#informational-summary", Static)
+        informational_summary.update(
+            f"{overview.counts.informational_matches_24h} informational matches retained; "
+            "open Detections [4] to inspect."
+        )
+        informational_summary.display = overview.counts.informational_matches_24h > 0
         values = {
             "stat-devices": (
-                f"{overview.counts.active_devices} / {overview.counts.recent_devices}",
-                "ACTIVE / RECENT DEVICES",
+                f"{overview.counts.enrolled_devices} / {overview.counts.recent_devices} / "
+                f"{overview.counts.stale_devices}",
+                "ENROLLED / RECENT / STALE",
             ),
-            "stat-incidents": (overview.counts.active_incidents, "ACTIVE INCIDENTS"),
-            "stat-matches": (overview.counts.detection_matches_24h, "MATCHES · 24H"),
+            "stat-incidents": (
+                overview.counts.evidence_backed_incidents,
+                "NEEDS ATTENTION",
+            ),
+            "stat-matches": (
+                overview.counts.security_signal_matches_24h,
+                "SECURITY SIGNALS · 24H",
+            ),
             "stat-generated": (_timestamp(overview.generated_at), "GENERATED"),
         }
         for widget_id, (value, label) in values.items():

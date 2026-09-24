@@ -154,6 +154,7 @@ async def test_console_queries_on_migrated_postgresql_are_exact_and_read_only() 
     before_detection_id = UUID("82000000-0000-0000-0000-000000000003")
     after_detection_id = UUID("82000000-0000-0000-0000-000000000004")
     cross_device_detection_id = UUID("82000000-0000-0000-0000-000000000005")
+    informational_detection_id = UUID("82000000-0000-0000-0000-000000000006")
 
     critical_id = UUID("83000000-0000-0000-0000-000000000001")
     high_risk_id = UUID("83000000-0000-0000-0000-000000000002")
@@ -245,6 +246,15 @@ async def test_console_queries_on_migrated_postgresql_are_exact_and_read_only() 
                     event_id=UUID("82000000-0000-0000-0001-000000000005"),
                     device_id=other_device_id,
                     timestamp=evaluation_time,
+                ),
+                _detection(
+                    detection_id=informational_detection_id,
+                    event_id=UUID("82000000-0000-0000-0001-000000000006"),
+                    device_id=primary_device_id,
+                    timestamp=evaluation_time,
+                    rule_id="POSTGRES_INFORMATIONAL_RULE",
+                    severity="informational",
+                    score=0,
                 ),
             )
             for event_row, detection in detection_pairs:
@@ -433,23 +443,19 @@ async def test_console_queries_on_migrated_postgresql_are_exact_and_read_only() 
             primary_device_id,
         ]
         primary_group = next(row for row in boundary_groups if row.device_id == primary_device_id)
-        assert snapshot.overview.counts.active_incidents == 8
-        assert snapshot.overview.counts.detection_groups_24h == 2
-        assert snapshot.overview.counts.detection_matches_24h == 3
+        assert snapshot.overview.counts.enrolled_devices == 2
+        assert snapshot.overview.counts.recent_devices == 1
+        assert snapshot.overview.counts.stale_devices == 1
+        assert snapshot.overview.counts.evidence_backed_incidents == 1
+        assert snapshot.overview.counts.invalid_active_incidents == 7
+        assert snapshot.overview.counts.security_signal_groups_24h == 2
+        assert snapshot.overview.counts.security_signal_matches_24h == 3
+        assert snapshot.overview.counts.informational_matches_24h == 1
         assert primary_group.match_count == 2
         assert primary_group.first_match_at == cutoff
         assert primary_group.last_match_at == evaluation_time - timedelta(hours=1)
 
-        assert [row.id for row in snapshot.overview.attention] == [
-            critical_id,
-            high_risk_id,
-            high_newer_id,
-            high_tie_first_id,
-            high_tie_second_id,
-            medium_id,
-            low_id,
-            informational_id,
-        ]
+        assert [row.id for row in snapshot.overview.attention] == [medium_id]
         assert resolved_id not in {row.id for row in snapshot.overview.attention}
 
         detection_group = await repository.load_detection_group(

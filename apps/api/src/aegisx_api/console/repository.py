@@ -92,17 +92,53 @@ class ConsoleRepository:
             Detection.timestamp >= cutoff,
             Detection.timestamp <= current_time,
         )
+        security_signal_window = (*detection_window, Detection.score_contribution > 0)
+        active_incident = Incident.status.in_(("OPEN", "INVESTIGATING"))
+        has_candidate = (
+            select(incident_correlation_candidates.c.candidate_id)
+            .where(incident_correlation_candidates.c.incident_id == Incident.id)
+            .exists()
+        )
+        has_detection = (
+            select(incident_detections.c.detection_id)
+            .where(incident_detections.c.incident_id == Incident.id)
+            .exists()
+        )
+        has_event = (
+            select(incident_events.c.event_id)
+            .where(incident_events.c.incident_id == Incident.id)
+            .exists()
+        )
+        complete_incident_evidence = and_(has_candidate, has_detection, has_event)
         async with self._session_factory() as session:
-            active_devices = await self._count(session, Device, Device.is_active.is_(True))
-            active_incidents = await self._count(
+            enrolled_devices = await self._count(session, Device, Device.is_active.is_(True))
+            recent_devices = await self._count(
+                session,
+                Device,
+                and_(
+                    Device.is_active.is_(True),
+                    Device.last_seen_at >= current_time - self._stale_after,
+                ),
+            )
+            evidence_backed_incidents = await self._count(
                 session,
                 Incident,
-                Incident.status.in_(("OPEN", "INVESTIGATING")),
+                and_(active_incident, complete_incident_evidence),
             )
-            detection_matches_24h = await self._count(
+            invalid_active_incidents = await self._count(
+                session,
+                Incident,
+                and_(active_incident, ~complete_incident_evidence),
+            )
+            security_signal_matches_24h = await self._count(
                 session,
                 Detection,
-                and_(*detection_window),
+                and_(*security_signal_window),
+            )
+            informational_matches_24h = await self._count(
+                session,
+                Detection,
+                and_(*detection_window, Detection.score_contribution == 0),
             )
             detection_group_subquery = (
                 select(
@@ -111,7 +147,7 @@ class ConsoleRepository:
                     Detection.severity,
                     Detection.score_contribution,
                 )
-                .where(*detection_window)
+                .where(*security_signal_window)
                 .group_by(
                     Detection.device_id,
                     Detection.rule_id,
@@ -120,7 +156,7 @@ class ConsoleRepository:
                 )
                 .subquery()
             )
-            detection_groups_24h = int(
+            security_signal_groups_24h = int(
                 (await session.scalar(select(func.count()).select_from(detection_group_subquery)))
                 or 0
             )
@@ -152,7 +188,7 @@ class ConsoleRepository:
                             Incident.last_evidence_at,
                         )
                         .join(Device, Device.id == Incident.device_id)
-                        .where(Incident.status.in_(("OPEN", "INVESTIGATING")))
+                        .where(active_incident, complete_incident_evidence)
                         .order_by(
                             severity_rank.desc(),
                             Incident.risk_score.desc(),
@@ -190,7 +226,7 @@ class ConsoleRepository:
                             last_match_at,
                         )
                         .join(Device, Device.id == Detection.device_id)
-                        .where(*detection_window)
+                        .where(*security_signal_window)
                         .group_by(
                             Detection.device_id,
                             Detection.rule_id,
@@ -210,25 +246,21 @@ class ConsoleRepository:
             )
             overview = OverviewSnapshot(
                 counts=OverviewCounts(
-                    active_devices=active_devices,
-                    recent_devices=await self._count(
-                        session,
-                        Device,
-                        and_(
-                            Device.is_active.is_(True),
-                            Device.last_seen_at >= current_time - self._stale_after,
-                        ),
-                    ),
-                    active_incidents=active_incidents,
-                    detection_groups_24h=detection_groups_24h,
-                    detection_matches_24h=detection_matches_24h,
+                    enrolled_devices=enrolled_devices,
+                    recent_devices=recent_devices,
+                    stale_devices=enrolled_devices - recent_devices,
+                    evidence_backed_incidents=evidence_backed_incidents,
+                    invalid_active_incidents=invalid_active_incidents,
+                    security_signal_groups_24h=security_signal_groups_24h,
+                    security_signal_matches_24h=security_signal_matches_24h,
+                    informational_matches_24h=informational_matches_24h,
                 ),
                 attention=attention,
                 detection_groups=detection_groups,
                 generated_at=current_time,
             )
             counts = DashboardCounts(
-                devices=active_devices,
+                devices=enrolled_devices,
                 events=await self._count(session, Event),
                 detections=await self._count(session, Detection),
                 candidates=await self._count(session, CorrelationCandidate),

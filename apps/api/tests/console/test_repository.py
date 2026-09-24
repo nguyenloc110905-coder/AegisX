@@ -128,6 +128,31 @@ def _incident(
     )
 
 
+def _attach_complete_evidence(
+    incident: Incident,
+    *,
+    timestamp: datetime,
+) -> tuple[CorrelationCandidate, Event, Detection]:
+    event, detection = _detection(
+        device_id=incident.device_id,
+        timestamp=timestamp,
+        rule_id="TEST_SECURITY_SIGNAL",
+        severity="medium",
+        score=20,
+    )
+    candidate_id = uuid4()
+    candidate = _candidate(
+        candidate_id=candidate_id,
+        device_id=incident.device_id,
+        timestamp=timestamp,
+        correlation_key=candidate_id.hex * 2,
+    )
+    incident.candidates.append(candidate)
+    incident.detections.append(detection)
+    incident.events.append(event)
+    return candidate, event, detection
+
+
 @pytest.mark.asyncio
 async def test_repository_loads_bounded_display_records_without_device_secret() -> None:
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
@@ -394,16 +419,15 @@ async def test_repository_loads_priority_and_inclusive_24_hour_overview() -> Non
     )
     snapshot = await repository.load(limit=20)
 
-    assert [row.status for row in snapshot.overview.attention] == [
-        "OPEN",
-        "INVESTIGATING",
-    ]
-    assert [row.severity for row in snapshot.overview.attention] == ["critical", "high"]
-    assert snapshot.overview.counts.active_devices == 2
+    assert snapshot.overview.counts.enrolled_devices == 2
     assert snapshot.overview.counts.recent_devices == 1
-    assert snapshot.overview.counts.active_incidents == 2
-    assert snapshot.overview.counts.detection_groups_24h == 2
-    assert snapshot.overview.counts.detection_matches_24h == 3
+    assert snapshot.overview.counts.stale_devices == 1
+    assert snapshot.overview.counts.evidence_backed_incidents == 0
+    assert snapshot.overview.counts.invalid_active_incidents == 2
+    assert snapshot.overview.counts.security_signal_groups_24h == 1
+    assert snapshot.overview.counts.security_signal_matches_24h == 2
+    assert snapshot.overview.counts.informational_matches_24h == 1
+    assert snapshot.overview.attention == ()
     assert snapshot.overview.detection_groups[0].match_count == 2
     assert snapshot.overview.detection_groups[0].first_match_at == cutoff
     assert snapshot.overview.detection_groups[0].last_match_at == evaluation_time - timedelta(
@@ -411,12 +435,12 @@ async def test_repository_loads_priority_and_inclusive_24_hour_overview() -> Non
     )
     limited_snapshot = await repository.load(limit=1)
     assert len(limited_snapshot.overview.detection_groups) == 1
-    assert limited_snapshot.overview.counts.detection_groups_24h == 2
+    assert limited_snapshot.overview.counts.security_signal_groups_24h == 1
     assert snapshot.overview.generated_at == evaluation_time
     assert not hasattr(snapshot.overview.detection_groups[0], "payload")
-    assert not hasattr(snapshot.overview.attention[0], "token_digest")
+    assert snapshot.overview.attention == ()
     with pytest.raises(FrozenInstanceError):
-        snapshot.overview.counts.active_devices = 0  # type: ignore[misc]
+        snapshot.overview.counts.enrolled_devices = 0  # type: ignore[misc]
 
     await repository.close()
 
@@ -438,46 +462,53 @@ async def test_repository_orders_attention_by_incident_uuid_after_equal_priority
         session.add(
             _device(device_id=device_id, name="tie-workstation", last_seen_at=evaluation_time)
         )
-        session.add_all(
-            [
-                _incident(
-                    incident_id=newest_id,
-                    device_id=device_id,
-                    title="Newest equal-risk incident",
-                    status="OPEN",
-                    severity="medium",
-                    risk_score=50,
-                    last_evidence_at=evaluation_time - timedelta(minutes=1),
-                ),
-                _incident(
-                    incident_id=highest_risk_id,
-                    device_id=device_id,
-                    title="Highest-risk incident",
-                    status="OPEN",
-                    severity="medium",
-                    risk_score=60,
-                    last_evidence_at=evaluation_time - timedelta(minutes=10),
-                ),
-                _incident(
-                    incident_id=later_id,
-                    device_id=device_id,
-                    title="Second stable identifier",
-                    status="OPEN",
-                    severity="medium",
-                    risk_score=50,
-                    last_evidence_at=tie_time,
-                ),
-                _incident(
-                    incident_id=earlier_id,
-                    device_id=device_id,
-                    title="First stable identifier",
-                    status="OPEN",
-                    severity="medium",
-                    risk_score=50,
-                    last_evidence_at=tie_time,
-                ),
-            ]
-        )
+        incidents = [
+            _incident(
+                incident_id=newest_id,
+                device_id=device_id,
+                title="Newest equal-risk incident",
+                status="OPEN",
+                severity="medium",
+                risk_score=50,
+                last_evidence_at=evaluation_time - timedelta(minutes=1),
+            ),
+            _incident(
+                incident_id=highest_risk_id,
+                device_id=device_id,
+                title="Highest-risk incident",
+                status="OPEN",
+                severity="medium",
+                risk_score=60,
+                last_evidence_at=evaluation_time - timedelta(minutes=10),
+            ),
+            _incident(
+                incident_id=later_id,
+                device_id=device_id,
+                title="Second stable identifier",
+                status="OPEN",
+                severity="medium",
+                risk_score=50,
+                last_evidence_at=tie_time,
+            ),
+            _incident(
+                incident_id=earlier_id,
+                device_id=device_id,
+                title="First stable identifier",
+                status="OPEN",
+                severity="medium",
+                risk_score=50,
+                last_evidence_at=tie_time,
+            ),
+        ]
+        evidence = [
+            item
+            for incident in incidents
+            for item in _attach_complete_evidence(
+                incident,
+                timestamp=incident.last_evidence_at,
+            )
+        ]
+        session.add_all([*incidents, *evidence])
         await session.commit()
 
     repository = ConsoleRepository(session_factory, engine=engine, now=lambda: evaluation_time)
@@ -523,9 +554,10 @@ async def test_repository_aggregates_many_detection_matches_without_deleting_his
     repository = ConsoleRepository(session_factory, engine=engine, now=lambda: evaluation_time)
     snapshot = await repository.load(limit=20)
 
-    assert snapshot.overview.detection_groups[0].match_count == 1_000
-    assert snapshot.overview.counts.detection_groups_24h == 1
-    assert snapshot.overview.counts.detection_matches_24h == 1_000
+    assert snapshot.overview.detection_groups == ()
+    assert snapshot.overview.counts.security_signal_groups_24h == 0
+    assert snapshot.overview.counts.security_signal_matches_24h == 0
+    assert snapshot.overview.counts.informational_matches_24h == 1_000
     assert snapshot.counts.detections == 1_000
     await repository.close()
 
@@ -828,7 +860,7 @@ async def test_same_device_rule_groups_keep_distinct_severity_and_score() -> Non
                 )
             await session.commit()
         overview = (await repository.load()).overview
-        assert overview.counts.detection_groups_24h == 3
+        assert overview.counts.security_signal_groups_24h == 3
         assert [
             (row.severity, row.score, row.match_count) for row in overview.detection_groups
         ] == [
