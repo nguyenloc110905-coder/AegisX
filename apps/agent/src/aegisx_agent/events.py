@@ -24,9 +24,14 @@ class NormalizedEvent(BaseModel):
     metadata: dict[str, str | int | float | bool | None]
 
 
-def normalize_observation(observation: Observation) -> NormalizedEvent:
+def normalize_observation(
+    observation: Observation,
+    *,
+    event_id: str | None = None,
+    timestamp: datetime | None = None,
+) -> NormalizedEvent:
     return NormalizedEvent(
-        id=str(uuid4()),
-        timestamp=datetime.now(UTC),
+        id=event_id or str(uuid4()),
+        timestamp=timestamp or datetime.now(UTC),
         **observation.model_dump(),
     )
