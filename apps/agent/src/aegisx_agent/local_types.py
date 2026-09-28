@@ -21,6 +21,44 @@ class CoverageGapCategory(StrEnum):
     STORAGE_WRITE_FAILURE = "STORAGE_WRITE_FAILURE"
     CLOCK_REGRESSION = "CLOCK_REGRESSION"
     LEGACY_MIGRATION_FAILURE = "LEGACY_MIGRATION_FAILURE"
+    RING_BUFFER_LOSS = "RING_BUFFER_LOSS"
+    HELPER_DISCONNECTED = "HELPER_DISCONNECTED"
+    HELPER_PROTOCOL_ERROR = "HELPER_PROTOCOL_ERROR"
+    REALTIME_UNSUPPORTED = "REALTIME_UNSUPPORTED"
+    REALTIME_PERMISSION_DENIED = "REALTIME_PERMISSION_DENIED"
+    REALTIME_START_FAILURE = "REALTIME_START_FAILURE"
+    CLOCK_DISCONTINUITY = "CLOCK_DISCONTINUITY"
+
+
+class RecoveryMode(StrEnum):
+    REALTIME = "realtime"
+    POLLING = "polling"
+    UNAVAILABLE = "unavailable"
+
+
+@dataclass(frozen=True, slots=True)
+class CoverageGap:
+    id: int
+    started_at: datetime
+    ended_at: datetime
+    category: CoverageGapCategory
+    reason: str
+    dropped_event_count: int | None
+    recovery_mode: RecoveryMode
+    reported_event_id: str | None
+    reported_at: datetime | None
+
+    def __post_init__(self) -> None:
+        if self.id <= 0:
+            raise ValueError("coverage gap id must be positive")
+        _require_aware(self.started_at, "started_at")
+        _require_aware(self.ended_at, "ended_at")
+        if self.ended_at < self.started_at:
+            raise ValueError("coverage gap end must not precede start")
+        if self.dropped_event_count is not None and self.dropped_event_count < 0:
+            raise ValueError("dropped event count must be non-negative")
+        if self.reported_at is not None:
+            _require_aware(self.reported_at, "reported_at")
 
 
 def _require_aware(value: datetime, field: str) -> None:

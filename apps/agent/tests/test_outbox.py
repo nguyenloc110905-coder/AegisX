@@ -9,6 +9,7 @@ import pytest
 
 from aegisx_agent.events import NormalizedEvent
 from aegisx_agent.local_store import LocalStoreCapacityError
+from aegisx_agent.local_types import CoverageGapCategory, RecoveryMode
 from aegisx_agent.outbox import AsyncOutbox, Outbox
 
 
@@ -96,6 +97,23 @@ async def test_async_outbox_preserves_order_idempotency_and_quarantine(tmp_path:
     assert await outbox.count() == 0
     assert await outbox.quarantine_count() == 1
     assert await outbox.quarantine_reasons() == ["http_422"]
+    await outbox.close()
+
+
+@pytest.mark.asyncio
+async def test_async_outbox_exposes_serialized_gap_lifecycle(tmp_path: Path) -> None:
+    outbox = await AsyncOutbox.open(tmp_path / "outbox.sqlite3", max_events=10)
+
+    gap_id = await outbox.open_gap(CoverageGapCategory.REALTIME_START_FAILURE, None)
+    closed = await outbox.close_gap(
+        CoverageGapCategory.REALTIME_START_FAILURE,
+        RecoveryMode.POLLING,
+    )
+
+    assert gap_id > 0
+    assert closed is not None
+    assert closed.id == gap_id
+    assert await outbox.unreported_closed_gaps() == (closed,)
     await outbox.close()
 
 

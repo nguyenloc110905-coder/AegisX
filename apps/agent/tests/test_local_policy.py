@@ -25,13 +25,20 @@ def _event() -> NormalizedEvent:
 
 
 def test_local_policy_classifies_known_families_and_fails_closed() -> None:
-    assert LOCAL_POLICY_VERSION == 1
-    assert classify_event("process.resource_usage") is EventPriority.BULK
-    assert classify_event("network.listener_observed") is EventPriority.BULK
-    assert classify_event("system.status") is EventPriority.OPERATIONAL
-    assert classify_event("process.started") is EventPriority.SECURITY
-    assert classify_event("network.connection_closed") is EventPriority.SECURITY
-    assert classify_event("future.event") is EventPriority.UNCLASSIFIED
+    assert LOCAL_POLICY_VERSION == 2
+    assert classify_event("process.resource_usage", "process_collector") is EventPriority.BULK
+    assert classify_event("network.listener_observed", "network_collector") is EventPriority.BULK
+    assert classify_event("system.status", "system_collector") is EventPriority.OPERATIONAL
+    assert classify_event("process.started", "process_ebpf") is EventPriority.BULK
+    assert classify_event("process.exec_observed", "process_ebpf") is EventPriority.BULK
+    assert classify_event("process.exited", "process_ebpf") is EventPriority.BULK
+    assert classify_event("process.started", "process_collector") is EventPriority.SECURITY
+    assert classify_event("process.exited", "process_collector") is EventPriority.SECURITY
+    assert classify_event("telemetry.coverage_gap", "coverage_reporter") is EventPriority.SECURITY
+    assert (
+        classify_event("network.connection_closed", "network_collector") is EventPriority.SECURITY
+    )
+    assert classify_event("future.event", "future") is EventPriority.UNCLASSIFIED
     assert retention_for(EventPriority.BULK) == timedelta(hours=24)
     assert retention_for(EventPriority.OPERATIONAL) == timedelta(days=7)
     assert retention_for(EventPriority.SECURITY) == timedelta(days=30)

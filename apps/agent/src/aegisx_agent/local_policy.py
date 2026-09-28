@@ -6,7 +6,7 @@ from typing import Final
 from aegisx_agent.events import NormalizedEvent
 from aegisx_agent.local_types import DeliveryState, EventPriority
 
-LOCAL_POLICY_VERSION: Final = 1
+LOCAL_POLICY_VERSION: Final = 2
 
 EVENT_PRIORITIES: Final = {
     "process.resource_usage": EventPriority.BULK,
@@ -19,7 +19,12 @@ EVENT_PRIORITIES: Final = {
     "network.listener_closed": EventPriority.SECURITY,
     "network.connection_opened": EventPriority.SECURITY,
     "network.connection_closed": EventPriority.SECURITY,
+    "telemetry.coverage_gap": EventPriority.SECURITY,
 }
+
+REALTIME_PROCESS_EVENT_TYPES: Final = frozenset(
+    {"process.started", "process.exec_observed", "process.exited"}
+)
 
 RETENTION_BY_PRIORITY: Final = {
     EventPriority.BULK: timedelta(hours=24),
@@ -28,7 +33,9 @@ RETENTION_BY_PRIORITY: Final = {
 }
 
 
-def classify_event(event_type: str) -> EventPriority:
+def classify_event(event_type: str, source: str) -> EventPriority:
+    if source == "process_ebpf" and event_type in REALTIME_PROCESS_EVENT_TYPES:
+        return EventPriority.BULK
     return EVENT_PRIORITIES.get(event_type, EventPriority.UNCLASSIFIED)
 
 

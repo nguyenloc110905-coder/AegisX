@@ -42,7 +42,7 @@ def make_store(path: Path) -> LocalTelemetryStore:
     )
 
 
-def test_fresh_store_is_private_wal_full_and_schema_v2(tmp_path: Path) -> None:
+def test_fresh_store_is_private_wal_full_and_schema_v3(tmp_path: Path) -> None:
     path = tmp_path / "state" / "outbox.sqlite3"
     store = make_store(path)
 
@@ -52,7 +52,7 @@ def test_fresh_store_is_private_wal_full_and_schema_v2(tmp_path: Path) -> None:
     assert os.stat(path.parent).st_mode & 0o777 == 0o700
     assert os.stat(path).st_mode & 0o777 == 0o600
     with sqlite3.connect(path) as connection:
-        assert connection.execute("PRAGMA user_version").fetchone() == (2,)
+        assert connection.execute("PRAGMA user_version").fetchone() == (3,)
         assert connection.execute("PRAGMA journal_mode").fetchone() == ("wal",)
         assert connection.execute("PRAGMA synchronous").fetchone() == (2,)
         row = connection.execute(
@@ -137,7 +137,7 @@ def test_store_rejects_symlink_database_target(tmp_path: Path) -> None:
 def test_store_refuses_schema_newer_than_supported(tmp_path: Path) -> None:
     path = tmp_path / "outbox.sqlite3"
     with sqlite3.connect(path) as connection:
-        connection.execute("PRAGMA user_version = 3")
+        connection.execute("PRAGMA user_version = 4")
 
     with pytest.raises(LocalStoreMigrationError, match="newer schema version"):
         make_store(path)
@@ -284,8 +284,8 @@ def test_data_status_contains_counts_and_no_raw_payload(tmp_path: Path) -> None:
 
     status = store.data_status()
 
-    assert status.policy_version == 1
-    assert status.schema_version == 2
+    assert status.policy_version == 2
+    assert status.schema_version == 3
     assert status.event_count == 2
     assert status.pending_count == 0
     assert status.acknowledged_count == 1
@@ -384,6 +384,21 @@ def test_retention_cutoff_is_inclusive_and_preserves_noneligible_states(tmp_path
     assert store.delivery_state(events[1].id) is None
     assert store.delivery_state(events[2].id) is DeliveryState.PENDING
     assert store.delivery_state(events[3].id) is DeliveryState.ACKED
+    store.close()
+
+
+def test_journal_persists_source_aware_process_priority(tmp_path: Path) -> None:
+    store = make_store(tmp_path / "outbox.sqlite3")
+    realtime = event(FIRST_ID, "process.started")
+    realtime = realtime.model_copy(update={"source": "process_ebpf"})
+    polling = event(SECOND_ID, "process.started")
+    polling = polling.model_copy(update={"source": "process_collector"})
+
+    store.enqueue([realtime, polling])
+
+    assert store._connection.execute(
+        "SELECT event_id, priority FROM local_events ORDER BY sequence"
+    ).fetchall() == [(FIRST_ID, "BULK"), (SECOND_ID, "SECURITY")]
     store.close()
 
 

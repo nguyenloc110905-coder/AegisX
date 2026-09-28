@@ -18,6 +18,7 @@ from aegisx_agent.local_policy import (
     retention_for,
 )
 from aegisx_agent.local_types import (
+    CoverageGap,
     CoverageGapCategory,
     EventPriority,
     LocalDataStatus,
@@ -26,9 +27,10 @@ from aegisx_agent.local_types import (
     LocalPruneResult,
     LocalPruneRuleReport,
     LocalVerifyResult,
+    RecoveryMode,
 )
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MAX_COVERAGE_GAPS = 1000
 
 _GAP_REASONS = {
@@ -36,6 +38,13 @@ _GAP_REASONS = {
     CoverageGapCategory.STORAGE_WRITE_FAILURE: "local telemetry storage write failed",
     CoverageGapCategory.CLOCK_REGRESSION: "local clock moved backwards",
     CoverageGapCategory.LEGACY_MIGRATION_FAILURE: "legacy outbox migration failed",
+    CoverageGapCategory.RING_BUFFER_LOSS: "realtime process ring buffer lost records",
+    CoverageGapCategory.HELPER_DISCONNECTED: "realtime process helper disconnected",
+    CoverageGapCategory.HELPER_PROTOCOL_ERROR: "realtime helper protocol validation failed",
+    CoverageGapCategory.REALTIME_UNSUPPORTED: "realtime process telemetry is unsupported",
+    CoverageGapCategory.REALTIME_PERMISSION_DENIED: "realtime process permission was denied",
+    CoverageGapCategory.REALTIME_START_FAILURE: "realtime process helper failed to start",
+    CoverageGapCategory.CLOCK_DISCONTINUITY: "kernel and wall clock anchors diverged",
 }
 
 
@@ -122,6 +131,9 @@ class LocalTelemetryStore:
             )
         if version == SCHEMA_VERSION:
             return
+        if version == 2:
+            self._migrate_v2()
+            return
         if version != 0:
             raise LocalStoreMigrationError(f"unsupported local telemetry schema version {version}")
         self._migrate_v0()
@@ -129,7 +141,7 @@ class LocalTelemetryStore:
     def _migrate_v0(self) -> None:
         try:
             self._connection.execute("BEGIN EXCLUSIVE")
-            self._create_schema_v2()
+            self._create_schema_v3()
             tables = self._table_names()
             pending_rows: list[tuple[object, ...]] = []
             quarantine_rows: list[tuple[object, ...]] = []
@@ -158,7 +170,7 @@ class LocalTelemetryStore:
             self._connection.rollback()
             raise LocalStoreMigrationError("legacy migration failed") from error
 
-    def _create_schema_v2(self) -> None:
+    def _create_schema_v3(self) -> None:
         self._connection.execute(
             """
             CREATE TABLE local_events (
@@ -208,7 +220,22 @@ class LocalTelemetryStore:
                 ended_at TEXT,
                 category TEXT NOT NULL,
                 reason TEXT NOT NULL,
-                dropped_event_count INTEGER NOT NULL CHECK (dropped_event_count >= 0)
+                dropped_event_count INTEGER CHECK (
+                    dropped_event_count IS NULL OR dropped_event_count >= 0
+                ),
+                recovery_mode TEXT CHECK (
+                    recovery_mode IS NULL OR recovery_mode IN ('realtime', 'polling', 'unavailable')
+                ),
+                reported_event_id TEXT UNIQUE,
+                reported_at TEXT,
+                CHECK (
+                    (ended_at IS NULL AND recovery_mode IS NULL)
+                    OR (ended_at IS NOT NULL AND recovery_mode IS NOT NULL)
+                ),
+                CHECK (
+                    (reported_event_id IS NULL AND reported_at IS NULL)
+                    OR (reported_event_id IS NOT NULL AND reported_at IS NOT NULL)
+                )
             )
             """
         )
@@ -219,6 +246,57 @@ class LocalTelemetryStore:
             "INSERT INTO local_store_metadata (key, value) VALUES (?, ?)",
             [("policy_version", str(LOCAL_POLICY_VERSION)), ("legacy_migration", "complete")],
         )
+
+    def _migrate_v2(self) -> None:
+        try:
+            self._connection.execute("BEGIN EXCLUSIVE")
+            self._connection.execute("ALTER TABLE coverage_gaps RENAME TO coverage_gaps_v2")
+            self._connection.execute(
+                """
+                CREATE TABLE coverage_gaps (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    started_at TEXT NOT NULL,
+                    ended_at TEXT,
+                    category TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    dropped_event_count INTEGER CHECK (
+                        dropped_event_count IS NULL OR dropped_event_count >= 0
+                    ),
+                    recovery_mode TEXT CHECK (
+                        recovery_mode IS NULL
+                        OR recovery_mode IN ('realtime', 'polling', 'unavailable')
+                    ),
+                    reported_event_id TEXT UNIQUE,
+                    reported_at TEXT,
+                    CHECK (
+                        (ended_at IS NULL AND recovery_mode IS NULL)
+                        OR (ended_at IS NOT NULL AND recovery_mode IS NOT NULL)
+                    ),
+                    CHECK (
+                        (reported_event_id IS NULL AND reported_at IS NULL)
+                        OR (reported_event_id IS NOT NULL AND reported_at IS NOT NULL)
+                    )
+                )
+                """
+            )
+            self._connection.execute(
+                "INSERT INTO coverage_gaps "
+                "(id, started_at, ended_at, category, reason, dropped_event_count, recovery_mode) "
+                "SELECT id, started_at, ended_at, category, reason, dropped_event_count, "
+                "CASE WHEN ended_at IS NULL THEN NULL ELSE 'unavailable' END "
+                "FROM coverage_gaps_v2"
+            )
+            self._connection.execute("DROP TABLE coverage_gaps_v2")
+            self._connection.execute(
+                "INSERT INTO local_store_metadata (key, value) VALUES ('policy_version', ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (str(LOCAL_POLICY_VERSION),),
+            )
+            self._connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+            self._connection.commit()
+        except sqlite3.Error as error:
+            self._connection.rollback()
+            raise LocalStoreMigrationError("schema v2 migration failed") from error
 
     def _table_names(self) -> set[str]:
         return {
@@ -257,34 +335,47 @@ class LocalTelemetryStore:
         self,
         category: CoverageGapCategory,
         recorded_at: datetime,
-        dropped_event_count: int,
+        dropped_event_count: int | None,
         *,
         closed: bool = False,
-    ) -> None:
+        recovery_mode: RecoveryMode | None = None,
+    ) -> int:
         existing = self._connection.execute(
-            "SELECT id FROM coverage_gaps WHERE category = ? AND ended_at IS NULL "
+            "SELECT id, dropped_event_count FROM coverage_gaps "
+            "WHERE category = ? AND ended_at IS NULL "
             "ORDER BY id DESC LIMIT 1",
             (category.value,),
         ).fetchone()
         if existing is not None and not closed:
-            self._connection.execute(
-                "UPDATE coverage_gaps SET dropped_event_count = dropped_event_count + ? "
-                "WHERE id = ?",
-                (dropped_event_count, existing[0]),
+            existing_count = existing[1]
+            combined_count = (
+                None
+                if existing_count is None or dropped_event_count is None
+                else int(existing_count) + dropped_event_count
             )
-        else:
             self._connection.execute(
+                "UPDATE coverage_gaps SET dropped_event_count = ? WHERE id = ?",
+                (combined_count, existing[0]),
+            )
+            gap_id = int(existing[0])
+        else:
+            resolved_mode = recovery_mode or (RecoveryMode.UNAVAILABLE if closed else None)
+            cursor = self._connection.execute(
                 "INSERT INTO coverage_gaps "
-                "(started_at, ended_at, category, reason, dropped_event_count) "
-                "VALUES (?, ?, ?, ?, ?)",
+                "(started_at, ended_at, category, reason, dropped_event_count, recovery_mode) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     recorded_at.isoformat(),
                     recorded_at.isoformat() if closed else None,
                     category.value,
                     _GAP_REASONS[category],
                     dropped_event_count,
+                    resolved_mode.value if resolved_mode is not None else None,
                 ),
             )
+            if cursor.lastrowid is None:
+                raise LocalStoreIntegrityError("coverage gap insert returned no identity")
+            gap_id = cursor.lastrowid
         excess = (
             int(self._connection.execute("SELECT COUNT(*) FROM coverage_gaps").fetchone()[0])
             - MAX_COVERAGE_GAPS
@@ -293,13 +384,101 @@ class LocalTelemetryStore:
             self._connection.execute(
                 "DELETE FROM coverage_gaps WHERE id IN ("
                 "SELECT id FROM coverage_gaps WHERE ended_at IS NOT NULL "
+                "AND reported_event_id IS NOT NULL "
                 "ORDER BY id LIMIT ?)",
                 (excess,),
             )
+        return gap_id
+
+    def open_gap(
+        self,
+        category: CoverageGapCategory,
+        dropped_event_count: int | None,
+        *,
+        at: datetime | None = None,
+    ) -> int:
+        if dropped_event_count is not None and dropped_event_count < 0:
+            raise ValueError("dropped_event_count must be non-negative")
+        recorded_at = at or self._clock()
+        self._require_aware(recorded_at, "coverage gap time")
+        recorded_at = recorded_at.astimezone(UTC)
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            gap_id = self._record_gap(category, recorded_at, dropped_event_count)
+            self._connection.commit()
+            return gap_id
+        except sqlite3.Error as error:
+            self._connection.rollback()
+            raise LocalStoreError("coverage gap open failed") from error
+        except Exception:
+            self._connection.rollback()
+            raise
+
+    def close_gap(
+        self,
+        category: CoverageGapCategory,
+        recovery_mode: RecoveryMode,
+        *,
+        at: datetime | None = None,
+    ) -> CoverageGap | None:
+        recorded_at = at or self._clock()
+        self._require_aware(recorded_at, "coverage gap time")
+        recorded_at = recorded_at.astimezone(UTC)
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            row = self._connection.execute(
+                "SELECT id FROM coverage_gaps WHERE category = ? AND ended_at IS NULL "
+                "ORDER BY id DESC LIMIT 1",
+                (category.value,),
+            ).fetchone()
+            if row is None:
+                self._connection.commit()
+                return None
+            self._connection.execute(
+                "UPDATE coverage_gaps SET ended_at = ?, recovery_mode = ? WHERE id = ?",
+                (recorded_at.isoformat(), recovery_mode.value, row[0]),
+            )
+            gap = self._coverage_gap(int(row[0]))
+            self._connection.commit()
+            return gap
+        except sqlite3.Error as error:
+            self._connection.rollback()
+            raise LocalStoreError("coverage gap close failed") from error
+        except Exception:
+            self._connection.rollback()
+            raise
+
+    def _coverage_gap(self, gap_id: int) -> CoverageGap:
+        row = self._connection.execute(
+            "SELECT id, started_at, ended_at, category, reason, dropped_event_count, "
+            "recovery_mode, reported_event_id, reported_at FROM coverage_gaps WHERE id = ?",
+            (gap_id,),
+        ).fetchone()
+        if row is None or row[2] is None or row[6] is None:
+            raise LocalStoreIntegrityError("coverage gap is not closed")
+        return CoverageGap(
+            id=int(row[0]),
+            started_at=datetime.fromisoformat(str(row[1])),
+            ended_at=datetime.fromisoformat(str(row[2])),
+            category=CoverageGapCategory(str(row[3])),
+            reason=str(row[4]),
+            dropped_event_count=None if row[5] is None else int(row[5]),
+            recovery_mode=RecoveryMode(str(row[6])),
+            reported_event_id=None if row[7] is None else str(row[7]),
+            reported_at=None if row[8] is None else datetime.fromisoformat(str(row[8])),
+        )
+
+    def unreported_closed_gaps(self) -> tuple[CoverageGap, ...]:
+        ids = self._connection.execute(
+            "SELECT id FROM coverage_gaps WHERE ended_at IS NOT NULL "
+            "AND reported_event_id IS NULL ORDER BY id"
+        ).fetchall()
+        return tuple(self._coverage_gap(int(row[0])) for row in ids)
 
     def _close_storage_gaps(self, recorded_at: datetime) -> None:
         self._connection.execute(
-            "UPDATE coverage_gaps SET ended_at = ? WHERE ended_at IS NULL AND category IN (?, ?)",
+            "UPDATE coverage_gaps SET ended_at = ?, recovery_mode = 'unavailable' "
+            "WHERE ended_at IS NULL AND category IN (?, ?)",
             (
                 recorded_at.isoformat(),
                 CoverageGapCategory.STORAGE_LIMIT.value,
@@ -311,7 +490,7 @@ class LocalTelemetryStore:
         self,
         category: CoverageGapCategory,
         recorded_at: datetime,
-        dropped_event_count: int,
+        dropped_event_count: int | None,
     ) -> None:
         try:
             details = self._gap_sidecar.lstat()
@@ -325,13 +504,18 @@ class LocalTelemetryStore:
             try:
                 existing = json.loads(self._gap_sidecar.read_text(encoding="utf-8"))
                 existing_category = CoverageGapCategory(str(existing["category"]))
-                existing_count = int(existing["dropped_event_count"])
+                raw_existing_count = existing["dropped_event_count"]
+                existing_count = None if raw_existing_count is None else int(raw_existing_count)
                 existing_started_at = datetime.fromisoformat(str(existing["started_at"]))
                 self._require_aware(existing_started_at, "coverage gap started_at")
-                if existing_count < 0:
+                if existing_count is not None and existing_count < 0:
                     raise ValueError("negative dropped event count")
                 if existing_category is category:
-                    dropped_event_count += existing_count
+                    dropped_event_count = (
+                        None
+                        if dropped_event_count is None or existing_count is None
+                        else dropped_event_count + existing_count
+                    )
                     recorded_at = min(recorded_at, existing_started_at)
             except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
                 raise LocalStoreIntegrityError("coverage gap sidecar is invalid") from error
@@ -378,10 +562,11 @@ class LocalTelemetryStore:
             raw = json.loads(self._gap_sidecar.read_text(encoding="utf-8"))
             category = CoverageGapCategory(str(raw["category"]))
             recorded_at = datetime.fromisoformat(str(raw["started_at"]))
-            dropped_event_count = int(raw["dropped_event_count"])
+            raw_count = raw["dropped_event_count"]
+            dropped_event_count = None if raw_count is None else int(raw_count)
             self._require_aware(recorded_at, "coverage gap started_at")
             recorded_at = recorded_at.astimezone(UTC)
-            if dropped_event_count < 0:
+            if dropped_event_count is not None and dropped_event_count < 0:
                 raise ValueError("negative dropped event count")
             self._connection.execute("BEGIN IMMEDIATE")
             self._record_gap(category, recorded_at, dropped_event_count)
@@ -459,7 +644,7 @@ class LocalTelemetryStore:
                 event.event_type,
                 event.timestamp.isoformat(),
                 recorded_at.isoformat(),
-                classify_event(event.event_type).value,
+                classify_event(event.event_type, event.source).value,
                 payload,
                 payload_bytes,
                 calculate_payload_hash(payload),
@@ -468,6 +653,79 @@ class LocalTelemetryStore:
             ),
         )
         return True
+
+    def report_gap(self, gap_id: int, event: NormalizedEvent) -> None:
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            row = self._connection.execute(
+                "SELECT reported_event_id FROM coverage_gaps WHERE id = ? AND ended_at IS NOT NULL",
+                (gap_id,),
+            ).fetchone()
+            if row is None:
+                raise LocalStoreIntegrityError("coverage gap is missing or still open")
+            if row[0] is not None:
+                if str(row[0]) != event.id:
+                    raise LocalStoreIntegrityError("coverage gap has a conflicting report event")
+                self._connection.commit()
+                return
+            recorded_at = self._next_recorded_at()
+            existing = self._connection.execute(
+                "SELECT 1 FROM local_events WHERE event_id = ?", (event.id,)
+            ).fetchone()
+            backlog = self.count() + self.quarantine_count()
+            if existing is None and backlog >= self._max_events:
+                raise LocalStoreCapacityError("local delivery backlog limit reached")
+            payload_bytes = len(canonical_event_json(event).encode("utf-8"))
+            current_bytes = int(
+                self._connection.execute(
+                    "SELECT COALESCE(SUM(payload_bytes), 0) FROM local_events"
+                ).fetchone()[0]
+            )
+            overflow = current_bytes + (0 if existing else payload_bytes) - self._max_payload_bytes
+            if overflow > 0:
+                current_bytes -= self._prune_expired_for_space(recorded_at, overflow)
+            if current_bytes + (0 if existing else payload_bytes) > self._max_payload_bytes:
+                raise LocalStoreCapacityError("local telemetry payload limit reached")
+            self._insert_event(event, DeliveryState.PENDING, None, recorded_at)
+            self._connection.execute(
+                "UPDATE coverage_gaps SET reported_event_id = ?, reported_at = ? WHERE id = ?",
+                (event.id, recorded_at.isoformat(), gap_id),
+            )
+            self._record_timestamp(recorded_at)
+            self._connection.commit()
+        except (sqlite3.Error, LocalStoreCapacityError) as error:
+            self._connection.rollback()
+            raise LocalStoreError("coverage gap report failed") from error
+        except Exception:
+            self._connection.rollback()
+            raise
+
+    def mark_gap_reported(
+        self,
+        gap_id: int,
+        event_id: str,
+        reported_at: datetime,
+    ) -> None:
+        self._require_aware(reported_at, "reported_at")
+        try:
+            self._connection.execute("BEGIN IMMEDIATE")
+            event_exists = self._connection.execute(
+                "SELECT 1 FROM local_events WHERE event_id = ?", (event_id,)
+            ).fetchone()
+            if event_exists is None:
+                raise LocalStoreIntegrityError("coverage report event is not journaled")
+            self._connection.execute(
+                "UPDATE coverage_gaps SET reported_event_id = ?, reported_at = ? "
+                "WHERE id = ? AND ended_at IS NOT NULL AND reported_event_id IS NULL",
+                (event_id, reported_at.astimezone(UTC).isoformat(), gap_id),
+            )
+            self._connection.commit()
+        except sqlite3.Error as error:
+            self._connection.rollback()
+            raise LocalStoreError("coverage gap report marker failed") from error
+        except Exception:
+            self._connection.rollback()
+            raise
 
     def _import_legacy(
         self,
@@ -589,6 +847,9 @@ class LocalTelemetryStore:
         except Exception:
             self._connection.rollback()
             raise
+
+    def enqueue_batch(self, events: list[NormalizedEvent]) -> int:
+        return self.enqueue(events)
 
     def data_status(self) -> LocalDataStatus:
         rows = self._connection.execute(

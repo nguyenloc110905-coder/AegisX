@@ -12,7 +12,7 @@ from aegisx_agent.local_store import (
     LocalStoreMigrationError,
     LocalTelemetryStore,
 )
-from aegisx_agent.local_types import DeliveryState
+from aegisx_agent.local_types import CoverageGap, CoverageGapCategory, DeliveryState, RecoveryMode
 
 DEFAULT_LOCAL_TELEMETRY_MAX_BYTES = 256 * 1024 * 1024
 
@@ -72,6 +72,20 @@ class LegacyDeliveryStore:
 
     def enqueue(self, events: list[NormalizedEvent]) -> int:
         raise LocalStoreCapacityError("legacy fallback is delivery-only")
+
+    def enqueue_batch(self, events: list[NormalizedEvent]) -> int:
+        raise LocalStoreCapacityError("legacy fallback is delivery-only")
+
+    def open_gap(self, category: CoverageGapCategory, dropped_event_count: int | None) -> int:
+        raise LocalStoreCapacityError("legacy fallback cannot persist coverage gaps")
+
+    def close_gap(
+        self, category: CoverageGapCategory, recovery_mode: RecoveryMode
+    ) -> CoverageGap | None:
+        return None
+
+    def unreported_closed_gaps(self) -> tuple[CoverageGap, ...]:
+        return ()
 
     def peek(self, limit: int) -> list[NormalizedEvent]:
         rows = self._connection.execute(
@@ -196,6 +210,38 @@ class AsyncOutbox:
     async def enqueue(self, events: list[NormalizedEvent]) -> int:
         async with self._lock:
             return await _run_in_thread(self._outbox.enqueue, events)
+
+    async def enqueue_batch(self, events: list[NormalizedEvent]) -> int:
+        async with self._lock:
+            return await _run_in_thread(self._outbox.enqueue_batch, events)
+
+    async def open_gap(
+        self,
+        category: CoverageGapCategory,
+        dropped_event_count: int | None,
+    ) -> int:
+        async with self._lock:
+            return await _run_in_thread(
+                self._outbox.open_gap,
+                category,
+                dropped_event_count,
+            )
+
+    async def close_gap(
+        self,
+        category: CoverageGapCategory,
+        recovery_mode: RecoveryMode,
+    ) -> CoverageGap | None:
+        async with self._lock:
+            return await _run_in_thread(
+                self._outbox.close_gap,
+                category,
+                recovery_mode,
+            )
+
+    async def unreported_closed_gaps(self) -> tuple[CoverageGap, ...]:
+        async with self._lock:
+            return await _run_in_thread(self._outbox.unreported_closed_gaps)
 
     async def peek(self, limit: int) -> list[NormalizedEvent]:
         async with self._lock:
