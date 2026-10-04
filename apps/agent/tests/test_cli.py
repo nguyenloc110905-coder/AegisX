@@ -7,6 +7,7 @@ from aegisx_agent.cli import run_command
 from aegisx_agent.config import AgentSettings
 from aegisx_agent.events import NormalizedEvent
 from aegisx_agent.local_store import LocalTelemetryStore
+from aegisx_agent.realtime.coordinator import RealtimeRequiredError
 
 
 def _settings(path: Path) -> AgentSettings:
@@ -141,3 +142,24 @@ def test_local_prune_confirmed_apply_calls_prune_once(tmp_path: Path) -> None:
     assert fake.dry_runs == 0
     assert fake.prunes == 1
     assert fake.closed == 1
+
+
+def test_run_returns_nonzero_after_required_realtime_cleanup(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    cleaned = False
+
+    async def failed_service(_settings: AgentSettings) -> None:
+        nonlocal cleaned
+        cleaned = True
+        raise RealtimeRequiredError("HELPER_DISCONNECTED")
+
+    monkeypatch.setattr("aegisx_agent.cli.run_agent_service", failed_service)
+
+    assert run_command(["run"], settings=_settings(tmp_path)) == 1
+    assert cleaned is True
+    output = capsys.readouterr()
+    assert "realtime_required" in output.err
+    assert "HELPER_DISCONNECTED" in output.err

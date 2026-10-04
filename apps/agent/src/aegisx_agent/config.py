@@ -1,7 +1,9 @@
 from pathlib import Path
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from aegisx_agent.realtime.coordinator import RealtimeMode
 
 
 class AgentSettings(BaseSettings):
@@ -41,3 +43,51 @@ class AgentSettings(BaseSettings):
         default=False,
         validation_alias="AEGISX_EMIT_NETWORK_SNAPSHOT_OBSERVATIONS",
     )
+    realtime_mode: RealtimeMode = Field(
+        default=RealtimeMode.OFF,
+        validation_alias="AEGISX_REALTIME_MODE",
+    )
+    ebpf_helper_path: Path = Field(
+        default=Path("/usr/libexec/aegisx/aegisx-ebpf-helper"),
+        validation_alias="AEGISX_EBPF_HELPER_PATH",
+    )
+    ebpf_ring_bytes: int = Field(
+        default=8 * 1024 * 1024,
+        ge=1024 * 1024,
+        le=64 * 1024 * 1024,
+        validation_alias="AEGISX_EBPF_RING_BYTES",
+    )
+    ebpf_heartbeat_seconds: float = Field(
+        default=5,
+        ge=1,
+        le=30,
+        validation_alias="AEGISX_EBPF_HEARTBEAT_SECONDS",
+    )
+    ebpf_start_timeout_seconds: float = Field(
+        default=10,
+        ge=2,
+        le=60,
+        validation_alias="AEGISX_EBPF_START_TIMEOUT_SECONDS",
+    )
+    realtime_restart_max_seconds: float = Field(
+        default=300,
+        ge=30,
+        le=3600,
+        validation_alias="AEGISX_REALTIME_RESTART_MAX_SECONDS",
+    )
+
+    @field_validator("ebpf_helper_path")
+    @classmethod
+    def validate_helper_path(cls, value: Path) -> Path:
+        if not value.is_absolute():
+            raise ValueError("eBPF helper path must be absolute")
+        if value.is_symlink():
+            raise ValueError("eBPF helper path must not be a symlink")
+        return value
+
+    @field_validator("ebpf_ring_bytes")
+    @classmethod
+    def validate_ring_bytes(cls, value: int) -> int:
+        if value & (value - 1):
+            raise ValueError("eBPF ring bytes must be a power of two")
+        return value

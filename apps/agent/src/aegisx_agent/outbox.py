@@ -5,6 +5,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from aegisx_agent.coverage import CoverageReporter
 from aegisx_agent.events import NormalizedEvent
 from aegisx_agent.local_store import (
     LocalStoreCapacityError,
@@ -242,6 +243,12 @@ class AsyncOutbox:
     async def unreported_closed_gaps(self) -> tuple[CoverageGap, ...]:
         async with self._lock:
             return await _run_in_thread(self._outbox.unreported_closed_gaps)
+
+    async def flush_coverage(self, reporter: CoverageReporter) -> int:
+        async with self._lock:
+            if not isinstance(self._outbox, Outbox):
+                return 0
+            return await _run_in_thread(reporter.flush, self._outbox)
 
     async def peek(self, limit: int) -> list[NormalizedEvent]:
         async with self._lock:

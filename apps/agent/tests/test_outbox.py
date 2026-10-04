@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from aegisx_agent.coverage import CoverageReporter
 from aegisx_agent.events import NormalizedEvent
 from aegisx_agent.local_store import LocalStoreCapacityError
 from aegisx_agent.local_types import CoverageGapCategory, RecoveryMode
@@ -114,6 +115,21 @@ async def test_async_outbox_exposes_serialized_gap_lifecycle(tmp_path: Path) -> 
     assert closed is not None
     assert closed.id == gap_id
     assert await outbox.unreported_closed_gaps() == (closed,)
+    await outbox.close()
+
+
+@pytest.mark.asyncio
+async def test_async_outbox_reports_closed_gap_exactly_once(tmp_path: Path) -> None:
+    outbox = await AsyncOutbox.open(tmp_path / "outbox.sqlite3", max_events=10)
+    await outbox.open_gap(CoverageGapCategory.HELPER_DISCONNECTED, None)
+    await outbox.close_gap(CoverageGapCategory.HELPER_DISCONNECTED, RecoveryMode.REALTIME)
+    reporter = CoverageReporter("device-123")
+
+    assert await outbox.flush_coverage(reporter) == 1
+    assert await outbox.flush_coverage(reporter) == 0
+    pending = await outbox.peek(10)
+    assert len(pending) == 1
+    assert pending[0].event_type == "telemetry.coverage_gap"
     await outbox.close()
 
 

@@ -243,6 +243,7 @@ async def test_required_mode_fails_instead_of_silently_collecting() -> None:
     [
         (PermissionError("denied"), CoverageGapCategory.REALTIME_PERMISSION_DENIED),
         (OSError("missing"), CoverageGapCategory.REALTIME_START_FAILURE),
+        (ValueError("unsafe helper"), CoverageGapCategory.REALTIME_START_FAILURE),
     ],
 )
 async def test_helper_start_failure_falls_back_with_exact_category(

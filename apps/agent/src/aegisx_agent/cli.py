@@ -16,8 +16,9 @@ from aegisx_agent.local_types import (
     LocalVerifyResult,
 )
 from aegisx_agent.logging import configure_logging
+from aegisx_agent.realtime.coordinator import RealtimeRequiredError
 from aegisx_agent.runner import collect_once
-from aegisx_agent.service import run_periodically
+from aegisx_agent.service import run_agent_service
 
 StoreFactory = Callable[[Path, int, int], LocalTelemetryStore]
 
@@ -104,9 +105,12 @@ def run_command(
         return 0
     if arguments.command == "run":
         try:
-            asyncio.run(run_periodically(resolved_settings))
+            asyncio.run(run_agent_service(resolved_settings))
         except KeyboardInterrupt:
             return 130
+        except RealtimeRequiredError as error:
+            print(f"[failed] realtime_required category={error}", file=sys.stderr)
+            return 1
         return 0
     if arguments.command == "local-prune":
         if not arguments.dry_run and not arguments.apply:

@@ -5,6 +5,8 @@ from enum import StrEnum
 from typing import Any, Protocol
 from uuid import UUID
 
+import structlog
+
 from aegisx_agent.events import NormalizedEvent, normalize_observation
 from aegisx_agent.local_store import LocalStoreError
 from aegisx_agent.local_types import CoverageGapCategory, RecoveryMode
@@ -23,6 +25,8 @@ from aegisx_agent.realtime.reconciliation import (
     ProcessSnapshot,
     RealtimeSnapshotReconciler,
 )
+
+logger = structlog.get_logger(__name__)
 
 
 class RealtimeMode(StrEnum):
@@ -161,7 +165,11 @@ class ProcessTelemetryCoordinator:
                 except asyncio.CancelledError:
                     raise
                 except _CoverageFailureError as failure:
-                    self._status = CoordinatorStatus(RealtimeState.REALTIME_DEGRADED)
+                    self._mark_degraded(
+                        failure.category,
+                        failure.dropped_event_count,
+                        evidence_remained_local=True,
+                    )
                     await self._safe_open_gap(failure.category, failure.dropped_event_count)
                     if source is not None:
                         await self._stop_source(source)
@@ -170,8 +178,8 @@ class ProcessTelemetryCoordinator:
                         raise RealtimeRequiredError(failure.category.value) from failure
                     await self._run_fallback_until_retry(stop_event)
                 except HelperProtocolError as error:
-                    self._status = CoordinatorStatus(RealtimeState.REALTIME_DEGRADED)
                     category = CoverageGapCategory.HELPER_PROTOCOL_ERROR
+                    self._mark_degraded(category, None, evidence_remained_local=True)
                     await self._safe_open_gap(category, None)
                     if source is not None:
                         await self._stop_source(source)
@@ -180,7 +188,11 @@ class ProcessTelemetryCoordinator:
                         raise RealtimeRequiredError(category.value) from error
                     await self._run_fallback_until_retry(stop_event)
                 except LocalStoreError as error:
-                    self._status = CoordinatorStatus(RealtimeState.REALTIME_DEGRADED)
+                    self._mark_degraded(
+                        CoverageGapCategory.STORAGE_WRITE_FAILURE,
+                        None,
+                        evidence_remained_local=False,
+                    )
                     await self._safe_open_gap(CoverageGapCategory.STORAGE_WRITE_FAILURE, None)
                     if source is not None:
                         await self._stop_source(source)
@@ -189,6 +201,11 @@ class ProcessTelemetryCoordinator:
                         raise RealtimeRequiredError("local storage failed") from error
                     await self._run_fallback_until_retry(stop_event)
                 except PermissionError as error:
+                    self._mark_degraded(
+                        CoverageGapCategory.REALTIME_PERMISSION_DENIED,
+                        None,
+                        evidence_remained_local=True,
+                    )
                     await self._safe_open_gap(
                         CoverageGapCategory.REALTIME_PERMISSION_DENIED,
                         None,
@@ -197,6 +214,24 @@ class ProcessTelemetryCoordinator:
                         raise RealtimeRequiredError("realtime permission denied") from error
                     await self._run_fallback_until_retry(stop_event)
                 except OSError as error:
+                    self._mark_degraded(
+                        CoverageGapCategory.REALTIME_START_FAILURE,
+                        None,
+                        evidence_remained_local=True,
+                    )
+                    await self._safe_open_gap(
+                        CoverageGapCategory.REALTIME_START_FAILURE,
+                        None,
+                    )
+                    if self._mode is RealtimeMode.REQUIRED:
+                        raise RealtimeRequiredError("realtime helper start failed") from error
+                    await self._run_fallback_until_retry(stop_event)
+                except ValueError as error:
+                    self._mark_degraded(
+                        CoverageGapCategory.REALTIME_START_FAILURE,
+                        None,
+                        evidence_remained_local=True,
+                    )
                     await self._safe_open_gap(
                         CoverageGapCategory.REALTIME_START_FAILURE,
                         None,
@@ -250,6 +285,8 @@ class ProcessTelemetryCoordinator:
                     receive_task = None
                     health_seen = await self._process_message(source, message) or health_seen
                 if baseline_ready and health_seen:
+                    await self._close_recovered_realtime_gaps()
+                    became_healthy = self._status.state is not RealtimeState.REALTIME_HEALTHY
                     self._status = CoordinatorStatus(
                         RealtimeState.REALTIME_HEALTHY,
                         session_id=source.hello.session_id,
@@ -258,6 +295,15 @@ class ProcessTelemetryCoordinator:
                         consumed=self._status.consumed,
                         lost=self._status.lost,
                     )
+                    if became_healthy:
+                        logger.info(
+                            "realtime_process_healthy",
+                            state=self._status.state.value,
+                            session_id=str(source.hello.session_id),
+                            produced=self._status.produced,
+                            consumed=self._status.consumed,
+                            lost=self._status.lost,
+                        )
                     self._backoff.reset()
         finally:
             for task in (receive_task, snapshot_task, stop_task):
@@ -359,11 +405,59 @@ class ProcessTelemetryCoordinator:
             # fallback or bounded shutdown.
             return
 
+    async def _close_recovered_realtime_gaps(self) -> None:
+        for category in (
+            CoverageGapCategory.RING_BUFFER_LOSS,
+            CoverageGapCategory.HELPER_DISCONNECTED,
+            CoverageGapCategory.HELPER_PROTOCOL_ERROR,
+            CoverageGapCategory.REALTIME_UNSUPPORTED,
+            CoverageGapCategory.REALTIME_PERMISSION_DENIED,
+            CoverageGapCategory.REALTIME_START_FAILURE,
+            CoverageGapCategory.REALTIME_RECONCILIATION_MISMATCH,
+        ):
+            await self._store.close_gap(category, RecoveryMode.REALTIME)
+
     async def _stop_source(self, source: RealtimeSourceSession) -> None:
         try:
             await asyncio.wait_for(source.stop(), timeout=self._shutdown_timeout_seconds)
         except TimeoutError:
+            logger.warning(
+                "realtime_process_shutdown_timeout",
+                failure_category="HELPER_SHUTDOWN_TIMEOUT",
+                evidence_remained_local=True,
+            )
             return
+        except (OSError, HelperProtocolError) as error:
+            logger.warning(
+                "realtime_process_shutdown_failed",
+                failure_category=type(error).__name__,
+                evidence_remained_local=True,
+            )
+
+    def _mark_degraded(
+        self,
+        category: CoverageGapCategory,
+        dropped_event_count: int | None,
+        *,
+        evidence_remained_local: bool,
+    ) -> None:
+        previous = self._status
+        self._status = CoordinatorStatus(
+            RealtimeState.REALTIME_DEGRADED,
+            session_id=previous.session_id,
+            last_sequence=previous.last_sequence,
+            produced=previous.produced,
+            consumed=previous.consumed,
+            lost=previous.lost,
+        )
+        logger.warning(
+            "realtime_process_degraded",
+            state=RealtimeState.REALTIME_DEGRADED.value,
+            session_id=None if self._status.session_id is None else str(self._status.session_id),
+            failure_category=category.value,
+            dropped_event_count=dropped_event_count,
+            evidence_remained_local=evidence_remained_local,
+        )
 
 
 __all__ = [
