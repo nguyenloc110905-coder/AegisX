@@ -3,7 +3,16 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
+from aegisx_api.models.detection import Detection
+from aegisx_api.models.event import Event
+
 type CorrelationConfidence = Literal["low", "medium", "high"]
+
+
+@dataclass(frozen=True)
+class CorrelationEvidence:
+    detections: tuple[Detection, ...]
+    events: tuple[Event, ...]
 
 
 @dataclass(frozen=True)

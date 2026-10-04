@@ -16,7 +16,13 @@ from aegisx_api.models.event import Event
 from aegisx_api.models.incident import Incident
 
 
-def _event(device_id: object, event_type: str, ingested_at: datetime) -> Event:
+def _event(
+    device_id: object,
+    event_type: str,
+    ingested_at: datetime,
+    *,
+    source: str = "retention-test",
+) -> Event:
     return Event(
         id=uuid4(),
         device_id=device_id,
@@ -24,7 +30,7 @@ def _event(device_id: object, event_type: str, ingested_at: datetime) -> Event:
         timestamp=ingested_at,
         ingested_at=ingested_at,
         event_type=event_type,
-        source="retention-test",
+        source=source,
         severity_hint="informational",
         data={},
         metadata_={},
@@ -75,11 +81,15 @@ async def test_status_and_dry_run_are_read_only_and_protect_higher_order_evidenc
             standalone_detection = _detection(device.id, deletable, "OLD_STANDALONE")
             recent = _event(device.id, "process.resource_usage", recent_metric)
             unknown = _event(device.id, "future.unknown", old)
-            candidate_direct = _event(device.id, "process.started", old)
-            candidate_indirect = _event(device.id, "process.started", old)
+            candidate_direct = _event(device.id, "process.started", old, source="process_collector")
+            candidate_indirect = _event(
+                device.id, "process.started", old, source="process_collector"
+            )
             candidate_detection = _detection(device.id, candidate_indirect, "CANDIDATE_LINKED")
-            incident_direct = _event(device.id, "process.started", old)
-            incident_indirect = _event(device.id, "process.started", old)
+            incident_direct = _event(device.id, "process.started", old, source="process_collector")
+            incident_indirect = _event(
+                device.id, "process.started", old, source="process_collector"
+            )
             incident_detection = _detection(device.id, incident_indirect, "INCIDENT_LINKED")
             session.add_all(
                 [
@@ -139,7 +149,11 @@ async def test_status_and_dry_run_are_read_only_and_protect_higher_order_evidenc
         report = await service.dry_run(evaluation_time)
 
         metric = next(rule for rule in report.rules if rule.event_type == "process.resource_usage")
-        process = next(rule for rule in report.rules if rule.event_type == "process.started")
+        process = next(
+            rule
+            for rule in report.rules
+            if rule.event_type == "process.started" and rule.source == "process_collector"
+        )
         assert metric.deletable_events == 1
         assert metric.deletable_detections == 1
         assert process.expired_events == 4
@@ -183,11 +197,29 @@ async def test_prune_deletes_only_expired_unprotected_evidence_and_is_idempotent
             session.add(device)
             await session.flush()
 
-            expired = _event(device.id, "process.started", old)
+            expired = _event(device.id, "process.started", old, source="process_collector")
             expired_detection = _detection(device.id, expired, "EXPIRED_STANDALONE")
-            recent = _event(device.id, "process.started", recent_time)
+            recent = _event(device.id, "process.started", recent_time, source="process_collector")
+            realtime_expired = _event(
+                device.id,
+                "process.started",
+                evaluation_time - timedelta(days=2),
+                source="process_ebpf",
+            )
+            polling_recent = _event(
+                device.id,
+                "process.started",
+                evaluation_time - timedelta(days=2),
+                source="process_collector",
+            )
+            coverage_expired = _event(
+                device.id,
+                "telemetry.coverage_gap",
+                old,
+                source="coverage_reporter",
+            )
             unknown = _event(device.id, "future.unknown", old)
-            protected = _event(device.id, "process.started", old)
+            protected = _event(device.id, "process.started", old, source="process_collector")
             protected_detection = _detection(device.id, protected, "PROTECTED")
             candidate = CorrelationCandidate(
                 correlation_key=hashlib.sha256(str(uuid4()).encode()).hexdigest(),
@@ -205,6 +237,9 @@ async def test_prune_deletes_only_expired_unprotected_evidence_and_is_idempotent
                     expired,
                     expired_detection,
                     recent,
+                    realtime_expired,
+                    polling_recent,
+                    coverage_expired,
                     unknown,
                     protected,
                     protected_detection,
@@ -219,7 +254,7 @@ async def test_prune_deletes_only_expired_unprotected_evidence_and_is_idempotent
         result = await service.prune(evaluation_time, batch_size=1)
         repeated = await service.prune(evaluation_time, batch_size=1)
 
-        assert result.deleted_events == 1
+        assert result.deleted_events == 3
         assert result.deleted_detections == 1
         assert result.completed is True
         assert repeated.deleted_events == 0
@@ -229,6 +264,9 @@ async def test_prune_deletes_only_expired_unprotected_evidence_and_is_idempotent
             assert await session.get(Event, expired.id) is None
             assert await session.get(Detection, expired_detection.id) is None
             assert await session.get(Event, recent.id) is not None
+            assert await session.get(Event, realtime_expired.id) is None
+            assert await session.get(Event, polling_recent.id) is not None
+            assert await session.get(Event, coverage_expired.id) is None
             assert await session.get(Event, unknown.id) is not None
             assert await session.get(Event, protected.id) is not None
             assert await session.get(Detection, protected_detection.id) is not None
@@ -263,7 +301,7 @@ async def test_prune_rolls_back_detection_delete_when_event_delete_fails() -> No
             )
             session.add(device)
             await session.flush()
-            expired = _event(device.id, "process.started", old)
+            expired = _event(device.id, "process.started", old, source="process_collector")
             detection = _detection(device.id, expired, "ROLLBACK_STANDALONE")
             session.add_all([expired, detection])
             await session.commit()

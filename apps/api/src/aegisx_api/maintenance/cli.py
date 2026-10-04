@@ -54,8 +54,9 @@ def _render_report(report: PruneReport) -> None:
         f"evaluation_time={report.evaluation_time.isoformat()}"
     )
     for row in report.rules:
+        source = row.source or "*"
         print(
-            f"event_type={row.event_type} cutoff={row.cutoff.isoformat()} "
+            f"event_type={row.event_type} source={source} cutoff={row.cutoff.isoformat()} "
             f"expired_events={row.expired_events} protected_events={row.protected_events} "
             f"deletable_events={row.deletable_events} "
             f"deletable_detections={row.deletable_detections}"

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from aegisx_api.detection.defaults import create_default_engine
 from aegisx_api.detection.engine import DetectionEngine
 from aegisx_api.detection.registry import RuleRegistry
 from aegisx_api.detection.types import RuleMatch
@@ -55,3 +56,13 @@ def test_engine_returns_results_only_for_matching_relevant_rules() -> None:
 
 def test_engine_returns_no_results_for_event_without_registered_rules() -> None:
     assert DetectionEngine(RuleRegistry([])).evaluate(event("system.status", {})) == []
+
+
+@pytest.mark.parametrize(
+    "event_type",
+    ["process.started", "process.exec_observed", "process.exited", "telemetry.coverage_gap"],
+)
+def test_default_engine_keeps_raw_process_and_coverage_evidence_without_noise(
+    event_type: str,
+) -> None:
+    assert create_default_engine().evaluate(event(event_type, {"pid": 42})) == []

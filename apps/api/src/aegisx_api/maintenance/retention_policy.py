@@ -2,19 +2,22 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
 
-RETENTION_POLICY_VERSION: Final = 1
+RETENTION_POLICY_VERSION: Final = 2
 
 
 @dataclass(frozen=True, slots=True)
 class RetentionRule:
     event_type: str
     retention: timedelta
+    source: str | None = None
 
     def __post_init__(self) -> None:
         if not self.event_type:
             raise ValueError("event_type must not be empty")
         if self.retention <= timedelta(0):
             raise ValueError("retention must be positive")
+        if self.source == "":
+            raise ValueError("source must be non-empty when provided")
 
 
 RETENTION_RULES: Final = (
@@ -22,12 +25,16 @@ RETENTION_RULES: Final = (
     RetentionRule("network.listener_observed", timedelta(hours=24)),
     RetentionRule("network.connection_observed", timedelta(hours=24)),
     RetentionRule("system.status", timedelta(days=7)),
-    RetentionRule("process.started", timedelta(days=30)),
-    RetentionRule("process.exited", timedelta(days=30)),
+    RetentionRule("process.started", timedelta(hours=24), "process_ebpf"),
+    RetentionRule("process.exec_observed", timedelta(hours=24), "process_ebpf"),
+    RetentionRule("process.exited", timedelta(hours=24), "process_ebpf"),
+    RetentionRule("process.started", timedelta(days=30), "process_collector"),
+    RetentionRule("process.exited", timedelta(days=30), "process_collector"),
     RetentionRule("network.listener_opened", timedelta(days=30)),
     RetentionRule("network.listener_closed", timedelta(days=30)),
     RetentionRule("network.connection_opened", timedelta(days=30)),
     RetentionRule("network.connection_closed", timedelta(days=30)),
+    RetentionRule("telemetry.coverage_gap", timedelta(days=30), "coverage_reporter"),
 )
 
 

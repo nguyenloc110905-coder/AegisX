@@ -302,13 +302,8 @@ async def test_device_registration_and_event_ingestion_on_postgresql() -> None:
                     )
                 )
             ).all()
-            assert {detection.rule_id for detection in detections} == {
-                "PROCESS_STARTED",
-                "LISTENER_OPENED",
-            }
-            listener_detection = next(
-                detection for detection in detections if detection.rule_id == "LISTENER_OPENED"
-            )
+            assert {detection.rule_id for detection in detections} == {"LISTENER_OPENED"}
+            listener_detection = detections[0]
             assert listener_detection.severity == "low"
             assert listener_detection.score_contribution == 5
             assert listener_detection.evidence_event_ids == [str(listener_event_id)]

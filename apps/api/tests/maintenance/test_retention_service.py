@@ -42,7 +42,7 @@ def test_prune_report_totals_are_derived_from_rules() -> None:
         evaluation_time=now,
         rules=(
             PruneRuleReport("system.status", now, 10, 2, 8, 0),
-            PruneRuleReport("process.started", now, 5, 1, 4, 4),
+            PruneRuleReport("process.started", now, 5, 1, 4, 4, "process_collector"),
         ),
     )
 

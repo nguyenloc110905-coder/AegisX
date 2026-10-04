@@ -23,6 +23,7 @@ def event(
         severity_hint="normal",
         data=data,
         metadata_={},
+        process_id=data.get("pid") if isinstance(data.get("pid"), int) else None,
     )
 
 

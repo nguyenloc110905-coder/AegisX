@@ -2,17 +2,16 @@ from collections.abc import Sequence
 from datetime import UTC, timedelta
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
 from aegisx_api.correlation.engine import CorrelationEngine
-from aegisx_api.correlation.types import CorrelationResult
+from aegisx_api.correlation.types import CorrelationEvidence, CorrelationResult
 from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
+from aegisx_api.models.event import Event
 
-_RELEVANT_RULE_IDS = ("PROCESS_STARTED", "LISTENER_OPENED")
 _PROCESS_LISTENER_REASON = (
     "A listener-open transition was associated with the recently started process identity."
 )
@@ -32,67 +31,66 @@ class CorrelationService:
         new_detections: Sequence[Detection],
         window: timedelta,
     ) -> Sequence[CorrelationCandidate]:
-        if not new_detections:
-            return ()
-
-        new_by_id = {detection.id: detection for detection in new_detections}
-        new_detection_ids = frozenset(new_by_id)
-        timestamp_ranges = tuple(
-            and_(
-                Detection.timestamp >= timestamp - window,
-                Detection.timestamp <= timestamp + window,
-            )
-            for timestamp in {detection.timestamp for detection in new_detections}
+        listeners = tuple(
+            detection for detection in new_detections if detection.rule_id == "LISTENER_OPENED"
         )
-        evidence = list(
+        if not listeners:
+            return ()
+        listener_pids = {
+            pid
+            for detection in listeners
+            if (pid := self._positive_pid(detection.source_event.process_id)) is not None
+        }
+        if not listener_pids:
+            return ()
+        earliest = min(detection.timestamp for detection in listeners) - window
+        latest = max(detection.timestamp for detection in listeners)
+        process_events = tuple(
             (
                 await session.scalars(
-                    select(Detection)
-                    .options(selectinload(Detection.source_event))
+                    select(Event)
                     .where(
-                        Detection.device_id == device_id,
-                        Detection.rule_id.in_(_RELEVANT_RULE_IDS),
-                        Detection.id.not_in(new_detection_ids),
-                        or_(*timestamp_ranges),
+                        Event.device_id == device_id,
+                        Event.event_type == "process.started",
+                        Event.process_id.in_(listener_pids),
+                        Event.timestamp >= earliest,
+                        Event.timestamp <= latest,
                     )
-                    .order_by(Detection.timestamp, Detection.id)
+                    .order_by(Event.timestamp, Event.id)
                 )
             ).all()
         )
-        evidence_by_id = {detection.id: detection for detection in evidence}
-        evidence_by_id.update(new_by_id)
-        complete_evidence = tuple(evidence_by_id.values())
-        self._restore_utc_timezone(complete_evidence)
+        self._restore_utc_timezone(listeners, process_events)
 
         results_by_key: dict[str, CorrelationResult] = {}
-        for anchor in sorted(new_by_id.values(), key=lambda item: (item.timestamp, item.id)):
-            anchor_evidence = self._evidence_for_anchor(anchor, complete_evidence)
-            for result in self._engine.evaluate((anchor,), anchor_evidence, window):
+        for anchor in sorted(listeners, key=lambda item: (item.timestamp, item.id)):
+            evidence = CorrelationEvidence(detections=(anchor,), events=process_events)
+            for result in self._engine.evaluate((anchor,), evidence, window):
                 if anchor.id in result.detection_ids:
                     results_by_key.setdefault(result.correlation_key, result)
         results = tuple(results_by_key.values())
         if not results:
             return ()
 
-        result_keys = tuple(result.correlation_key for result in results)
         existing_keys = set(
             (
                 await session.scalars(
                     select(CorrelationCandidate.correlation_key).where(
-                        CorrelationCandidate.correlation_key.in_(result_keys)
+                        CorrelationCandidate.correlation_key.in_(
+                            tuple(result.correlation_key for result in results)
+                        )
                     )
                 )
             ).all()
         )
-        detections_by_id = {detection.id: detection for detection in complete_evidence}
-        events_by_id = {
-            detection.source_event.id: detection.source_event for detection in complete_evidence
-        }
-        added_candidates = []
+        detections_by_id = {detection.id: detection for detection in listeners}
+        events_by_id = {event.id: event for event in process_events}
+        events_by_id.update(
+            {detection.source_event.id: detection.source_event for detection in listeners}
+        )
+        added_candidates: list[CorrelationCandidate] = []
         for result in results:
-            if result.correlation_key in existing_keys or new_detection_ids.isdisjoint(
-                result.detection_ids
-            ):
+            if result.correlation_key in existing_keys:
                 continue
             candidate = CorrelationCandidate(
                 correlation_key=result.correlation_key,
@@ -112,20 +110,20 @@ class CorrelationService:
         return added_candidates
 
     @staticmethod
-    def _evidence_for_anchor(
-        anchor: Detection, evidence: Sequence[Detection]
-    ) -> tuple[Detection, ...]:
-        if anchor.rule_id != "LISTENER_OPENED":
-            return tuple(evidence)
-        return tuple(
-            detection
-            for detection in evidence
-            if detection.rule_id != anchor.rule_id or detection.id == anchor.id
-        )
+    def _positive_pid(value: object) -> int | None:
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            return None
+        return value
 
     @staticmethod
-    def _restore_utc_timezone(detections: Sequence[Detection]) -> None:
+    def _restore_utc_timezone(
+        detections: Sequence[Detection],
+        events: Sequence[Event],
+    ) -> None:
         """Restore UTC on timestamps returned without tzinfo by SQLite test databases."""
+        for event in events:
+            if event.timestamp.tzinfo is None:
+                set_committed_value(event, "timestamp", event.timestamp.replace(tzinfo=UTC))
         for detection in detections:
             event = detection.source_event
             if event.timestamp.tzinfo is None:

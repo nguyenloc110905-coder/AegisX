@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from datetime import timedelta
 
 from aegisx_api.correlation.registry import CorrelationRegistry
-from aegisx_api.correlation.types import CorrelationResult
+from aegisx_api.correlation.types import CorrelationEvidence, CorrelationResult
 from aegisx_api.models.detection import Detection
 
 
@@ -13,7 +13,7 @@ class CorrelationEngine:
     def evaluate(
         self,
         new_detections: Sequence[Detection],
-        evidence: Sequence[Detection],
+        evidence: CorrelationEvidence,
         window: timedelta,
     ) -> tuple[CorrelationResult, ...]:
         new_rule_ids = frozenset(detection.rule_id for detection in new_detections)

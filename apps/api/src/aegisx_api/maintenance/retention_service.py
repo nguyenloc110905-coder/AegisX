@@ -62,6 +62,13 @@ def _event_is_protected() -> ColumnElement[bool]:
     return or_(candidate_event, incident_event, candidate_detection, incident_detection)
 
 
+def _event_matches_rule(event_type: str, source: str | None) -> ColumnElement[bool]:
+    match = Event.event_type == event_type
+    if source is not None:
+        match = and_(match, Event.source == source)
+    return match
+
+
 async def _count(session: AsyncSession, statement: Select[tuple[int]]) -> int:
     return int(await session.scalar(statement) or 0)
 
@@ -131,7 +138,10 @@ class RetentionService:
         async with self._session_factory() as session:
             for rule in RETENTION_RULES:
                 cutoff = cutoff_for(rule, evaluation_time)
-                expired = and_(Event.event_type == rule.event_type, Event.ingested_at <= cutoff)
+                expired = and_(
+                    _event_matches_rule(rule.event_type, rule.source),
+                    Event.ingested_at <= cutoff,
+                )
                 protected = _event_is_protected()
                 deletable = and_(expired, not_(protected))
                 reports.append(
@@ -155,6 +165,7 @@ class RetentionService:
                             .join(Event, Event.id == Detection.source_event_id)
                             .where(deletable),
                         ),
+                        source=rule.source,
                     )
                 )
         return PruneReport(
@@ -175,6 +186,7 @@ class RetentionService:
                 while True:
                     batch_events, batch_detections = await self._prune_batch(
                         event_type=rule.event_type,
+                        source=rule.source,
                         cutoff=cutoff,
                         batch_size=batch_size,
                     )
@@ -200,6 +212,7 @@ class RetentionService:
         self,
         *,
         event_type: str,
+        source: str | None,
         cutoff: datetime,
         batch_size: int,
     ) -> tuple[int, int]:
@@ -210,7 +223,7 @@ class RetentionService:
                         await session.scalars(
                             select(Event.id)
                             .where(
-                                Event.event_type == event_type,
+                                _event_matches_rule(event_type, source),
                                 Event.ingested_at <= cutoff,
                                 not_(_event_is_protected()),
                             )

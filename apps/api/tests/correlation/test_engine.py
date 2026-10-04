@@ -7,7 +7,7 @@ import pytest
 from aegisx_api.correlation.defaults import create_default_correlation_engine
 from aegisx_api.correlation.engine import CorrelationEngine
 from aegisx_api.correlation.registry import CorrelationRegistry
-from aegisx_api.correlation.types import CorrelationResult
+from aegisx_api.correlation.types import CorrelationEvidence, CorrelationResult
 
 from .factories import detection, event
 from .test_process_listener_activity import (
@@ -15,7 +15,7 @@ from .test_process_listener_activity import (
     LISTENER_TIMESTAMP,
     PROCESS_TIMESTAMP,
     listener_detection,
-    process_detection,
+    process_event,
 )
 
 
@@ -73,20 +73,22 @@ def test_engine_returns_no_result_when_new_detections_do_not_match_a_strategy() 
 
     assert (
         create_default_correlation_engine().evaluate(
-            (irrelevant,), (process_detection(), listener_detection()), timedelta(minutes=5)
+            (irrelevant,),
+            CorrelationEvidence(detections=(irrelevant,), events=(process_event(),)),
+            timedelta(minutes=5),
         )
         == ()
     )
 
 
 def test_engine_deduplicates_results_by_stable_correlation_key() -> None:
-    first = FakeStrategy("FIRST", frozenset({"PROCESS_STARTED"}), result())
+    first = FakeStrategy("FIRST", frozenset({"LISTENER_OPENED"}), result())
     second = FakeStrategy("SECOND", frozenset({"LISTENER_OPENED"}), result("SECOND"))
     engine = CorrelationEngine(CorrelationRegistry([first, second]))
 
     results = engine.evaluate(
-        (process_detection(), listener_detection()),
-        (process_detection(), listener_detection()),
+        (listener_detection(),),
+        CorrelationEvidence(detections=(listener_detection(),), events=(process_event(),)),
         timedelta(minutes=5),
     )
 
@@ -104,7 +106,10 @@ def test_engine_collapses_repeated_listener_transitions_for_one_process_identity
 
     results = engine.evaluate(
         (first_listener, repeated_listener),
-        (process_detection(), first_listener, repeated_listener),
+        CorrelationEvidence(
+            detections=(first_listener, repeated_listener),
+            events=(process_event(),),
+        ),
         timedelta(minutes=5),
     )
 

@@ -10,19 +10,23 @@ from aegisx_api.maintenance.retention_policy import (
 )
 
 
-def test_policy_v1_has_exact_event_ttls() -> None:
-    assert RETENTION_POLICY_VERSION == 1
-    assert {rule.event_type: rule.retention for rule in RETENTION_RULES} == {
-        "process.resource_usage": timedelta(hours=24),
-        "network.listener_observed": timedelta(hours=24),
-        "network.connection_observed": timedelta(hours=24),
-        "system.status": timedelta(days=7),
-        "process.started": timedelta(days=30),
-        "process.exited": timedelta(days=30),
-        "network.listener_opened": timedelta(days=30),
-        "network.listener_closed": timedelta(days=30),
-        "network.connection_opened": timedelta(days=30),
-        "network.connection_closed": timedelta(days=30),
+def test_policy_v2_has_source_aware_realtime_ttls() -> None:
+    assert RETENTION_POLICY_VERSION == 2
+    assert {(rule.event_type, rule.source): rule.retention for rule in RETENTION_RULES} == {
+        ("process.resource_usage", None): timedelta(hours=24),
+        ("network.listener_observed", None): timedelta(hours=24),
+        ("network.connection_observed", None): timedelta(hours=24),
+        ("system.status", None): timedelta(days=7),
+        ("process.started", "process_ebpf"): timedelta(hours=24),
+        ("process.exec_observed", "process_ebpf"): timedelta(hours=24),
+        ("process.exited", "process_ebpf"): timedelta(hours=24),
+        ("process.started", "process_collector"): timedelta(days=30),
+        ("process.exited", "process_collector"): timedelta(days=30),
+        ("network.listener_opened", None): timedelta(days=30),
+        ("network.listener_closed", None): timedelta(days=30),
+        ("network.connection_opened", None): timedelta(days=30),
+        ("network.connection_closed", None): timedelta(days=30),
+        ("telemetry.coverage_gap", "coverage_reporter"): timedelta(days=30),
     }
 
 
@@ -42,3 +46,8 @@ def test_cutoff_rejects_naive_time() -> None:
 def test_rule_rejects_non_positive_retention(retention: timedelta) -> None:
     with pytest.raises(ValueError, match="positive"):
         RetentionRule("system.status", retention)
+
+
+def test_rule_rejects_empty_source_filter() -> None:
+    with pytest.raises(ValueError, match="source"):
+        RetentionRule("process.started", timedelta(days=1), "")

@@ -1,9 +1,7 @@
-from collections.abc import Sequence
 from datetime import timedelta
 from typing import Protocol
 
-from aegisx_api.correlation.types import CorrelationResult
-from aegisx_api.models.detection import Detection
+from aegisx_api.correlation.types import CorrelationEvidence, CorrelationResult
 
 
 class CorrelationStrategy(Protocol):
@@ -13,5 +11,5 @@ class CorrelationStrategy(Protocol):
     required_rule_ids: frozenset[str]
 
     def evaluate(
-        self, evidence: Sequence[Detection], window: timedelta
+        self, evidence: CorrelationEvidence, window: timedelta
     ) -> tuple[CorrelationResult, ...]: ...

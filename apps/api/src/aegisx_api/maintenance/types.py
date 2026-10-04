@@ -57,6 +57,7 @@ class PruneRuleReport:
     protected_events: int
     deletable_events: int
     deletable_detections: int
+    source: str | None = None
 
     def __post_init__(self) -> None:
         _require_aware(self.cutoff, "cutoff")

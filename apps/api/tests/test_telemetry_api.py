@@ -206,7 +206,7 @@ async def test_ingestion_is_typed_and_idempotent(app_and_client) -> None:
         count = await session.scalar(select(func.count()).select_from(Event))
         detection_count = await session.scalar(select(func.count()).select_from(Detection))
     assert count == 1
-    assert detection_count == 1
+    assert detection_count == 0
 
 
 @pytest.mark.asyncio
@@ -684,7 +684,7 @@ async def test_ingestion_persists_one_immutable_candidate_for_repeated_evidence(
         )
         assert candidate.start_timestamp == process_timestamp.replace(tzinfo=None)
         assert candidate.end_timestamp == listener_timestamp.replace(tzinfo=None)
-        assert len(candidate.detections) == 2
+        assert len(candidate.detections) == 1
         assert {event.id for event in candidate.events} == {
             process_event_id,
             listener_event_id,
@@ -729,6 +729,53 @@ async def test_ingestion_persists_one_immutable_candidate_for_repeated_evidence(
             "detection_ids": {detection.id for detection in persisted.detections},
             "event_ids": {event.id for event in persisted.events},
         } == original
+
+
+@pytest.mark.asyncio
+async def test_realtime_process_event_correlates_without_process_detection(app_and_client) -> None:
+    app, client = app_and_client
+    token = await register(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    process_id = uuid4()
+    listener_id = uuid4()
+    process = realtime_process_event(str(process_id))
+    listener_timestamp = datetime.fromisoformat(process["timestamp"]) + timedelta(seconds=1)
+
+    assert (
+        await client.post(
+            "/api/v1/telemetry/events",
+            headers=headers,
+            json={"events": [process]},
+        )
+    ).status_code == 202
+    assert (
+        await client.post(
+            "/api/v1/telemetry/events",
+            headers=headers,
+            json={
+                "events": [listener_opened_event(str(listener_id), timestamp=listener_timestamp)]
+            },
+        )
+    ).status_code == 202
+
+    async with app.state.session_factory() as session:
+        candidate = await session.scalar(
+            select(CorrelationCandidate).options(
+                selectinload(CorrelationCandidate.detections),
+                selectinload(CorrelationCandidate.events),
+            )
+        )
+        process_detection_count = await session.scalar(
+            select(func.count())
+            .select_from(Detection)
+            .where(Detection.source_event_id == process_id)
+        )
+
+    assert candidate is not None
+    assert process_detection_count == 0
+    assert len(candidate.detections) == 1
+    assert candidate.detections[0].rule_id == "LISTENER_OPENED"
+    assert {item.id for item in candidate.events} == {process_id, listener_id}
 
 
 @pytest.mark.asyncio
@@ -783,7 +830,7 @@ async def test_new_detection_cannot_persist_a_historical_only_correlation(
             select(CorrelationCandidate).options(selectinload(CorrelationCandidate.events))
         )
     assert event_count == 4
-    assert detection_count == 4
+    assert detection_count == 2
     assert candidate is not None
     assert candidate.start_timestamp == process_b_timestamp.replace(tzinfo=None)
     assert candidate.end_timestamp == listener_two_timestamp.replace(tzinfo=None)
@@ -827,7 +874,7 @@ async def test_correlation_failure_preserves_authoritative_event_and_detection_r
             select(func.count()).select_from(CorrelationCandidate)
         )
     assert event_count == 2
-    assert detection_count == 2
+    assert detection_count == 1
     assert candidate_count == 0
     failure_log = next(entry for entry in logs if entry["event"] == "correlation_outcome")
     assert failure_log == {
@@ -845,12 +892,12 @@ async def test_correlation_failure_preserves_authoritative_event_and_detection_r
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("include_listener", "expected_outcome", "expected_candidate_count"),
-    [(False, "no_candidate", 0), (True, "candidate_created", 1)],
+    [(False, None, 0), (True, "candidate_created", 1)],
 )
 async def test_correlation_success_logs_bounded_outcome_after_commit(
     app_and_client,
     include_listener: bool,
-    expected_outcome: str,
+    expected_outcome: str | None,
     expected_candidate_count: int,
 ) -> None:
     _, client = app_and_client
@@ -870,6 +917,9 @@ async def test_correlation_success_logs_bounded_outcome_after_commit(
         )
 
     assert response.status_code == 202
+    if expected_outcome is None:
+        assert not any(entry["event"] == "correlation_outcome" for entry in logs)
+        return
     outcome_log = next(entry for entry in logs if entry["event"] == "correlation_outcome")
     assert outcome_log["log_level"] == "info"
     assert outcome_log["strategy_ids"] == ["PROCESS_LISTENER_ACTIVITY"]
