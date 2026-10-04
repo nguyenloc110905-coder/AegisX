@@ -96,6 +96,55 @@ def listener_opened_event(event_id: str, *, timestamp: datetime) -> dict:
     }
 
 
+def realtime_process_event(event_id: str, event_type: str = "process.started") -> dict:
+    observed_at = datetime(2026, 9, 28, 8, 0, tzinfo=UTC)
+    identity = {
+        "boot_id": "11111111-2222-3333-4444-555555555555",
+        "process_start_time_ns": 1_000_000_000,
+        "kernel_event_time_ns": 1_000_000_100,
+    }
+    common = {
+        "id": event_id,
+        "schema_version": 1,
+        "timestamp": observed_at.isoformat(),
+        "event_type": event_type,
+        "source": "process_ebpf",
+        "severity_hint": "normal",
+        "metadata": {},
+    }
+    if event_type == "process.started":
+        common["data"] = {
+            "pid": 4242,
+            "ppid": 1,
+            "name": "python",
+            "executable": None,
+            "user": None,
+            "command_line": [],
+            "started_at": observed_at.isoformat(),
+            "uid": 1000,
+            **identity,
+        }
+    elif event_type == "process.exec_observed":
+        common["data"] = {
+            "pid": 4242,
+            "ppid": 1,
+            "name": "python",
+            "executable": "/usr/bin/python3",
+            "executed_at": observed_at.isoformat(),
+            "uid": 1000,
+            **identity,
+        }
+    else:
+        common["data"] = {
+            "pid": 4242,
+            "started_at": observed_at.isoformat(),
+            "exit_code": None,
+            "signal": 15,
+            **identity,
+        }
+    return common
+
+
 class RaisingCorrelationService:
     def strategy_ids_for(self, new_detections: Sequence[Detection]) -> tuple[str, ...]:
         return ("TEST_PARTIAL_FAILURE",)
@@ -284,6 +333,205 @@ async def test_ingestion_accepts_typed_process_exit_without_detection(app_and_cl
     assert stored.event_type == "process.exited"
     assert stored.process_id == 4242
     assert detection_count == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "event_type",
+    ["process.started", "process.exec_observed", "process.exited"],
+)
+async def test_realtime_process_identity_is_validated_promoted_and_persisted(
+    app_and_client,
+    event_type: str,
+) -> None:
+    app, client = app_and_client
+    token = await register(client)
+    event_id = uuid4()
+
+    response = await client.post(
+        "/api/v1/telemetry/events",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"events": [realtime_process_event(str(event_id), event_type)]},
+    )
+
+    assert response.status_code == 202
+    async with app.state.session_factory() as session:
+        stored = await session.get(Event, event_id)
+        detection_count = await session.scalar(
+            select(func.count()).select_from(Detection).where(Detection.source_event_id == event_id)
+        )
+    assert stored is not None
+    assert stored.process_boot_id == UUID("11111111-2222-3333-4444-555555555555")
+    assert stored.process_start_time_ns == 1_000_000_000
+    assert stored.kernel_event_time_ns == 1_000_000_100
+    if event_type != "process.started":
+        assert detection_count == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("missing", ["boot_id", "process_start_time_ns", "kernel_event_time_ns"])
+async def test_realtime_process_rejects_partial_identity(app_and_client, missing: str) -> None:
+    _, client = app_and_client
+    token = await register(client)
+    event = realtime_process_event(str(uuid4()))
+    event["data"].pop(missing)
+
+    response = await client.post(
+        "/api/v1/telemetry/events",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"events": [event]},
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_process_ebpf_and_exec_require_complete_kernel_identity(app_and_client) -> None:
+    _, client = app_and_client
+    token = await register(client)
+    ebpf_start = realtime_process_event(str(uuid4()))
+    for field in ("boot_id", "process_start_time_ns", "kernel_event_time_ns"):
+        ebpf_start["data"].pop(field)
+    exec_event = realtime_process_event(str(uuid4()), "process.exec_observed")
+    exec_event["source"] = "test"
+    exec_event["data"].pop("boot_id")
+
+    for event in (ebpf_start, exec_event):
+        response = await client.post(
+            "/api/v1/telemetry/events",
+            headers={"Authorization": f"Bearer {token}"},
+            json={"events": [event]},
+        )
+        assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_coverage_gap_persists_without_detection_and_rejects_invented_categories(
+    app_and_client,
+) -> None:
+    app, client = app_and_client
+    token = await register(client)
+    event_id = uuid4()
+    event = {
+        "id": str(event_id),
+        "schema_version": 1,
+        "timestamp": "2026-09-28T08:01:00+00:00",
+        "event_type": "telemetry.coverage_gap",
+        "source": "coverage_reporter",
+        "severity_hint": "normal",
+        "data": {
+            "gap_id": str(uuid4()),
+            "component": "realtime_process",
+            "category": "RING_BUFFER_LOSS",
+            "started_at": "2026-09-28T08:00:00+00:00",
+            "ended_at": "2026-09-28T08:01:00+00:00",
+            "dropped_event_count": 2,
+            "recovery_mode": "realtime",
+            "reason": "helper ring buffer reported lost records",
+        },
+        "metadata": {},
+    }
+
+    accepted = await client.post(
+        "/api/v1/telemetry/events",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"events": [event]},
+    )
+    event["id"] = str(uuid4())
+    event["data"]["category"] = "MADE_UP_FAILURE"
+    rejected = await client.post(
+        "/api/v1/telemetry/events",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"events": [event]},
+    )
+
+    assert accepted.status_code == 202
+    assert rejected.status_code == 422
+    async with app.state.session_factory() as session:
+        assert await session.get(Event, event_id) is not None
+        assert (
+            await session.scalar(
+                select(func.count())
+                .select_from(Detection)
+                .where(Detection.source_event_id == event_id)
+            )
+            == 0
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("mutate", "value"),
+    [
+        ("timestamp", "2026-09-28T08:00:00"),
+        ("process_start_time_ns", -1),
+        ("kernel_event_time_ns", 999_999_999),
+    ],
+)
+async def test_realtime_process_rejects_naive_or_invalid_time_evidence(
+    app_and_client,
+    mutate: str,
+    value: object,
+) -> None:
+    _, client = app_and_client
+    token = await register(client)
+    event = realtime_process_event(str(uuid4()))
+    if mutate == "timestamp":
+        event["timestamp"] = value
+    else:
+        event["data"][mutate] = value
+
+    response = await client.post(
+        "/api/v1/telemetry/events",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"events": [event]},
+    )
+
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("dropped_event_count", -1),
+        ("recovery_mode", "magical"),
+        ("ended_at", "2026-09-28T07:59:59+00:00"),
+    ],
+)
+async def test_coverage_gap_rejects_invalid_counts_recovery_and_time_range(
+    app_and_client,
+    field: str,
+    value: object,
+) -> None:
+    _, client = app_and_client
+    token = await register(client)
+    event = {
+        "id": str(uuid4()),
+        "schema_version": 1,
+        "timestamp": "2026-09-28T08:01:00+00:00",
+        "event_type": "telemetry.coverage_gap",
+        "source": "coverage_reporter",
+        "data": {
+            "gap_id": str(uuid4()),
+            "component": "realtime_process",
+            "category": "HELPER_DISCONNECTED",
+            "started_at": "2026-09-28T08:00:00+00:00",
+            "ended_at": "2026-09-28T08:01:00+00:00",
+            "dropped_event_count": None,
+            "recovery_mode": "polling",
+            "reason": "helper disconnected",
+        },
+    }
+    event["data"][field] = value
+
+    response = await client.post(
+        "/api/v1/telemetry/events",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"events": [event]},
+    )
+
+    assert response.status_code == 422
 
 
 @pytest.mark.asyncio

@@ -1,4 +1,6 @@
 import os
+import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -20,6 +22,32 @@ from aegisx_api.models.event import Event
 
 
 @pytest.mark.integration
+def test_realtime_identity_migration_round_trip_on_postgresql() -> None:
+    database_url = os.getenv("AEGISX_TEST_POSTGRES_URL")
+    if database_url is None:
+        pytest.skip("AEGISX_TEST_POSTGRES_URL is not configured")
+    assert database_url.startswith("postgresql+asyncpg://")
+    api_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    environment = {**os.environ, "DATABASE_URL": database_url}
+
+    def alembic(*arguments: str) -> str:
+        result = subprocess.run(  # noqa: S603
+            [sys.executable, "-m", "alembic", *arguments],
+            cwd=api_root,
+            env=environment,
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        return result.stdout + result.stderr
+
+    alembic("upgrade", "0007_realtime_process_identity")
+    alembic("downgrade", "0006_event_retention_index")
+    alembic("upgrade", "0007_realtime_process_identity")
+    assert "0007_realtime_process_identity" in alembic("current")
+
+
+@pytest.mark.integration
 @pytest.mark.asyncio
 async def test_device_registration_and_event_ingestion_on_postgresql() -> None:
     database_url = os.getenv("AEGISX_TEST_POSTGRES_URL")
@@ -32,6 +60,9 @@ async def test_device_registration_and_event_ingestion_on_postgresql() -> None:
     listener_event_id = uuid4()
     observed_listener_event_id = uuid4()
     repeated_listener_event_id = uuid4()
+    realtime_exec_event_id = uuid4()
+    coverage_gap_event_id = uuid4()
+    process_boot_id = uuid4()
     process_timestamp = datetime.now(UTC).replace(microsecond=0)
     listener_timestamp = process_timestamp + timedelta(seconds=1)
     app = create_app(Settings(_env_file=None, environment="test", database_url=database_url))
@@ -161,6 +192,84 @@ async def test_device_registration_and_event_ingestion_on_postgresql() -> None:
             assert observed_listener_ingestion.status_code == 202
             assert observed_listener_ingestion.json() == {"accepted": 1, "duplicates": 0}
 
+            realtime_ingestion = await client.post(
+                "/api/v1/telemetry/events",
+                headers={"Authorization": f"Bearer {token}"},
+                json={
+                    "events": [
+                        {
+                            "id": str(realtime_exec_event_id),
+                            "schema_version": 1,
+                            "timestamp": listener_timestamp.isoformat(),
+                            "event_type": "process.exec_observed",
+                            "source": "process_ebpf",
+                            "severity_hint": "normal",
+                            "data": {
+                                "pid": 4242,
+                                "ppid": 1,
+                                "name": "python",
+                                "executable": "/usr/bin/python3",
+                                "executed_at": listener_timestamp.isoformat(),
+                                "uid": 1000,
+                                "boot_id": str(process_boot_id),
+                                "process_start_time_ns": 9_223_372_036_854_000_000,
+                                "kernel_event_time_ns": 9_223_372_036_854_000_100,
+                            },
+                            "metadata": {},
+                        },
+                        {
+                            "id": str(coverage_gap_event_id),
+                            "schema_version": 1,
+                            "timestamp": listener_timestamp.isoformat(),
+                            "event_type": "telemetry.coverage_gap",
+                            "source": "coverage_reporter",
+                            "severity_hint": "normal",
+                            "data": {
+                                "gap_id": str(uuid4()),
+                                "component": "realtime_process",
+                                "category": "HELPER_DISCONNECTED",
+                                "started_at": process_timestamp.isoformat(),
+                                "ended_at": listener_timestamp.isoformat(),
+                                "dropped_event_count": None,
+                                "recovery_mode": "realtime",
+                                "reason": "helper disconnected",
+                            },
+                            "metadata": {},
+                        },
+                    ]
+                },
+            )
+            duplicate_realtime_ingestion = await client.post(
+                "/api/v1/telemetry/events",
+                headers={"Authorization": f"Bearer {token}"},
+                json={
+                    "events": [
+                        {
+                            "id": str(realtime_exec_event_id),
+                            "schema_version": 1,
+                            "timestamp": listener_timestamp.isoformat(),
+                            "event_type": "process.exec_observed",
+                            "source": "process_ebpf",
+                            "data": {
+                                "pid": 4242,
+                                "ppid": 1,
+                                "name": "python",
+                                "executable": "/usr/bin/python3",
+                                "executed_at": listener_timestamp.isoformat(),
+                                "uid": 1000,
+                                "boot_id": str(process_boot_id),
+                                "process_start_time_ns": 9_223_372_036_854_000_000,
+                                "kernel_event_time_ns": 9_223_372_036_854_000_100,
+                            },
+                        }
+                    ]
+                },
+            )
+            assert realtime_ingestion.status_code == 202
+            assert realtime_ingestion.json() == {"accepted": 2, "duplicates": 0}
+            assert duplicate_realtime_ingestion.status_code == 202
+            assert duplicate_realtime_ingestion.json() == {"accepted": 0, "duplicates": 1}
+
         async with app.state.session_factory() as session:
             listener_event = await session.scalar(
                 select(Event).where(Event.id == listener_event_id)
@@ -171,6 +280,12 @@ async def test_device_registration_and_event_ingestion_on_postgresql() -> None:
             observed_listener_event = await session.get(Event, observed_listener_event_id)
             assert observed_listener_event is not None
             assert observed_listener_event.event_type == "network.listener_observed"
+            realtime_exec_event = await session.get(Event, realtime_exec_event_id)
+            assert realtime_exec_event is not None
+            assert realtime_exec_event.process_boot_id == process_boot_id
+            assert realtime_exec_event.process_start_time_ns == 9_223_372_036_854_000_000
+            assert realtime_exec_event.kernel_event_time_ns == 9_223_372_036_854_000_100
+            assert await session.get(Event, coverage_gap_event_id) is not None
             assert (
                 await session.scalar(
                     select(func.count())

@@ -2,7 +2,18 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, func
+from sqlalchemy import (
+    JSON,
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Uuid,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from aegisx_api.db.base import Base
@@ -12,11 +23,33 @@ class Event(Base):
     __tablename__ = "events"
     __table_args__ = (
         CheckConstraint("schema_version > 0", name="positive_schema_version"),
+        CheckConstraint(
+            "process_start_time_ns IS NULL OR process_start_time_ns >= 0",
+            name="non_negative_process_start_time_ns",
+        ),
+        CheckConstraint(
+            "kernel_event_time_ns IS NULL OR kernel_event_time_ns >= 0",
+            name="non_negative_kernel_event_time_ns",
+        ),
         Index("ix_events_event_type_ingested_at", "event_type", "ingested_at"),
         Index("ix_events_device_timestamp", "device_id", "timestamp"),
         Index("ix_events_device_process", "device_id", "process_id", "timestamp"),
         Index("ix_events_device_remote", "device_id", "remote_ip", "remote_port", "timestamp"),
         Index("ix_events_device_local", "device_id", "local_ip", "local_port", "timestamp"),
+        Index(
+            "ix_events_process_identity",
+            "device_id",
+            "process_boot_id",
+            "process_id",
+            "process_start_time_ns",
+            "timestamp",
+        ),
+        Index(
+            "ix_events_source_event_type_ingested_at",
+            "source",
+            "event_type",
+            "ingested_at",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
@@ -29,6 +62,9 @@ class Event(Base):
     data: Mapped[dict[str, Any]] = mapped_column(JSON)
     metadata_: Mapped[dict[str, Any]] = mapped_column("metadata", JSON)
     process_id: Mapped[int | None] = mapped_column(Integer)
+    process_boot_id: Mapped[UUID | None] = mapped_column(Uuid)
+    process_start_time_ns: Mapped[int | None] = mapped_column(BigInteger)
+    kernel_event_time_ns: Mapped[int | None] = mapped_column(BigInteger)
     parent_process_id: Mapped[int | None] = mapped_column(Integer)
     executable: Mapped[str | None] = mapped_column(String(4096))
     local_ip: Mapped[str | None] = mapped_column(String(45))

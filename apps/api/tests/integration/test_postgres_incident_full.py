@@ -181,7 +181,7 @@ async def _make_candidate(
 
 @pytest.mark.integration
 def test_migration_upgrade_downgrade_upgrade(_pg_url: str) -> None:
-    """Alembic round-trip: downgrade to 0004 then upgrade back to 0005."""
+    """Alembic round-trip: downgrade through 6A then restore the current head."""
     import subprocess
     import sys
 
@@ -198,7 +198,7 @@ def test_migration_upgrade_downgrade_upgrade(_pg_url: str) -> None:
         assert result.returncode == 0, result.stderr
 
     alembic("downgrade", "0004_correlation_foundation")
-    alembic("upgrade", "0005_incident_foundation")
+    alembic("upgrade", "head")
 
     # Confirm head via asyncio-free psycopg2 connection (pure psycopg2 not available,
     # so just re-check via alembic current output)
@@ -209,7 +209,7 @@ def test_migration_upgrade_downgrade_upgrade(_pg_url: str) -> None:
         capture_output=True,
         text=True,
     )
-    assert "0005_incident_foundation" in result.stdout + result.stderr
+    assert "0007_realtime_process_identity" in result.stdout + result.stderr
 
 
 # ---------------------------------------------------------------------------

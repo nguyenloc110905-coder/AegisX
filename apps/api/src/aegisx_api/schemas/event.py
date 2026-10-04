@@ -1,23 +1,74 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, IPvAnyAddress
+from pydantic import BaseModel, Field, IPvAnyAddress, field_validator, model_validator
+
+MAX_SIGNED_BIGINT = 2**63 - 1
 
 
-class ProcessStartedData(BaseModel):
+def _require_aware(value: datetime) -> datetime:
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise ValueError("timestamp must be timezone-aware")
+    return value
+
+
+class KernelIdentityData(BaseModel):
+    boot_id: UUID | None = None
+    process_start_time_ns: int | None = Field(default=None, ge=0, le=MAX_SIGNED_BIGINT)
+    kernel_event_time_ns: int | None = Field(default=None, ge=0, le=MAX_SIGNED_BIGINT)
+
+    @model_validator(mode="after")
+    def validate_complete_identity(self) -> Self:
+        fields = (self.boot_id, self.process_start_time_ns, self.kernel_event_time_ns)
+        if any(value is not None for value in fields) and not all(
+            value is not None for value in fields
+        ):
+            raise ValueError("kernel process identity must be entirely present or absent")
+        if (
+            self.process_start_time_ns is not None
+            and self.kernel_event_time_ns is not None
+            and self.kernel_event_time_ns < self.process_start_time_ns
+        ):
+            raise ValueError("kernel event time must not precede process start")
+        return self
+
+    @property
+    def has_kernel_identity(self) -> bool:
+        return self.boot_id is not None
+
+
+class ProcessStartedData(KernelIdentityData):
     pid: int = Field(gt=0)
     ppid: int = Field(ge=0)
     name: str = Field(min_length=1, max_length=256)
     executable: str | None = Field(default=None, max_length=4096)
     user: str | None = Field(default=None, max_length=256)
     command_line: list[str] = Field(default_factory=list, max_length=256)
-    started_at: datetime | None = None
+    started_at: datetime
+    uid: int | None = Field(default=None, ge=0, le=2**32 - 1)
+
+    _aware_started_at = field_validator("started_at")(_require_aware)
 
 
-class ProcessExitedData(BaseModel):
+class ProcessExitedData(KernelIdentityData):
     pid: int = Field(gt=0)
     started_at: datetime
+    exit_code: int | None = Field(default=None, ge=-(2**31), le=2**31 - 1)
+    signal: int | None = Field(default=None, ge=0, le=255)
+
+    _aware_started_at = field_validator("started_at")(_require_aware)
+
+
+class ProcessExecObservedData(KernelIdentityData):
+    pid: int = Field(gt=0)
+    ppid: int = Field(ge=0)
+    name: str = Field(min_length=1, max_length=256)
+    executable: str = Field(min_length=1, max_length=4096)
+    executed_at: datetime
+    uid: int = Field(ge=0, le=2**32 - 1)
+
+    _aware_executed_at = field_validator("executed_at")(_require_aware)
 
 
 class ProcessResourceUsageData(BaseModel):
@@ -56,15 +107,85 @@ class EventEnvelope(BaseModel):
     severity_hint: Literal["normal", "low", "medium", "high"] = "normal"
     metadata: dict[str, str | int | float | bool | None] = Field(default_factory=dict)
 
+    _aware_timestamp = field_validator("timestamp")(_require_aware)
+
 
 class ProcessStartedEvent(EventEnvelope):
     event_type: Literal["process.started"]
     data: ProcessStartedData
 
+    @model_validator(mode="after")
+    def require_realtime_identity(self) -> Self:
+        if self.source == "process_ebpf" and not self.data.has_kernel_identity:
+            raise ValueError("process_ebpf lifecycle requires canonical kernel identity")
+        return self
+
+
+class ProcessExecObservedEvent(EventEnvelope):
+    event_type: Literal["process.exec_observed"]
+    data: ProcessExecObservedData
+
+    @model_validator(mode="after")
+    def require_kernel_identity(self) -> Self:
+        if not self.data.has_kernel_identity:
+            raise ValueError("process exec evidence requires canonical kernel identity")
+        return self
+
 
 class ProcessExitedEvent(EventEnvelope):
     event_type: Literal["process.exited"]
     data: ProcessExitedData
+
+    @model_validator(mode="after")
+    def require_realtime_identity(self) -> Self:
+        if self.source == "process_ebpf" and not self.data.has_kernel_identity:
+            raise ValueError("process_ebpf lifecycle requires canonical kernel identity")
+        return self
+
+
+CoverageGapCategory = Literal[
+    "STORAGE_LIMIT",
+    "STORAGE_WRITE_FAILURE",
+    "CLOCK_REGRESSION",
+    "LEGACY_MIGRATION_FAILURE",
+    "RING_BUFFER_LOSS",
+    "HELPER_DISCONNECTED",
+    "HELPER_PROTOCOL_ERROR",
+    "REALTIME_UNSUPPORTED",
+    "REALTIME_PERMISSION_DENIED",
+    "REALTIME_START_FAILURE",
+    "CLOCK_DISCONTINUITY",
+    "REALTIME_RECONCILIATION_MISMATCH",
+]
+
+
+class TelemetryCoverageGapData(BaseModel):
+    gap_id: UUID
+    component: Literal["realtime_process", "local_store", "clock"]
+    category: CoverageGapCategory
+    started_at: datetime
+    ended_at: datetime
+    helper_session_id: UUID | None = None
+    boot_id: UUID | None = None
+    dropped_event_count: int | None = Field(default=None, ge=0, le=MAX_SIGNED_BIGINT)
+    recovery_mode: Literal["realtime", "polling", "unavailable"]
+    reason: str = Field(min_length=1, max_length=256, pattern=r"^[a-z0-9_ -]+$")
+
+    @field_validator("started_at", "ended_at")
+    @classmethod
+    def require_aware_times(cls, value: datetime) -> datetime:
+        return _require_aware(value)
+
+    @model_validator(mode="after")
+    def validate_time_range(self) -> Self:
+        if self.ended_at < self.started_at:
+            raise ValueError("coverage gap end must not precede start")
+        return self
+
+
+class TelemetryCoverageGapEvent(EventEnvelope):
+    event_type: Literal["telemetry.coverage_gap"]
+    data: TelemetryCoverageGapData
 
 
 class ProcessResourceUsageEvent(EventEnvelope):
@@ -99,13 +220,15 @@ class NetworkConnectionTransitionEvent(EventEnvelope):
 
 TelemetryEvent = Annotated[
     ProcessStartedEvent
+    | ProcessExecObservedEvent
     | ProcessExitedEvent
     | ProcessResourceUsageEvent
     | SystemStatusEvent
     | NetworkListenerEvent
     | NetworkListenerTransitionEvent
     | NetworkConnectionEvent
-    | NetworkConnectionTransitionEvent,
+    | NetworkConnectionTransitionEvent
+    | TelemetryCoverageGapEvent,
     Field(discriminator="event_type"),
 ]
 

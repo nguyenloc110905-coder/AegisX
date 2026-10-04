@@ -57,6 +57,37 @@ async def test_device_and_event_are_persisted_with_relationship(session) -> None
 
 
 @pytest.mark.asyncio
+async def test_event_rejects_negative_promoted_kernel_times(session) -> None:
+    device = Device(
+        external_id="negative-kernel-time",
+        name="Invalid kernel time",
+        os="Linux",
+        os_version="test",
+        kernel="test",
+        architecture="x86_64",
+        token_digest="9" * 64,
+    )
+    session.add(
+        Event(
+            id=uuid4(),
+            device=device,
+            schema_version=1,
+            timestamp=datetime.now(UTC),
+            event_type="process.started",
+            source="process_ebpf",
+            severity_hint="normal",
+            data={"pid": 42},
+            metadata_={},
+            process_id=42,
+            process_start_time_ns=-1,
+        )
+    )
+
+    with pytest.raises(IntegrityError):
+        await session.commit()
+
+
+@pytest.mark.asyncio
 async def test_device_external_id_is_unique(session) -> None:
     common = {
         "external_id": "same-device",
