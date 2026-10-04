@@ -17,6 +17,7 @@ coverage.xml
 htmlcov/
 dist/
 build/
+target/
 
 # Node.js
 node_modules/

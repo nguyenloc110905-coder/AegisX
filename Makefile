@@ -6,7 +6,7 @@ COMPOSE := $(CONTAINER_COMPOSE) --env-file $(ENV_FILE)
 
 UV ?= $(HOME)/.local/bin/uv
 
-.PHONY: check compose-config db-up db-down db-logs api-sync api-test api-lint api-type api-migrate api-run agent-sync agent-test agent-lint agent-type agent-once agent-run launcher-install launcher-test launcher-lint launcher-type
+.PHONY: check compose-config db-up db-down db-logs api-sync api-test api-lint api-type api-migrate api-run agent-sync agent-test agent-lint agent-type agent-once agent-run launcher-install launcher-test launcher-lint launcher-type helper-test helper-lint helper-build
 
 check:
 	sh scripts/check-foundation.sh
@@ -60,6 +60,16 @@ agent-once:
 
 agent-run:
 	$(UV) run --project apps/agent aegisx-agent run
+
+helper-test:
+	cargo test --manifest-path components/ebpf-helper/Cargo.toml
+
+helper-lint:
+	cargo fmt --manifest-path components/ebpf-helper/Cargo.toml --check
+	cargo clippy --manifest-path components/ebpf-helper/Cargo.toml --all-targets -- -D warnings
+
+helper-build:
+	cargo build --manifest-path components/ebpf-helper/Cargo.toml --release
 
 launcher-install:
 	./scripts/install-aegisx
