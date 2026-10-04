@@ -14,6 +14,7 @@ _REALTIME_CATEGORIES = frozenset(
         CoverageGapCategory.REALTIME_UNSUPPORTED,
         CoverageGapCategory.REALTIME_PERMISSION_DENIED,
         CoverageGapCategory.REALTIME_START_FAILURE,
+        CoverageGapCategory.REALTIME_RECONCILIATION_MISMATCH,
     }
 )
 

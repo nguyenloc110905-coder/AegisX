@@ -45,6 +45,9 @@ _GAP_REASONS = {
     CoverageGapCategory.REALTIME_PERMISSION_DENIED: "realtime process permission was denied",
     CoverageGapCategory.REALTIME_START_FAILURE: "realtime process helper failed to start",
     CoverageGapCategory.CLOCK_DISCONTINUITY: "kernel and wall clock anchors diverged",
+    CoverageGapCategory.REALTIME_RECONCILIATION_MISMATCH: (
+        "polling observed process state absent from realtime evidence"
+    ),
 }
 
 

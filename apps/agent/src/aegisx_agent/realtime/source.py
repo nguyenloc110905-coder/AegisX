@@ -117,6 +117,12 @@ class RealtimeProcessSource:
             raise
         return source
 
+    @property
+    def hello(self) -> HelloMessage:
+        if self._hello is None:
+            raise HelperProtocolError("helper source has not started")
+        return self._hello
+
     async def start(self) -> HelloMessage:
         if self._hello is not None:
             raise HelperProtocolError("helper source was already started")

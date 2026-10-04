@@ -10,6 +10,7 @@ from typing import Any
 import psutil
 
 from aegisx_agent.events import Observation
+from aegisx_agent.realtime.reconciliation import PollingProcess, ProcessSnapshot
 
 PROCESS_ATTRIBUTES = [
     "pid",
@@ -107,6 +108,42 @@ class ProcessCollector:
                 )
         self._save_state(current)
         return observations
+
+    def snapshot(self) -> ProcessSnapshot:
+        processes: list[PollingProcess] = []
+        complete = True
+        try:
+            observed = self._process_iter(attrs=PROCESS_ATTRIBUTES, ad_value=None)
+            for process in observed:
+                try:
+                    info = process.info
+                    identity = self._identity(info)
+                    processes.append(
+                        PollingProcess(
+                            pid=identity.pid,
+                            create_time=identity.create_time,
+                            ppid=int(info.get("ppid") or 0),
+                            name=str(info.get("name") or "unknown"),
+                            executable=info.get("exe"),
+                            user=info.get("username"),
+                            command_line=tuple(self._bound_command_line(info.get("cmdline"))),
+                        )
+                    )
+                except (
+                    KeyError,
+                    TypeError,
+                    ValueError,
+                    psutil.AccessDenied,
+                    psutil.NoSuchProcess,
+                    psutil.ZombieProcess,
+                ):
+                    complete = False
+        except (psutil.AccessDenied, psutil.Error):
+            return ProcessSnapshot(processes=(), complete=False)
+        return ProcessSnapshot(
+            processes=tuple(sorted(processes, key=lambda item: item.identity)),
+            complete=complete,
+        )
 
     @staticmethod
     def _identity(info: dict[str, Any]) -> ProcessIdentity:

@@ -1,0 +1,376 @@
+import asyncio
+from collections.abc import Callable, Coroutine
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any, Protocol
+from uuid import UUID
+
+from aegisx_agent.events import NormalizedEvent, normalize_observation
+from aegisx_agent.local_store import LocalStoreError
+from aegisx_agent.local_types import CoverageGapCategory, RecoveryMode
+from aegisx_agent.realtime.normalization import ClockAnchor, normalize_kernel_record
+from aegisx_agent.realtime.protocol import (
+    FatalMessage,
+    HealthMessage,
+    HelloMessage,
+    HelperMessage,
+    HelperProtocolError,
+    LifecycleMessage,
+    ShutdownAckMessage,
+)
+from aegisx_agent.realtime.reconciliation import (
+    PollingReconciler,
+    ProcessSnapshot,
+    RealtimeSnapshotReconciler,
+)
+
+
+class RealtimeMode(StrEnum):
+    OFF = "off"
+    AUTO = "auto"
+    REQUIRED = "required"
+
+
+class RealtimeState(StrEnum):
+    DISABLED = "DISABLED"
+    STARTING = "STARTING"
+    REALTIME_HEALTHY = "REALTIME_HEALTHY"
+    REALTIME_DEGRADED = "REALTIME_DEGRADED"
+    POLLING_BASELINE = "POLLING_BASELINE"
+    POLLING_FALLBACK = "POLLING_FALLBACK"
+    STOPPING = "STOPPING"
+
+
+class RealtimeRequiredError(RuntimeError):
+    """Required realtime mode lost trustworthy coverage."""
+
+
+@dataclass(frozen=True, slots=True)
+class CoordinatorStatus:
+    state: RealtimeState
+    session_id: UUID | None = None
+    last_sequence: int = 0
+    produced: int = 0
+    consumed: int = 0
+    lost: int = 0
+
+
+class RestartBackoff:
+    def __init__(self, initial_seconds: float, maximum_seconds: float) -> None:
+        if initial_seconds <= 0 or maximum_seconds < initial_seconds:
+            raise ValueError("restart backoff bounds are invalid")
+        self._initial = initial_seconds
+        self._maximum = maximum_seconds
+        self._next = initial_seconds
+
+    def next_delay(self) -> float:
+        delay = self._next
+        self._next = min(self._maximum, delay * 2)
+        return delay
+
+    def reset(self) -> None:
+        self._next = self._initial
+
+
+class RealtimeSourceSession(Protocol):
+    @property
+    def hello(self) -> HelloMessage: ...
+
+    async def receive(self) -> HelperMessage: ...
+
+    async def acknowledge(self, sequence: int) -> None: ...
+
+    async def stop(self) -> None: ...
+
+
+class CoordinatorStore(Protocol):
+    async def enqueue_batch(self, events: list[NormalizedEvent]) -> int: ...
+
+    async def open_gap(
+        self, category: CoverageGapCategory, dropped_event_count: int | None
+    ) -> int: ...
+
+    async def close_gap(
+        self, category: CoverageGapCategory, recovery_mode: RecoveryMode
+    ) -> object: ...
+
+
+class _CoverageFailureError(RuntimeError):
+    def __init__(self, category: CoverageGapCategory, dropped_event_count: int | None) -> None:
+        super().__init__(category.value)
+        self.category = category
+        self.dropped_event_count = dropped_event_count
+
+
+class ProcessTelemetryCoordinator:
+    def __init__(
+        self,
+        *,
+        mode: RealtimeMode,
+        source_factory: Callable[[], Coroutine[Any, Any, RealtimeSourceSession]],
+        store: CoordinatorStore,
+        snapshot_provider: Callable[[], Coroutine[Any, Any, ProcessSnapshot]],
+        external_device_id: str,
+        clock_anchor: ClockAnchor,
+        heartbeat_seconds: float = 5,
+        restart_max_seconds: float = 300,
+        reconciliation_heartbeats: int = 6,
+        shutdown_timeout_seconds: float = 5,
+    ) -> None:
+        if not external_device_id:
+            raise ValueError("external_device_id must not be empty")
+        if heartbeat_seconds <= 0:
+            raise ValueError("heartbeat_seconds must be positive")
+        if reconciliation_heartbeats < 1:
+            raise ValueError("reconciliation_heartbeats must be positive")
+        if shutdown_timeout_seconds <= 0:
+            raise ValueError("shutdown_timeout_seconds must be positive")
+        self._mode = mode
+        self._source_factory = source_factory
+        self._store = store
+        self._snapshot_provider = snapshot_provider
+        self._external_device_id = external_device_id
+        self._clock_anchor = clock_anchor
+        self._heartbeat_seconds = heartbeat_seconds
+        self._reconciliation_heartbeats = reconciliation_heartbeats
+        self._shutdown_timeout_seconds = shutdown_timeout_seconds
+        self._health_since_reconciliation = 0
+        self._backoff = RestartBackoff(5, restart_max_seconds)
+        self._reconciler = PollingReconciler()
+        self._realtime_reconciler = RealtimeSnapshotReconciler()
+        self._status = CoordinatorStatus(RealtimeState.DISABLED)
+
+    @property
+    def status(self) -> CoordinatorStatus:
+        return self._status
+
+    async def run(self, stop_event: asyncio.Event) -> None:
+        if self._mode is RealtimeMode.OFF:
+            self._status = CoordinatorStatus(RealtimeState.DISABLED)
+            return
+        source: RealtimeSourceSession | None = None
+        try:
+            while not stop_event.is_set():
+                try:
+                    self._status = CoordinatorStatus(RealtimeState.STARTING)
+                    source = await self._source_factory()
+                    await self._run_session(source, stop_event)
+                    if stop_event.is_set():
+                        break
+                    raise _CoverageFailureError(CoverageGapCategory.HELPER_DISCONNECTED, None)
+                except asyncio.CancelledError:
+                    raise
+                except _CoverageFailureError as failure:
+                    self._status = CoordinatorStatus(RealtimeState.REALTIME_DEGRADED)
+                    await self._safe_open_gap(failure.category, failure.dropped_event_count)
+                    if source is not None:
+                        await self._stop_source(source)
+                        source = None
+                    if self._mode is RealtimeMode.REQUIRED:
+                        raise RealtimeRequiredError(failure.category.value) from failure
+                    await self._run_fallback_until_retry(stop_event)
+                except HelperProtocolError as error:
+                    self._status = CoordinatorStatus(RealtimeState.REALTIME_DEGRADED)
+                    category = CoverageGapCategory.HELPER_PROTOCOL_ERROR
+                    await self._safe_open_gap(category, None)
+                    if source is not None:
+                        await self._stop_source(source)
+                        source = None
+                    if self._mode is RealtimeMode.REQUIRED:
+                        raise RealtimeRequiredError(category.value) from error
+                    await self._run_fallback_until_retry(stop_event)
+                except LocalStoreError as error:
+                    self._status = CoordinatorStatus(RealtimeState.REALTIME_DEGRADED)
+                    await self._safe_open_gap(CoverageGapCategory.STORAGE_WRITE_FAILURE, None)
+                    if source is not None:
+                        await self._stop_source(source)
+                        source = None
+                    if self._mode is RealtimeMode.REQUIRED:
+                        raise RealtimeRequiredError("local storage failed") from error
+                    await self._run_fallback_until_retry(stop_event)
+                except PermissionError as error:
+                    await self._safe_open_gap(
+                        CoverageGapCategory.REALTIME_PERMISSION_DENIED,
+                        None,
+                    )
+                    if self._mode is RealtimeMode.REQUIRED:
+                        raise RealtimeRequiredError("realtime permission denied") from error
+                    await self._run_fallback_until_retry(stop_event)
+                except OSError as error:
+                    await self._safe_open_gap(
+                        CoverageGapCategory.REALTIME_START_FAILURE,
+                        None,
+                    )
+                    if self._mode is RealtimeMode.REQUIRED:
+                        raise RealtimeRequiredError("realtime helper start failed") from error
+                    await self._run_fallback_until_retry(stop_event)
+        finally:
+            self._status = CoordinatorStatus(RealtimeState.STOPPING)
+            if source is not None:
+                await self._stop_source(source)
+
+    async def _run_session(
+        self,
+        source: RealtimeSourceSession,
+        stop_event: asyncio.Event,
+    ) -> None:
+        snapshot_task = asyncio.create_task(self._snapshot_provider())
+        receive_task: asyncio.Task[HelperMessage] | None = None
+        stop_task = asyncio.create_task(stop_event.wait())
+        health_seen = False
+        baseline_ready = False
+        try:
+            while not stop_event.is_set():
+                if receive_task is None:
+                    receive_task = asyncio.create_task(source.receive())
+                watched: set[asyncio.Task[object]] = {receive_task, stop_task}
+                if not baseline_ready:
+                    watched.add(snapshot_task)
+                done, _ = await asyncio.wait(
+                    watched,
+                    timeout=self._heartbeat_seconds * 2,
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                if not done:
+                    raise _CoverageFailureError(CoverageGapCategory.HELPER_DISCONNECTED, None)
+                if stop_task in done:
+                    return
+                if snapshot_task in done:
+                    snapshot = snapshot_task.result()
+                    if not snapshot.complete:
+                        raise _CoverageFailureError(
+                            CoverageGapCategory.REALTIME_START_FAILURE,
+                            None,
+                        )
+                    self._reconciler.establish_baseline(snapshot)
+                    self._realtime_reconciler.establish_baseline(snapshot)
+                    baseline_ready = True
+                if receive_task in done:
+                    message = receive_task.result()
+                    receive_task = None
+                    health_seen = await self._process_message(source, message) or health_seen
+                if baseline_ready and health_seen:
+                    self._status = CoordinatorStatus(
+                        RealtimeState.REALTIME_HEALTHY,
+                        session_id=source.hello.session_id,
+                        last_sequence=self._status.last_sequence,
+                        produced=self._status.produced,
+                        consumed=self._status.consumed,
+                        lost=self._status.lost,
+                    )
+                    self._backoff.reset()
+        finally:
+            for task in (receive_task, snapshot_task, stop_task):
+                if task is not None and not task.done():
+                    task.cancel()
+            await asyncio.gather(
+                *(task for task in (receive_task, snapshot_task, stop_task) if task is not None),
+                return_exceptions=True,
+            )
+
+    async def _process_message(
+        self,
+        source: RealtimeSourceSession,
+        message: HelperMessage,
+    ) -> bool:
+        if isinstance(message, LifecycleMessage):
+            await self._store.enqueue_batch(
+                [
+                    normalize_kernel_record(
+                        self._external_device_id,
+                        message.record,
+                        self._clock_anchor,
+                    )
+                ]
+            )
+            self._realtime_reconciler.note_record(message.record)
+            await source.acknowledge(message.sequence)
+            self._status = CoordinatorStatus(
+                self._status.state,
+                session_id=source.hello.session_id,
+                last_sequence=message.sequence,
+                produced=self._status.produced,
+                consumed=self._status.consumed,
+                lost=self._status.lost,
+            )
+            return False
+        if isinstance(message, HealthMessage):
+            was_healthy = self._status.state is RealtimeState.REALTIME_HEALTHY
+            if message.boot_id != source.hello.boot_id:
+                raise HelperProtocolError("helper boot id changed")
+            if message.lost > self._status.lost:
+                raise _CoverageFailureError(
+                    CoverageGapCategory.RING_BUFFER_LOSS,
+                    message.lost - self._status.lost,
+                )
+            await source.acknowledge(message.sequence)
+            self._status = CoordinatorStatus(
+                self._status.state,
+                session_id=source.hello.session_id,
+                last_sequence=message.sequence,
+                produced=message.produced,
+                consumed=message.consumed,
+                lost=message.lost,
+            )
+            if was_healthy:
+                self._health_since_reconciliation += 1
+                if self._health_since_reconciliation >= self._reconciliation_heartbeats:
+                    self._health_since_reconciliation = 0
+                    snapshot = await self._snapshot_provider()
+                    if self._realtime_reconciler.reconcile(snapshot) > 0:
+                        raise _CoverageFailureError(
+                            CoverageGapCategory.REALTIME_RECONCILIATION_MISMATCH,
+                            None,
+                        )
+            return True
+        if isinstance(message, FatalMessage):
+            raise _CoverageFailureError(CoverageGapCategory.REALTIME_START_FAILURE, None)
+        if isinstance(message, ShutdownAckMessage):
+            return False
+        raise HelperProtocolError("unexpected helper message")
+
+    async def _run_fallback_until_retry(self, stop_event: asyncio.Event) -> None:
+        self._status = CoordinatorStatus(RealtimeState.POLLING_BASELINE)
+        snapshot = await self._snapshot_provider()
+        if snapshot.complete:
+            self._reconciler.establish_baseline(snapshot)
+        self._status = CoordinatorStatus(RealtimeState.POLLING_FALLBACK)
+        delay = self._backoff.next_delay()
+        try:
+            await asyncio.wait_for(stop_event.wait(), timeout=delay)
+            return
+        except TimeoutError:
+            pass
+        snapshot = await self._snapshot_provider()
+        events = [normalize_observation(item) for item in self._reconciler.observe(snapshot)]
+        if events:
+            await self._store.enqueue_batch(events)
+
+    async def _safe_open_gap(
+        self,
+        category: CoverageGapCategory,
+        dropped_event_count: int | None,
+    ) -> None:
+        try:
+            await self._store.open_gap(category, dropped_event_count)
+        except LocalStoreError:
+            # The local store already records its own bounded recovery sidecar when
+            # SQLite is unavailable. A second write failure must not prevent polling
+            # fallback or bounded shutdown.
+            return
+
+    async def _stop_source(self, source: RealtimeSourceSession) -> None:
+        try:
+            await asyncio.wait_for(source.stop(), timeout=self._shutdown_timeout_seconds)
+        except TimeoutError:
+            return
+
+
+__all__ = [
+    "CoordinatorStatus",
+    "ProcessTelemetryCoordinator",
+    "RealtimeMode",
+    "RealtimeRequiredError",
+    "RealtimeState",
+    "RestartBackoff",
+]

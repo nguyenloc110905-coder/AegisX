@@ -76,6 +76,38 @@ def test_process_collector_baselines_then_emits_only_new_processes(tmp_path: Pat
     assert changed[0].data["command_line"] == ["python3", "demo.py"]
 
 
+def test_process_collector_exposes_complete_snapshot_without_emitting_transitions(
+    tmp_path: Path,
+) -> None:
+    processes = [FakeProcess(process_info(42))]
+    collector = ProcessCollector(
+        process_iter=iterator(processes), state_path=tmp_path / "process-state.json"
+    )
+
+    first = collector.snapshot()
+    processes.append(FakeProcess(process_info(43)))
+    second = collector.snapshot()
+
+    assert first.complete is True
+    assert [item.pid for item in first.processes] == [42]
+    assert [item.pid for item in second.processes] == [42, 43]
+    assert not (tmp_path / "process-state.json").exists()
+
+
+def test_process_snapshot_is_incomplete_when_any_lookup_fails(tmp_path: Path) -> None:
+    collector = ProcessCollector(
+        process_iter=iterator(
+            [FakeProcess(process_info(42)), FakeProcess(error=psutil.NoSuchProcess(pid=43))]
+        ),
+        state_path=tmp_path / "process-state.json",
+    )
+
+    result = collector.snapshot()
+
+    assert result.complete is False
+    assert [item.pid for item in result.processes] == [42]
+
+
 def test_process_resource_usage_is_opt_in(tmp_path: Path) -> None:
     collector = ProcessCollector(
         process_iter=iterator([FakeProcess(process_info(42))]),
