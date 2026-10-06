@@ -28,6 +28,84 @@ OTHER_DEVICE_ID = UUID("00000000-0000-0000-0000-000000000002")
 INCIDENT_ID = UUID("00000000-0000-0000-0000-000000000101")
 
 
+@pytest.mark.asyncio
+async def test_auto_refresh_updates_counts_but_keeps_evidence_reading_stable() -> None:
+    source = FakeConsoleDataSource(snapshot())
+    app = AegisXConsole(source)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("3")
+        table = app.query_one("#tbl-events", DataTable)
+        old_row = table.get_row_at(0)
+        source.main_snapshot = replace(
+            snapshot(), counts=DashboardCounts(1, 999, 1, 1, 1), events=()
+        )
+        app._auto_tick()
+        await pilot.pause()
+        assert app._last_snapshot.counts.events == 999
+        assert table.get_row_at(0) == old_row
+        await pilot.press("r")
+        await pilot.pause()
+        assert table.row_count == 0
+
+
+@pytest.mark.asyncio
+async def test_pause_prevents_automatic_reads_and_resume_refreshes() -> None:
+    source = FakeConsoleDataSource(snapshot())
+    app = AegisXConsole(source)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("p")
+        app._auto_tick()
+        await pilot.pause()
+        assert len(source.load_calls) == 1
+        await pilot.press("p")
+        app._auto_tick()
+        await pilot.pause()
+        assert len(source.load_calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_auto_refresh_preserves_filtered_evidence_and_skips_inflight_read() -> None:
+    source = FakeConsoleDataSource(snapshot())
+    app = AegisXConsole(source)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.query_one("#tbl-signal-groups", DataTable).focus()
+        await pilot.press("enter")
+        await pilot.pause()
+        detail = app.query_one("#tbl-detections", DataTable).get_row_at(0)
+        app._auto_tick()
+        await pilot.pause()
+        assert app.query_one("#tbl-detections", DataTable).get_row_at(0) == detail
+        assert app.query_one("#tabs", TabbedContent).active == "detections"
+        assert "Detection filter" in str(app.query_one("#log-panel", Static).render())
+        count = len(source.load_calls)
+        app._read_in_progress = True
+        app._auto_tick()
+        await pilot.pause()
+        assert len(source.load_calls) == count
+        app._read_in_progress = False
+
+
+@pytest.mark.asyncio
+async def test_timer_updates_overview_without_a_refresh_key() -> None:
+    source = FakeConsoleDataSource(snapshot())
+    app = AegisXConsole(source)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        source.main_snapshot = replace(
+            snapshot(),
+            overview=replace(
+                snapshot().overview,
+                counts=replace(snapshot().overview.counts, recent_devices=2, stale_devices=1),
+            ),
+        )
+        await asyncio.sleep(5.2)
+        await pilot.pause()
+        assert "3 / 2 / 1" in str(app.query_one("#stat-devices", Static).render())
+
+
 def snapshot(*, attention: bool = True) -> DashboardSnapshot:
     attention_rows = (
         (
@@ -255,10 +333,9 @@ async def test_console_opens_on_overview_and_populates_attention_tables() -> Non
         )
         assert app.query_one("#tbl-signal-groups", DataTable).row_count == 1
         assert app.query_one("#tbl-devices", DataTable).row_count == 1
-        assert str(app.query_one("#coverage-panel", Static).render()) == (
-            "Polling telemetry only; AegisX does not prevent attacks and may miss activity "
-            "between snapshots."
-        )
+        coverage = str(app.query_one("#coverage-panel", Static).render())
+        assert "status unavailable or stale" in coverage
+        assert "does not prevent attacks" in coverage
         assert "rule matches are not automatic alerts" in str(
             app.query_one("#log-panel", Static).render()
         )

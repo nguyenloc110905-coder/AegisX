@@ -102,10 +102,27 @@ Console keys:
 | Enter | Follow the selected Incident, activity group, or Detection to its evidence |
 | `c` | Clear the current evidence filter |
 | `r` | Refresh the bounded read-only view |
+| `p` | Pause/resume automatic Overview refresh (5 seconds) |
 | `q` | Quit and clean up launcher-owned processes |
 
 Use `aegisx run --no-ui` for API and agent logs instead of the console. Use `aegisx stop` to stop the
 Compose PostgreSQL service. Normal stop does not delete its volume.
+
+Overview and headline counts update automatically every 5 seconds. At most one database read runs
+at a time; a slow read is skipped at the next tick and a failed read keeps the last successful view.
+The selected Overview item and scroll position are preserved when that item still exists.
+Devices/Events/Detections/Candidates/Incidents tables stay on their current snapshot so incoming
+data cannot move the evidence you are reading. Press `r` to load newer evidence; the status line
+shows the latest stored Event count while the table is held. Automatic refresh preserves
+drill-down filters; `r` and `c` explicitly return to an unfiltered snapshot. `p` pauses database
+refresh only; collection, delivery, and the local runtime health indicator continue.
+
+The coverage panel reads the local agent's runtime heartbeat, not the installation receipt.
+It distinguishes Enhanced realtime healthy/starting/degraded, Standard polling, and polling
+fallback. A missing or more-than-15-second-old heartbeat reports unavailable/stale. The reported
+loss counter belongs to the current helper session; zero loss does not prove complete historical
+coverage. Delivery status describes the last completed delivery attempt, and new Events can still
+wait in the journal until the next batch. System and network telemetry continue polling.
 
 ### Read Overview before investigating
 

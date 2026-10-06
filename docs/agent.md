@@ -29,6 +29,13 @@ only, a later complete snapshot may prove transitions, and helper restart uses b
 backoff. `required` mode fails closed instead. `collect-once` deliberately stays polling-only.
 System and network collection are still polling in both modes.
 
+The running agent publishes a private, atomic `agent-runtime.json` heartbeat every 2 seconds in
+its state directory. It includes only process PID, publication timestamp, coordinator state,
+current-session reported loss, and last delivery outcome. It is advisory operational state, not
+Event evidence; write failure cannot stop capture/delivery. Graceful shutdown marks it stopped.
+The local console validates the contract, process liveness, and a 15-second freshness limit before
+displaying it. Installation or configured `auto` alone never proves healthy realtime capture.
+
 ## Local-first delivery
 
 Every normalized Event is committed before network delivery to the private schema-v3 SQLite

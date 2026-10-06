@@ -39,6 +39,9 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   positive-score Detections as 24-hour security signals, retains score-zero matches as
   informational evidence, and excludes active Incident records missing Candidate/Detection/Event
   links while reporting their count.
+- Console Overview refreshes every 5 seconds with single-flight reads and stable selection;
+  detailed evidence snapshots stay held until explicit refresh. A private agent runtime heartbeat
+  reports actual local realtime/polling/fallback state, with bounded validation and freshness checks.
 
 ### Partially implemented
 
@@ -63,16 +66,16 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Verified checks
 
-Latest realtime process-telemetry foundation verification: 2026-10-06 local time; exact commands,
-supported-host evidence, and limitations are recorded in
-[progress.md](progress.md#realtime-process-telemetry-foundation).
+Latest console/runtime verification: 2026-10-06 local time; evidence and limitations are recorded in
+[progress.md](progress.md#console-automatic-overview-refresh-and-local-runtime-visibility).
 
-- API: 178 pytest cases passed with PostgreSQL integration enabled; Ruff
-  format/lint passed; strict mypy passed on 56 source files.
-- Agent: 191 pytest cases passed; Ruff format/lint passed; strict mypy passed on 28 source files.
+- API: 193 pytest cases passed with PostgreSQL integration enabled; Ruff
+  format/lint passed; strict mypy passed on 57 source files.
+- Agent: 193 pytest cases passed; Ruff format/lint passed; strict mypy passed on 29 source files.
 - Launcher: 95 pytest cases passed with isolated state; Ruff format/lint passed; strict mypy
   passed on 9 source files.
-- Native helper: Cargo format, Clippy with warnings denied, audit, 16 tests, release build, BPF ELF
+- The preceding unchanged native foundation passed Cargo format, Clippy with warnings denied,
+  audit, 16 tests, release build, BPF ELF
   inspection, Rust/Python protocol vectors, and supported-host resource/load proof passed.
 - PostgreSQL Alembic `upgrade head`, `current`, and `heads` reached the single
   `0007_realtime_process_identity (head)` on a dedicated database; the
@@ -127,7 +130,7 @@ AegisX/
 │   │   │   └── schemas/
 │   │   │       ├── device.py             # Registration request/response models.
 │   │   │       └── event.py              # Discriminated event payload/envelope models.
-│   │   └── tests/                         # 178 API/unit/PostgreSQL integration cases.
+│   │   └── tests/                         # 193 API/unit/PostgreSQL integration cases.
 │   ├── agent/
 │   │   ├── pyproject.toml                # Agent CLI package and quality configuration.
 │   │   ├── src/aegisx_agent/
@@ -150,7 +153,7 @@ AegisX/
 │   │   │       ├── system.py             # Host/kernel/uptime/CPU/RAM snapshot.
 │   │   │       ├── process.py            # Bounded process/resource snapshots.
 │   │   │       └── network.py            # Bounded listener/connection snapshots.
-│   │   └── tests/                         # 191 collector/client/journal/realtime/CLI tests.
+│   │   └── tests/                         # 193 collector/client/journal/realtime/CLI tests.
 │   └── web/README.md                      # Boundary note only; no web source exists.
 ├── components/ebpf-helper/                # Rust/libbpf helper and CO-RE process programs.
 ├── packages/shared/README.md              # Boundary note only; no shared package exists.

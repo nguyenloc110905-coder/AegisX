@@ -1,5 +1,7 @@
+import asyncio
 from collections.abc import Callable, Coroutine
 from datetime import datetime
+from pathlib import Path
 from typing import ClassVar
 from uuid import UUID
 
@@ -9,6 +11,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.widgets import DataTable, Footer, Header, Static, TabbedContent, TabPane
 
+from aegisx_api.console.runtime import runtime_summary
 from aegisx_api.console.types import (
     CandidateRow,
     ConsoleDataSource,
@@ -60,6 +63,7 @@ class AegisXConsole(App[None]):
     BINDINGS: ClassVar[list[Binding | tuple[str, str] | tuple[str, str, str]]] = [
         Binding("q", "quit", "Quit"),
         Binding("r", "refresh_data", "Refresh"),
+        Binding("p", "toggle_auto_refresh", "Pause/resume"),
         Binding("c", "clear_filter", "Clear filter"),
         Binding("enter", "drill_down", "Drill down"),
         Binding("1", "switch_tab('overview')", "Overview"),
@@ -70,9 +74,12 @@ class AegisXConsole(App[None]):
         Binding("6", "switch_tab('incidents')", "Incidents"),
     ]
 
-    def __init__(self, data_source: ConsoleDataSource) -> None:
+    def __init__(self, data_source: ConsoleDataSource, *, runtime_path: Path | None = None) -> None:
         super().__init__()
         self._data_source = data_source
+        self._runtime_path = runtime_path
+        self._auto_refresh = True
+        self._read_in_progress = False
         self._last_snapshot: DashboardSnapshot | None = None
         self._data_stale = False
         self._snapshot_generation = 0
@@ -118,8 +125,8 @@ class AegisXConsole(App[None]):
                 with TabPane("Incidents [6]", id="incidents"):
                     yield DataTable(id="tbl-incidents", cursor_type="row", zebra_stripes=True)
             yield Static(
-                "Polling telemetry only; AegisX does not prevent attacks and may miss activity "
-                "between snapshots.",
+                "Checking local agent status… "
+                "System/network still poll; AegisX does not prevent attacks.",
                 id="coverage-panel",
             )
             yield Static("Starting…", id="log-panel")
@@ -128,15 +135,44 @@ class AegisXConsole(App[None]):
     def on_mount(self) -> None:
         self._configure_tables()
         self.action_refresh_data()
+        self.set_interval(5, self._auto_tick)
+
+    def _update_runtime(self) -> None:
+        self.query_one("#coverage-panel", Static).update(
+            Text(
+                f"{runtime_summary(self._runtime_path)}\n"
+                "System/network still poll; AegisX does not prevent attacks."
+            )
+        )
+
+    def _auto_tick(self) -> None:
+        self._update_runtime()
+        if self._auto_refresh and not self._read_in_progress:
+            self._start_read(lambda generation: self._refresh(generation, automatic=True))
+
+    def action_toggle_auto_refresh(self) -> None:
+        self._auto_refresh = not self._auto_refresh
+        self._set_status("")
 
     def _start_read(self, read: Callable[[int], Coroutine[None, None, None]]) -> None:
         self._request_generation += 1
-        self.run_worker(read(self._request_generation), group="data", exclusive=True)
+        generation = self._request_generation
+        self._read_in_progress = True
+
+        async def guarded_read() -> None:
+            try:
+                await read(generation)
+            finally:
+                if generation == self._request_generation:
+                    self._read_in_progress = False
+
+        self.run_worker(guarded_read(), group="data", exclusive=True)
 
     def _is_current(self, generation: int) -> bool:
         return generation == self._request_generation and not self._exit
 
     def action_refresh_data(self) -> None:
+        self._update_runtime()
         self._set_status("Refreshing…")
         self._start_read(self._refresh)
 
@@ -189,9 +225,10 @@ class AegisXConsole(App[None]):
                 lambda generation: self._load_source_event(row_key, event_id, generation)
             )
 
-    async def _refresh(self, generation: int) -> None:
+    async def _refresh(self, generation: int, *, automatic: bool = False) -> None:
         try:
-            snapshot = await self._data_source.load()
+            async with asyncio.timeout(15):
+                snapshot = await self._data_source.load()
         except Exception:
             if not self._is_current(generation):
                 return
@@ -205,16 +242,19 @@ class AegisXConsole(App[None]):
         if not self._is_current(generation):
             return
         self._update_overview_stats(snapshot)
-        self._fill_tables(snapshot)
+        overview_only = automatic
+        self._fill_tables(snapshot, overview_only=overview_only)
         self._last_snapshot = snapshot
         self._data_stale = False
-        self._table_scopes.clear()
+        if not automatic:
+            self._table_scopes.clear()
         for tab, rows, total in (
             ("events", snapshot.events, snapshot.counts.events),
             ("detections", snapshot.detections, snapshot.counts.detections),
             ("candidates", snapshot.candidates, snapshot.counts.candidates),
         ):
-            self._table_scopes[tab] = f"Stored {tab} · showing {len(rows)} of {total}"
+            if not automatic:
+                self._table_scopes[tab] = f"Stored {tab} · showing {len(rows)} of {total}"
         self._snapshot_status = (
             f"Connected · generated {_timestamp(snapshot.overview.generated_at)} · "
             f"stored evidence: {snapshot.counts.events} events, "
@@ -314,6 +354,11 @@ class AegisXConsole(App[None]):
 
     def _set_status(self, detail: str, *, recommend_doctor: bool = False) -> None:
         parts: list[str] = []
+        parts.append("Overview auto 5s" if self._auto_refresh else "Overview paused")
+        if self.query_one("#tabs", TabbedContent).active != "overview":
+            parts.append("Evidence snapshot held · r loads latest")
+            if self._last_snapshot is not None:
+                parts.append(f"latest stored events={self._last_snapshot.counts.events}")
         if self._data_stale and self._last_snapshot is not None:
             parts.extend(
                 (
@@ -419,12 +464,41 @@ class AegisXConsole(App[None]):
                 f"[bold]{value}[/bold]\n[dim]{label}[/dim]"
             )
 
-    def _fill_tables(self, snapshot: DashboardSnapshot) -> None:
+    def _fill_tables(self, snapshot: DashboardSnapshot, *, overview_only: bool = False) -> None:
+        tables = [
+            table
+            for table in self.query(DataTable)
+            if not overview_only or table.id in {"tbl-attention", "tbl-signal-groups"}
+        ]
+        selections = {table.id: self._selected_row_key(table) for table in tables}
+        scroll_positions = {table.id: table.scroll_offset for table in tables}
+        selected_group = self._detection_group_keys.get(selections.get("tbl-signal-groups") or "")
+        self._render_tables(snapshot, overview_only=overview_only)
+        if selected_group is not None:
+            selections["tbl-signal-groups"] = next(
+                (
+                    key
+                    for key, value in self._detection_group_keys.items()
+                    if value == selected_group
+                ),
+                None,
+            )
+        for table in tables:
+            key = selections.get(table.id)
+            if key is not None and key in table.rows:
+                table.move_cursor(row=table.get_row_index(key), animate=False)
+            position = scroll_positions[table.id]
+            table.scroll_to(x=position.x, y=position.y, animate=False)
+
+    def _render_tables(self, snapshot: DashboardSnapshot, *, overview_only: bool) -> None:
         attention = self.query_one("#tbl-attention", DataTable)
         groups = self.query_one("#tbl-signal-groups", DataTable)
         devices = self.query_one("#tbl-devices", DataTable)
         incidents = self.query_one("#tbl-incidents", DataTable)
-        for table in (attention, groups, devices, incidents):
+        refreshed_tables = (
+            (attention, groups) if overview_only else (attention, groups, devices, incidents)
+        )
+        for table in refreshed_tables:
             table.clear()
 
         incident_row_ids: dict[str, UUID] = {}
@@ -465,6 +539,15 @@ class AegisXConsole(App[None]):
                 group_row.score,
             )
 
+        self._detection_group_keys = detection_group_keys
+        self._snapshot_generation = next_generation
+        if overview_only:
+            self._incident_row_ids = {
+                key: value for key, value in self._incident_row_ids.items() if key in incidents.rows
+            }
+            self._incident_row_ids.update(incident_row_ids)
+            return
+
         for device_row in snapshot.devices:
             devices.add_row(
                 device_row.name,
@@ -494,8 +577,6 @@ class AegisXConsole(App[None]):
             )
             incident_row_ids[row_key] = domain_incident_row.id
         self._incident_row_ids = incident_row_ids
-        self._detection_group_keys = detection_group_keys
-        self._snapshot_generation = next_generation
 
     def _fill_events(self, rows: tuple[EventRow, ...]) -> None:
         table = self.query_one("#tbl-events", DataTable)

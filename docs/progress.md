@@ -1,5 +1,39 @@
 # Progress
 
+## Console automatic Overview refresh and local runtime visibility
+
+Status: complete and verified on 2026-10-06.
+
+- Root cause: the console loaded only on mount/manual `r` and displayed a hard-coded polling-only
+  warning. Real host diagnosis confirmed `REALTIME_HEALTHY`, zero reported loss, and successful
+  `202 Accepted` ingestion; old UI snapshots did not prove collection failure.
+- Overview/headline counts now refresh every 5 seconds. Reads never overlap, have a 15-second
+  timeout, retain the previous view on failure, and preserve surviving selection/scroll position.
+  Detailed evidence tables remain held until explicit `r`/`c`, preventing high-volume incoming
+  Events from moving an investigation. Automatic reads retain drill-down filters; `p` pauses or
+  resumes database updates while collection and runtime-health checks continue.
+- The agent publishes private atomic `agent-runtime.json` status every 2 seconds off the asyncio
+  thread, marking graceful shutdown stopped. It contains only PID, timestamp, coordinator state,
+  current-session lost counter, and last completed delivery outcome. Status-write failures do not
+  interrupt evidence processing. No new Event type, database table, or migration is needed.
+- The console verifies a bounded schema, process liveness, and a 15-second freshness limit. Missing,
+  invalid, dead-process, or stale status cannot claim healthy realtime. The reader rejects symlinks,
+  oversized files, and non-regular files without blocking on a FIFO. This local advisory status is
+  not authoritative evidence or an all-endpoint coverage guarantee.
+- Real-host console proof used the development repository read-only: Enhanced realtime healthy,
+  lost=0, one recent device, timer-driven refresh without pressing `r`, and unchanged selected
+  Event during a later automatic tick. Runtime stopped reporting healthy after launcher shutdown.
+  Normal monitoring during this proof added legitimate host Events; existing evidence was not
+  reset or deleted.
+- Full API suite: `193 passed` with dedicated PostgreSQL integration enabled. Agent: `193 passed`.
+  Launcher: `95 passed`. API/agent Ruff format/check and strict mypy passed on 57/29 source files.
+  `git diff --check` passed. Helper source/capabilities, Event semantics, Detection/Correlation,
+  Incident policy, and response behavior were not modified.
+- Observed remaining limitation: terminal Ctrl+C can produce the pre-existing
+  `realtime_process_shutdown_failed` / `ConnectionResetError` warning because the helper receives
+  the terminal signal before the agent finishes graceful socket shutdown. Launcher/API/agent/helper
+  exited; no child remained. This patch does not change process-group shutdown behavior.
+
 ## Realtime Process Telemetry Foundation
 
 Status: complete and verified on 2026-10-06.

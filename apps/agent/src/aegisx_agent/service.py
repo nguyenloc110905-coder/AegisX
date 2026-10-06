@@ -39,6 +39,7 @@ from aegisx_agent.runner import (
     _flatten,
     collect_once,
 )
+from aegisx_agent.runtime_status import publish_runtime_status
 
 logger = structlog.get_logger(__name__)
 
@@ -310,15 +311,36 @@ async def run_agent_service(
         )
         coordinator_run = coordinator.run
 
+    runtime_path = settings.state_directory / "agent-runtime.json"
+    last_delivery = "unknown"
+
+    async def observed_delivery() -> RunResult:
+        nonlocal last_delivery
+        result = await deliver()
+        last_delivery = result.delivery_status
+        return result
+
+    async def runtime_heartbeat() -> None:
+        while True:
+            status = coordinator.status if realtime_mode is not RealtimeMode.OFF else None
+            await asyncio.to_thread(
+                publish_runtime_status, runtime_path, status, delivery=last_delivery
+            )
+            await asyncio.sleep(2)
+
+    heartbeat_task = asyncio.create_task(runtime_heartbeat())
     try:
         await run_service_loops(
             settings,
             capture=capture,
-            deliver=deliver,
+            deliver=observed_delivery,
             coordinator=coordinator_run,
             max_delivery_cycles=max_delivery_cycles,
         )
     finally:
+        heartbeat_task.cancel()
+        await asyncio.gather(heartbeat_task, return_exceptions=True)
+        await asyncio.to_thread(publish_runtime_status, runtime_path, None, stopped=True)
         await outbox.close()
         if owned_client and isinstance(resolved_client, AegisXClient):
             await resolved_client.close()
