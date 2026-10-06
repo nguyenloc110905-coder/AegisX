@@ -1,5 +1,78 @@
 # Progress
 
+## Realtime Process Telemetry Foundation
+
+Status: complete and verified on 2026-10-06.
+
+### Delivered behavior
+
+- Added an explicit-consent Enhanced mode for Linux process-leader fork/exec/exit telemetry. The
+  Rust/libbpf CO-RE helper is the only privileged component; the Python agent and API remain
+  unprivileged. Standard polling remains the default and continues to work without eBPF tooling or
+  capabilities.
+- Defined canonical realtime identity as `(boot_id, tgid, process_start_boottime_ns)`. Kernel
+  boottime is projected through a bounded clock anchor, and lifecycle Event UUIDv5 values are
+  deterministic across retry/restart. `process.exec_observed` describes evidence the collector can
+  prove; it is not mislabeled as a new process start.
+- Added a versioned, canonical, sequenced Unix `SOCK_SEQPACKET` protocol with a 16 KiB payload
+  bound, session-scoped cumulative ACKs, strict startup environment, bounded queueing, heartbeat
+  health counters, and fail-closed protocol validation.
+- The agent writes lifecycle evidence to its private schema-v3 SQLite journal before ACKing the
+  helper. Server duplicates are accepted idempotently; local evidence becomes `ACKED` only after
+  the API accepts it or confirms it was already present.
+- Helper loss, protocol errors, kernel ring loss, storage failure, clock regression, and fallback
+  boundaries become bounded `telemetry.coverage_gap` evidence. Reconciliation suppresses invented
+  starts/exits while handing off between realtime and baseline-only polling.
+- Added promoted PostgreSQL realtime identity fields and Alembic
+  `0007_realtime_process_identity`. Retention protects meaningful realtime evidence linked through
+  Detection/Correlation/Incident relationships. Coverage gaps do not create a Detection.
+- Added `aegisx realtime-check`, `realtime-status`, `realtime-enable`, and `realtime-disable`.
+  Enable/disable require explicit consent. Installation uses the fixed
+  `/usr/libexec/aegisx/aegisx-ebpf-helper` path, verifies hash/owner/mode/probe, grants exactly
+  `CAP_BPF,CAP_PERFMON`, and rolls back failed replacement. Disable removes only the helper,
+  receipt, and non-evidence process baseline; Event/journal/PostgreSQL evidence is preserved.
+
+### Verification evidence
+
+- API: `178 passed` with `AEGISX_TEST_POSTGRES_URL` pointed at the dedicated
+  `aegisx_realtime_test` PostgreSQL database. This covered promoted identity, idempotent ingestion,
+  meaningful correlation, retention protection, coverage-gap non-detection, and transaction
+  isolation. Ruff format/check passed; strict mypy passed on 56 source files.
+- Agent: `191 passed`, including the fake-helper end-to-end chain from protocol decoding through
+  durable local `PENDING`, cumulative ACK, helper-disconnect coverage gap, restart deduplication,
+  duplicate backend acceptance, local `ACKED`, and checksum verification. Ruff format/check passed;
+  strict mypy passed on 28 source files.
+- Launcher: `95 passed` with isolated state. Ruff format/check passed; strict mypy passed on 9
+  source files.
+- Native helper: Cargo format passed; Clippy passed with warnings denied; Cargo audit scanned 93
+  dependencies with no vulnerability report; all 16 Rust tests passed; release build succeeded.
+  ELF inspection confirmed three `tp_btf/sched_process_*` programs, bounded maps, `license`, `.BTF`,
+  and `.BTF.ext`. Rust/Python protocol golden-vector coverage passed.
+- Supported-host proof passed on Fedora kernel `7.1.9-200.fc44.x86_64`, clang 22.1.8, bpftool
+  7.6.0, and Rust 1.99.0. The installed root-owned mode-0755 helper had only
+  `cap_bpf,cap_perfmon`; both agent and helper had zero effective capabilities after attach. It
+  captured the target fork/exec/exit identity and a bounded load of 128 processes with zero ring
+  loss, 0.010 seconds helper CPU, about 5.2 MiB RSS, and clean graceful/forced shutdown behavior.
+  The proof helper and consent receipt were removed afterward and mode returned to Standard
+  polling without deleting evidence.
+- Alembic `heads/current`, `upgrade head`, `0007 -> 0006 -> 0007`, Docker Compose config, Podman
+  Compose config, `scripts/check-foundation.sh`, and `git diff --check` passed. The single head is
+  `0007_realtime_process_identity`.
+
+### Security and scope boundary
+
+- This observes process lifecycle; it does not block, kill, quarantine, isolate, or otherwise
+  respond. Incident semantics and promotion policy were not changed. Decision/Response, network
+  eBPF, attack packs, AI, web UI, notifications, raw live-tail, and centralized secret-bearing logs
+  were not added.
+- Realtime process telemetry currently supports little-endian Linux with readable BTF and exact
+  capability support. Only `x86_64` was built and proven here; `aarch64` remains unverified and is
+  not claimed as a release artifact.
+- This is still a source/development install, not a signed portable package or managed systemd
+  service. Network/system collection remains polling, kernel/helper failure creates an explicit
+  coverage gap, and no monitoring system can claim complete visibility when the kernel or local
+  storage cannot deliver evidence.
+
 ## Operator signal hygiene
 
 Status: complete and verified.

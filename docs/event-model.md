@@ -1,40 +1,66 @@
 # Event Model
 
-Status: schema version 1 implemented for process, system, and network telemetry.
+Status: schema version 1 supports truthful polling transitions and realtime Linux process evidence.
 
-Every normalized request event contains `id`, `schema_version`, `timestamp`, `event_type`, `source`, `severity_hint`, typed `data`, and bounded `metadata`; the authenticated device supplies `device_id`. Pydantic discriminates payloads by explicit event type. The database promotes PID, PPID, executable, device, type, and timestamp for correlation and stores the remaining validated payload as JSON.
+Every normalized Event contains `id`, `schema_version`, `timestamp`, `event_type`, `source`,
+`severity_hint`, typed `data`, and bounded `metadata`; authenticated device identity supplies
+`device_id`. Before delivery the endpoint stores the exact canonical Event in its private SQLite
+journal. Server `ingested_at` and endpoint `recorded_at` independently drive their retention rules.
 
-Before network delivery, the endpoint stores the complete normalized Event as canonical JSON in its
-private SQLite journal. The local row adds storage metadata (`sequence`, `recorded_at`, priority,
-payload bytes/checksum, and delivery state) but does not change the Event contract sent to the API.
-`recorded_at` drives local retention; server-controlled `ingested_at` independently drives central
-retention. Selective upload is not implemented.
+## Process evidence
 
-Implemented version 1 payloads:
+Polling source `process_collector` uses `(PID, create_time)` and complete consecutive snapshots:
 
-- `process.started`: emitted only when a `(PID, create_time)` identity is absent from the previous persisted process baseline. The first collection creates the baseline and does not claim that already-running processes just started.
-- `process.exited`: emitted only when a prior `(PID, create_time)` identity is absent from the next complete process snapshot. Its `started_at` identifies the exited incarnation; the Event envelope timestamp is when absence was observed, not a claimed kernel exit time.
-- `process.resource_usage`: PID, non-negative CPU percentage, and non-negative memory bytes. The
-  agent emits this high-volume observation only when
-  `AEGISX_EMIT_PROCESS_RESOURCE_USAGE=true`; it is disabled by default.
+- `process.started`: an incarnation absent from the prior complete baseline is now present;
+- `process.exited`: a prior incarnation is absent from the next complete snapshot;
+- `process.resource_usage`: opt-in snapshot CPU/RSS, not a lifecycle transition.
+
+The first snapshot is baseline-only. Failed/incomplete enumeration does not advance the baseline.
+The Event timestamp is observation time, not a claimed kernel transition time.
+
+Realtime source `process_ebpf` uses canonical kernel identity
+`(boot_id, tgid, process_start_time_ns)` and kernel boottime:
+
+- `process.started`: process-leader fork evidence;
+- `process.exec_observed`: an exec observed for that same incarnation, with bounded executable;
+- `process.exited`: process-leader exit evidence, including exit code/signal when available.
+
+Realtime Events additionally carry `boot_id`, `process_start_time_ns`, and
+`kernel_event_time_ns`, promoted into nullable PostgreSQL columns. Their UUIDv5 is deterministic
+from external device identity, canonical process identity, event kind, and kernel event time;
+helper retries/restarts therefore cannot create a second Event for the same kernel record. Legacy
+polling rows remain valid with these columns null.
+
+## Network and system evidence
+
 - `system.status`: hostname, OS, kernel, uptime, CPU count, and total memory.
-- `network.listener_observed`: snapshot evidence that a listener exists at collection time; it does
-  not claim the listener was newly opened.
-- `network.connection_observed`: snapshot evidence that a connection exists at collection time; it
-  does not claim an opened/closed transition. Both network observation streams are disabled by
-  default and can be enabled with `AEGISX_EMIT_NETWORK_SNAPSHOT_OBSERVATIONS=true`.
-- `network.listener_opened` / `network.listener_closed`: a canonical listener endpoint changed from absent to present or present to absent across two complete consecutive snapshots.
-- `network.connection_opened` / `network.connection_closed`: a canonical local/remote endpoint tuple changed from absent to present or present to absent across two complete consecutive snapshots.
+- `network.listener_observed` / `network.connection_observed`: opt-in snapshot presence only.
+- `network.listener_opened` / `closed`: canonical protocol/local endpoint changed presence across
+  two complete snapshots.
+- `network.connection_opened` / `closed`: canonical protocol/local/remote tuple changed presence
+  across two complete snapshots.
 
-Process lifecycle comparison is skipped and the prior baseline is retained when enumeration fails, any process record becomes inaccessible or disappears during lookup, or `create_time` is unavailable. One failed lookup therefore cannot manufacture an exit. The collector scans every returned process identity even when detailed resource output reaches `max_processes`, so the output bound cannot create false absence. Exit output is separately capped at `max_processes`; excess truthful exits are omitted after the complete baseline advances rather than replayed later as stale transitions. PID reuse is two transitions: the old `(PID, create_time)` exits and the new incarnation starts. Baseline version 2 is written with mode `0600` through `fsync` plus atomic replacement and can read the prior version-1 key format.
+PID and socket state are attributes rather than socket identity. Missing, malformed, duplicate, or
+denied socket data suppresses a transition instead of inventing one. Network timestamps remain
+polling observation times; network eBPF and packet capture are not implemented.
 
-Listener identity is `(protocol, canonical local IP, local port)`. Connection identity adds canonical remote IP and remote port. PID and socket state are evidence attributes, not identity, because OS visibility can change between snapshots. The first complete snapshot establishes an atomic private baseline and emits no transition. With default settings it emits no observation either. Repeated unchanged snapshots are quiet by default. A collection failure or malformed address suppresses all transitions and baseline replacement. Duplicate canonical identities can be emitted as observations when opted in but do not produce an opened transition with an arbitrary process association; their baseline PID is recorded as unavailable. The collector never claims kernel open/close timestamps or a TCP handshake—only endpoint presence transitions between its snapshots. Observations and transitions are separately bounded by `max_network_connections`, so excess truthful transitions may be omitted rather than emitted later from stale state.
+## Coverage evidence
 
-## Detection evidence
+`telemetry.coverage_gap` reports a closed interval where collection could not prove completeness.
+It carries a bounded category, start/end, optional dropped count, recovery mode, and neutral reason.
+Categories include ring loss, helper disconnect/protocol/start/permission/unsupported failures,
+clock discontinuity, reconciliation mismatch, and local storage failures. A gap is not an attack
+Event and produces no default Detection.
 
-Validated new Events are evaluated before the ingestion transaction commits. `PROCESS_STARTED` uses
-`process.started`; `LISTENER_OPENED` uses the proved endpoint-presence transition
-`network.listener_opened`. Historical or explicitly opted-in `network.listener_observed` Events
-remain valid evidence records but the default rule registry ignores them. Every persisted Detection
-has a foreign key to its source Event and records its evidence Event UUIDs. Duplicate Event UUIDs
-are not evaluated again.
+## Detection and correlation
+
+Duplicate Event UUIDs are returned as duplicates and are never evaluated again. The default rule
+registry currently creates only low-score `LISTENER_OPENED` Detections from proved
+`network.listener_opened`; ordinary process lifecycle and coverage evidence remain raw Events, not
+alerts. `ProcessStartedRule` remains independently testable but is deliberately not registered to
+avoid filling operator views with score-zero rows.
+
+`PROCESS_LISTENER_ACTIVITY` can correlate one listener Detection with a recent raw
+`process.started` Event. Realtime identities use the promoted boot ID/start-boottime tuple; polling
+identities retain the legacy aware `started_at` form. The Candidate remains low confidence because
+the polling listener Event does not itself prove process create time or maliciousness.

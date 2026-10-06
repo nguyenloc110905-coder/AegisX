@@ -28,6 +28,8 @@ flowchart LR
     L --> TUI[Terminal Operator Console]
 
     AG --> OS[Linux: process, socket, system]
+    AG <-->|protocol có sequence + ACK| EH[eBPF process helper]
+    EH --> K[Kernel fork / exec / exit]
     AG --> LJ[(SQLite journal trên máy khách)]
     LJ -->|batch HTTPS/HTTP + device token| API
 
@@ -107,8 +109,10 @@ token nhận được rồi so với digest trong PostgreSQL.
 ```mermaid
 flowchart TD
     TIMER[Chu kỳ mặc định khoảng 30 giây] --> SYS[SystemCollector]
-    TIMER --> PROC[ProcessCollector]
+    TIMER --> PROC[ProcessCollector - Standard/fallback]
     TIMER --> NET[NetworkCollector]
+    KERNEL[Kernel tracepoints - Enhanced] --> HELPER[Rust eBPF helper]
+    HELPER --> RTP[process.started / exec_observed / exited]
 
     SYS --> S1[system.status]
 
@@ -129,6 +133,7 @@ flowchart TD
     LO --> N
     CO --> N
     OBS --> N
+    RTP --> N
 
     N --> WRITE[Phải ghi SQLite journal trước]
     WRITE -->|thành công| SEND[Xếp batch để gửi server]
@@ -144,8 +149,10 @@ flowchart TD
 - `network.*_opened` và `network.*_closed` là **chuyển trạng thái quan sát được giữa hai snapshot**,
   không phải timestamp chính xác từ kernel.
 - Nếu snapshot thiếu/không đáng tin, Agent hoãn so sánh thay vì tự bịa ra opened, closed hoặc exited.
-- Vì đang polling, hoạt động sống ngắn hơn khoảng lấy mẫu có thể bị bỏ lỡ. Đây chưa phải realtime
-  kernel telemetry/eBPF.
+- Standard process và toàn bộ network/system vẫn polling nên có thể bỏ lỡ hoạt động ngắn.
+- Enhanced process dùng eBPF theo dõi process leader gần thời gian kernel, nhưng loss/disconnect/
+  permission/reconciliation mismatch vẫn được ghi coverage gap; nó không phải cơ chế ngăn chặn.
+- Identity realtime là `(boot_id, tgid, process_start_boottime_ns)`, không dùng PID một mình.
 
 ## 5. Dữ liệu trên máy khách
 
@@ -234,9 +241,7 @@ Không tầng nào tự động biến một quan sát thành kết luận “ma
 ```mermaid
 flowchart LR
     E[Event hợp lệ] --> R[Rule Registry]
-    R -->|process.started| RP[PROCESS_STARTED]
     R -->|network.listener_opened| RL[LISTENER_OPENED]
-    RP --> D1[Detection: informational, score 0]
     RL --> D2[Detection: low, score 5]
 ```
 
@@ -244,8 +249,11 @@ Rule hiện tại:
 
 | Rule | Bằng chứng | Kết luận được phép | Không được kết luận |
 |---|---|---|---|
-| `PROCESS_STARTED` | `process.started` | Process incarnation mới được quan sát | Process đáng ngờ/malware |
 | `LISTENER_OPENED` | `network.listener_opened` | Listener chuyển từ vắng mặt sang hiện diện | Backdoor/port độc hại |
+
+`process.started`, `process.exec_observed`, `process.exited` và coverage gap vẫn là Event để điều
+tra/correlation, nhưng không tạo Detection mặc định. Class `PROCESS_STARTED` còn test độc lập nhưng
+đã được bỏ khỏi production registry để process churn không làm ngập màn hình.
 
 `HIGH_RESOURCE_USAGE` và các pack ransomware, brute force, port scan, persistence, DNS, Wi-Fi chưa
 có vì telemetry hoặc semantics chưa đủ để kết luận đáng tin.
@@ -254,7 +262,7 @@ có vì telemetry hoặc semantics chưa đủ để kết luận đáng tin.
 
 ```mermaid
 flowchart TD
-    PS[PROCESS_STARTED Detection] --> K{Cùng device + PID?}
+    PS[process.started Event] --> K{Cùng device + PID?}
     LO[LISTENER_OPENED Detection] --> K
     K -->|Không| NO[Không tạo Candidate]
     K -->|Có| T{Process trước listener và lệch <= 300 giây?}
@@ -354,8 +362,8 @@ Thao tác:
   line, metadata, token.
 - Console chỉ đọc. Nó không kill process, block network, sửa Incident hay xóa bằng chứng.
 
-Operator Triage đã được merge vào `main`, gồm source-Event traceability, scope riêng từng bảng và
-query có thể hủy. Detection điểm 0 vẫn được lưu để điều tra nhưng không chiếm bảng Security signals.
+Operator Triage có source-Event traceability, scope riêng từng bảng và query có thể hủy. Process
+lifecycle raw Event không bị đổi thành alert; chỉ Detection điểm dương mới vào Security signals.
 
 ## 13. Retention và kiểm tra dữ liệu
 
@@ -372,13 +380,13 @@ flowchart LR
     SP -->|giữ bằng chứng gắn Candidate/Incident| PDB
 ```
 
-Thời gian giữ mặc định policy version 1:
+Thời gian giữ mặc định policy version 2:
 
 | Loại | Local endpoint | Server |
 |---|---:|---:|
-| Snapshot/khối lượng lớn | 24 giờ | 24 giờ |
+| Snapshot + realtime process khối lượng lớn | 24 giờ | 24 giờ |
 | `system.status` | 7 ngày | 7 ngày |
-| Process/network transition | 30 ngày | 30 ngày |
+| Polling process/network transition + coverage gap | 30 ngày | 30 ngày |
 
 `--dry-run` chỉ báo trước. Xóa thật yêu cầu `--apply --yes`. Unknown event type không tự động bị
 xóa. Evidence đã gắn Candidate/Incident được bảo vệ ở server.
@@ -386,7 +394,7 @@ xóa. Evidence đã gắn Candidate/Incident được bảo vệ ở server.
 ## 14. Những chức năng chưa có
 
 ```text
-Chưa có realtime kernel telemetry/eBPF
+Chưa có network eBPF hoặc packet capture; realtime hiện chỉ dành cho process lifecycle
 Chưa có file/service/persistence/auth-log/DNS/Wi-Fi/LAN collector
 Chưa có ransomware/brute-force/port-scan detection pack
 Chưa có Decision/Policy để đề xuất hoặc yêu cầu duyệt hành động
@@ -404,7 +412,8 @@ Chưa có installer độc lập, systemd service và signed release artifact
 AegisX hiện tại = thu thập bằng chứng có kiểm soát
                 + lưu local trước khi gửi
                 + validate và chống trùng
-                + hai rule Detection cơ bản
+                + một rule Detection mặc định, ít nhiễu
+                + realtime process eBPF có consent và coverage gap
                 + một correlation cơ bản
                 + nền móng Incident
                 + console terminal chỉ đọc

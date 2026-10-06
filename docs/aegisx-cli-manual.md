@@ -21,6 +21,63 @@ aegisx doctor
 The installer places the `aegisx` command in the user environment through `uv tool install`. If the
 shell cannot find it, add `$HOME/.local/bin` to `PATH`, restart the shell, then rerun `aegisx doctor`.
 
+## Choose process collection mode
+
+AegisX always supports **Standard polling**. **Enhanced realtime** is optional and observes Linux
+process fork/exec/exit closer to kernel time. It does not make network collection realtime and does
+not block an attack.
+
+Read-only checks need neither Compose/PostgreSQL nor administrator access:
+
+```bash
+aegisx realtime-check
+aegisx realtime-status
+```
+
+`realtime-check` verifies OS/architecture/kernel BTF, the locally built helper, fixed safe paths,
+and required capability tools. It does not grant permission. `realtime-status` verifies the exact
+installed helper hash, versioned consent receipt, file owner/mode, approved capability set, and the
+effective agent mode (`environment`, `.env`, or default).
+
+To enable interactively:
+
+```bash
+aegisx realtime-enable
+```
+
+The menu has no default. Choose `1` for Enhanced realtime, `2` to keep Standard polling without
+changing the host, or `q` to cancel. Automation must state consent explicitly:
+
+```bash
+aegisx realtime-enable --yes
+```
+
+Only this confirmed operation invokes `sudo`. It stages one fixed root-owned helper at
+`/usr/libexec/aegisx/aegisx-ebpf-helper`, verifies its SHA-256 after the privileged copy, grants
+exactly `CAP_BPF,CAP_PERFMON`, runs a bounded harmless attach/load proof, and activates it atomically.
+It never grants `CAP_SYS_ADMIN`, modifies sudoers, elevates the Python agent, reads arbitrary files,
+captures packets, or changes firewall rules. If verification fails, polling remains active; an
+upgrade failure restores the previous helper and receipt.
+
+Disable with explicit confirmation:
+
+```bash
+aegisx realtime-disable
+# or for automation
+aegisx realtime-disable --yes
+```
+
+Disable stops only a process executing the exact installed helper inode, removes its capabilities,
+binary and receipt, selects mode `off`, and resets only the non-evidence process baseline so the
+next complete polling snapshot is baseline-only. It does **not** delete identity, token, SQLite
+journal, PostgreSQL, Event, Detection, Candidate, or Incident data. Restart `aegisx run` after an
+enable/disable change.
+
+Enhanced mode requires Linux kernel 5.8+, readable `/sys/kernel/btf/vmlinux`, little-endian
+`x86_64` or `aarch64`, file-capability support, and a helper built for the machine. This source
+bundle can build it when Rust, Clang, `bpftool`, and libbpf development packages are available. An
+unsupported host should stay on Standard polling; broad privilege is not a supported workaround.
+
 ## Start and use the console
 
 ```bash
@@ -66,9 +123,8 @@ severity. An empty list is not a guarantee that the endpoint is safe: polling an
 rule pack leave coverage gaps.
 
 The Security Signals summary groups deterministic positive-score Detection matches by device,
-rule, severity, and score over the trailing 24 hours. Score-zero matches, such as ordinary verified
-process starts, remain stored and visible in `Detections [4]` but are counted separately as
-informational rather than filling the operator's priority table.
+rule, severity, and score over the trailing 24 hours. Ordinary process lifecycle Events remain raw
+evidence and do not create default score-zero Detections, so process churn cannot fill this view.
 Its trailing 24-hour interval includes both boundaries, from refresh time minus 24 hours through
 refresh time. Match totals and first/last timestamps summarize existing evidence; aggregation does
 not delete, merge, or rewrite the stored Events or Detections. Overview counts cover the matching
@@ -98,12 +154,12 @@ drill-down keeps the current tables and reports `Evidence no longer available`; 
 must not be interpreted as evidence for the failed selection. First-load failure reports
 `Data unavailable`, not an empty/safe verdict.
 
-The current rules report process starts as informational and listener-opened transitions as low
-severity (score 5). A benign Python development listener is not automatically malicious and the
-current low-confidence process/listener Candidate has no production Incident-promotion policy.
-The agent normally polls every 30 seconds; short-lived activity may be missed. Opened/closed
-transitions require consecutive complete snapshots, and timestamps show observation time rather
-than an exact kernel event time. This console is read-only and performs no response or blocking.
+The default rule reports only listener-opened transitions as low severity (score 5). A benign Python
+development listener is not automatically malicious and the current low-confidence process/listener
+Candidate has no production Incident-promotion policy. Standard process mode and all network
+transitions poll every 30 seconds, so short-lived activity may be missed. Enhanced process mode uses
+kernel fork/exec/exit evidence, but explicit coverage gaps are still possible. This console is
+read-only and performs no response or blocking.
 
 ## Data status and retention
 
@@ -138,8 +194,9 @@ accidental corruption. It is **not a digital signature**: an attacker able to re
 can also recompute an unsigned checksum. A future server-anchored/signed checkpoint is required for
 strong tamper evidence.
 
-Local policy version 1 keeps acknowledged data for at least 24 hours (`BULK` observations), 7 days
-(`OPERATIONAL` system status), or 30 days (`SECURITY` process/network transitions). `PENDING`,
+Local policy version 2 keeps acknowledged data for at least 24 hours (`BULK` observations and
+high-volume realtime process lifecycle), 7 days (`OPERATIONAL` system status), or 30 days
+(`SECURITY` polling/network transitions and coverage gaps). `PENDING`,
 `QUARANTINED`, and unknown/future event types are never automatically pruned. Review first, then use:
 
 ```bash
@@ -167,11 +224,12 @@ aegisx prune --dry-run
 These commands are read-only. Output contains aggregate row counts and timestamps, not raw event
 payloads, command lines, tokens, or metadata.
 
-Retention policy version 1 uses the API-controlled `ingested_at` time:
+Retention policy version 2 uses the API-controlled `ingested_at` time and exact source where needed:
 
 - process resource and network snapshot observations: 24 hours;
 - system status: 7 days;
-- known process/network transitions: 30 days;
+- realtime `process_ebpf` lifecycle: 24 hours unless protected as higher-order evidence;
+- polling process/network transitions and coverage gaps: 30 days;
 - unknown future event types: never automatically pruned.
 
 Candidate- or Incident-linked Event/Detection evidence is protected. A dry-run is only a snapshot;
@@ -208,6 +266,8 @@ Agent state remains on disk. Do not use it as normal cleanup.
 - Endpoint Event journal and delivery state: `outbox.sqlite3` in the same directory. Directory mode
   is `0700`; database and fallback coverage-gap file mode is `0600`.
 - Process/network comparison baselines and launcher ownership state: the same private directory.
+- Realtime consent receipt: `realtime-consent.json` in the same private directory; it contains no
+  token and binds consent to the installed helper path and SHA-256.
 
 Set `AEGISX_AGENT_STATE_DIR` to intentionally relocate agent state. Back up both the PostgreSQL
 volume/database and the agent state directory for a complete development recovery point. Local
@@ -264,11 +324,12 @@ failure.
 
 ## Current security boundary
 
-The Python agent polls at intervals. It can miss short-lived activity between snapshots, so the
-console must not be interpreted as realtime prevention. Missing or ambiguous evidence suppresses
-transitions instead of inventing them. A Detection is a deterministic rule match, not automatic
-malware attribution. AegisX currently performs no automatic response, isolation, notification, AI
-analysis, or web/desktop UI.
+Standard process and all network/system telemetry poll and can miss short-lived activity. Enhanced
+mode observes process leaders through eBPF but is still monitoring, not realtime prevention, and
+reports any known loss/degraded interval as a coverage gap. Missing or ambiguous evidence suppresses
+claims instead of inventing them. A Detection is a deterministic rule match, not automatic malware
+attribution. AegisX currently performs no automatic response, isolation, notification, AI analysis,
+or web/desktop UI.
 
 A Detection only says a deterministic rule matched evidence. It cannot directly block a process or
 network connection. Decision/Policy must justify a future action, and a separate future Response

@@ -1,8 +1,8 @@
 # AegisX Current Implementation Map
 
 This document maps the source code through the verified Milestone 6A Incident Foundation,
-one-command developer bundle, telemetry signal-quality hardening, endpoint local journal, and
-operator triage Overview. It does not treat plans,
+one-command developer bundle, telemetry signal-quality hardening, endpoint local journal,
+consent-driven realtime process telemetry, and operator triage Overview. It does not treat plans,
 backlogs, or README claims as implementation evidence.
 
 ## 1. Current status
@@ -13,21 +13,26 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 - PostgreSQL 17 development service through Compose.
 - FastAPI liveness/readiness, Linux device registration, bearer-token authentication, and typed idempotent telemetry ingestion.
-- Async SQLAlchemy Device/Event/Detection/CorrelationCandidate/Incident persistence and six Alembic migrations.
+- Async SQLAlchemy Device/Event/Detection/CorrelationCandidate/Incident persistence and seven Alembic migrations.
 - Linux system snapshots plus process and network transition collectors; high-volume process
   resource and network observation Events are opt-in and disabled by default.
-- Agent normalization, registration, local identity/credential persistence, async-adapted SQLite
-  Event journal with delivery state/checksum/retention/coverage gaps, batching, offline recovery, and
-  periodic execution/backoff.
-- Schema-version-1 events: system status; process started/exited/resource usage; and network listener/connection observed/opened/closed.
+- Agent normalization, registration, local identity/credential persistence, async-adapted schema-v3
+  SQLite journal, offline recovery, and independent capture/delivery execution.
+- Consent-driven Rust/libbpf CO-RE helper for process-leader fork/exec/exit, exact
+  `CAP_BPF,CAP_PERFMON`, a strict sequenced socket protocol, deterministic UUIDv5,
+  durable-before-ACK, health/loss counters, polling reconciliation/fallback, and bounded restart.
+- Schema-version-1 events: system status; polling/realtime process lifecycle, process exec/resource
+  usage, coverage gaps; and network listener/connection observed/opened/closed.
 - FastAPI shutdown disposal and automated real-PostgreSQL Device/Event/Detection/CorrelationCandidate integration coverage.
-- Modular rule registry, rule-agnostic Detection Engine, deterministic scoring, transactional Detection persistence, and `PROCESS_STARTED`/`LISTENER_OPENED` rules.
+- Modular rule registry, rule-agnostic Detection Engine, deterministic scoring, transactional
+  Detection persistence, and low-noise default `LISTENER_OPENED`. `PROCESS_STARTED` remains a tested
+  rule class but is intentionally absent from the default registry.
 - Deterministic `PROCESS_LISTENER_ACTIVITY` correlation with bounded evidence loading, a configurable inclusive window, relational Candidate evidence, savepoint-isolated failure handling, and one Candidate per canonical process identity.
 - Incident Foundation (Milestone 6A): `Incident`/`IncidentStatusTransition` models, `incident_correlation_candidates`/`incident_detections`/`incident_events` association tables, Alembic migration `0005_incident_foundation`, abstract `IncidentPromotionPolicy`/`IncidentPolicyRegistry`, `IncidentService` with advisory-lock-based promotion, sliding-window attachment, idempotency guard, and audit transitions. No production policy for `PROCESS_LISTENER_ACTIVITY` was added.
 - Data Retention Foundation: versioned Event-family policy, aggregate status/dry-run reporting,
   Candidate/Incident evidence protection, and explicit batched pruning under migration
   `0006_event_retention_index`.
-- Local Telemetry Journal Foundation: schema-v2 in-place legacy migration, append-before-send,
+- Local Telemetry Journal Foundation: schema-v3 in-place legacy migration, append-before-send,
   persistent `PENDING`/`ACKED`/`QUARANTINED` rows, deterministic priority retention, logical quota,
   bounded gap reporting, checksum verification, and Docker-free local maintenance commands.
 - Operator signal hygiene: Overview separates enrolled/recent/stale devices, shows only
@@ -41,6 +46,8 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 - Network lifecycle fidelity depends on complete snapshots; malformed or denied OS data intentionally defers transition comparison.
 - Operational logging beyond correlation: JSON agent cycle logs and bounded correlation outcome logs exist, but there is no request correlation middleware or centralized exception logging.
 - Agent service lifecycle: continuous CLI execution exists, but no systemd unit/install/uninstall flow exists.
+- Realtime distribution: development install/enable/disable and supported-host proof exist, but no
+  signed public package, managed service, or verified `aarch64` artifact exists.
 - API architecture: telemetry ingestion has a service boundary; device registration still persists
   directly in its route. The console has a read-only repository, but write paths do not.
 - Integration coverage: the core Device/Event/Detection/CorrelationCandidate flow has automated PostgreSQL coverage; most fast API tests still use SQLite for isolation.
@@ -51,21 +58,25 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 - Later detection packs, device-level risk aggregation, Incident query/timeline APIs, and response decisions.
 - WebSocket, notifications, web application, attack-validation framework, coverage metrics, and systemd packaging.
 - Device listing/status APIs, event query APIs, incident APIs, token rotation/revocation API, TLS deployment, and API container image.
-- Selective synchronization, realtime kernel telemetry, local Detection/Correlation/Incident,
+- Selective synchronization, network eBPF/packet capture, local Detection/Correlation/Incident,
   signed or server-anchored journal integrity, and automatic Response.
 
 ### Verified checks
 
-Latest operator-signal-hygiene verification: 2026-09-24 local time; exact commands and cleanup
-evidence are recorded in [progress.md](progress.md#operator-signal-hygiene).
+Latest realtime process-telemetry foundation verification: 2026-10-06 local time; exact commands,
+supported-host evidence, and limitations are recorded in
+[progress.md](progress.md#realtime-process-telemetry-foundation).
 
-- API: 159 pytest cases passed with PostgreSQL integration enabled; Ruff
+- API: 178 pytest cases passed with PostgreSQL integration enabled; Ruff
   format/lint passed; strict mypy passed on 56 source files.
-- Agent: 84 pytest cases passed; Ruff format/lint passed; strict mypy passed on 19 source files.
-- Launcher: 67 pytest cases passed with isolated state; Ruff format/lint passed; strict mypy
-  passed on 7 source files.
+- Agent: 191 pytest cases passed; Ruff format/lint passed; strict mypy passed on 28 source files.
+- Launcher: 95 pytest cases passed with isolated state; Ruff format/lint passed; strict mypy
+  passed on 9 source files.
+- Native helper: Cargo format, Clippy with warnings denied, audit, 16 tests, release build, BPF ELF
+  inspection, Rust/Python protocol vectors, and supported-host resource/load proof passed.
 - PostgreSQL Alembic `upgrade head`, `current`, and `heads` reached the single
-  `0006_event_retention_index (head)` on an isolated database.
+  `0007_realtime_process_identity (head)` on a dedicated database; the
+  `0007 -> 0006 -> 0007` round trip passed.
 
 ## 2. Important project tree
 
@@ -86,7 +97,8 @@ AegisX/
 │   │   │       ├── 0003_detection_foundation.py # Creates Detection storage.
 │   │   │       ├── 0004_correlation_foundation.py # Creates Candidate and evidence storage.
 │   │   │       ├── 0005_incident_foundation.py # Creates Incident and audit/evidence storage.
-│   │   │       └── 0006_event_retention_index.py # Adds retention cutoff scan index.
+│   │   │       ├── 0006_event_retention_index.py # Adds retention cutoff scan index.
+│   │   │       └── 0007_realtime_process_identity.py # Promotes kernel identity fields.
 │   │   ├── src/aegisx_api/
 │   │   │   ├── main.py                  # FastAPI factory and module-level ASGI app.
 │   │   │   ├── config.py                # Pydantic API settings.
@@ -115,7 +127,7 @@ AegisX/
 │   │   │   └── schemas/
 │   │   │       ├── device.py             # Registration request/response models.
 │   │   │       └── event.py              # Discriminated event payload/envelope models.
-│   │   └── tests/                         # 143 API/unit/PostgreSQL integration cases.
+│   │   └── tests/                         # 178 API/unit/PostgreSQL integration cases.
 │   ├── agent/
 │   │   ├── pyproject.toml                # Agent CLI package and quality configuration.
 │   │   ├── src/aegisx_agent/
@@ -127,18 +139,20 @@ AegisX/
 │   │   │   ├── api_client.py             # Async registration/ingestion HTTP client.
 │   │   │   ├── local_policy.py           # Event priorities, retention, canonical JSON/checksum.
 │   │   │   ├── local_types.py            # Immutable local status/verify/prune result contracts.
-│   │   │   ├── local_store.py            # Schema-v2 SQLite journal, retention, verification, gaps.
+│   │   │   ├── local_store.py            # Schema-v3 SQLite journal, retention, verification, gaps.
 │   │   │   ├── outbox.py                 # Async adapter and safe v0 delivery-only fallback.
 │   │   │   ├── runner.py                 # Collect, queue, register, deliver, isolate errors.
-│   │   │   ├── service.py                # Periodic loop and exponential backoff.
+│   │   │   ├── service.py                # Independent capture/delivery/realtime workers.
 │   │   │   ├── logging.py                # Agent JSON logging configuration.
+│   │   │   ├── realtime/                 # Protocol, normalization, coordinator, fallback.
 │   │   │   └── collectors/
 │   │   │       ├── base.py               # Collector protocol.
 │   │   │       ├── system.py             # Host/kernel/uptime/CPU/RAM snapshot.
 │   │   │       ├── process.py            # Bounded process/resource snapshots.
 │   │   │       └── network.py            # Bounded listener/connection snapshots.
-│   │   └── tests/                         # 84 collector/client/journal/runner/CLI tests.
+│   │   └── tests/                         # 191 collector/client/journal/realtime/CLI tests.
 │   └── web/README.md                      # Boundary note only; no web source exists.
+├── components/ebpf-helper/                # Rust/libbpf helper and CO-RE process programs.
 ├── packages/shared/README.md              # Boundary note only; no shared package exists.
 └── docs/                                  # Design, progress, backlog, and this source map.
 ```
@@ -151,15 +165,23 @@ AegisX/
 
 ### Collector
 
-**Status: implemented for system/process/network; absent for other domains.** `Collector` in `collectors/base.py` is a structural `Protocol` with `collect()`. Concrete collectors return `Observation` objects. There is no lifecycle `start()` or `stop()` interface despite the original conceptual example.
+**Status: implemented for polled system/process/network plus event-driven process lifecycle.**
+`Collector` remains the snapshot `collect()` protocol. The separate `realtime/` coordinator owns a
+long-lived helper source, so event-driven capture is not forced into the polling interface.
 
 ### Normalizer
 
-**Status: implemented, small.** `normalize_observation()` in `apps/agent/src/aegisx_agent/events.py` adds a random UUID, UTC timestamp, and schema version 1 to an `Observation`, producing `NormalizedEvent`. It does not perform event-type-specific validation; API validation provides that boundary later.
+**Status: implemented.** Polling `normalize_observation()` adds UUID/UTC/schema data. Realtime
+`normalize_kernel_record()` projects kernel boottime through a clock anchor and produces a
+deterministic UUIDv5 from device, boot/process identity, kind, and event time. API validation remains
+the typed trust boundary.
 
 ### Event
 
-**Status: implemented at three layers.** Agent `NormalizedEvent` is a flexible transport model. API `EventEnvelope` plus its five discriminated subclasses in `schemas/event.py` perform typed validation. SQLAlchemy `Event` in `models/event.py` persists the validated payload and promoted correlation fields.
+**Status: implemented at three layers.** Agent `NormalizedEvent` is a flexible transport model. API
+`EventEnvelope` plus the discriminated payload models in `schemas/event.py` perform typed
+validation. SQLAlchemy `Event` in `models/event.py` persists the validated payload and promoted
+correlation fields.
 
 ### Ingest API
 
@@ -167,7 +189,11 @@ AegisX/
 
 ### Validation
 
-**Status: implemented for the ten supported event types.** FastAPI/Pydantic validates `EventBatchRequest` and the `TelemetryEvent` discriminated union before the handler runs. IPv4/IPv6 addresses, port ranges, PID/resource ranges, schema version, event type, severity, and batch length are bounded. Observation Events remain accepted even when their agent emission is disabled by default. The agent-side `Observation` remains deliberately flexible.
+**Status: implemented for the twelve supported event types.** FastAPI/Pydantic validates
+`EventBatchRequest` and the `TelemetryEvent` discriminated union before the handler runs. IPv4/IPv6
+addresses, port ranges, PID/resource ranges, schema version, event type, severity, and batch length
+are bounded. Observation Events remain accepted even when their agent emission is disabled by
+default. The agent-side `Observation` remains deliberately flexible.
 
 ### Database
 
@@ -175,7 +201,10 @@ AegisX/
 
 ### Detection Engine
 
-**Status: foundation implemented.** `detection/rules/base.py` defines the contract; `registry.py` indexes explicit rule registrations; `engine.py` evaluates only relevant rules; `defaults.py` composes the process/listener rules. `TelemetryIngestionService` evaluates each new Event and persists its Detections in the authoritative outer transaction. Detection is not an Incident.
+**Status: foundation implemented.** `detection/rules/base.py` defines the contract; `registry.py`
+indexes explicit registrations; `engine.py` evaluates only relevant rules. `defaults.py` registers
+only `LISTENER_OPENED`; raw process lifecycle is not an automatic alert. Ingestion persists matches
+in the authoritative outer transaction. Detection is not an Incident.
 
 ### Risk Scoring
 
@@ -183,7 +212,11 @@ AegisX/
 
 ### Correlation Engine
 
-**Status: Milestone 5A foundation implemented.** `correlation/` contains a registry-indexed engine and the `PROCESS_LISTENER_ACTIVITY` strategy over `PROCESS_STARTED` and `LISTENER_OPENED`. `services/correlation.py` loads same-device, bounded relevant evidence and persists one idempotent Candidate per `(strategy_id, device_id, pid, started_at)`. The window is `Settings.correlation_window_seconds` (default 300 seconds; inclusive). Multiple eligible canonical process identities make the result ambiguous. A nested savepoint isolates correlation failures so valid Event/Detection evidence still commits. Historical `LISTENER_OBSERVED` rows are ignored. See [correlation-engine.md](correlation-engine.md). Correlation is neither an Incident nor an attack conclusion.
+**Status: Milestone 5A foundation implemented.** `PROCESS_LISTENER_ACTIVITY` uses a raw
+`process.started` Event plus `LISTENER_OPENED`. Polling identity uses aware `started_at`; realtime
+identity uses promoted boot ID and kernel start boottime. The default inclusive window is 300
+seconds; multiple eligible identities remain ambiguous. A nested savepoint isolates correlation
+failure from Event/Detection evidence. Correlation is neither Incident nor attack conclusion.
 
 ### Detection
 
@@ -199,12 +232,15 @@ AegisX/
 
 ### Developer launcher
 
-**Status: implemented.** `tools/launcher/` packages the dependency-free `aegisx` command. It discovers the checkout, selects validated Docker/Podman Compose providers, starts PostgreSQL without deleting volumes, synchronizes dependencies with a 15-minute first-run budget and bounded timeout diagnostics, migrates to Alembic head, waits for API readiness, and supervises the host agent. The default `aegisx run` starts the Textual console in the foreground while API/agent output is suppressed; `--no-ui` retains raw log mode. `aegisx data-status` and `aegisx prune --dry-run` expose read-only retention reports; apply requires `aegisx prune --apply --yes` and the launcher lock. `aegisx dev-reset --yes` is an explicit development-only, single-instance-guarded Compose-volume reset and preserves host agent state. `scripts/install-aegisx` performs the one-time editable installation. Single-instance state is private, atomic, and ownership-checked.
+**Status: implemented.** `tools/launcher/` packages the dependency-free `aegisx` command. It owns
+Compose/API/agent/console startup and maintenance. Realtime check/status bypass Compose and
+PostgreSQL; enable/disable use explicit consent, fixed safe paths, hash/capability/probe validation,
+transactional rollback, and polling baseline handoff. Normal runtime remains unprivileged.
 
 ### Data retention
 
 **Status: foundation implemented.** `maintenance/retention_policy.py` classifies ten trusted Event
-types under policy version 1 and fails closed for unknown types. `RetentionService` reports aggregate
+types and exact sources under policy version 2 and fails closed for unknown combinations. `RetentionService` reports aggregate
 volume and prunes expired unprotected Event/Detection chains in transactions of at most 1,000 Events.
 Direct and Detection-mediated Candidate/Incident evidence is excluded. Age uses server-controlled
 `ingested_at`; cutoff equality is expired. Maintenance is explicit only: there is no scheduler,
@@ -218,7 +254,7 @@ journal retention.
 `ConsoleDataSource` is the typed UI-facing protocol; the repository executes bounded SQL and maps
 explicit projections into immutable display records. `DashboardSnapshot` carries the Overview
 alongside the detailed tables. No schema change or migration is required for operator triage;
-Alembic remains at `0006_event_retention_index`.
+Alembic remains at `0007_realtime_process_identity`.
 
 Overview is the default landing page. `Needs attention` filters `OPEN`/`INVESTIGATING` Incidents
 and orders severity, risk, last evidence, then UUID. The inclusive trailing 24-hour Activity summary
@@ -303,7 +339,9 @@ The most complete implemented flow is one agent collection cycle through Postgre
 - `ConsoleRepository` owns read-only console queries. `register_device()` still accesses SQLAlchemy
   directly, while `TelemetryIngestionService` owns transactional telemetry/detection/correlation
   persistence; neither write path has a repository abstraction.
-- `0001_device_event` creates Device/Event, `0002_network_fields` adds network columns/indexes, `0003_detection_foundation` creates Detection storage, `0004_correlation_foundation` creates Candidate/evidence storage, and `0005_incident_foundation` creates Incident/audit/evidence storage. Alembic async environment loads `Base.metadata` and settings.
+- `0001` through `0006` create Device/Event, network indexes, Detection, Candidate, Incident, and
+  retention support. `0007_realtime_process_identity` adds nullable boot/start/kernel-time promoted
+  columns and indexes without backfilling legacy polling evidence.
 - Fast persistence/API tests use SQLite. Marked integration tests require
   `AEGISX_TEST_POSTGRES_URL` and validate registration, authenticated ingestion, promoted fields,
   Candidate evidence/idempotency, console aggregation, and cleanup against PostgreSQL after
@@ -318,15 +356,16 @@ The most complete implemented flow is one agent collection cycle through Postgre
 | SystemCollector | Implemented | `collectors/system.py: SystemCollector.collect()`. |
 | ProcessCollector | Implemented for starts/exits/resources | `collectors/process.py`; atomic persisted `(PID, create_time)` baseline, bounded detail output with a complete identity scan, and conservative permission/race handling. First scan is baseline-only. |
 | NetworkCollector | Implemented for observations/transitions | `collectors/network.py`; TCP/UDP listener/connection observations, endpoint-presence opened/closed comparison, optional PID attributes, atomic baseline, and bounded output. |
+| Realtime process source | Implemented | `realtime/` and `components/ebpf-helper/`; explicit consent, CO-RE process-leader fork/exec/exit, boot-scoped identity, durable ACK, coverage gaps, polling fallback, and restart. |
 | FileCollector | Not implemented | No source file/class. |
 | ServiceCollector | Not implemented | No source file/class. |
 | WifiCollector | Not implemented | No source file/class. |
 | Normalization | Implemented | `events.py: normalize_observation()`. |
 | API client | Implemented | `api_client.py: AegisXClient`; async register/send/HTTP classification. |
-| Local Event journal | Implemented | `local_store.py: LocalTelemetryStore`, `outbox.py: AsyncLocalTelemetryStore`; schema-v2 private SQLite journal with global ordering, delivery states, checksums, retention, quota, verification, and coverage gaps. |
+| Local Event journal | Implemented | `local_store.py: LocalTelemetryStore`, `outbox.py: AsyncLocalTelemetryStore`; schema-v3 private SQLite journal with global ordering, delivery states, checksums, retention, quota, verification, reporting, and coverage gaps. |
 | Device identity | Implemented | `identity.py: load_or_create_identity()`; stable UUID, exclusive mode-0600 creation. |
 | Credentials | Implemented | `credentials.py`; Pydantic model and no-follow mode-0600 write. |
-| Periodic operation | Implemented | `service.py: run_periodically()`; bounded exponential delay and recovery reset. |
+| Continuous operation | Implemented | `service.py`; independent capture/delivery workers plus one realtime coordinator, bounded network backoff and helper restart. |
 | systemd | Not implemented | No unit, installer, or lifecycle integration. |
 
 ## 8. Architectural divergences
@@ -336,7 +375,7 @@ The most complete implemented flow is one agent collection cycle through Postgre
 | A | Notifications, UI, response execution, and later detection packs are absent. | Expected roadmap state; do not infer them from the current foundation. AI has been removed rather than deferred. |
 | A | File/service/Wi-Fi/DNS/authentication/LAN telemetry is absent. | Dependencies for later detection packs are not built. |
 | B | `runner.py: collect_once()` combines identity, credentials, collector orchestration, queueing, registration, delivery, and error policy. | Working but already broad; should be reviewed before more agent subsystems accumulate. |
-| C | The collector interface only exposes synchronous `collect()`, not `start()/stop()`. | Reasonable for polling snapshots; event-driven collectors may require a second interface later. |
+| C | Snapshot collectors retain synchronous `collect()` while realtime uses a separate source/coordinator contract. | Intentional separation: polling and kernel streams have different lifecycle/backpressure semantics. |
 | C | Agent transport models are flexible while API models are discriminated/typed. | Reasonable trust-boundary validation, but agent can queue invalid events that API later quarantines. |
 | C | SQLite outbox uses one connection behind an async adapter rather than a native async driver. | Disk calls no longer block the event loop and remain serialized; one slow SQLite call still delays later outbox calls by design. |
 | C | Network transitions identify endpoint presence, not kernel socket objects or process incarnations. | PID/create-time visibility is insufficient for stronger attribution; duplicate endpoints suppress arbitrary opened attribution. |

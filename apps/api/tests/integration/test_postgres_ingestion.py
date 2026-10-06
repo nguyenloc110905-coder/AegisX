@@ -290,6 +290,14 @@ async def test_device_registration_and_event_ingestion_on_postgresql() -> None:
                 await session.scalar(
                     select(func.count())
                     .select_from(Detection)
+                    .where(Detection.source_event_id == coverage_gap_event_id)
+                )
+                == 0
+            )
+            assert (
+                await session.scalar(
+                    select(func.count())
+                    .select_from(Detection)
                     .where(Detection.source_event_id == observed_listener_event_id)
                 )
                 == 0

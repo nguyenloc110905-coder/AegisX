@@ -5,7 +5,7 @@ AegisX is an evidence-first Linux endpoint and network security monitoring proje
 ## Evidence-first flow
 
 ```text
-Telemetry -> Detection -> CorrelationCandidate -> Incident
+Linux polling/eBPF -> local evidence journal -> Event -> Detection -> CorrelationCandidate -> Incident
 ```
 
 A single weak signal is not treated as proof of malware. Events, Detections, CorrelationCandidates, Incident workflow, disposition, and future response decisions remain separate concepts. AegisX does not execute response actions.
@@ -24,7 +24,11 @@ scripts/        Repository checks and later safe validation helpers
 
 ## Current implementation
 
-Milestones through 6A are implemented: PostgreSQL-backed typed ingestion, a Linux process/system/network agent, deterministic Detection rules, a narrow CorrelationCandidate foundation, and Incident persistence/promotion infrastructure. No production Incident promotion policy exists for the current low-confidence listener candidate.
+Milestones through 6A plus the realtime process-telemetry foundation are implemented:
+PostgreSQL-backed typed ingestion, a durable endpoint journal, Linux system/network polling,
+consent-driven eBPF process lifecycle capture, deterministic Detection rules, a narrow
+CorrelationCandidate foundation, and Incident persistence/promotion infrastructure. No production
+Incident promotion policy exists for the current low-confidence listener candidate.
 
 See [progress](docs/progress.md) for verification evidence and known limitations.
 
@@ -33,6 +37,10 @@ See [progress](docs/progress.md) for verification evidence and known limitations
 - Fedora/Linux or a comparable Linux environment
 - Git, `uv`, and Python 3.12
 - Docker Engine with Compose, or rootless Podman plus a Compose provider
+
+Enhanced realtime additionally needs Linux kernel 5.8+, readable kernel BTF, little-endian
+`x86_64`/`aarch64`, and `setcap`/`getcap`. Building from this source checkout needs Rust, Clang,
+`bpftool`, and libbpf development dependencies. Standard polling does not need these privileges.
 
 ## One-command local run
 
@@ -43,7 +51,9 @@ aegisx
 
 The install step is required once per checkout. After that, `aegisx` can be called from any directory. It starts PostgreSQL, applies Alembic migrations, starts the API, waits for readiness, and then runs the host agent. Press `Ctrl+C` to stop the API and agent. A PostgreSQL service that was already running is preserved.
 
-`aegisx run` opens the AegisX Operator Console directly in the terminal. Use number keys `1`–`5` to switch between Devices, Events, Detections, Candidates, and Incidents; press `r` to refresh and `q` to exit and stop launcher-owned processes. No browser is used.
+`aegisx run` opens the AegisX Operator Console directly in the terminal. Use number keys `1`–`6`
+to switch between Overview, Devices, Events, Detections, Candidates, and Incidents; press `r` to
+refresh and `q` to exit and stop launcher-owned processes. No browser is used.
 
 Useful commands:
 
@@ -54,6 +64,10 @@ aegisx prune --dry-run
 aegisx local-data-status
 aegisx local-verify
 aegisx local-prune --dry-run
+aegisx realtime-check
+aegisx realtime-status
+aegisx realtime-enable
+aegisx realtime-disable
 aegisx stop
 aegisx run --no-ui
 ```
@@ -61,7 +75,11 @@ aegisx run --no-ui
 `--no-ui` retains the log-oriented mode for headless development and troubleshooting.
 See the [AegisX CLI manual](docs/aegisx-cli-manual.md) before using destructive maintenance commands.
 
-The launcher tries Docker Compose and then rootless Podman Compose. On Podman systems it can start the current user's `podman.socket`; it never escalates privileges or deletes the named database volume. Override provider selection when required:
+The launcher tries Docker Compose and then rootless Podman Compose. Normal run, status, journal,
+and console paths remain unprivileged. Only an explicitly confirmed `realtime-enable`/`disable`
+operation invokes `sudo`, and only to install/remove the fixed helper with
+`CAP_BPF,CAP_PERFMON`; it never grants `CAP_SYS_ADMIN` or elevates the Python agent. Normal commands
+never delete the named database volume. Override provider selection when required:
 
 ```bash
 AEGISX_COMPOSE_COMMAND='podman compose' aegisx
@@ -86,4 +104,7 @@ The next work is telemetry quality, correlation quality, contextual Incident sco
   evidence-protecting local retention and explicit maintenance controls; selective sync and
   scheduled server retention are not implemented.
 - Local Compose defaults are for development only and do not configure production TLS or credential management.
-- The current polling Python agent is a development implementation, not a portable production endpoint agent.
+- Enhanced realtime covers process fork/exec/exit only. System and network telemetry still poll,
+  gaps are explicit, and AegisX observes but does not prevent attacks.
+- This remains a development source bundle, not a signed portable production endpoint package or
+  managed system service.

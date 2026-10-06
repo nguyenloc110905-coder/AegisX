@@ -1,31 +1,75 @@
 # Endpoint Agent
 
-Status: Milestone 5B complete and cross-project verification passed.
+Status: realtime process telemetry foundation implemented and verified on supported Linux.
 
-The Linux agent runs independently of the terminal console. It currently owns stable UUID identity, private token persistence, configurable one-shot collection, normalization, batching, and API delivery. `SystemCollector` reports host/kernel/uptime/CPU/RAM. `ProcessCollector` persists a private `(PID, create_time)` baseline, emits `process.started` for a new incarnation and `process.exited` only when that incarnation is absent from the next complete snapshot. Per-process resource observations are high volume and disabled by default; `AEGISX_EMIT_PROCESS_RESOURCE_USAGE=true` opts in without changing lifecycle comparison. PID reuse produces an exit for the old incarnation and a start for the new one. If enumeration or even one process lookup is incomplete, lifecycle comparison and baseline replacement are skipped; a failed lookup is never treated as exit evidence. The output cap does not cap the identity scan, but separately caps exit events; excess exits are omitted rather than replayed with stale timing. The baseline is atomically replaced after file and directory synchronization and remains private mode `0600`.
+## Two collection modes
 
-`NetworkCollector` compares complete consecutive snapshots for endpoint-presence `opened`/`closed` transitions. Listener identity is protocol plus canonical local endpoint; connection identity adds the canonical remote endpoint. PID and state are attributes, not identity. The first snapshot is baseline-only, a repeated snapshot cannot reopen a socket, and failed/malformed snapshots retain the last trustworthy baseline. High-volume `network.listener_observed` and `network.connection_observed` output is disabled by default and can be enabled with `AEGISX_EMIT_NETWORK_SNAPSHOT_OBSERVATIONS=true`; the private full baseline and transition behavior are unchanged. Duplicate endpoint identities may be observed when opted in but do not receive an arbitrary opened attribution. The baseline uses the same private, synchronized atomic-write discipline as process state. Collector permission/race failures do not crash the agent.
+Standard polling is the safe default. Every complete process snapshot is compared with the prior
+private `(PID, create_time)` baseline. It emits `process.started` or `process.exited` only for proved
+changes; an incomplete lookup retains the old baseline and cannot manufacture an exit. Network
+listener/connection transitions still use the same consecutive-complete-snapshot rule. Optional
+high-volume resource and network observations remain disabled by default.
 
-Default collection is therefore transition-oriented, not realtime prevention. Polling can miss activity
-that begins and ends between snapshots. A quiet cycle means no proved transition under current
-visibility; it does not prove that the host was attack-free.
+Enhanced realtime is explicit-consent Linux process lifecycle capture. A small root-owned Rust
+helper attaches CO-RE eBPF programs to `sched_process_fork`, `sched_process_exec`, and
+`sched_process_exit`. Canonical identity is exactly
+`(boot_id, tgid, process_start_boottime_ns)`, so PID reuse and reboot cannot merge incarnations.
+The helper receives only `CAP_BPF,CAP_PERFMON` for load/attach and immediately drops effective
+capabilities afterward. The Python agent, API, PostgreSQL, and console remain unprivileged.
 
-OS access is isolated behind collector interfaces and normal tests do not require root. Collection
-writes normalized Events to a private SQLite local journal before any network operation. Schema v2
-keeps a global sequence, canonical payload, SHA-256 checksum, evidence priority, and delivery state.
-Acknowledgement changes `PENDING` to `ACKED` without deleting the Event; permanent 400/422 isolation
-changes it to `QUARANTINED`. Transport and 429/5xx failures leave it `PENDING`. UUID uniqueness and
-oldest-first delivery preserve idempotent retry.
+The helper uses one inherited Unix `SOCK_SEQPACKET` socket and a bounded version-1 protocol. The
+agent validates strict sequence/session/boot identity and writes each lifecycle Event to SQLite
+before returning a cumulative ACK. A slow network therefore cannot pause kernel capture. The
+helper reports produced/consumed/lost counters; ring loss, malformed frames, disconnect, permission
+failure, unsupported kernels, clock discontinuity, reconciliation mismatch, and local-write failure
+become durable coverage gaps instead of silent success.
 
-`AsyncLocalTelemetryStore` offloads SQLite work from the event loop and serializes its one connection;
-cancellation waits for an in-flight worker before releasing the lock. Storage pressure prunes only
-expired `ACKED` rows allowed by versioned local retention. It never evicts `PENDING`, `QUARANTINED`,
-unknown, or not-yet-expired security evidence to accept a new batch. A rejected batch produces
-`coverage_status=degraded` and a bounded coverage gap; a private atomic sidecar is the fallback when
-SQLite itself cannot record that gap. On a failed legacy schema migration, the agent delivers existing
-v0 rows only and stops collecting new telemetry until migration can succeed.
+In `auto` mode a helper failure enters polling fallback: the first complete snapshot is baseline
+only, a later complete snapshot may prove transitions, and helper restart uses bounded exponential
+backoff. `required` mode fails closed instead. `collect-once` deliberately stays polling-only.
+System and network collection are still polling in both modes.
 
-`aegisx local-data-status`, `local-verify`, and local prune operate directly on endpoint state without
-Compose or PostgreSQL. The checksum detects accidental corruption but is unsigned and not tamper-proof.
-Selective sync, realtime kernel collection, local Detection, systemd packaging, and Response remain
-future work.
+## Local-first delivery
+
+Every normalized Event is committed before network delivery to the private schema-v3 SQLite
+journal at `$AEGISX_AGENT_STATE_DIR/outbox.sqlite3` (default
+`$HOME/.local/state/aegisx/`). Rows preserve global sequence, canonical payload, SHA-256 checksum,
+priority, and `PENDING`/`ACKED`/`QUARANTINED` state. Server acceptance or duplicate acknowledgement
+changes the local row to `ACKED` without deleting it. Transport failure leaves it `PENDING`.
+
+`AsyncLocalTelemetryStore` serializes one SQLite connection and moves blocking work off the asyncio
+loop. Storage pressure prunes only expired acknowledged rows permitted by versioned retention. It
+never evicts pending, quarantined, unknown, or protected evidence merely to accept a new batch. A
+private atomic sidecar is the bounded fallback if SQLite cannot record its own gap.
+
+## Consent and configuration
+
+Use the launcher commands instead of manually changing file capabilities:
+
+```bash
+aegisx realtime-check
+aegisx realtime-status
+aegisx realtime-enable       # explicit menu, no default choice
+aegisx realtime-enable --yes # explicit non-interactive consent
+aegisx realtime-disable
+```
+
+Enable validates the local artifact and platform unprivileged, stages a root-owned fixed-path copy,
+checks its hash across the privilege boundary, grants exactly the two capabilities, runs a bounded
+attach proof, then atomically activates it and writes a versioned non-secret receipt. A failed
+upgrade restores the old binary and receipt. Disable stops only processes executing that exact
+helper inode, removes its capabilities/binary/receipt, sets mode `off`, and removes only the
+non-evidence process baseline so the next polling snapshot is baseline-only. Credentials, journal,
+PostgreSQL, Events, Detections, Candidates, and Incidents are preserved.
+
+Relevant settings are `AEGISX_REALTIME_MODE=off|auto|required`, the absolute helper path, a power-of-
+two 1–64 MiB ring size, heartbeat/start timeouts, and bounded restart maximum. Default mode remains
+`off` until the consent command selects `auto`. Unsafe paths, ownership, modes, hashes, capability
+sets, and platforms fail closed; `CAP_SYS_ADMIN` is never an automatic fallback.
+
+## Limits
+
+AegisX is observation, not prevention. eBPF process capture can still have explicit coverage gaps;
+network and system state still poll; arbitrary file contents, packets, DNS, Wi-Fi, and authentication
+logs are not captured. The checksum is not a signature. Selective sync, local Detection, automatic
+Response, a signed package, and systemd lifecycle remain future work.

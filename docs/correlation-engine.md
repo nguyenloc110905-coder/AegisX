@@ -2,11 +2,10 @@
 
 Status: Milestone 5A implements one deterministic, evidence-first correlation strategy. It creates a `CorrelationCandidate`, not an incident or an attack conclusion.
 
-The signal-quality hardening changes only the listener evidence input:
-`PROCESS_LISTENER_ACTIVITY` consumes `LISTENER_OPENED`, derived from
-`network.listener_opened`, rather than repeated snapshot observations. Eligibility, identity,
-idempotency, score, confidence, persistence, and failure boundaries are unchanged. Historical
-`LISTENER_OBSERVED` rows remain stored and are ignored by the current strategy.
+`PROCESS_LISTENER_ACTIVITY` consumes a `LISTENER_OPENED` Detection derived from
+`network.listener_opened` plus a recent raw `process.started` Event. Ordinary process lifecycle no
+longer creates a default score-zero Detection. Historical `LISTENER_OBSERVED` rows remain stored and
+are ignored by the current strategy.
 
 ## Concept boundary
 
@@ -41,7 +40,8 @@ There is no reconciliation worker. A correlation-only failure leaves valid evide
 
 ## Implemented strategy
 
-`ProcessListenerActivityStrategy` (`PROCESS_LISTENER_ACTIVITY`) relates `PROCESS_STARTED` and `LISTENER_OPENED` Detections only when their source Events:
+`ProcessListenerActivityStrategy` (`PROCESS_LISTENER_ACTIVITY`) relates one raw process-start Event
+and one `LISTENER_OPENED` Detection only when their Events:
 
 - belong to the same device;
 - have the same positive PID;
@@ -56,7 +56,14 @@ process_event.timestamp <= listener_event.timestamp
 listener_event.timestamp - process_event.timestamp <= configured window
 ```
 
-For each listener-open transition, eligible process starts are grouped by canonical identity `(device_id, pid, started_at)`. A result is emitted only when exactly one distinct eligible identity remains. Two identities inside the window are ambiguous and produce no Candidate; an old PID reuse outside the window is not eligible and cannot create ambiguity. PID alone is never treated as a permanent identity. Because listener evidence does not currently include process `create_time`, confidence stays `low`.
+For polling Events, eligible starts use legacy canonical identity `(device_id, pid, started_at)`.
+Realtime `process_ebpf` Events instead use
+`(device_id, boot_id, pid, process_start_time_ns)`, so PID reuse and reboot remain distinct without
+converting kernel boottime into wall-clock identity. A result is emitted only when exactly one
+distinct eligible identity remains. Two identities inside the window are ambiguous and produce no
+Candidate; an old PID reuse outside the window is not eligible and cannot create ambiguity. PID
+alone is never permanent. Because listener evidence does not itself include process create time,
+confidence stays `low`.
 
 The strategy chooses the earliest eligible listener-open transition for an identity. The deterministic key is SHA-256 of the strategy ID and canonical process identity. It can therefore create at most one Candidate per `(strategy_id, device_id, pid, started_at)`.
 
@@ -67,13 +74,21 @@ Alembic revision `0004_correlation_foundation` creates `correlation_candidates` 
 - `correlation_candidate_detections`, with Candidate/Detection foreign keys and a composite primary key;
 - `correlation_candidate_events`, with Candidate/Event foreign keys and a composite primary key.
 
-The Candidate stores relational Detection and Event evidence; it is intentionally not an Incident. Existing correlation keys are checked before insertion and the database uniqueness constraint protects retries. Once the first Candidate for an identity exists, additional listener transitions and duplicate retries do not append evidence, change timestamps, or increase the score. This prevents artificial chains and score inflation, but intentionally loses per-listener transition timeline detail until later correlation-group lifecycle semantics exist. Repeated unchanged snapshots do not generate `LISTENER_OPENED`, so they cannot manufacture Candidates.
+The Candidate stores the listener Detection plus both process/listener Events; it is intentionally
+not an Incident. Existing correlation keys are checked before insertion and the database uniqueness
+constraint protects retries. Once the first Candidate for an identity exists, additional listener
+transitions and duplicate retries do not append evidence, change timestamps, or increase the score.
+This prevents artificial chains and score inflation, but intentionally loses per-listener timeline
+detail until later lifecycle semantics exist. Repeated snapshots do not generate `LISTENER_OPENED`.
 
 The model persistence test presently verifies reverse relationships using objects still held in the same SQLAlchemy identity map; a separate-session round-trip assertion is deferred. This does not change the database constraints or integration coverage, but it is weaker ORM test evidence than a fresh-session reload.
 
 ## Score and reason semantics
 
-Candidate score is `min(100, sum(score_contribution))` over unique Detection IDs. It is a traceable internal heuristic, not malware probability, attack confidence, or final device risk. The current pair scores 5 (`PROCESS_STARTED` contributes 0; `LISTENER_OPENED` contributes 5). Repeated or duplicate Detection IDs count once.
+Candidate score is `min(100, sum(score_contribution))` over unique Detection IDs. It is a traceable
+internal heuristic, not malware probability, attack confidence, or final device risk. The current
+Candidate scores 5 from its one `LISTENER_OPENED` Detection; the raw process Event adds context but
+no score. Repeated or duplicate Detection IDs count once.
 
 The first service persists one generic, hardcoded neutral reason for this strategy: `A listener-open transition was associated with the recently started process identity.` The strategy result type does not yet carry a reason, so future strategies require a reason contract before they can safely reuse this service path.
 
