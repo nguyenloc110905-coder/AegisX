@@ -5,8 +5,11 @@ CONTAINER_COMPOSE ?= docker compose
 COMPOSE := $(CONTAINER_COMPOSE) --env-file $(ENV_FILE)
 
 UV ?= $(HOME)/.local/bin/uv
+AEGISX_CLANG ?= clang
+AEGISX_BPFTOOL ?= bpftool
+HELPER_BUILD_ENV := AEGISX_CLANG=$(AEGISX_CLANG) AEGISX_BPFTOOL=$(AEGISX_BPFTOOL)
 
-.PHONY: check compose-config db-up db-down db-logs api-sync api-test api-lint api-type api-migrate api-run agent-sync agent-test agent-lint agent-type agent-once agent-run launcher-install launcher-test launcher-lint launcher-type helper-test helper-lint helper-build
+.PHONY: check compose-config db-up db-down db-logs api-sync api-test api-lint api-type api-migrate api-run agent-sync agent-test agent-lint agent-type agent-once agent-run launcher-install launcher-test launcher-lint launcher-type helper-test helper-lint helper-build helper-integration
 
 check:
 	sh scripts/check-foundation.sh
@@ -62,14 +65,18 @@ agent-run:
 	$(UV) run --project apps/agent aegisx-agent run
 
 helper-test:
-	cargo test --manifest-path components/ebpf-helper/Cargo.toml
+	$(HELPER_BUILD_ENV) cargo test --manifest-path components/ebpf-helper/Cargo.toml
 
 helper-lint:
-	cargo fmt --manifest-path components/ebpf-helper/Cargo.toml --check
-	cargo clippy --manifest-path components/ebpf-helper/Cargo.toml --all-targets -- -D warnings
+	$(HELPER_BUILD_ENV) cargo fmt --manifest-path components/ebpf-helper/Cargo.toml --check
+	$(HELPER_BUILD_ENV) cargo clippy --manifest-path components/ebpf-helper/Cargo.toml --all-targets -- -D warnings
 
 helper-build:
-	cargo build --manifest-path components/ebpf-helper/Cargo.toml --release
+	$(HELPER_BUILD_ENV) cargo build --manifest-path components/ebpf-helper/Cargo.toml --release
+
+helper-integration:
+	@test -n "$(HELPER)" || (echo "set HELPER=/absolute/path/to/capability-enabled-helper" >&2; exit 2)
+	./scripts/test-realtime-helper.sh "$(HELPER)"
 
 launcher-install:
 	./scripts/install-aegisx

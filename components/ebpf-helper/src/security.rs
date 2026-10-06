@@ -5,6 +5,8 @@ use std::os::fd::RawFd;
 use thiserror::Error;
 
 const HELPER_FD_ENV: &str = "AEGISX_HELPER_FD";
+const RING_BYTES_ENV: &str = "AEGISX_EBPF_RING_BYTES";
+const HEARTBEAT_SECONDS_ENV: &str = "AEGISX_EBPF_HEARTBEAT_SECONDS";
 
 #[derive(Debug, Error)]
 pub enum SecurityError {
@@ -18,11 +20,13 @@ pub enum SecurityError {
 
 pub fn inherited_socket_fd() -> Result<RawFd, SecurityError> {
     let variables: Vec<_> = env::vars_os().collect();
-    if variables.len() != 1 || variables[0].0 != HELPER_FD_ENV {
+    if variables.iter().any(|(name, _)| {
+        name != HELPER_FD_ENV && name != RING_BYTES_ENV && name != HEARTBEAT_SECONDS_ENV
+    }) {
         return Err(SecurityError::InvalidEnvironment);
     }
-    let raw = variables[0]
-        .1
+    let raw_value = env::var_os(HELPER_FD_ENV).ok_or(SecurityError::InvalidEnvironment)?;
+    let raw = raw_value
         .to_str()
         .ok_or(SecurityError::InvalidEnvironment)?;
     let fd: RawFd = raw.parse().map_err(|_| SecurityError::InvalidEnvironment)?;
@@ -31,6 +35,32 @@ pub fn inherited_socket_fd() -> Result<RawFd, SecurityError> {
     }
     validate_seqpacket(fd)?;
     Ok(fd)
+}
+
+pub fn configured_ring_bytes(default: u64) -> Result<u64, SecurityError> {
+    parse_optional(RING_BYTES_ENV, default)
+}
+
+pub fn configured_heartbeat_seconds(default: f64) -> Result<f64, SecurityError> {
+    let value = parse_optional(HEARTBEAT_SECONDS_ENV, default)?;
+    if !(1.0..=30.0).contains(&value) || !value.is_finite() {
+        return Err(SecurityError::InvalidEnvironment);
+    }
+    Ok(value)
+}
+
+fn parse_optional<T>(name: &str, default: T) -> Result<T, SecurityError>
+where
+    T: std::str::FromStr,
+{
+    match env::var_os(name) {
+        Some(raw) => raw
+            .to_str()
+            .ok_or(SecurityError::InvalidEnvironment)?
+            .parse()
+            .map_err(|_| SecurityError::InvalidEnvironment),
+        None => Ok(default),
+    }
 }
 
 fn validate_seqpacket(fd: RawFd) -> Result<(), SecurityError> {
@@ -71,6 +101,46 @@ pub fn harden_after_initialization() -> Result<(), SecurityError> {
     set_limit(libc::RLIMIT_NOFILE, 32, 32).map_err(|_| SecurityError::HardeningFailed)?;
     // SAFETY: prctl with PR_SET_NO_NEW_PRIVS takes the documented scalar arguments.
     if unsafe { libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) } != 0 {
+        return Err(SecurityError::HardeningFailed);
+    }
+    Ok(())
+}
+
+#[repr(C)]
+struct CapabilityHeader {
+    version: u32,
+    pid: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct CapabilityData {
+    effective: u32,
+    permitted: u32,
+    inheritable: u32,
+}
+
+pub fn drop_process_capabilities() -> Result<(), SecurityError> {
+    const LINUX_CAPABILITY_VERSION_3: u32 = 0x2008_0522;
+    const PR_CAP_AMBIENT: libc::c_int = 47;
+    const PR_CAP_AMBIENT_CLEAR_ALL: libc::c_ulong = 4;
+
+    let header = CapabilityHeader {
+        version: LINUX_CAPABILITY_VERSION_3,
+        pid: 0,
+    };
+    let data = [CapabilityData {
+        effective: 0,
+        permitted: 0,
+        inheritable: 0,
+    }; 2];
+    // SAFETY: capset receives the documented v3 header and two initialized data words.
+    if unsafe { libc::syscall(libc::SYS_capset, &raw const header, data.as_ptr()) } != 0 {
+        return Err(SecurityError::HardeningFailed);
+    }
+    // SAFETY: this prctl operation clears, rather than grants, ambient capabilities.
+    let ambient = unsafe { libc::prctl(PR_CAP_AMBIENT, PR_CAP_AMBIENT_CLEAR_ALL, 0, 0, 0) };
+    if ambient != 0 {
         return Err(SecurityError::HardeningFailed);
     }
     Ok(())

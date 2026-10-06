@@ -370,7 +370,11 @@ class ProcessTelemetryCoordinator:
                         )
             return True
         if isinstance(message, FatalMessage):
-            raise _CoverageFailureError(CoverageGapCategory.REALTIME_START_FAILURE, None)
+            category = {
+                "PERMISSION_DENIED": CoverageGapCategory.REALTIME_PERMISSION_DENIED,
+                "UNSUPPORTED": CoverageGapCategory.REALTIME_UNSUPPORTED,
+            }.get(message.category, CoverageGapCategory.REALTIME_START_FAILURE)
+            raise _CoverageFailureError(category, None)
         if isinstance(message, ShutdownAckMessage):
             return False
         raise HelperProtocolError("unexpected helper message")

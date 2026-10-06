@@ -12,7 +12,13 @@ from aegisx_agent.realtime.coordinator import (
     RestartBackoff,
 )
 from aegisx_agent.realtime.normalization import ClockAnchor
-from aegisx_agent.realtime.protocol import HealthMessage, HelperProtocolError, LifecycleMessage
+from aegisx_agent.realtime.protocol import (
+    FatalCategory,
+    FatalMessage,
+    HealthMessage,
+    HelperProtocolError,
+    LifecycleMessage,
+)
 from aegisx_agent.realtime.reconciliation import PollingProcess, ProcessSnapshot
 from aegisx_agent.realtime.types import KernelEventKind, KernelLifecycleRecord, ProcessIdentity
 
@@ -221,6 +227,45 @@ async def test_protocol_failure_and_two_missed_heartbeats_are_visible() -> None:
         stop.set()
         await asyncio.wait_for(running, timeout=1)
         assert store.opened_gaps[0][0] is expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("fatal_category", "gap_category"),
+    [
+        ("PERMISSION_DENIED", CoverageGapCategory.REALTIME_PERMISSION_DENIED),
+        ("UNSUPPORTED", CoverageGapCategory.REALTIME_UNSUPPORTED),
+        ("BPF_LOAD_FAILED", CoverageGapCategory.REALTIME_START_FAILURE),
+        ("BPF_ATTACH_FAILED", CoverageGapCategory.REALTIME_START_FAILURE),
+        ("INTERNAL_ERROR", CoverageGapCategory.REALTIME_START_FAILURE),
+    ],
+)
+async def test_helper_fatal_message_opens_exact_coverage_gap(
+    fatal_category: FatalCategory,
+    gap_category: CoverageGapCategory,
+) -> None:
+    source = FakeSource(
+        [
+            FatalMessage(
+                session_id=SESSION_ID,
+                sequence=1,
+                category=fatal_category,
+                errno=None,
+            )
+        ]
+    )
+    store = FakeStore()
+    snapshots = BlockingSnapshots(ProcessSnapshot(processes=(), complete=True))
+    snapshots.release.set()
+    target = coordinator(source, store, snapshots)
+    stop = asyncio.Event()
+    running = asyncio.create_task(target.run(stop))
+    while not store.opened_gaps:
+        await asyncio.sleep(0)
+    stop.set()
+    await asyncio.wait_for(running, timeout=1)
+
+    assert store.opened_gaps[0][0] is gap_category
 
 
 @pytest.mark.asyncio

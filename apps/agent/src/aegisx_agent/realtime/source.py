@@ -1,4 +1,5 @@
 import asyncio
+import math
 import os
 import socket
 import stat
@@ -61,13 +62,22 @@ class SocketPacketTransport:
         self._connection.close()
 
 
-ProcessLauncher = Callable[[Path, int], Awaitable[_HelperProcess]]
+ProcessLauncher = Callable[[Path, int, int, float], Awaitable[_HelperProcess]]
 
 
-async def _launch_process(helper_path: Path, socket_fd: int) -> _HelperProcess:
+async def _launch_process(
+    helper_path: Path,
+    socket_fd: int,
+    ring_bytes: int,
+    heartbeat_seconds: float,
+) -> _HelperProcess:
     return await asyncio.create_subprocess_exec(
         str(helper_path),
-        env={"AEGISX_HELPER_FD": str(socket_fd)},
+        env={
+            "AEGISX_EBPF_HEARTBEAT_SECONDS": str(heartbeat_seconds),
+            "AEGISX_EBPF_RING_BYTES": str(ring_bytes),
+            "AEGISX_HELPER_FD": str(socket_fd),
+        },
         pass_fds=(socket_fd,),
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.DEVNULL,
@@ -93,17 +103,28 @@ class RealtimeProcessSource:
         cls,
         helper_path: Path,
         *,
+        ring_bytes: int = 8 * 1024 * 1024,
+        heartbeat_seconds: float = 5.0,
         launcher: ProcessLauncher = _launch_process,
     ) -> "RealtimeProcessSource":
         if not helper_path.is_absolute():
             raise ValueError("helper path must be absolute")
+        if not 1024 * 1024 <= ring_bytes <= 64 * 1024 * 1024 or ring_bytes & (ring_bytes - 1):
+            raise ValueError("helper ring size must be a 1 MiB..64 MiB power of two")
+        if not math.isfinite(heartbeat_seconds) or not 1 <= heartbeat_seconds <= 30:
+            raise ValueError("helper heartbeat must be between 1 and 30 seconds")
         details = helper_path.lstat()
         if stat.S_ISLNK(details.st_mode) or not stat.S_ISREG(details.st_mode):
             raise ValueError("helper path must be a regular non-symlink file")
         parent, child = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
         try:
             os.set_inheritable(child.fileno(), True)
-            process = await launcher(helper_path, child.fileno())
+            process = await launcher(
+                helper_path,
+                child.fileno(),
+                ring_bytes,
+                heartbeat_seconds,
+            )
         except Exception:
             parent.close()
             raise
@@ -178,14 +199,29 @@ class RealtimeProcessSource:
     async def stop(self) -> None:
         if self._closed:
             return
-        if self._hello is not None:
+        if self._hello is None:
+            await self.close()
+            return
+        try:
             await self._transport.send_packet(
                 encode_control_message(
                     HelperMessageType.SHUTDOWN_REQUEST,
                     session_id=self._hello.session_id,
                 )
             )
-        await self.close()
+            response = await self.receive()
+            if not isinstance(response, ShutdownAckMessage):
+                raise HelperProtocolError("helper did not acknowledge shutdown")
+            if self._process is not None and await self._process.wait() != 0:
+                raise HelperProtocolError("helper failed during shutdown")
+        except asyncio.CancelledError:
+            await self.close()
+            raise
+        except Exception:
+            await self.close()
+            raise
+        self._closed = True
+        await self._transport.close()
 
     async def close(self) -> None:
         if self._closed:
@@ -193,7 +229,10 @@ class RealtimeProcessSource:
         self._closed = True
         await self._transport.close()
         if self._process is not None:
-            self._process.terminate()
+            try:
+                self._process.terminate()
+            except ProcessLookupError:
+                pass
 
 
 __all__ = [

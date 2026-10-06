@@ -1,9 +1,11 @@
+import asyncio
 import socket
 from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
 
+from aegisx_agent.realtime import source as source_module
 from aegisx_agent.realtime.protocol import (
     HelperMessage,
     HelperMessageType,
@@ -34,6 +36,25 @@ class FakeTransport(PacketTransport):
 
     async def close(self) -> None:
         self.closed = True
+
+
+class FakeProcess:
+    def __init__(self) -> None:
+        self.terminated = False
+        self.waited = False
+
+    def terminate(self) -> None:
+        self.terminated = True
+
+    async def wait(self) -> int:
+        self.waited = True
+        return 0
+
+
+class HangingWaitProcess(FakeProcess):
+    async def wait(self) -> int:
+        self.waited = True
+        await asyncio.Future()
 
 
 def packet(name: str) -> bytes:
@@ -106,10 +127,21 @@ async def test_session_or_boot_mismatch_closes_source(field: str, value: str) ->
 @pytest.mark.asyncio
 async def test_ack_and_shutdown_use_control_protocol_not_stdout() -> None:
     by_name = {str(item["name"]): item for item in vectors()}
+    shutdown = next(item for item in vectors() if item["name"] == "shutdown_ack")
+    shutdown_payload = dict(shutdown["payload"])
+    shutdown_payload["sequence"] = 5
     transport = FakeTransport(
-        [packet("hello"), packet("fork"), packet("exec"), packet("exit"), packet("health")]
+        [
+            packet("hello"),
+            packet("fork"),
+            packet("exec"),
+            packet("exit"),
+            packet("health"),
+            encode_message(HelperMessageType.SHUTDOWN_ACK, shutdown_payload),
+        ]
     )
-    source = RealtimeProcessSource(transport)
+    process = FakeProcess()
+    source = RealtimeProcessSource(transport, process)
     await source.start()
     messages: list[HelperMessage] = [await source.receive() for _ in range(4)]
     assert isinstance(messages[0], LifecycleMessage)
@@ -122,12 +154,87 @@ async def test_ack_and_shutdown_use_control_protocol_not_stdout() -> None:
         bytes.fromhex(str(by_name["shutdown_request"]["packet_hex"])),
     ]
     assert transport.closed
+    assert process.waited is True
+    assert process.terminated is False
+
+
+@pytest.mark.asyncio
+async def test_cancelled_graceful_shutdown_force_closes_and_terminates_helper() -> None:
+    shutdown = next(item for item in vectors() if item["name"] == "shutdown_ack")
+    shutdown_payload = dict(shutdown["payload"])
+    shutdown_payload["sequence"] = 1
+    transport = FakeTransport(
+        [
+            packet("hello"),
+            encode_message(HelperMessageType.SHUTDOWN_ACK, shutdown_payload),
+        ]
+    )
+    process = HangingWaitProcess()
+    source = RealtimeProcessSource(transport, process)
+    await source.start()
+    stopping = asyncio.create_task(source.stop())
+    while not process.waited:
+        await asyncio.sleep(0)
+
+    stopping.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await stopping
+
+    assert transport.closed is True
+    assert process.terminated is True
+
+
+@pytest.mark.asyncio
+async def test_launcher_passes_only_fixed_helper_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    async def fake_create_subprocess_exec(*args: object, **kwargs: object) -> object:
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        return object()
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_create_subprocess_exec)
+    await source_module._launch_process(Path("/fixed/helper"), 7, 4 * 1024 * 1024, 2.5)
+
+    assert captured["args"] == ("/fixed/helper",)
+    kwargs = captured["kwargs"]
+    assert isinstance(kwargs, dict)
+    assert kwargs["env"] == {
+        "AEGISX_EBPF_HEARTBEAT_SECONDS": "2.5",
+        "AEGISX_EBPF_RING_BYTES": str(4 * 1024 * 1024),
+        "AEGISX_HELPER_FD": "7",
+    }
+    assert kwargs["pass_fds"] == (7,)
 
 
 @pytest.mark.asyncio
 async def test_source_refuses_relative_helper_path_before_launch() -> None:
     with pytest.raises(ValueError, match="absolute"):
         await RealtimeProcessSource.launch(Path("relative/helper"))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ring_bytes", "heartbeat_seconds", "message"),
+    [
+        (3 * 1024 * 1024, 5.0, "ring size"),
+        (8 * 1024 * 1024, 0.5, "heartbeat"),
+        (8 * 1024 * 1024, float("nan"), "heartbeat"),
+    ],
+)
+async def test_source_refuses_invalid_helper_runtime_configuration_before_launch(
+    ring_bytes: int,
+    heartbeat_seconds: float,
+    message: str,
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        await RealtimeProcessSource.launch(
+            Path("/missing/helper"),
+            ring_bytes=ring_bytes,
+            heartbeat_seconds=heartbeat_seconds,
+        )
 
 
 def test_socket_transport_refuses_stream_or_network_socket() -> None:

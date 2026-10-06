@@ -4,10 +4,7 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use aegisx_ebpf_helper::protocol::{
-    HEALTH, HELLO, MAX_PACKET_BYTES, SHUTDOWN_ACK, SHUTDOWN_REQUEST, decode_packet, encode_packet,
-};
-use serde_json::json;
+use aegisx_ebpf_helper::protocol::{FATAL, HELLO, MAX_PACKET_BYTES, decode_packet};
 use uuid::Uuid;
 
 fn seqpacket_pair() -> io::Result<(OwnedFd, OwnedFd)> {
@@ -78,18 +75,6 @@ fn receive(fd: RawFd) -> io::Result<Vec<u8>> {
     Ok(packet)
 }
 
-fn send(fd: RawFd, packet: &[u8]) -> io::Result<()> {
-    // SAFETY: packet is readable for its full length and fd is the test socket.
-    let sent = unsafe { libc::send(fd, packet.as_ptr().cast(), packet.len(), libc::MSG_NOSIGNAL) };
-    if sent == packet.len() as isize {
-        Ok(())
-    } else if sent < 0 {
-        Err(io::Error::last_os_error())
-    } else {
-        Err(io::Error::new(io::ErrorKind::WriteZero, "partial packet"))
-    }
-}
-
 fn helper_command() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_aegisx-ebpf-helper"));
     command
@@ -119,7 +104,7 @@ fn helper_rejects_missing_extra_or_non_socket_startup_environment() {
 }
 
 #[test]
-fn helper_uses_only_inherited_socket_emits_health_and_shuts_down_cleanly() {
+fn unprivileged_helper_uses_only_inherited_socket_and_fails_closed() {
     let (agent_socket, helper_socket) = seqpacket_pair().unwrap();
     set_close_on_exec(agent_socket.as_raw_fd()).unwrap();
     set_receive_timeout(agent_socket.as_raw_fd(), Duration::from_secs(8)).unwrap();
@@ -153,25 +138,11 @@ fn helper_uses_only_inherited_socket_emits_health_and_shuts_down_cleanly() {
         .collect();
     assert_eq!(child_sockets, vec![expected_socket]);
 
-    let health = decode_packet(&receive(agent_socket.as_raw_fd()).unwrap()).unwrap();
-    assert_eq!(health.message_type, HEALTH);
-    assert_eq!(health.payload["session_id"], session_id.to_string());
-    assert_eq!(health.payload["sequence"], 1);
-    assert_eq!(health.payload["ring_size"], 8 * 1024 * 1024);
-    assert_eq!(health.payload["produced"], 0);
-    assert_eq!(health.payload["consumed"], 0);
-    assert_eq!(health.payload["lost"], 0);
-    assert_eq!(health.payload["last_lifecycle_sequence"], 0);
-    assert!(health.payload["heartbeat_boottime_ns"].as_u64().unwrap() > 0);
-
-    send(
-        agent_socket.as_raw_fd(),
-        &encode_packet(SHUTDOWN_REQUEST, &json!({"session_id": session_id})).unwrap(),
-    )
-    .unwrap();
-    let shutdown = decode_packet(&receive(agent_socket.as_raw_fd()).unwrap()).unwrap();
-    assert_eq!(shutdown.message_type, SHUTDOWN_ACK);
-    assert_eq!(shutdown.payload["session_id"], session_id.to_string());
-    assert_eq!(shutdown.payload["sequence"], 2);
-    assert!(child.wait().unwrap().success());
+    let fatal = decode_packet(&receive(agent_socket.as_raw_fd()).unwrap()).unwrap();
+    assert_eq!(fatal.message_type, FATAL);
+    assert_eq!(fatal.payload["session_id"], session_id.to_string());
+    assert_eq!(fatal.payload["sequence"], 1);
+    assert_eq!(fatal.payload["category"], "PERMISSION_DENIED");
+    assert!(fatal.payload["errno"].is_null());
+    assert!(!child.wait().unwrap().success());
 }

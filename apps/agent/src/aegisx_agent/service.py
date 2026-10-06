@@ -285,7 +285,11 @@ async def run_agent_service(
 
             async def launch_source() -> RealtimeSourceSession:
                 return await asyncio.wait_for(
-                    RealtimeProcessSource.launch(settings.ebpf_helper_path),
+                    RealtimeProcessSource.launch(
+                        settings.ebpf_helper_path,
+                        ring_bytes=settings.ebpf_ring_bytes,
+                        heartbeat_seconds=settings.ebpf_heartbeat_seconds,
+                    ),
                     timeout=settings.ebpf_start_timeout_seconds,
                 )
 
