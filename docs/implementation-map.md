@@ -45,6 +45,11 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Partially implemented
 
+- Realtime reconciliation has a reproduced ordering defect: a polling snapshot may see a process
+  before its queued FORK is consumed and cause a false mismatch/fallback. Safe real-host validation
+  recorded a coverage gap; this operational gate is not a full pass. See the
+  [validation report](validation/2026-10-06-safe-host-validation.md). Malware, credential-transition,
+  and file-behavior detection are still absent; process capture is not their detection coverage.
 - Process lifecycle completeness under OS races: starts and exits require complete consecutive snapshots, so any inaccessible/vanished record deliberately defers lifecycle transitions until a later complete comparison.
 - Network lifecycle fidelity depends on complete snapshots; malformed or denied OS data intentionally defers transition comparison.
 - Operational logging beyond correlation: JSON agent cycle logs and bounded correlation outcome logs exist, but there is no request correlation middleware or centralized exception logging.

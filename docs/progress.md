@@ -1,5 +1,32 @@
 # Progress
 
+## Safe real-host security-scenario validation
+
+Status: validation completed on 2026-10-06; operational coverage gate failed.
+
+- Exercised 11 bounded benign fixture groups on the user's already-running stack: short processes,
+  burst of 32, exec chain, harmless encoded interpreter, temporary executable, denied unprivileged
+  `setuid(0)` attempt, owned-file renames, threads, controlled child SIGTERM, and long/short loopback
+  listeners. No malware/exploit, root grant, external target, or real-document mutation was used.
+- All fixture lifecycle checks passed (127 Events). Read-only audit verified all 127 local checksums,
+  ACK states, API data equivalence, kernel identity/order, and signal 15. API `+00:00`/`Z` timestamp
+  normalization caused an initial comparator false failure; the separate audited artifact corrects
+  this without rewriting the original report.
+- Long listener: opened/closed, one low/score-5 Detection, one low-confidence score-5 Candidate,
+  zero linked Incidents. The 0.1-second listener had no network Events, confirming the polling blind
+  spot. No malware/privilege/file-behavior rules exist, so these are capture facts, not threat-detection
+  passes.
+- Observed one reconciliation gap (about 10.46 seconds) with fallback/recovery. A safe deterministic
+  reproducer proves the coordinator can compare a snapshot before consuming an already-queued
+  FORK and declare a false mismatch. Current host-gap logging lacks the PID/watermark needed to
+  conclusively attribute the individual host gap. The defect remains unfixed; no evidence check was
+  weakened to obtain a green result.
+- Native helper proof: 128-process load, zero reported ring loss, 0.030 seconds CPU, 5256 KiB RSS,
+  capability drop and cleanup passed. Fresh API/PostgreSQL suite: 193 passed; agent suite: 193 passed.
+  Script Ruff format/check and Git whitespace passed. Production application code was not modified.
+- Full findings, evidence IDs, exact delay measurements, commands, and remaining limitations are in
+  [the validation report](validation/2026-10-06-safe-host-validation.md).
+
 ## Console automatic Overview refresh and local runtime visibility
 
 Status: complete and verified on 2026-10-06.

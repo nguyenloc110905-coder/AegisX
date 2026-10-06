@@ -124,6 +124,18 @@ loss counter belongs to the current helper session; zero loss does not prove com
 coverage. Delivery status describes the last completed delivery attempt, and new Events can still
 wait in the journal until the next batch. System and network telemetry continue polling.
 
+For developer-only safe host validation while Enhanced monitoring is running:
+
+```bash
+uv run --project apps/api python scripts/validate-realtime-safely.py
+```
+
+This takes about 2 minutes, uses temporary fixtures and loopback sockets, and saves a private JSON
+report in the agent state directory. It adds ordinary test telemetry. Nonzero exit means a required
+capture/coverage check failed; it does not mean actual malware was found. Read the
+[verified results and known reconciliation defect](validation/2026-10-06-safe-host-validation.md)
+before interpreting it as a security benchmark.
+
 ### Read Overview before investigating
 
 The device card reads `ENROLLED / RECENT / STALE`. `ENROLLED` means collection is enabled for the
