@@ -3,6 +3,7 @@ import sys
 from collections.abc import Sequence
 
 from aegisx_launcher.project import ProjectDiscoveryError, find_project_root, select_env_file
+from aegisx_launcher.realtime import RealtimeManager
 from aegisx_launcher.runtime import AegisXRuntime
 from aegisx_launcher.state import LauncherState, LauncherStateError
 
@@ -25,6 +26,10 @@ def _parser() -> argparse.ArgumentParser:
             "local-data-status",
             "local-verify",
             "local-prune",
+            "realtime-check",
+            "realtime-status",
+            "realtime-enable",
+            "realtime-disable",
         ),
         default="run",
     )
@@ -56,6 +61,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = _parser().parse_args(argv)
     try:
         root = find_project_root()
+    except ProjectDiscoveryError as error:
+        print(f"[failed] {error}", file=sys.stderr)
+        return 2
+
+    if arguments.command.startswith("realtime-"):
+        realtime = RealtimeManager(root)
+        if arguments.command == "realtime-check":
+            return realtime.check()
+        if arguments.command == "realtime-status":
+            return realtime.status()
+        try:
+            with LauncherState.default():
+                if arguments.command == "realtime-enable":
+                    return realtime.enable(
+                        confirmed=arguments.yes,
+                        interactive=sys.stdin.isatty(),
+                    )
+                return realtime.disable(
+                    confirmed=arguments.yes,
+                    interactive=sys.stdin.isatty(),
+                )
+        except LauncherStateError as error:
+            print(f"[failed] {error}", file=sys.stderr)
+            return 3
+
+    try:
         env_file = select_env_file(root)
     except ProjectDiscoveryError as error:
         print(f"[failed] {error}", file=sys.stderr)

@@ -9,5 +9,23 @@ if ! command -v uv >/dev/null 2>&1; then
     exit 1
 fi
 
-exec uv tool install --editable "$project_root/tools/launcher" --force
+uv tool install --editable "$project_root/tools/launcher" --force
 
+helper="$project_root/components/ebpf-helper/target/release/aegisx-ebpf-helper"
+architecture=$(uname -m)
+if [ ! -x "$helper" ] \
+    && [ "$(uname -s)" = Linux ] \
+    && { [ "$architecture" = x86_64 ] || [ "$architecture" = aarch64 ]; } \
+    && [ -r /sys/kernel/btf/vmlinux ] \
+    && command -v cargo >/dev/null 2>&1 \
+    && command -v clang >/dev/null 2>&1 \
+    && command -v bpftool >/dev/null 2>&1; then
+    echo "Building the optional Enhanced realtime helper..."
+    if ! cargo build --manifest-path "$project_root/components/ebpf-helper/Cargo.toml" --release; then
+        echo "warning: realtime helper build failed; Standard polling remains available" >&2
+    fi
+fi
+
+echo "AegisX launcher installed."
+echo "Run 'aegisx realtime-check' to inspect Enhanced realtime support."
+echo "Run 'aegisx run' to start with the currently selected telemetry mode."

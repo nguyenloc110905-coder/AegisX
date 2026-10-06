@@ -143,6 +143,75 @@ def test_cli_reports_project_discovery_failure_without_traceback(
     assert "Could not locate AegisX" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    ("command", "method", "expected"),
+    [
+        ("realtime-check", "check", 10),
+        ("realtime-status", "status", 11),
+        ("realtime-enable", "enable", 12),
+        ("realtime-disable", "disable", 13),
+    ],
+)
+def test_realtime_cli_bypasses_compose_runtime_and_forwards_confirmation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+    method: str,
+    expected: int,
+) -> None:
+    project = _make_project(tmp_path / "aegisx")
+    calls: list[tuple[str, bool]] = []
+
+    class FakeRealtime:
+        def __init__(self, root: Path) -> None:
+            assert root == project
+
+        def check(self) -> int:
+            calls.append(("check", False))
+            return 10
+
+        def status(self) -> int:
+            calls.append(("status", False))
+            return 11
+
+        def enable(self, *, confirmed: bool, interactive: bool) -> int:
+            calls.append(("enable", confirmed))
+            assert interactive is False
+            return 12
+
+        def disable(self, *, confirmed: bool, interactive: bool) -> int:
+            calls.append(("disable", confirmed))
+            assert interactive is False
+            return 13
+
+    class ForbiddenRuntime:
+        def __init__(self, *_args: object) -> None:
+            raise AssertionError("realtime commands must not construct Compose runtime")
+
+    class FakeState:
+        @classmethod
+        def default(cls) -> "FakeState":
+            return cls()
+
+        def __enter__(self) -> "FakeState":
+            return self
+
+        def __exit__(self, *_args: object) -> None:
+            return None
+
+    monkeypatch.setenv("AEGISX_PROJECT_ROOT", str(project))
+    monkeypatch.setattr("aegisx_launcher.cli.RealtimeManager", FakeRealtime)
+    monkeypatch.setattr("aegisx_launcher.cli.AegisXRuntime", ForbiddenRuntime)
+    monkeypatch.setattr("aegisx_launcher.cli.LauncherState", FakeState)
+    monkeypatch.setattr("aegisx_launcher.cli.sys.stdin.isatty", lambda: False)
+
+    arguments = [command]
+    if command in {"realtime-enable", "realtime-disable"}:
+        arguments.append("--yes")
+    assert main(arguments) == expected
+    assert calls == [(method, command in {"realtime-enable", "realtime-disable"})]
+
+
 def test_run_command_holds_single_instance_state_while_runtime_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
