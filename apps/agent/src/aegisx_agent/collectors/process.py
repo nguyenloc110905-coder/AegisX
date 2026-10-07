@@ -113,6 +113,8 @@ class ProcessCollector:
         processes: list[PollingProcess] = []
         complete = True
         try:
+            polling_boot_time = psutil.boot_time()
+            clock_ticks = int(os.sysconf("SC_CLK_TCK"))
             observed = self._process_iter(attrs=PROCESS_ATTRIBUTES, ad_value=None)
             for process in observed:
                 try:
@@ -143,6 +145,8 @@ class ProcessCollector:
         return ProcessSnapshot(
             processes=tuple(sorted(processes, key=lambda item: item.identity)),
             complete=complete,
+            polling_boot_time=polling_boot_time,
+            clock_ticks=clock_ticks,
         )
 
     @staticmethod

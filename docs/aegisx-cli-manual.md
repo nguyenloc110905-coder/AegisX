@@ -133,8 +133,15 @@ uv run --project apps/api python scripts/validate-realtime-safely.py
 This takes about 2 minutes, uses temporary fixtures and loopback sockets, and saves a private JSON
 report in the agent state directory. It adds ordinary test telemetry. Nonzero exit means a required
 capture/coverage check failed; it does not mean actual malware was found. Read the
-[verified results and known reconciliation defect](validation/2026-10-06-safe-host-validation.md)
+[historical failed run](validation/2026-10-06-safe-host-validation.md) and the
+[reconciliation repair and fresh verification](validation/2026-10-07-reconciliation-repair.md)
 before interpreting it as a security benchmark.
+
+Sau khi cập nhật code, thoát phiên AegisX cũ bằng `q`/`Ctrl+C`, rồi chạy lại `aegisx run`.
+Không cần bật quyền realtime lại nếu `aegisx realtime-status` vẫn báo receipt hợp lệ. Bản sửa
+reconciliation đọc sự kiện trong khi quét tiến trình và đợi đủ một mốc dữ liệu hữu hạn; máy không
+cần ngừng tạo sự kiện mới. Thiếu evidence thật vẫn được báo coverage gap. Realtime ở đây chỉ thu
+thập lifecycle tiến trình; không có nghĩa AegisX đã phát hiện hoặc chặn mọi mã độc/leo thang quyền.
 
 ### Read Overview before investigating
 

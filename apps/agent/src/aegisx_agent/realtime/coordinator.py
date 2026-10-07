@@ -1,4 +1,5 @@
 import asyncio
+import time
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from enum import StrEnum
@@ -139,6 +140,10 @@ class ProcessTelemetryCoordinator:
         self._reconciliation_heartbeats = reconciliation_heartbeats
         self._shutdown_timeout_seconds = shutdown_timeout_seconds
         self._health_since_reconciliation = 0
+        self._reconciliation_task: asyncio.Task[tuple[ProcessSnapshot, int]] | None = None
+        self._reconciliation_deadline = 0.0
+        self._reconciliation_required_produced: int | None = None
+        self._last_heartbeat_boottime_ns = 0
         self._backoff = RestartBackoff(5, restart_max_seconds)
         self._reconciler = PollingReconciler()
         self._realtime_reconciler = RealtimeSnapshotReconciler()
@@ -249,6 +254,10 @@ class ProcessTelemetryCoordinator:
         source: RealtimeSourceSession,
         stop_event: asyncio.Event,
     ) -> None:
+        # Evidence from a previous helper session must not excuse a missing start.
+        self._realtime_reconciler = RealtimeSnapshotReconciler()
+        self._health_since_reconciliation = 0
+        self._last_heartbeat_boottime_ns = 0
         snapshot_task = asyncio.create_task(self._snapshot_provider())
         receive_task: asyncio.Task[HelperMessage] | None = None
         stop_task = asyncio.create_task(stop_event.wait())
@@ -256,6 +265,20 @@ class ProcessTelemetryCoordinator:
         baseline_ready = False
         try:
             while not stop_event.is_set():
+                if (
+                    self._reconciliation_task is not None
+                    and time.monotonic() >= self._reconciliation_deadline
+                ):
+                    logger.warning(
+                        "realtime_reconciliation_timeout",
+                        session_id=str(source.hello.session_id),
+                        snapshot_completed=self._reconciliation_task.done(),
+                        required_produced=self._reconciliation_required_produced,
+                        produced=self._status.produced,
+                        consumed=self._status.consumed,
+                        evidence_remained_local=True,
+                    )
+                    raise _CoverageFailureError(CoverageGapCategory.REALTIME_START_FAILURE, None)
                 if receive_task is None:
                     receive_task = asyncio.create_task(source.receive())
                 watched: set[asyncio.Task[object]] = {receive_task, stop_task}
@@ -306,13 +329,19 @@ class ProcessTelemetryCoordinator:
                         )
                     self._backoff.reset()
         finally:
-            for task in (receive_task, snapshot_task, stop_task):
+            tasks = (receive_task, snapshot_task, stop_task, self._reconciliation_task)
+            for task in tasks:
                 if task is not None and not task.done():
                     task.cancel()
             await asyncio.gather(
-                *(task for task in (receive_task, snapshot_task, stop_task) if task is not None),
+                *(task for task in tasks if task is not None),
                 return_exceptions=True,
             )
+            self._reconciliation_task = None
+
+    async def _collect_reconciliation_snapshot(self) -> tuple[ProcessSnapshot, int]:
+        snapshot = await self._snapshot_provider()
+        return snapshot, time.clock_gettime_ns(time.CLOCK_BOOTTIME)
 
     async def _process_message(
         self,
@@ -342,6 +371,7 @@ class ProcessTelemetryCoordinator:
             return False
         if isinstance(message, HealthMessage):
             was_healthy = self._status.state is RealtimeState.REALTIME_HEALTHY
+            previous_heartbeat_boottime_ns = self._last_heartbeat_boottime_ns
             if message.boot_id != source.hello.boot_id:
                 raise HelperProtocolError("helper boot id changed")
             if message.lost > self._status.lost:
@@ -350,6 +380,7 @@ class ProcessTelemetryCoordinator:
                     message.lost - self._status.lost,
                 )
             await source.acknowledge(message.sequence)
+            self._last_heartbeat_boottime_ns = message.heartbeat_boottime_ns
             self._status = CoordinatorStatus(
                 self._status.state,
                 session_id=source.hello.session_id,
@@ -359,14 +390,58 @@ class ProcessTelemetryCoordinator:
                 lost=message.lost,
             )
             if was_healthy:
-                self._health_since_reconciliation += 1
-                if self._health_since_reconciliation >= self._reconciliation_heartbeats:
-                    self._health_since_reconciliation = 0
-                    snapshot = await self._snapshot_provider()
-                    if self._realtime_reconciler.reconcile(snapshot) > 0:
-                        raise _CoverageFailureError(
-                            CoverageGapCategory.REALTIME_RECONCILIATION_MISMATCH,
-                            None,
+                pending = self._reconciliation_task
+                if pending is not None and pending.done():
+                    snapshot, finished_boottime_ns = pending.result()
+                    # Counters are sampled before HEALTH's timestamp. Wait until
+                    # a *previous* HEALTH proves the scan finished before the
+                    # current counter sample, then freeze that produced watermark.
+                    # Never require global quiescence: newer records may arrive
+                    # continuously while this finite prefix is being consumed.
+                    if (
+                        self._reconciliation_required_produced is None
+                        and previous_heartbeat_boottime_ns >= finished_boottime_ns
+                    ):
+                        self._reconciliation_required_produced = message.produced
+                    required = self._reconciliation_required_produced
+                    if required is not None and message.consumed >= required:
+                        self._reconciliation_task = None
+                        mismatches = self._realtime_reconciler.reconcile(snapshot)
+                        if mismatches:
+                            logger.warning(
+                                "realtime_reconciliation_mismatch",
+                                session_id=str(source.hello.session_id),
+                                unknown_process_count=mismatches,
+                                health_sequence=message.sequence,
+                                snapshot_finished_boottime_ns=finished_boottime_ns,
+                                heartbeat_boottime_ns=message.heartbeat_boottime_ns,
+                                produced=message.produced,
+                                consumed=message.consumed,
+                                required_produced=required,
+                                evidence_remained_local=True,
+                            )
+                            raise _CoverageFailureError(
+                                CoverageGapCategory.REALTIME_RECONCILIATION_MISMATCH,
+                                None,
+                            )
+                        logger.info(
+                            "realtime_reconciliation_completed",
+                            session_id=str(source.hello.session_id),
+                            snapshot_complete=snapshot.complete,
+                            health_sequence=message.sequence,
+                            required_produced=required,
+                            consumed=message.consumed,
+                        )
+                elif pending is None:
+                    self._health_since_reconciliation += 1
+                    if self._health_since_reconciliation >= self._reconciliation_heartbeats:
+                        self._health_since_reconciliation = 0
+                        self._reconciliation_required_produced = None
+                        self._reconciliation_deadline = (
+                            time.monotonic() + self._heartbeat_seconds * 4
+                        )
+                        self._reconciliation_task = asyncio.create_task(
+                            self._collect_reconciliation_snapshot()
                         )
             return True
         if isinstance(message, FatalMessage):

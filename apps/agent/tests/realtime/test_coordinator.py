@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -35,6 +36,43 @@ from .fakes import (
 )
 
 ANCHOR = ClockAnchor(boottime_ns=0, utc=datetime(2026, 9, 28, tzinfo=UTC))
+
+
+@pytest.mark.asyncio
+async def test_reconciliation_drains_fork_queued_during_snapshot(monkeypatch) -> None:
+    monkeypatch.setattr("time.clock_gettime_ns", lambda _: 100)
+    source = FakeSource([replace(health(n), heartbeat_boottime_ns=50) for n in (1, 2)])
+    store = FakeStore()
+    calls = 0
+
+    async def snapshots() -> ProcessSnapshot:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return ProcessSnapshot((), True)
+        source.messages.put_nowait(lifecycle(3))
+        source.messages.put_nowait(health(4))
+        source.messages.put_nowait(health(5))
+        return ProcessSnapshot(
+            (PollingProcess(42, 1_700_000_000.0, 1, "short", None, None, ()),),
+            True,
+            polling_boot_time=1_700_000_000.0,
+        )
+
+    target = coordinator(source, store, snapshots, reconciliation_heartbeats=1)
+    stop = asyncio.Event()
+    running = asyncio.create_task(target.run(stop))
+    try:
+        async with asyncio.timeout(1):
+            while 5 not in source.acknowledged and not store.opened_gaps:
+                await asyncio.sleep(0)
+        assert store.opened_gaps == []
+        assert [event.event_type for event in store.events] == ["process.started"]
+        assert source.acknowledged == [1, 2, 3, 4, 5]
+        assert target.status.state is RealtimeState.REALTIME_HEALTHY
+    finally:
+        stop.set()
+        await asyncio.wait_for(running, 1)
 
 
 def lifecycle(sequence: int = 1) -> LifecycleMessage:
@@ -320,8 +358,11 @@ async def test_helper_start_failure_falls_back_with_exact_category(
 
 
 @pytest.mark.asyncio
-async def test_healthy_snapshot_mismatch_opens_truthful_gap_without_process_start() -> None:
-    source = FakeSource([health(1), health(2)])
+async def test_healthy_snapshot_mismatch_opens_truthful_gap_without_process_start(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr("time.clock_gettime_ns", lambda _: 100)
+    source = FakeSource([replace(health(n), heartbeat_boottime_ns=50) for n in (1, 2)])
     store = FakeStore()
     observed = PollingProcess(
         pid=77,
@@ -332,13 +373,17 @@ async def test_healthy_snapshot_mismatch_opens_truthful_gap_without_process_star
         user=None,
         command_line=(),
     )
-    snapshots = SequenceSnapshots(
-        [
-            ProcessSnapshot(processes=(), complete=True),
-            ProcessSnapshot(processes=(observed,), complete=True),
-            ProcessSnapshot(processes=(observed,), complete=True),
-        ]
-    )
+    calls = 0
+
+    async def snapshots() -> ProcessSnapshot:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return ProcessSnapshot((), True)
+        source.messages.put_nowait(health(3))
+        source.messages.put_nowait(health(4))
+        return ProcessSnapshot((observed,), True)
+
     target = coordinator(
         source,
         store,
@@ -357,6 +402,156 @@ async def test_healthy_snapshot_mismatch_opens_truthful_gap_without_process_star
         None,
     )
     assert store.events == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "premature_health",
+    [replace(health(3), heartbeat_boottime_ns=99), replace(health(3), produced=2)],
+    ids=["pre-snapshot-heartbeat", "undrained-ring"],
+)
+async def test_reconciliation_waits_for_post_snapshot_drained_health(
+    monkeypatch, premature_health: HealthMessage
+) -> None:
+    monkeypatch.setattr("time.clock_gettime_ns", lambda _: 100)
+    source = FakeSource([replace(health(n), heartbeat_boottime_ns=50) for n in (1, 2)])
+    store = FakeStore()
+    calls = 0
+
+    async def snapshots() -> ProcessSnapshot:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return ProcessSnapshot((), True)
+        source.messages.put_nowait(premature_health)
+        return ProcessSnapshot(
+            (PollingProcess(42, 1_700_000_000.0, 1, "short", None, None, ()),),
+            True,
+            polling_boot_time=1_700_000_000.0,
+        )
+
+    target = coordinator(source, store, snapshots, reconciliation_heartbeats=1)
+    stop = asyncio.Event()
+    running = asyncio.create_task(target.run(stop))
+    try:
+        async with asyncio.timeout(1):
+            while 3 not in source.acknowledged:
+                await asyncio.sleep(0)
+        assert store.opened_gaps == []
+        source.messages.put_nowait(lifecycle(4))
+        source.messages.put_nowait(health(5))
+        source.messages.put_nowait(health(6))
+        async with asyncio.timeout(1):
+            while 6 not in source.acknowledged:
+                await asyncio.sleep(0)
+        assert store.opened_gaps == []
+        assert len(store.events) == 1
+    finally:
+        stop.set()
+        await asyncio.wait_for(running, 1)
+
+
+@pytest.mark.asyncio
+async def test_slow_reconciliation_snapshot_does_not_block_durable_lifecycle(monkeypatch) -> None:
+    monkeypatch.setattr("time.clock_gettime_ns", lambda _: 100)
+    source = FakeSource([health(1), health(2)])
+    store = FakeStore()
+    release = asyncio.Event()
+    started = asyncio.Event()
+    calls = 0
+
+    async def snapshots() -> ProcessSnapshot:
+        nonlocal calls
+        calls += 1
+        if calls > 1:
+            started.set()
+            await release.wait()
+        return ProcessSnapshot((), True)
+
+    target = coordinator(source, store, snapshots, reconciliation_heartbeats=1)
+    stop = asyncio.Event()
+    running = asyncio.create_task(target.run(stop))
+    try:
+        await asyncio.wait_for(started.wait(), 1)
+        source.messages.put_nowait(lifecycle(3))
+        await asyncio.wait_for(store.queued.wait(), 1)
+        assert source.acknowledged[-1] == 3
+        assert not release.is_set()
+        assert store.opened_gaps == []
+    finally:
+        stop.set()
+        await asyncio.wait_for(running, 1)
+
+
+@pytest.mark.asyncio
+async def test_reconciliation_without_drained_fence_times_out_with_evidence_preserved() -> None:
+    source = FakeSource([lifecycle(1), health(2), health(3)])
+    store = FakeStore()
+    snapshots = SequenceSnapshots([ProcessSnapshot((), True), ProcessSnapshot((), True)])
+    target = coordinator(
+        source,
+        store,
+        snapshots,
+        mode=RealtimeMode.REQUIRED,
+        heartbeat_seconds=0.02,
+        reconciliation_heartbeats=1,
+    )
+
+    async def keep_helper_alive_but_backlogged() -> None:
+        sequence = 4
+        while True:
+            await asyncio.sleep(0.005)
+            source.messages.put_nowait(replace(health(sequence), produced=2))
+            sequence += 1
+
+    feed = asyncio.create_task(keep_helper_alive_but_backlogged())
+    try:
+        with pytest.raises(RealtimeRequiredError):
+            await asyncio.wait_for(target.run(asyncio.Event()), 1)
+        assert store.opened_gaps == [(CoverageGapCategory.REALTIME_START_FAILURE, None)]
+        assert [event.event_type for event in store.events] == ["process.started"]
+        assert source.acknowledged[0] == 1
+        assert source.stopped
+    finally:
+        feed.cancel()
+        await asyncio.gather(feed, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_reconciliation_can_finish_while_newer_records_keep_arriving(monkeypatch) -> None:
+    monkeypatch.setattr("time.clock_gettime_ns", lambda _: 100)
+    source = FakeSource([replace(health(n), heartbeat_boottime_ns=50) for n in (1, 2)])
+    store = FakeStore()
+    calls = 0
+
+    async def snapshots() -> ProcessSnapshot:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return ProcessSnapshot((), True)
+        source.messages.put_nowait(lifecycle(3))
+        source.messages.put_nowait(replace(health(4), produced=3, consumed=1))
+        source.messages.put_nowait(replace(health(5), produced=4, consumed=3))
+        source.messages.put_nowait(replace(health(6), produced=5, consumed=4))
+        return ProcessSnapshot(
+            (PollingProcess(42, 1_700_000_000.0, 1, "short", None, None, ()),),
+            True,
+            polling_boot_time=1_700_000_000.0,
+        )
+
+    target = coordinator(source, store, snapshots, reconciliation_heartbeats=1)
+    stop = asyncio.Event()
+    running = asyncio.create_task(target.run(stop))
+    try:
+        async with asyncio.timeout(1):
+            while 6 not in source.acknowledged:
+                await asyncio.sleep(0)
+        assert target._reconciliation_task is None
+        assert store.opened_gaps == []
+        assert len(store.events) == 1
+    finally:
+        stop.set()
+        await asyncio.wait_for(running, 1)
 
 
 def test_restart_backoff_is_bounded_from_five_to_three_hundred_seconds() -> None:

@@ -4,8 +4,10 @@ Status: bounded safe-host realtime validation exists; broader attack-family vali
 
 The [2026-10-06 real-host report](validation/2026-10-06-safe-host-validation.md) records 11 benign
 process fixture groups, local/backend evidence verification, native helper proof, latency, and an
-observed reconciliation gap with a deterministic reproducer. The overall verdict is not a full
-pass. Existing realtime capture does not provide malware or privilege-escalation detection rules.
+observed reconciliation gap with a deterministic reproducer. That historical run was not a full
+pass. The [2026-10-07 reconciliation repair report](validation/2026-10-07-reconciliation-repair.md)
+tracks the repair and fresh verification separately, preserving the earlier failed evidence.
+Existing realtime capture does not provide malware or privilege-escalation detection rules.
 
 Validation scenarios must target local, owned, or explicitly authorized systems and use benign reversible behavior. Planned scenarios cover controlled resource abuse, a listening socket, a process/network chain, a Wi-Fi baseline anomaly, and calculation of observed detection coverage. A missing detection reduces reported coverage; it must never be hidden or replaced with fabricated data.
 

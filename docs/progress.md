@@ -1,5 +1,29 @@
 # Progress
 
+## Realtime reconciliation race repair
+
+Status: complete and verified on 2026-10-07, including two fresh safe-host runs and a concurrent
+full API/PostgreSQL suite load run.
+
+- Periodic snapshots no longer block lifecycle journaling/ACK. A post-snapshot HEALTH ordering
+  fence freezes a finite produced watermark and waits for that prefix to be consumed; newer Events
+  can continue arriving. One snapshot task, four-heartbeat deadline, and session cleanup remain
+  bounded. Real missing starts still open a coverage gap; no warning/evidence check was suppressed.
+- EXIT-during-scan preserves evidence long enough for comparison. Review exposed a stale-PID
+  false-negative in simple retention; kernel incarnation-to-`/proc` start-tick matching now rejects
+  distinct-incarnation reuse, missing metadata, and ambiguous matches. Canonical Event identities
+  and Detection/Correlation/Incident semantics are unchanged; no migration or privilege change.
+- The first attempted empty-queue fence was rejected after a real-host run timed out under full
+  test load. The failed artifact is retained. The final-code first run passed 11/11 harmless fixture
+  groups, all 127 lifecycle Events/checksums/ACK/backend equivalence, zero thread Events, zero gaps,
+  one low Detection/Candidate, and no high-risk benign result. A second run alongside all 193
+  API/PostgreSQL tests also passed all 127 Events and recorded zero gaps. Network remains polling.
+- Agent: 207 passed; API with dedicated PostgreSQL: 193 passed; isolated launcher: 95 passed.
+  Ruff/strict mypy, Alembic head `0007`, Compose config, and whitespace checks passed. Native proof
+  passed 128 processes, zero reported ring loss, capability drop, and owned-helper cleanup.
+- [Repair and evidence report](validation/2026-10-07-reconciliation-repair.md) records the precise
+  fence, rejected attempt, fresh host artifact, verification, and polling identity limitations.
+
 ## Safe real-host security-scenario validation
 
 Status: validation completed on 2026-10-06; operational coverage gate failed.
@@ -19,7 +43,7 @@ Status: validation completed on 2026-10-06; operational coverage gate failed.
 - Observed one reconciliation gap (about 10.46 seconds) with fallback/recovery. A safe deterministic
   reproducer proves the coordinator can compare a snapshot before consuming an already-queued
   FORK and declare a false mismatch. Current host-gap logging lacks the PID/watermark needed to
-  conclusively attribute the individual host gap. The defect remains unfixed; no evidence check was
+  conclusively attribute the individual host gap. The defect remained unfixed at that run; no evidence check was
   weakened to obtain a green result.
 - Native helper proof: 128-process load, zero reported ring loss, 0.030 seconds CPU, 5256 KiB RSS,
   capability drop and cleanup passed. Fresh API/PostgreSQL suite: 193 passed; agent suite: 193 passed.

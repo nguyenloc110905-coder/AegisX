@@ -29,6 +29,34 @@ only, a later complete snapshot may prove transitions, and helper restart uses b
 backoff. `required` mode fails closed instead. `collect-once` deliberately stays polling-only.
 System and network collection are still polling in both modes.
 
+### Reconciliation ordering and identity
+
+Periodic snapshots run concurrently with lifecycle ingestion; a slow `/proc` scan must not pause
+durable writes or helper ACKs. The coordinator records the snapshot's completion in `CLOCK_BOOTTIME`.
+Once a previous HEALTH timestamp is at/after completion, the next HEALTH's produced counter is
+frozen as a finite watermark. Comparison waits until a HEALTH reports consumed >= that watermark.
+Earlier lifecycle packets on the ordered socket have then been journaled before ACK. Newer records
+may keep arriving: the system does not require produced == consumed or a globally idle machine.
+
+Only one reconciliation snapshot is pending. Scan plus fence has a deadline of four configured
+heartbeat intervals (20 seconds at the default 5-second heartbeat). Failure opens a coverage gap
+with bounded progress logging and follows existing auto/required fallback rules; already committed
+Events survive. Incomplete snapshots do not change the baseline or manufacture transitions.
+
+Pending FORK/EXIT evidence retains full kernel start identity until comparison. To match Linux
+psutil observations, the snapshot carries internal `polling_boot_time` and `SC_CLK_TCK`: polling
+start ticks are `round((create_time - polling_boot_time) * CLK_TCK)`, compared with
+`floor(process_start_boottime_ns * CLK_TCK / 1e9)`. Exactly one matching start is required; PID alone,
+missing boot-clock metadata, or multiple matching incarnations is insufficient. An EXIT received
+during a scan cannot erase evidence for a process sampled earlier or still visible as a zombie.
+Ended pending incarnations are pruned after a complete comparison; state resets per helper session.
+
+This is a tick-precision polling cross-check, not a replacement for canonical nanosecond identity.
+Same-PID reuse within one `/proc` clock tick can be indistinguishable from an unchanged polling
+baseline; when multiple retained starts expose that ambiguity the check fails closed. Kernel Event
+identity remains exact. Wall-clock changes during a scan may invalidate the bridge and cause a gap
+rather than an invented transition. No new Event type, database schema, or security policy is added.
+
 The running agent publishes a private, atomic `agent-runtime.json` heartbeat every 2 seconds in
 its state directory. It includes only process PID, publication timestamp, coordinator state,
 current-session reported loss, and last delivery outcome. It is advisory operational state, not
