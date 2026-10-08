@@ -73,7 +73,11 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Planned only / not implemented
 
-- File, service, persistence, authentication-log, DNS, Wi-Fi, and LAN collectors.
+- Persistence: fixed-root native scanner and strict Python snapshot protocol exist
+  on `feature/persistence-evidence` with isolated verification, but privileged
+  installation, atomic baseline/Event admission and runtime integration do not yet
+  exist. This is not deployed persistence coverage or a new Detection rule.
+- General file/service, authentication-log, DNS, Wi-Fi, and LAN collectors.
 - Later detection packs, device-level risk aggregation, Incident query/timeline APIs, and response decisions.
 - WebSocket, notifications, web application, attack-validation framework, coverage metrics, and systemd packaging.
 - Device listing/status APIs, event query APIs, incident APIs, token rotation/revocation API, TLS deployment, and API container image.

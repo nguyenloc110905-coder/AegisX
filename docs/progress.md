@@ -1,5 +1,35 @@
 # Progress
 
+## Persistence scanner/protocol — first implementation slice
+
+Implemented on `feature/persistence-evidence`, not merged or installed. Native
+descriptor-relative fixed-root reads fingerprint regular files and link bytes;
+symlinks are never followed and incomplete/error scopes cannot become empty
+complete snapshots. Bounds cover file size, aggregate reads, enumeration, elapsed
+time and encoded response. Python validates strict scan/scope identity and bounded
+immutable fingerprints, rejecting duplicate JSON keys, traversal, malformed data
+and raw configuration fields without exposing rejected values in tracebacks.
+
+- TDD: 11 native scanner cases failed against a stub before implementation;
+  bounded encoding also failed before its implementation. Final native suite: 24
+  passed; cargo fmt/clippy passed. Initial Python stub failed all 44 cases;
+  explicit bool/version, serialization and safe-error regressions were repaired.
+- Final agent suite: 279 passed (61 new protocol cases), Ruff format/check and
+  strict mypy passed on 32 source files. Read-only Rust-to-Python host inspection
+  accepted three scopes: systemd 90 entries, system crontab 1, cron.d 1.
+- Focused security review found and repaired cross-scope entry accounting,
+  whole-scan timeout coherence, scope-specific protocol coverage and a special-file
+  substitution race. An actual FIFO/inotify regression proves the substituted
+  FIFO is not opened for reading. Validated regular inodes are pinned with O_PATH
+  before reopening through the helper's own FD; the restricted runtime view must
+  support that route without exposing host process data in the next sandbox gate.
+- No sudo, service installation, baseline migration, ingestion/rule registry or
+  runtime capture integration was performed. No new Incident policy or blocking.
+- Installer/sandbox acceptance, atomic Event/baseline admission, two persistence
+  rules and end-to-end CLI proof remain outstanding. The current helper binary
+  deliberately exits with an unavailable-transport message; the `inspect` example
+  is an unprivileged development diagnostic, not a deployed collector.
+
 ## Submission-first Persistence implementation preparation
 
 The user approved the read-only privileged Persistence design on 2026-10-09
@@ -7,9 +37,10 @@ and prioritized a submission-ready Linux monitoring/detection slice over later
 commercial features. The [implementation plan](superpowers/plans/2026-10-09-persistence-evidence-foundation.md)
 covers scanner/protocol, authenticated sandbox installation, atomic journal
 baseline, typed Events/two low-context rules, existing CLI integration and safe
-end-to-end acceptance. Product implementation has not started; written-plan
-review and execution-method selection remain pending. No privilege was installed,
-no Incident policy changed and no blocking/AI/new UI was added by this preparation.
+end-to-end acceptance. Native execution has started in an isolated worktree;
+the scanner/protocol slice above is verified but not a deployed feature. No
+privilege was installed, no Incident policy changed and no blocking/AI/new UI
+was added.
 
 ## Verified baseline checkpoint
 
@@ -20,8 +51,9 @@ foundation checks passed. The native helper was unchanged and was not retested
 in this checkpoint. Unrelated user edits remain outside the commit.
 
 [Repeatable verification commands](validation/2026-10-09-baseline.md) preserve
-live evidence and require a dedicated PostgreSQL test database. Persistence is
-the next design gate, not an implemented collector or an Incident policy.
+live evidence and require a dedicated PostgreSQL test database. Persistence
+deployment still requires sandbox and end-to-end acceptance; no new Incident
+policy is implemented.
 
 ## Realtime journal throughput hardening
 
