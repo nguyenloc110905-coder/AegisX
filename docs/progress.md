@@ -1,5 +1,16 @@
 # Progress
 
+## Submission-first Persistence implementation preparation
+
+The user approved the read-only privileged Persistence design on 2026-10-09
+and prioritized a submission-ready Linux monitoring/detection slice over later
+commercial features. The [implementation plan](superpowers/plans/2026-10-09-persistence-evidence-foundation.md)
+covers scanner/protocol, authenticated sandbox installation, atomic journal
+baseline, typed Events/two low-context rules, existing CLI integration and safe
+end-to-end acceptance. Product implementation has not started; written-plan
+review and execution-method selection remain pending. No privilege was installed,
+no Incident policy changed and no blocking/AI/new UI was added by this preparation.
+
 ## Verified baseline checkpoint
 
 Fresh pre-commit verification on 2026-10-09: API/PostgreSQL 246 passed,

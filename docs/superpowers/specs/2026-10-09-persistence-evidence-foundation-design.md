@@ -1,7 +1,7 @@
 # Persistence Evidence Foundation — privileged read-only collector
 
 Date: 2026-10-09
-Status: proposed written specification; implementation awaits review.
+Status: approved in chat on 2026-10-09; written implementation plan awaits review.
 
 ## Intent and delivery boundary
 
