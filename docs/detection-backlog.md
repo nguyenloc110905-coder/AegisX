@@ -1,10 +1,16 @@
 # Detection Backlog
 
-Status: requirements accepted; implementation intentionally deferred until Milestones 4-5 and required collectors exist.
+Status: family inventory; later packs require trustworthy collectors and their own
+design/verification. This is not a list of implemented detections.
 
 Current bounded delivery: listener transitions and the first
 [Execution Behavior Pack](execution-behavior.md) are implemented. Temporary/UID-0/FD
 exec-path context is not full script analysis or any of the later families below.
+
+2026-10-09 research priority: finish the approved systemd/cron Persistence slice
+end-to-end before adding more packs. Scanner/transport primitives on the feature
+branch do not yet provide deployed coverage. See the evidence/telemetry gaps and
+safe-demo criteria in [detection coverage research](detection-coverage-research.md).
 
 ## Design rules
 
@@ -15,7 +21,7 @@ exec-path context is not full script analysis or any of the later families below
 - Add one malicious-like safe scenario and at least one benign comparison per high-value family.
 - Use ATT&CK mappings only when technically justified.
 
-## Ordered families and dependencies
+## Family inventory and dependencies (not current execution order)
 
 | Order | Family | Required telemetry | Example hypothesis | Benign comparison |
 |---:|---|---|---|---|
@@ -30,9 +36,18 @@ exec-path context is not full script analysis or any of the later families below
 | 9 | Wi-Fi | SSID/BSSID/security/channel/signal history | Possible rogue or Evil Twin AP | legitimate mesh/multi-AP network |
 | 10 | Local LAN | observed MAC/IP history, inbound activity, services | New LAN device observed | ordinary newly joined owned device |
 
-## Correlation keys
+## Current correlation versus future hypotheses
 
-Initial deterministic correlation uses device ID, PID/PPID, executable and file paths, username, source/destination, timestamps, and process-tree relationships. Example compound incidents include executable + sustained CPU + recurring outbound + persistence; listener + new LAN host + inbound connection; and new script + interpreter + outbound + privilege change.
+The only implemented strategy is `PROCESS_LISTENER_ACTIVITY`: one listener-open
+Detection plus an eligible process-start Event, same device/PID, inclusive window
+and exactly one process identity. Polling uses `(device_id, pid, started_at)`;
+realtime uses `(device_id, boot_id, pid, process_start_time_ns)`. It produces a
+low-confidence Candidate, not an automatic Incident. See [correlation-engine.md](correlation-engine.md).
+
+Future, unimplemented hypotheses may use executable/file paths, username,
+destinations and process-tree relationships: sustained CPU + outbound + persistence,
+or script + interpreter + credential transition. Those are not existing keys,
+strategies, Incident policies or proof that the proposed telemetry is available.
 
 ## MVP target
 

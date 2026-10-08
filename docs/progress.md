@@ -1,5 +1,18 @@
 # Progress
 
+## Detection coverage research — 2026-10-09
+
+Compared 14 MITRE ATT&CK topics with the actual registry, schemas, process/socket
+collectors and realtime BPF evidence. [Research matrix](detection-coverage-research.md)
+separates observed exec/listener context from missing auth/file/memory/credential/DNS
+evidence. Recommended order: finish the approved Persistence pipeline and safe demo,
+then select one separately designed pack. Corrected the backlog's future correlation
+hypotheses so they are not presented as implemented strategies.
+
+This checkpoint changes documentation only: no new rule, collector privilege,
+correlation/Incident behavior or response. Existing test counts below are previous
+verification, not a new suite run or a malware-detection benchmark.
+
 ## Persistence transport primitives — in progress, not deployed
 
 The isolated branch now has an async single-flight client with root-owned endpoint
