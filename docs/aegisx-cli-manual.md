@@ -230,6 +230,12 @@ accidental corruption. It is **not a digital signature**: an attacker able to re
 can also recompute an unsigned checksum. A future server-anchored/signed checkpoint is required for
 strong tamper evidence.
 
+Journal writes now reuse a checked payload-size total instead of scanning the entire
+history for every Event. This makes retained history less costly without weakening quota,
+checksums or durable-before-ACK. Restart/prune/other-writer changes cause recalculation.
+No new command or permission is needed: restart `aegisx run` after updating the checkout.
+`local-data-status` and `local-verify` still read real stored data, not this transient cache.
+
 Local policy version 2 keeps acknowledged data for at least 24 hours (`BULK` observations and
 high-volume realtime process lifecycle), 7 days (`OPERATIONAL` system status), or 30 days
 (`SECURITY` polling/network transitions and coverage gaps). `PENDING`,
@@ -359,6 +365,24 @@ The launcher gives setup commands a bounded 15-minute budget and reports a bound
 failure.
 
 ## Current security boundary
+
+### First execution signals
+
+With Enhanced realtime healthy, the default backend also evaluates `EXEC_TEMP_PATH`
+(low/10), `EXEC_TEMP_PATH_UID0` (medium/20), and `EXEC_FD_PATH` (low/10).
+These mean a reported execution path matched a rule, not that malware or privilege
+escalation was proved. In Overview, select a signal group and press Enter for its
+Detections, then Enter for the source Event; `c` clears the filter.
+
+For a harmless test, keep `aegisx run` open and run this from the checkout in another terminal:
+
+```bash
+uv run --project apps/api python scripts/validate-execution-safely.py
+```
+
+No sudo or malware is needed. The script checks normal, temporary-path and FD-path
+execution and prints a private report path. See [execution-behavior.md](execution-behavior.md)
+for limitations; UID 0 is tested synthetically, never granted by this host test.
 
 Standard process and all network/system telemetry poll and can miss short-lived activity. Enhanced
 mode observes process leaders through eBPF but is still monitoring, not realtime prevention, and

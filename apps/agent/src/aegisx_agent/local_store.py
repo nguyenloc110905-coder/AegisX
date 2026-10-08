@@ -90,6 +90,9 @@ class LocalTelemetryStore:
         self._max_events = max_events
         self._max_payload_bytes = max_payload_bytes
         self._clock = clock
+        # Connection-local hint only: SQLite rows remain authoritative. Tag it with
+        # both external commits and our own mutations, including rolled-back writes.
+        self._payload_usage_cache: tuple[int, int, int] | None = None
         self._prepare_path(path)
         self._connection = sqlite3.connect(path, check_same_thread=False)
         try:
@@ -584,7 +587,12 @@ class LocalTelemetryStore:
         finally:
             os.close(directory)
 
-    def _prune_expired_for_space(self, evaluation_time: datetime, bytes_needed: int) -> int:
+    def _prune_expired_for_space(
+        self,
+        evaluation_time: datetime,
+        bytes_needed: int,
+        protected_event_ids: frozenset[str] = frozenset(),
+    ) -> int:
         freed = 0
         for priority in (
             EventPriority.BULK,
@@ -596,13 +604,17 @@ class LocalTelemetryStore:
                 continue
             cutoff = evaluation_time - retention
             rows = self._connection.execute(
-                "SELECT sequence, payload_bytes FROM local_events "
+                "SELECT sequence, payload_bytes, event_id FROM local_events "
                 "WHERE priority = ? AND delivery_state = 'ACKED' AND recorded_at <= ? "
                 "ORDER BY recorded_at, sequence",
                 (priority.value, cutoff.isoformat()),
             ).fetchall()
             selected: list[int] = []
-            for sequence, payload_bytes in rows:
+            for sequence, payload_bytes, event_id in rows:
+                # Incoming duplicate IDs were already included in current usage.
+                # Deleting/reinserting them would change bytes and delivery state.
+                if event_id in protected_event_ids:
+                    continue
                 selected.append(int(sequence))
                 freed += int(payload_bytes)
                 if freed >= bytes_needed:
@@ -686,7 +698,9 @@ class LocalTelemetryStore:
             )
             overflow = current_bytes + (0 if existing else payload_bytes) - self._max_payload_bytes
             if overflow > 0:
-                current_bytes -= self._prune_expired_for_space(recorded_at, overflow)
+                current_bytes -= self._prune_expired_for_space(
+                    recorded_at, overflow, frozenset({event.id})
+                )
             if current_bytes + (0 if existing else payload_bytes) > self._max_payload_bytes:
                 raise LocalStoreCapacityError("local telemetry payload limit reached")
             self._insert_event(event, DeliveryState.PENDING, None, recorded_at)
@@ -756,6 +770,23 @@ class LocalTelemetryStore:
         if rows:
             self._record_timestamp(recorded_at)
 
+    def _payload_usage(self) -> tuple[int, int]:
+        """Read exact usage while BEGIN IMMEDIATE excludes concurrent writers."""
+        if not self._connection.in_transaction:
+            raise LocalStoreError("payload usage requires a write transaction")
+        version = int(self._connection.execute("PRAGMA data_version").fetchone()[0])
+        changes = self._connection.total_changes
+        cached = self._payload_usage_cache
+        if cached is not None and cached[:2] == (version, changes):
+            return cached[2], version
+        payload_bytes = int(
+            self._connection.execute(
+                "SELECT COALESCE(SUM(payload_bytes), 0) FROM local_events"
+            ).fetchone()[0]
+        )
+        self._payload_usage_cache = (version, changes, payload_bytes)
+        return payload_bytes, version
+
     def enqueue(self, events: list[NormalizedEvent]) -> int:
         try:
             self._connection.execute("BEGIN IMMEDIATE")
@@ -797,11 +828,7 @@ class LocalTelemetryStore:
                 )
                 self._connection.commit()
                 raise LocalStoreCapacityError("local delivery backlog limit reached")
-            current_bytes = int(
-                self._connection.execute(
-                    "SELECT COALESCE(SUM(payload_bytes), 0) FROM local_events"
-                ).fetchone()[0]
-            )
+            current_bytes, usage_version = self._payload_usage()
             new_bytes = sum(
                 len(canonical_event_json(item).encode("utf-8"))
                 for event_id, item in unique_new.items()
@@ -809,7 +836,7 @@ class LocalTelemetryStore:
             )
             overflow = current_bytes + new_bytes - self._max_payload_bytes
             if overflow > 0:
-                freed = self._prune_expired_for_space(recorded_at, overflow)
+                freed = self._prune_expired_for_space(recorded_at, overflow, frozenset(unique_new))
                 current_bytes -= freed
             if current_bytes + new_bytes > self._max_payload_bytes:
                 self._record_gap(
@@ -828,6 +855,13 @@ class LocalTelemetryStore:
                 self._record_timestamp(recorded_at)
                 self._close_storage_gaps(recorded_at)
             self._connection.commit()
+            # Use the version sampled BEFORE releasing the write lock: an external
+            # commit immediately after ours must invalidate, not bless, this value.
+            self._payload_usage_cache = (
+                usage_version,
+                self._connection.total_changes,
+                current_bytes + new_bytes,
+            )
             return 0
         except LocalStoreCapacityError:
             if self._connection.in_transaction:

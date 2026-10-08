@@ -1,6 +1,9 @@
 # Detection Engine
 
-Status: Milestone 4 detection foundation is implemented with two deliberately weak, explainable rules. Milestone 5A adds a separate, narrow correlation foundation; later detection packs remain unimplemented.
+Status: detection foundation and the first bounded Execution Behavior Pack are implemented.
+The default registry contains `LISTENER_OPENED` plus three execution context rules.
+`PROCESS_STARTED` remains independently tested but is deliberately not enabled by default.
+Correlation is separate; later attack packs remain unimplemented.
 
 ## Pipeline
 
@@ -28,6 +31,12 @@ Every `DetectionRule` exposes a stable ID, name, description, category, severity
 |---|---|---:|---:|---|
 | `PROCESS_STARTED` | `process.started` | informational | 0 | Records the agent-proven newly observed process identity. It does not label every process suspicious. |
 | `LISTENER_OPENED` | `network.listener_opened` | low | 5 | Records that an endpoint changed from absent to present across consecutive complete snapshots. It is not a malware conclusion. |
+| `EXEC_TEMP_PATH` | `process.exec_observed`, nonzero UID, temporary-area invocation path | low | 10 | Context only; legitimate development programs can match. |
+| `EXEC_TEMP_PATH_UID0` | `process.exec_observed`, UID 0, temporary-area invocation path | medium | 20 | Not proof of privilege escalation; excludes the nonzero-UID rule. |
+| `EXEC_FD_PATH` | `process.exec_observed`, FD-style invocation path | low | 10 | Not proof of fileless malware, even with UID 0. |
+
+See [execution-behavior.md](execution-behavior.md) for exact path/identity gates,
+evidence limits, benign interpretation and the harmless host validation command.
 
 `HIGH_RESOURCE_USAGE` is deferred. The current event is one process resource sample and does not prove sustained resource abuse. Historical or opted-in `network.listener_observed` Events remain persistable but produce no default Detection. Correlation is implemented separately as the limited `PROCESS_LISTENER_ACTIVITY` Candidate behavior documented in [correlation-engine.md](correlation-engine.md). The Incident foundation exists, but no production policy promotes this low-confidence Candidate. Ransomware, brute-force, port-scan, persistence, DNS, Wi-Fi, AI, notifications, response execution, and web/desktop UI remain excluded.
 

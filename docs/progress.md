@@ -1,5 +1,75 @@
 # Progress
 
+## Verified baseline checkpoint
+
+Fresh pre-commit verification on 2026-10-09: API/PostgreSQL 246 passed,
+agent 218 passed, isolated launcher 95 passed; all Python Ruff format/check and
+strict mypy checks passed. Alembic remains at the single 0007 head. Compose and
+foundation checks passed. The native helper was unchanged and was not retested
+in this checkpoint. Unrelated user edits remain outside the commit.
+
+[Repeatable verification commands](validation/2026-10-09-baseline.md) preserve
+live evidence and require a dedicated PostgreSQL test database. Persistence is
+the next design gate, not an implemented collector or an Incident policy.
+
+## Realtime journal throughput hardening
+
+Status: complete and verified on 2026-10-09;
+final-code real-host acceptance is recorded in the report below.
+
+- Confirmed that each lifecycle append scans the complete retained journal to calculate
+  payload quota. The real 65,567-row journal showed a full-table SUM scan with median
+  16.805 ms over 100 reads. A scratch production-store probe measured append median
+  0.115 ms at 100 retained rows versus 5.136 ms at 20,000 ACKED rows.
+- Added an exact connection-local usage cache checked inside the SQLite write transaction
+  and invalidated by external commits, own mutations, rollback, maintenance and restart.
+  Commit publication uses the pre-commit data version to avoid blessing stale usage.
+- Review found an existing quota-prune/retry collision amplified by caching. Incoming
+  batch/gap-report IDs are now protected from automatic pruning, preserving ACKED state
+  and exact quota admission. A failing regression was reproduced and repaired.
+- Same scratch workload at 20,000 retained rows: median append 5.136 -> 0.123 ms
+  (about 42x in this run); 100 rows remained 0.115 ms. No schema/protocol, checksum,
+  FULL durability, Event/Detection/Correlation/Incident, ACK-order or timeout change.
+- Agent: 218 passed including 11 new cache/quota tests; API/PostgreSQL: 246;
+  isolated launcher: 95. Ruff format/check and strict mypy passed (29/58/9 files).
+  Alembic current/heads remain 0007; Compose config and feature whitespace checks passed.
+- First safe host run passed 11/11 fixture groups and all 127 Events/checksums/ACK/data
+  equivalence, zero thread Events and no new gaps alongside full API tests. After a
+  final-source restart, the second run again passed all 127 Events/11 groups with no
+  new gaps while the final 246/246 API/PostgreSQL suite ran concurrently.
+- [Diagnosis and repair record](validation/2026-10-09-realtime-throughput-diagnosis.md)
+  includes measurements, safety boundaries and limitations. This fixes a demonstrated
+  bottleneck, not proof of all timeout causes or unlimited endpoint capacity.
+
+## First bounded Execution Behavior Pack
+
+Status: complete, verified and independently reviewed on 2026-10-09; final acceptance report
+is in [the validation record](validation/2026-10-09-execution-behavior.md).
+
+- Default registry now includes `EXEC_TEMP_PATH` (low/10), `EXEC_TEMP_PATH_UID0`
+  (medium/20) and `EXEC_FD_PATH` (low/10) alongside `LISTENER_OPENED`.
+  Complete realtime identity/source and unambiguous absolute invocation paths are
+  required; UID branches are exclusive. These are contextual signals, never malware,
+  fileless or privilege-escalation proof. Current UID is real UID, not effective UID.
+- Event UUID retry, Event/Detection transaction and evidence links remain unchanged.
+  Reasons safely bound path excerpts; full paths stay in Events. No database migration,
+  collector privilege change, Incident 6A change, correlation strategy or blocking.
+- Added malformed/boundary/benign unit tests, real PostgreSQL ingestion/replay tests
+  and real-repository Textual drill-down. API: 246 passed; agent: 207; launcher: 95.
+  Ruff format/check, strict mypy (58/29/9 source files), Alembic head 0007, Compose
+  validation and feature-path whitespace checks passed. Unrelated user edits are retained.
+- Harmless host fixtures exercise normal, temporary-path and FD-path `/usr/bin/true`;
+  UID-0 is synthetic only. Early runs captured all 10 fixture lifecycle Events with
+  two low/10 Detections, no normal-program Detection, and no linked Candidate/Incident.
+  The final harness checks complete identity, expected source paths and runtime samples.
+  Final-code host proof also passed all three fixtures/10 Events/two low matches with
+  zero new gaps and healthy lost=0 samples; final concurrent API suite passed 246/246.
+- Under concurrent full-suite/tooling load, a later reconciliation timeout/fallback
+  occurred and was recorded as a coverage gap. This capacity limitation is not fixed
+  by these rules; no loss-free endurance or universal malware coverage is claimed.
+- [Execution guide](execution-behavior.md) and the CLI manual include exact meanings,
+  limitations and the safe test command. Response, AI and later attack packs remain absent.
+
 ## Realtime reconciliation race repair
 
 Status: complete and verified on 2026-10-07, including two fresh safe-host runs and a concurrent

@@ -2,6 +2,10 @@
 
 Status: requirements accepted; implementation intentionally deferred until Milestones 4-5 and required collectors exist.
 
+Current bounded delivery: listener transitions and the first
+[Execution Behavior Pack](execution-behavior.md) are implemented. Temporary/UID-0/FD
+exec-path context is not full script analysis or any of the later families below.
+
 ## Design rules
 
 - Detect reusable behavior, not malware families or guessed tools.

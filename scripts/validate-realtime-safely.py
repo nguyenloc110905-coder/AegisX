@@ -379,7 +379,8 @@ async def main() -> int:
                         "OS denied setuid(0); AegisX does not observe the setuid syscall"
                     ),
                     "threat_detection_limit": (
-                        "No malware/encoded-script/privilege/file-behavior rules exist"
+                        "Only bounded exec-path context signals exist; no malware verdict, "
+                        "encoded-script, credential-transition or file-behavior coverage"
                     ),
                 }
             )

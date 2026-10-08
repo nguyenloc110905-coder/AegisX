@@ -18,6 +18,9 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   resource and network observation Events are opt-in and disabled by default.
 - Agent normalization, registration, local identity/credential persistence, async-adapted schema-v3
   SQLite journal, offline recovery, and independent capture/delivery execution.
+- Connection-local exact payload accounting avoids per-Event retained-history scans,
+  invalidates on own/external mutations and restart, and protects incoming duplicate IDs
+  during quota pruning. Quota, FULL durability, checksum and durable-before-ACK remain intact.
 - Consent-driven Rust/libbpf CO-RE helper for process-leader fork/exec/exit, exact
   `CAP_BPF,CAP_PERFMON`, a strict sequenced socket protocol, deterministic UUIDv5,
   durable-before-ACK, health/loss counters, polling reconciliation/fallback, and bounded restart.
@@ -29,7 +32,10 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   usage, coverage gaps; and network listener/connection observed/opened/closed.
 - FastAPI shutdown disposal and automated real-PostgreSQL Device/Event/Detection/CorrelationCandidate integration coverage.
 - Modular rule registry, rule-agnostic Detection Engine, deterministic scoring, transactional
-  Detection persistence, and low-noise default `LISTENER_OPENED`. `PROCESS_STARTED` remains a tested
+  Detection persistence, low-noise default `LISTENER_OPENED` and the bounded first execution pack:
+  `EXEC_TEMP_PATH` (low/10), `EXEC_TEMP_PATH_UID0` (medium/20), `EXEC_FD_PATH` (low/10).
+  They evaluate complete realtime exec evidence only, not malware identity or privilege escalation.
+  See [execution-behavior.md](execution-behavior.md). `PROCESS_STARTED` remains a tested
   rule class but is intentionally absent from the default registry.
 - Deterministic `PROCESS_LISTENER_ACTIVITY` correlation with bounded evidence loading, a configurable inclusive window, relational Candidate evidence, savepoint-isolated failure handling, and one Candidate per canonical process identity.
 - Incident Foundation (Milestone 6A): `Incident`/`IncidentStatusTransition` models, `incident_correlation_candidates`/`incident_detections`/`incident_events` association tables, Alembic migration `0005_incident_foundation`, abstract `IncidentPromotionPolicy`/`IncidentPolicyRegistry`, `IncidentService` with advisory-lock-based promotion, sliding-window attachment, idempotency guard, and audit transitions. No production policy for `PROCESS_LISTENER_ACTIVITY` was added.
@@ -52,8 +58,9 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or
-  changed cached boot-clock basis can remain ambiguous. Malware, credential-transition, and
-  file-behavior detection are absent; process capture is not their detection coverage.
+  changed cached boot-clock basis can remain ambiguous. Execution path context signals now exist,
+  but malware attribution, credential-transition and file-behavior detection are absent;
+  process capture is not their detection coverage.
 - Process lifecycle completeness under OS races: starts and exits require complete consecutive snapshots, so any inaccessible/vanished record deliberately defers lifecycle transitions until a later complete comparison.
 - Network lifecycle fidelity depends on complete snapshots; malformed or denied OS data intentionally defers transition comparison.
 - Operational logging beyond correlation: JSON agent cycle logs and bounded correlation outcome logs exist, but there is no request correlation middleware or centralized exception logging.
@@ -75,12 +82,12 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Verified checks
 
-Latest console/runtime verification: 2026-10-06 local time; evidence and limitations are recorded in
-[progress.md](progress.md#console-automatic-overview-refresh-and-local-runtime-visibility).
+Latest execution-pack verification: 2026-10-09 local time; evidence and operational
+limitations are recorded in [the validation report](validation/2026-10-09-execution-behavior.md).
 
-- API: 193 pytest cases passed with PostgreSQL integration enabled; Ruff
-  format/lint passed; strict mypy passed on 57 source files.
-- Agent: 193 pytest cases passed; Ruff format/lint passed; strict mypy passed on 29 source files.
+- API: 246 pytest cases passed with PostgreSQL integration enabled; Ruff
+  format/lint passed; strict mypy passed on 58 source files.
+- Agent: 218 pytest cases passed; Ruff format/lint passed; strict mypy passed on 29 source files.
 - Launcher: 95 pytest cases passed with isolated state; Ruff format/lint passed; strict mypy
   passed on 9 source files.
 - The preceding unchanged native foundation passed Cargo format, Clippy with warnings denied,

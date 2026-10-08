@@ -1,7 +1,21 @@
 from aegisx_api.detection.engine import DetectionEngine
 from aegisx_api.detection.registry import RuleRegistry
+from aegisx_api.detection.rules.execution import (
+    FileDescriptorPathExecutionRule,
+    TempPathExecutionRule,
+    UidZeroTempPathExecutionRule,
+)
 from aegisx_api.detection.rules.listener_opened import ListenerOpenedRule
 
 
 def create_default_engine() -> DetectionEngine:
-    return DetectionEngine(RuleRegistry([ListenerOpenedRule()]))
+    return DetectionEngine(
+        RuleRegistry(
+            [
+                ListenerOpenedRule(),
+                TempPathExecutionRule(),
+                UidZeroTempPathExecutionRule(),
+                FileDescriptorPathExecutionRule(),
+            ]
+        )
+    )

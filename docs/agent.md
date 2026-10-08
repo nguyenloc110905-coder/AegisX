@@ -77,6 +77,17 @@ loop. Storage pressure prunes only expired acknowledged rows permitted by versio
 never evicts pending, quarantined, unknown, or protected evidence merely to accept a new batch. A
 private atomic sidecar is the bounded fallback if SQLite cannot record its own gap.
 
+Payload quota accounting uses a connection-local exact usage cache rather than scanning
+all retained rows per lifecycle Event. The cache is checked inside `BEGIN IMMEDIATE`
+against SQLite `data_version` (external commits) and `total_changes` (own mutations,
+including rollback). It is recomputed after invalidation/restart and updated only after
+successful commit, tagged with the version observed before releasing the write lock.
+SQLite rows remain authoritative; this is not a persistent counter or an integrity proof.
+Automatic quota pruning excludes incoming batch IDs so retrying expired ACKED evidence
+cannot delete/reinsert it, reset its delivery state, or undercount the admitted payload.
+Explicit retention pruning, schema-v3, checksums, `synchronous=FULL`, one-Event durable
+commit before helper ACK, and reconciliation deadlines remain unchanged.
+
 ## Consent and configuration
 
 Use the launcher commands instead of manually changing file capabilities:
