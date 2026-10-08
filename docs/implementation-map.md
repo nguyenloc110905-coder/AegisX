@@ -73,8 +73,9 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Planned only / not implemented
 
-- Persistence: fixed-root native scanner and strict Python snapshot protocol exist
-  on `feature/persistence-evidence` with isolated verification, but privileged
+- Persistence: fixed-root native scanner, strict Python snapshot protocol and
+  authenticated/bounded socket transport primitives exist on
+  `feature/persistence-evidence` with isolated verification, but privileged
   installation, atomic baseline/Event admission and runtime integration do not yet
   exist. This is not deployed persistence coverage or a new Detection rule.
 - General file/service, authentication-log, DNS, Wi-Fi, and LAN collectors.

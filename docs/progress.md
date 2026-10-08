@@ -1,5 +1,28 @@
 # Progress
 
+## Persistence transport primitives — in progress, not deployed
+
+The isolated branch now has an async single-flight client with root-owned endpoint
+checks and kernel peer-UID verification. Snapshot frames are length-bounded; wrong
+versions, partial/oversized frames, conflicting scan replay, timeout and cancellation
+fail safely. Native connection handling checks peer credentials before any collection,
+accepts only strict snapshot/status requests and never executes a second request.
+
+- Native request and response I/O uses nonblocking sockets and absolute deadlines.
+  A real slow-reader regression exposed blocking writes outliving socket timeout;
+  the repaired poll/deadline adapter passes, along with silent/dripping-peer cases.
+- Native suite: 33 passed, Cargo fmt and Clippy clean. Agent suite: 291 passed;
+  Ruff format/check and strict mypy passed on 33 source files.
+- Success-path socket fixtures deliberately substitute local test trust; actual
+  unprivileged peers are rejected as root helpers. These tests are not installed
+  root-service/sandbox acceptance.
+- Task 2 remains incomplete: root-owned policy, global rate gate, socket activation,
+  sandbox/installer/consent and real privileged acceptance are not implemented.
+  The production binary still exits unavailable; no service or privilege was installed.
+- Added a [submission demo guide](thesis-demo.md) for the already available baseline,
+  so users can test existing exec evidence without waiting for Persistence. Its
+  harmless host demo was not rerun in this scanner/transport checkpoint.
+
 ## Persistence scanner/protocol — first implementation slice
 
 Implemented on `feature/persistence-evidence`, not merged or installed. Native
