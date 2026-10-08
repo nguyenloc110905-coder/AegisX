@@ -43,8 +43,9 @@ Máy Linux → Agent → journal SQLite trên máy → API/PostgreSQL
 - **Incident:** hồ sơ theo dõi có chính sách đưa bằng chứng vào. Hiện không có chính sách
   production tự nâng các tín hiệu exec này thành Incident.
 
-Trong console: `1` Overview, `3` Events, `4` Detections; `Enter` đi xuống bằng chứng,
-`Escape` đóng màn hình chi tiết, `c` xóa bộ lọc, `r` tải lại. Overview tự làm mới;
+Trong console: `1` về Overview, `3` Events, `4` Detections; `Enter` chuyển sang tab
+bằng chứng đã lọc, `c` xóa bộ lọc, `r` tải lại và bỏ bộ lọc. Không có màn hình chi
+tiết riêng hay phím Escape để quay lại. Overview tự làm mới;
 chi tiết giữ ổn định để đọc, không chạy nhảy liên tục. Đừng đọc lần lượt hàng chục
 nghìn Event: bắt đầu từ nhóm tín hiệu trên Overview rồi lần về Event nguồn.
 
