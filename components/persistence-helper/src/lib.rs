@@ -1,3 +1,5 @@
+pub mod access;
+pub mod activation;
 pub mod protocol;
 pub mod scanner;
 pub mod server;

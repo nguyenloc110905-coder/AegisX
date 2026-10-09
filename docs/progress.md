@@ -1,5 +1,35 @@
 # Progress
 
+## Persistence access/activation guards — verified primitives, not deployed
+
+The isolated branch adds strict root-policy loading, a persistent global scan gate,
+and fixed-endpoint systemd activation validation. These are library primitives;
+the production binary still exits unavailable and does not invoke them yet.
+
+- Policy accepts only version 1 and one explicit non-root authorized UID. Bounded
+  reads require a regular, single-link, correctly owned file and non-writable parent;
+  symlinks, special files, unsafe modes and changed metadata fail closed.
+- The gate retains an OS file lock, reserves admission before collection, persists
+  boot ID/boottime, and permits another admission only at or after 30 seconds.
+  A new boot resets the interval; same-boot clock regression and malformed state
+  reject admission. Missing state is not silently created by this primitive.
+- A reproduced torn-record regression could masquerade as a different boot ID.
+  The repaired bounded record checks SHA-256 before interpreting its fields. This
+  detects corrupt/interrupted writes, not tampering by a privileged writer.
+- Activation requires root/PID 1 and exact one-FD activation metadata, then checks
+  the actual kernel socket domain/type/listening state, creator UID and fixed path.
+  Socket duplication preserves the manager's original descriptor. It does not
+  prove the remaining filesystem, syscall or capability sandbox restrictions.
+- Fresh verification: native 47 passed, Cargo format/Clippy clean; full agent 291
+  passed, Ruff check/format and strict mypy passed (33 source files). New policy/rate
+  and activation success tests failed against stubs before implementation; the
+  torn-record test failed before its repair. No API/PostgreSQL or launcher change
+  was made in this checkpoint and their suites were not rerun.
+- Task 2 is still incomplete: native entrypoint wiring, fixed sandbox/runtime view,
+  installer/consent/rollback and actual privileged acceptance remain. Tasks 3–6
+  have not started. No sudo, installation, Event/rule integration, evidence reset,
+  Incident policy change or blocking was performed.
+
 ## Detection coverage research — 2026-10-09
 
 Compared 14 MITRE ATT&CK topics with the actual registry, schemas, process/socket
@@ -29,7 +59,7 @@ accepts only strict snapshot/status requests and never executes a second request
 - Success-path socket fixtures deliberately substitute local test trust; actual
   unprivileged peers are rejected as root helpers. These tests are not installed
   root-service/sandbox acceptance.
-- Task 2 remains incomplete: root-owned policy, global rate gate, socket activation,
+- At that checkpoint Task 2 remained incomplete: root-owned policy, global rate gate, socket activation,
   sandbox/installer/consent and real privileged acceptance are not implemented.
   The production binary still exits unavailable; no service or privilege was installed.
 - Added a [submission demo guide](thesis-demo.md) for the already available baseline,

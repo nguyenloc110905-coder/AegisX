@@ -68,7 +68,7 @@ fn open_at(fd: RawFd, name: &CStr, directory: bool) -> Result<OwnedFd, ScanFailu
     Ok(unsafe { OwnedFd::from_raw_fd(raw) })
 }
 
-fn open_root(path: &Path) -> Result<OwnedFd, ScanFailure> {
+pub(crate) fn open_root(path: &Path) -> Result<OwnedFd, ScanFailure> {
     if !path.is_absolute() {
         return Err(ScanFailure::UnsafeEntry);
     }
@@ -109,7 +109,7 @@ fn stat_at(fd: RawFd, name: &CStr) -> Result<libc::stat, ScanFailure> {
     Ok(unsafe { stat.assume_init() })
 }
 
-fn stable(a: &libc::stat, b: &libc::stat) -> bool {
+pub(crate) fn stable(a: &libc::stat, b: &libc::stat) -> bool {
     a.st_dev == b.st_dev
         && a.st_ino == b.st_ino
         && a.st_mode == b.st_mode
