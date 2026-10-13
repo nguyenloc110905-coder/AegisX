@@ -5,6 +5,11 @@ still exits with an unavailable message; it does not invoke the library guards o
 start a listener. Do not manually grant capabilities or run the development binary
 as root. The consent installer and actual sandbox proof are unfinished.
 
+Runtime/installer work is currently paused on the
+[source-symlink design gate](../../docs/validation/2026-10-13-persistence-sandbox-gate.md).
+Plain systemd bind paths do not preserve the declared no-follow source boundary;
+no new privileged bootstrap has been approved or implemented.
+
 Read the approved [spec](../../docs/superpowers/specs/2026-10-09-persistence-evidence-foundation-design.md)
 and [plan](../../docs/superpowers/plans/2026-10-09-persistence-evidence-foundation.md)
 for the full contract.
@@ -21,6 +26,9 @@ for the full contract.
 - `access.rs`: root-owned policy loading and a persistent scan-admission lease.
 - `activation.rs`: fixed-endpoint systemd listener validation, not full runtime
   sandbox validation.
+- `sandbox.rs`: tested startup predicates for identity/capabilities, read-only
+  root mount, hidden credential paths, memory and operation restrictions. These
+  are not yet invoked by main and cannot independently certify the entire view.
 
 The agent's strict snapshot decoder and async client are under
 `apps/agent/src/aegisx_agent/persistence/`. They are not yet connected to runtime
@@ -90,6 +98,6 @@ cargo clippy --manifest-path components/persistence-helper/Cargo.toml --all-targ
 uv run --project apps/agent pytest apps/agent/tests -q
 ```
 
-Latest checkpoint: 47 native and 291 agent tests passed. These are focused
+Latest checkpoint: 53 native and 291 agent tests passed. These are focused
 foundation/regression checks, not a malware coverage benchmark or end-to-end
 Persistence acceptance.

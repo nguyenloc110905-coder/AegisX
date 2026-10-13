@@ -80,6 +80,9 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   exist. This is not deployed persistence coverage or a new Detection rule.
   Native guard details and current deployment gaps are in
   `components/persistence-helper/README.md`; production entrypoint remains unavailable.
+  Runtime provisioning is paused at the documented source-symlink security gate
+  (`docs/validation/2026-10-13-persistence-sandbox-gate.md`); no bootstrap privilege
+  change is approved or installed.
 - General file/service, authentication-log, DNS, Wi-Fi, and LAN collectors.
 - Later detection packs, device-level risk aggregation, Incident query/timeline APIs, and response decisions.
 - WebSocket, notifications, web application, attack-validation framework, coverage metrics, and systemd packaging.

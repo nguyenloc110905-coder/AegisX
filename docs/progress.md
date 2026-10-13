@@ -1,5 +1,27 @@
 # Progress
 
+## Persistence sandbox predicates — 2026-10-13, design gate
+
+Added tested read-only startup guard predicates for actual identity/prctl state,
+bounded capability/status parsing, read-only mount flags, hidden credential/home
+paths, memory limit, dangerous-operation denial and external socket denial. They
+remain library code: main is still disabled, with no service or privilege installed.
+
+Native: 53 passed, Cargo fmt/Clippy clean; agent: 291 passed with Ruff format/check
+and strict mypy clean. API/PostgreSQL and launcher were not modified or rerun.
+
+**Task 2 is paused on a security-boundary issue:** plain systemd bind source
+resolution follows symlinks before the helper's O_NOFOLLOW scanner can inspect the
+original path. Read-only mounts and startup negative checks cannot recover that
+provenance. No unsafe service was installed; this is a source-inspection finding,
+not a claimed root-host reproduction. Install-time checks alone do not remove the
+race. See the [gate record](validation/2026-10-13-persistence-sandbox-gate.md).
+
+A fixed no-follow root-pinning bootstrap is a proposed design amendment, not an
+approved or implemented privilege expansion. Stop before runtime installation or
+Tasks 3–6 until an equivalent source/freshness boundary is defined and approved.
+No Incident, rule, response, AI or UI behavior changed.
+
 ## Persistence access/activation guards — verified primitives, not deployed
 
 The isolated branch adds strict root-policy loading, a persistent global scan gate,
