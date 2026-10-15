@@ -1,5 +1,19 @@
 # Progress
 
+## Persistence sandbox amendment — 2026-10-15
+
+The user approved continuing the native bootstrap direction in chat. The
+[written amendment](superpowers/specs/2026-10-15-persistence-bootstrap-amendment-design.md)
+now defines per-connection source pinning, fresh descriptor-based mounts,
+temporary setup capabilities, irreversible scanner/supervisor privilege reduction,
+connected-socket activation, deadlines, failure behavior and required host proofs.
+Written review and the corresponding implementation-plan update remain pending.
+
+This checkpoint changes documentation only. No product source, service, capability,
+schema, Event/rule or Incident semantics changed; no privileged probe or new test
+suite was run. Task 2 remains incomplete and Tasks 3–6 remain gated. Existing
+verification counts below are historical, not results for the proposed bootstrap.
+
 ## Persistence sandbox predicates — 2026-10-13, design gate
 
 Added tested read-only startup guard predicates for actual identity/prctl state,
