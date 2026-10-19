@@ -55,12 +55,13 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Partially implemented
 
-- Persistence native bootstrap primitives now include fixed-source descriptor
-  pinning/revalidation and read-only mount attachment, connected activation,
-  capability reduction and a scanner seccomp filter. Rootless kernel fixture
-  tests pass; full private view/FD closure/supervisor lifecycle, installer and
-  installed-service acceptance remain absent. The production binary is disabled;
-  this does not add Event/Detection coverage yet. See the 2026-10-19 progress entry.
+- Persistence native runtime now assembles fixed-source descriptor pinning and
+  nested-mount rejection, anonymous private root/PID/proc view, outside-FD closure,
+  capability reduction, scanner/supervisor seccomp and bounded own-child lifecycle.
+  Rootless kernel fixtures pass and main invokes the guarded activated-service
+  entrypoint; ordinary invocation fails closed. Installer and installed-service
+  acceptance remain absent; this adds no Event/Detection coverage yet. See the
+  2026-10-19 runtime assembly progress entry.
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or
@@ -85,10 +86,10 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   installation, atomic baseline/Event admission and runtime integration do not yet
   exist. This is not deployed persistence coverage or a new Detection rule.
   Native guard details and current deployment gaps are in
-  `components/persistence-helper/README.md`; production entrypoint remains unavailable.
-  Runtime provisioning is paused at the documented source-symlink security gate
-  (`docs/validation/2026-10-13-persistence-sandbox-gate.md`); no bootstrap privilege
-  change is approved or installed.
+  `components/persistence-helper/README.md`; the native entrypoint is guarded and
+  undeployed. The original source-symlink security gate is addressed by the accepted
+  descriptor-bootstrap amendment and kernel fixtures, not yet by installed-service
+  proof. No bootstrap privileges have been installed on the host.
 - General file/service, authentication-log, DNS, Wi-Fi, and LAN collectors.
 - Later detection packs, device-level risk aggregation, Incident query/timeline APIs, and response decisions.
 - WebSocket, notifications, web application, attack-validation framework, coverage metrics, and systemd packaging.

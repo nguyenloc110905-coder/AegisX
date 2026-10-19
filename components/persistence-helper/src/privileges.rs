@@ -93,7 +93,7 @@ fn apply_boundary(mask: u64) -> Result<(), PrivilegeFailure> {
     Ok(())
 }
 
-fn drop_setup(mask: u64) -> Result<(), PrivilegeFailure> {
+pub(crate) fn verify_setup_boundary() -> Result<(), PrivilegeFailure> {
     let (mut real, mut effective, mut saved) = (0, 0, 0);
     if unsafe { libc::getresuid(&mut real, &mut effective, &mut saved) } != 0
         || (real, effective, saved) != (0, 0, 0)
@@ -107,6 +107,11 @@ fn drop_setup(mask: u64) -> Result<(), PrivilegeFailure> {
     {
         return Err(PrivilegeFailure);
     }
+    Ok(())
+}
+
+fn drop_setup(mask: u64) -> Result<(), PrivilegeFailure> {
+    verify_setup_boundary()?;
     apply_boundary(mask)?;
     if capabilities()?
         != (Capabilities {
@@ -128,6 +133,11 @@ pub fn drop_to_scanner() -> Result<(), PrivilegeFailure> {
 /// UID 0 with zero capabilities still requires the separate wait-only filter.
 pub fn drop_to_supervisor() -> Result<(), PrivilegeFailure> {
     drop_setup(0)
+}
+
+#[cfg(test)]
+pub(crate) fn prepare_fixture_setup() -> Result<(), PrivilegeFailure> {
+    apply_boundary(SETUP)
 }
 
 #[cfg(test)]

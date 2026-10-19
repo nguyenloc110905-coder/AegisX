@@ -185,6 +185,17 @@ fn elapsed_deadline_suppresses_a_complete_snapshot() {
 }
 
 #[test]
+fn expired_budget_is_checked_before_opening_a_scope() {
+    let root = tempfile::tempdir().unwrap();
+    let mut budget = Budget::new();
+    budget.started = Instant::now() - Duration::from_secs(6);
+    assert_eq!(
+        scan_directory(&root.path().join("missing"), true, &mut budget),
+        Err(ScanFailure::ScanTimeout)
+    );
+}
+
+#[test]
 fn metadata_guard_detects_real_replacement_and_modification() {
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("demo.service");

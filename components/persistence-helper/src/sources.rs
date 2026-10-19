@@ -38,6 +38,7 @@ pub struct ReadonlySourceMount {
 
 impl PinnedSource {
     pub fn clone_readonly_mount(&self) -> Result<ReadonlySourceMount, SourceFailure> {
+        crate::mount_topology::reject_nested(self.fd.as_fd())?;
         let raw = unsafe {
             libc::syscall(
                 libc::SYS_open_tree,
@@ -92,6 +93,7 @@ impl PinnedSource {
         if unsafe { flags.assume_init() }.f_flag & required != required {
             return Err(SourceFailure::Unsafe);
         }
+        crate::mount_topology::reject_nested(self.fd.as_fd())?;
         Ok(ReadonlySourceMount {
             fd,
             source: self.source,
@@ -258,7 +260,7 @@ impl SourcePins {
         Self::pin_from_host(unsafe { OwnedFd::from_raw_fd(raw) })
     }
 
-    fn pin_from_host(host_root: OwnedFd) -> Result<Self, SourceFailure> {
+    pub(crate) fn pin_from_host(host_root: OwnedFd) -> Result<Self, SourceFailure> {
         if identity(host_root.as_fd())?.kind != libc::S_IFDIR as u16 {
             return Err(SourceFailure::Unsafe);
         }

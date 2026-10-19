@@ -1,21 +1,22 @@
 # Persistence helper — development checkpoint
 
 This is an **undeployed collector foundation**, not an enabled feature. The binary
-still exits with an unavailable message; it does not invoke the library guards or
-start a listener. Do not manually grant capabilities or run the development binary
-as root. The consent installer and actual sandbox proof are unfinished.
+now enters the guarded one-shot native runtime, but ordinary invocation fails
+closed: it requires the fixed activated root service and exact setup capabilities.
+Do not manually grant capabilities or run the development binary as root. The
+consent installer and installed-service sandbox proof are unfinished.
 
-Implementation update (2026-10-19): source pinning and descriptor read-only mount
-primitives, connected activation, capability reduction and scanner syscall filtering
-are implemented and exercised in rootless kernel fixtures. They are not yet wired
-into a complete private runtime. Nested-mount rejection, outside-FD closure,
-supervisor wait-only filtering, installer and installed-service proof remain gates.
+Implementation update (2026-10-19): source pinning, nested-mount rejection,
+descriptor read-only mounts, private root/PID/proc construction, outside-FD closure,
+capability reduction and scanner/supervisor syscall filtering are assembled into a
+single-request runtime and exercised in rootless kernel fixtures. Installer and
+installed-service proof remain gates.
 Do not interpret a passing namespace fixture as host-root service acceptance.
 
 Runtime/installer enablement remains gated by the
 [sandbox acceptance requirements](../../docs/superpowers/specs/2026-10-15-persistence-bootstrap-amendment-design.md).
 Plain systemd bind paths do not preserve the declared no-follow source boundary;
-the new descriptor primitives are not yet a complete confined bootstrap.
+the runtime uses no-follow descriptor pins instead of those bind paths.
 
 Read the approved [spec](../../docs/superpowers/specs/2026-10-09-persistence-evidence-foundation-design.md)
 and [plan](../../docs/superpowers/plans/2026-10-09-persistence-evidence-foundation.md)
@@ -41,7 +42,24 @@ for the full contract.
   regression tests; does not create a filesystem sandbox or close host FDs.
 - `sandbox.rs`: tested startup predicates for identity/capabilities, read-only
   root mount, hidden credential paths, memory and operation restrictions. These
-  are not yet invoked by main and cannot independently certify the entire view.
+  are invoked before serving, but cannot independently certify a deployment.
+- `mount_topology.rs` / `private_view.rs`: bounded kernel mount-topology checks,
+  anonymous read-only private filesystem and only the worker's status/self-FDs;
+  no host staging directory, host proc root, credentials or home mounts.
+- `runtime_fds.rs`: close inherited descriptors except the single required FD;
+  ownership is consumed on branches that never unwind and terminate with `_exit`.
+- `runtime.rs`: fixed activation/admission, namespace setup, own-child supervision,
+  confinement, authentication and one bounded request; no command execution.
+- `supervisor.rs` / `watchdog.rs`: zero-capability wait-only supervisor restricted
+  to its own child; process-local 8-second kernel timer starts before blocking
+  bootstrap work. The worker uses parent-death signaling with a pidfd race check.
+
+The shared 5-second collection budget starts at runtime entry, not after setup or
+request arrival. Expired scopes contain no entries and cannot prove removals.
+Missing, unsafe, replaced or nested-mounted roots are incomplete independently;
+an empty placeholder is never reported as a successful scan. Supervisor timeout
+kills/reaps only its own worker; the outer timer kills its own bootstrap process,
+with parent-death protection for the worker. No timer targets a caller-chosen PID.
 
 The agent's strict snapshot decoder and async client are under
 `apps/agent/src/aegisx_agent/persistence/`. They are not yet connected to runtime
@@ -80,6 +98,16 @@ must be part of the unfinished privileged installer/runtime boundary.
 
 ## Activation behavior
 
+The production runtime uses the connected-stream adapter: one accepted AF_UNIX
+stream on FD 3, actual activation PID, fixed endpoint, authorized peer UID and
+exact setup capabilities. It creates its own fresh mount/PID/network namespaces
+before pinning fixed host sources. Descriptors must originate in the mount
+namespace used for `open_tree`; pinning before that namespace switch was found
+to fail with EINVAL in the assembled kernel fixture and was corrected.
+
+The earlier **listener-only library primitive**, not the runtime entrypoint, has
+the following distinct contract:
+
 The public adapter takes no endpoint/UID/FD argument. It requires effective UID 0,
 PID 1, `LISTEN_PID=1`, `LISTEN_FDS=1` and `LISTEN_FDNAMES=persistence`. The PID guard
 is intended for the private-PID runtime needed to expose the helper's own self-FDs
@@ -95,10 +123,11 @@ stream, datagram, TCP listener, wrong creator or wrong path cannot pass. The
 original manager descriptor stays open. Activation variables alone are not trust.
 
 Tests use real unprivileged local sockets and private fixture endpoints/owners;
-these alternatives are not exposed by the production adapter. No test here proves
-root service readiness, capability confinement, inaccessible host credentials,
-blocked mutation/network syscalls or fresh `/etc/crontab` after atomic replacement.
-Those checks remain mandatory before runtime deployment or plan Tasks 3–6.
+these alternatives are not exposed by the production adapter. Rootless namespace
+fixtures exercise capability confinement, hidden synthetic credential paths,
+denied mutation/network calls and fresh crontab after replacement. They do not
+prove installed root-service readiness or protected-host behavior; those checks
+remain mandatory before runtime deployment or plan Tasks 3–6.
 
 ## Development verification
 
@@ -111,6 +140,10 @@ cargo clippy --manifest-path components/persistence-helper/Cargo.toml --all-targ
 uv run --project apps/agent pytest apps/agent/tests -q
 ```
 
-Latest checkpoint: 53 native and 291 agent tests passed. These are focused
+Latest checkpoint: 79 native tests (78 library + 1 binary entrypoint), in debug and
+release builds, and 291 agent
+tests passed. The native runtime test exercises eight fixture modes: valid,
+missing root, nested mount, malformed request, wrong peer, silent peer, owned-worker
+deadline and expired scan budget. These are focused
 foundation/regression checks, not a malware coverage benchmark or end-to-end
 Persistence acceptance.

@@ -77,6 +77,9 @@ pub struct RateGuard {
 }
 
 impl RateGuard {
+    pub(crate) fn into_fd(self) -> OwnedFd {
+        self._file.into()
+    }
     pub fn acquire_fixed(boot: Uuid, now_ns: u64) -> Result<Self, AccessFailure> {
         acquire_at(Path::new(RATE_PATH), 0, boot, now_ns)
     }

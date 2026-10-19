@@ -24,6 +24,7 @@ struct Budget {
 }
 
 impl Budget {
+    #[cfg(test)]
     fn new() -> Self {
         Self {
             started: Instant::now(),
@@ -286,6 +287,7 @@ fn scan_directory(
     systemd: bool,
     budget: &mut Budget,
 ) -> Result<BTreeMap<String, Fingerprint>, ScanFailure> {
+    budget.check()?;
     let fd = open_root(root)?;
     let before = stat_fd(fd.as_raw_fd())?;
     let mut entries = BTreeMap::new();
@@ -355,7 +357,7 @@ fn scan_single_file(
     )]))
 }
 
-fn enforce_response_deadline(scope: &mut ScopeSnapshot) {
+pub(crate) fn enforce_response_deadline(scope: &mut ScopeSnapshot) {
     if scope.complete
         && scope
             .ended_monotonic_ns
@@ -378,16 +380,30 @@ fn boottime() -> Result<u64, ScanFailure> {
 }
 
 pub fn scan_fixed_scopes() -> Result<SnapshotResponse, ScanFailure> {
+    scan_fixed_scopes_since(
+        Utc::now().to_rfc3339_opts(SecondsFormat::Micros, true),
+        boottime()?,
+        Instant::now(),
+    )
+}
+
+pub(crate) fn scan_fixed_scopes_since(
+    started_at: String,
+    started_monotonic_ns: u64,
+    started: Instant,
+) -> Result<SnapshotResponse, ScanFailure> {
     let boot_id = Uuid::parse_str(
         std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
             .map_err(|_| ScanFailure::Unreadable)?
             .trim(),
     )
     .map_err(|_| ScanFailure::InvalidEncoding)?;
-    let started_at = Utc::now().to_rfc3339_opts(SecondsFormat::Micros, true);
-    let started_monotonic_ns = boottime()?;
     let scan_id = Uuid::new_v4();
-    let mut budget = Budget::new();
+    let mut budget = Budget {
+        started,
+        enumerated: 0,
+        read_bytes: 0,
+    };
     let scanned = [
         (
             "systemd_system",

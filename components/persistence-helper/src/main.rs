@@ -1,4 +1,3 @@
 fn main() {
-    eprintln!("persistence helper transport is not implemented; no service is installed");
-    std::process::exit(2);
+    aegisx_persistence_helper::runtime::run();
 }

@@ -1,5 +1,43 @@
 # Progress
 
+## Persistence native runtime assembly — 2026-10-19, Task 2 still incomplete
+
+Completed the native assembly layer on `feature/persistence-evidence`; the earlier
+primitives-only checkpoint below is superseded. The binary now calls the guarded
+runtime, but no service, installer, consent receipt or new user command is installed.
+Ordinary invocation and caller-supplied paths fail closed.
+
+- A fresh private mount/PID/network namespace precedes fixed-source pinning.
+  Bounded mountinfo checks reject nested mounts; source failures remain incomplete
+  per-scope evidence, never successful empty placeholder snapshots.
+- Anonymous descriptor-only mounts build a read-only root containing the three
+  allowed config scopes, private boot ID and only the worker's proc status/FDs.
+  Outside descriptors are closed before dropping capabilities and installing the
+  scanner seccomp filter. No host staging files or credentials are exposed.
+- A zero-capability supervisor retains only the admission lease and can wait for
+  or kill only its own unreaped child. Parent-death signaling plus a pidfd race
+  check prevent an orphaned worker; deadline/error exits release the lease.
+- Independent review identified two timing bugs: bootstrap work preceded the
+  watchdog, and scanner budgeting restarted after setup. Added an 8-second
+  process-local kernel SIGKILL timer at runtime entry and passed the original
+  start into the shared 5-second collection budget. Both regressions were observed
+  RED before repair and GREEN afterwards.
+- Rootless real-kernel fixtures cover valid scanning, missing/nested roots, wrong
+  peer, malformed/silent request, owned-worker timeout, expired scan budget,
+  read-only/hidden paths, FD closure and supervisor syscall restrictions. Fixture
+  responses contain fingerprints, not raw configuration text.
+
+Verification: 79 native tests (78 library + 1 binary entrypoint), in both debug and
+optimized release builds; Cargo format/check
+and Clippy with warnings denied; 291 agent tests, Ruff format/check and strict mypy
+on 33 source files. API/PostgreSQL, launcher and eBPF were unchanged and not rerun.
+Rootless fixtures are not installed root-service or protected-host acceptance.
+
+Remaining: consent installer/systemd lifecycle/rollback and actual service sandbox
+acceptance, then Tasks 3–6 (atomic baseline/journal/Event admission, Detection rules
+and integration). No sudo, host permission changes, schema/Event/Incident changes,
+AI, UI or blocking were performed. This is NOT deployed Persistence detection.
+
 ## Persistence bootstrap primitives — 2026-10-19, implementation in progress
 
 Implemented native source pinning/revalidation, descriptor-based read-only mount
