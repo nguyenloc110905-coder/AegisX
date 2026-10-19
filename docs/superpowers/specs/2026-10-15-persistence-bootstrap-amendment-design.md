@@ -1,7 +1,9 @@
 # Persistence bootstrap — security-boundary amendment
 
 Date: 2026-10-15
-Status: direction approved in chat; written amendment awaiting review. Not deployed.
+Status: implementation proceeding under the user's repeated go-ahead, most recently
+2026-10-19. Native primitives partially implemented; full sandbox acceptance and
+separate installation consent remain required. Not deployed.
 
 ## Purpose and precedence
 
@@ -13,8 +15,9 @@ The original Event semantics, roots, bounds, journal atomicity, low/5 rules,
 retention, consent and Incident 6A boundaries remain binding.
 
 This is a real privilege expansion during setup, not merely another read-only
-guard. It needs written review before implementation and separate host-install
-consent before deployment. The existing production entrypoint stays disabled.
+guard. The user authorized continuing implementation after the amendment was
+presented. Separate host-install consent and runtime proof are still required
+before deployment. The existing production entrypoint stays disabled.
 
 ## Chosen approach and alternatives
 

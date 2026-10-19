@@ -5,10 +5,17 @@ still exits with an unavailable message; it does not invoke the library guards o
 start a listener. Do not manually grant capabilities or run the development binary
 as root. The consent installer and actual sandbox proof are unfinished.
 
-Runtime/installer work is currently paused on the
-[source-symlink design gate](../../docs/validation/2026-10-13-persistence-sandbox-gate.md).
+Implementation update (2026-10-19): source pinning and descriptor read-only mount
+primitives, connected activation, capability reduction and scanner syscall filtering
+are implemented and exercised in rootless kernel fixtures. They are not yet wired
+into a complete private runtime. Nested-mount rejection, outside-FD closure,
+supervisor wait-only filtering, installer and installed-service proof remain gates.
+Do not interpret a passing namespace fixture as host-root service acceptance.
+
+Runtime/installer enablement remains gated by the
+[sandbox acceptance requirements](../../docs/superpowers/specs/2026-10-15-persistence-bootstrap-amendment-design.md).
 Plain systemd bind paths do not preserve the declared no-follow source boundary;
-no new privileged bootstrap has been approved or implemented.
+the new descriptor primitives are not yet a complete confined bootstrap.
 
 Read the approved [spec](../../docs/superpowers/specs/2026-10-09-persistence-evidence-foundation-design.md)
 and [plan](../../docs/superpowers/plans/2026-10-09-persistence-evidence-foundation.md)
@@ -26,6 +33,12 @@ for the full contract.
 - `access.rs`: root-owned policy loading and a persistent scan-admission lease.
 - `activation.rs`: fixed-endpoint systemd listener validation, not full runtime
   sandbox validation.
+- `sources.rs`: no-content fixed-source pinning, pre-handoff revalidation and
+  descriptor-only read-only mounts; caller must establish the private namespace.
+- `privileges.rs`: irreversible scanner/supervisor capability reduction; not
+  filesystem or supervisor syscall confinement by itself.
+- `syscall_filter.rs`: x86_64 scanner allowlist with bounded filtered-transport
+  regression tests; does not create a filesystem sandbox or close host FDs.
 - `sandbox.rs`: tested startup predicates for identity/capabilities, read-only
   root mount, hidden credential paths, memory and operation restrictions. These
   are not yet invoked by main and cannot independently certify the entire view.

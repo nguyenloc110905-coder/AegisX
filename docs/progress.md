@@ -1,5 +1,44 @@
 # Progress
 
+## Persistence bootstrap primitives — 2026-10-19, implementation in progress
+
+Implemented native source pinning/revalidation, descriptor-based read-only mount
+primitives, connected-socket activation, capability reduction and an x86_64
+scanner seccomp allowlist. This is code and real-kernel fixture validation, but
+not an enabled collector or a complete Task 2 sandbox.
+
+- `sources.rs` pins only three fixed roots with O_PATH/openat2, validates inode
+  type and mount identity, and detects observed replacement before handoff.
+  Missing/unsafe scopes remain explicit failures, not complete empty snapshots.
+- Detached mounts are cloned from descriptors, made read-only/nodev/nosuid/noexec
+  and attached by descriptor. A rootless user/mount namespace test verifies reads,
+  EROFS writes and fresh crontab content after replacement in a new view.
+- `activation.rs` adds actual-PID connected-stream activation checks, kernel peer
+  UID and endpoint validation. The old listener primitive is not the new bootstrap
+  entrypoint; main remains disabled until runtime wiring/acceptance is finished.
+- `privileges.rs` reduces the exact four-capability setup boundary to scanner
+  DAC_READ_SEARCH or zero-cap supervisor, locks securebits and sets no-new-privileges.
+  Real user-namespace tests check masks and direct capset rejection of regain.
+- `syscall_filter.rs` rejects writes, mutations, exec, namespace operations and
+  new sockets by default. Filtered-process tests verify read-only file access and
+  existing snapshot transport. A real transport failure traced to denied FIONBIO;
+  only that ioctl operation is now admitted, not arbitrary device ioctls.
+- Independent review found a test deadline/child-cleanup gap. Added one absolute
+  parent deadline, cleanup guard and a regression observed RED with unbounded wait
+  then GREEN with deadline enforcement. Review also prompted direct capset-regain
+  assertions rather than relying on wrapper failure at securebits.
+
+Fresh verification: native 70 passed, Cargo format/Clippy clean; agent 291 passed,
+Ruff format/check and strict mypy clean (33 source files). API/PostgreSQL, launcher
+and eBPF helper were unchanged and not rerun in this checkpoint. Rootless namespace
+tests do not prove installed root-service confinement or protected-root coverage.
+
+Remaining Task 2 work: full private-root/PID/proc construction, nested-mount
+rejection, outside-FD closure, wait-only supervisor filter and lifecycle wiring,
+consent installer/rollback and actual service acceptance. No sudo, privilege
+installation, schema migration, Event/rule/Incident change, new command or runtime
+enablement was performed. Tasks 3–6 remain gated by that real sandbox acceptance.
+
 ## Persistence sandbox amendment — 2026-10-15
 
 The user approved continuing the native bootstrap direction in chat. The

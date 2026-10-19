@@ -63,6 +63,16 @@ def test_unknown_protocol_version_is_rejected():
 
 ## Task 2: Authenticated transport, consent installer and sandbox feasibility gate
 
+**2026-10-19 amendment:** implement the accepted
+[per-connection bootstrap boundary](../specs/2026-10-15-persistence-bootstrap-amendment-design.md).
+Replace listener-only activation with actual-PID connected-stream validation and
+use a templated Accept=yes service. Add `src/sources.rs`, `src/privileges.rs` and
+`src/syscall_filter.rs` for source pinning/descriptor mounts, irreversible capability
+reduction and scanner filtering. Their library/fixture checks are not Task 2
+completion. The remaining full-view/nested-mount/FD-closure/supervisor lifecycle
+and installed-service acceptance gate still precedes Tasks 3–6. Do not change the
+original evidence, retention, Incident or journal contracts.
+
 **Files:** Create `components/persistence-helper/src/server.rs`, `components/persistence-helper/systemd/aegisx-persistence.{service,socket}`, `apps/agent/src/aegisx_agent/persistence/client.py`, `tools/launcher/src/aegisx_launcher/persistence.py`, `tools/launcher/src/aegisx_launcher/persistence_installer.py`, `tools/launcher/tests/test_persistence_installer.py`, `apps/agent/tests/persistence/test_client.py`, `scripts/test-persistence-helper.sh`. Modify `tools/launcher/src/aegisx_launcher/cli.py` and `components/persistence-helper/src/main.rs`.
 
 **Interfaces:**

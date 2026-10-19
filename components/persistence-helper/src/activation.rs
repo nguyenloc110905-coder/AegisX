@@ -10,6 +10,73 @@ use std::{
 
 const SOCKET_PATH: &str = "/run/aegisx-persistence/collector.sock";
 
+pub fn systemd_connection(
+    authorized_uid: u32,
+) -> Result<std::os::unix::net::UnixStream, ActivationFailure> {
+    if authorized_uid == 0 {
+        return Err(ActivationFailure::InvalidIdentity);
+    }
+    let environment = std::env::vars_os()
+        .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
+        .collect();
+    validate_connection_claim(
+        unsafe { libc::getpid() },
+        unsafe { libc::geteuid() },
+        &environment,
+    )?;
+    clone_connection(3, Path::new(SOCKET_PATH), authorized_uid)
+}
+
+fn validate_connection_claim(
+    pid: i32,
+    uid: u32,
+    environment: &BTreeMap<String, String>,
+) -> Result<(), ActivationFailure> {
+    if pid <= 0 || uid != 0 {
+        return Err(ActivationFailure::InvalidIdentity);
+    }
+    let expected_pid = pid.to_string();
+    for (key, expected) in [
+        ("LISTEN_PID", expected_pid.as_str()),
+        ("LISTEN_FDS", "1"),
+        ("LISTEN_FDNAMES", "persistence"),
+    ] {
+        if environment.get(key).map(String::as_str) != Some(expected) {
+            return Err(ActivationFailure::InvalidEnvironment);
+        }
+    }
+    Ok(())
+}
+
+fn clone_connection(
+    fd: RawFd,
+    path: &Path,
+    peer_uid: u32,
+) -> Result<std::os::unix::net::UnixStream, ActivationFailure> {
+    if socket_option::<i32>(fd, libc::SO_TYPE)? != libc::SOCK_STREAM
+        || socket_option::<i32>(fd, libc::SO_DOMAIN)? != libc::AF_UNIX
+        || socket_option::<i32>(fd, libc::SO_ACCEPTCONN)? != 0
+        || socket_option::<libc::ucred>(fd, libc::SO_PEERCRED)?.uid != peer_uid
+    {
+        return Err(ActivationFailure::InvalidDescriptor);
+    }
+    let duplicate = unsafe { libc::fcntl(fd, libc::F_DUPFD_CLOEXEC, 3) };
+    if duplicate < 0 {
+        return Err(ActivationFailure::InvalidDescriptor);
+    }
+    let connection = unsafe { std::os::unix::net::UnixStream::from_raw_fd(duplicate) };
+    if connection
+        .local_addr()
+        .map_err(|_| ActivationFailure::InvalidDescriptor)?
+        .as_pathname()
+        != Some(path)
+        || connection.peer_addr().is_err()
+    {
+        return Err(ActivationFailure::InvalidDescriptor);
+    }
+    Ok(connection)
+}
+
 #[derive(Debug, PartialEq)]
 pub enum ActivationFailure {
     InvalidIdentity,
@@ -114,6 +181,70 @@ mod tests {
             ("LISTEN_FDS".into(), "1".into()),
             ("LISTEN_FDNAMES".into(), "persistence".into()),
         ])
+    }
+
+    #[test]
+    fn bootstrap_claim_requires_root_and_the_actual_activation_pid() {
+        let mut env = environment();
+        env.insert("LISTEN_PID".into(), "1234".into());
+        assert_eq!(validate_connection_claim(1234, 0, &env), Ok(()));
+        assert_eq!(
+            validate_connection_claim(1234, 1000, &env),
+            Err(ActivationFailure::InvalidIdentity)
+        );
+        for (pid, value) in [(1234, "1"), (1234, "01234"), (0, "0"), (-1, "-1")] {
+            env.insert("LISTEN_PID".into(), value.into());
+            assert!(validate_connection_claim(pid, 0, &env).is_err());
+        }
+        env.insert("LISTEN_PID".into(), "1234".into());
+        for (name, value) in [("LISTEN_FDS", "2"), ("LISTEN_FDNAMES", "other")] {
+            let mut wrong = env.clone();
+            wrong.insert(name.into(), value.into());
+            assert!(validate_connection_claim(1234, 0, &wrong).is_err());
+        }
+    }
+
+    #[test]
+    fn connected_activation_checks_real_endpoint_and_peer_without_stealing_fd() {
+        let root = TempDir::new().unwrap();
+        let path = root.path().join("socket");
+        let listener = UnixListener::bind(&path).unwrap();
+        let client = UnixStream::connect(&path).unwrap();
+        let (accepted, _) = listener.accept().unwrap();
+        let cloned =
+            clone_connection(accepted.as_raw_fd(), &path, unsafe { libc::getuid() }).unwrap();
+        assert_eq!(
+            cloned.local_addr().unwrap().as_pathname(),
+            Some(path.as_path())
+        );
+        assert_ne!(
+            unsafe { libc::fcntl(cloned.as_raw_fd(), libc::F_GETFD) } & libc::FD_CLOEXEC,
+            0
+        );
+        assert!(matches!(
+            clone_connection(accepted.as_raw_fd(), &path, u32::MAX),
+            Err(ActivationFailure::InvalidDescriptor)
+        ));
+        assert!(matches!(
+            clone_connection(accepted.as_raw_fd(), Path::new("/wrong"), unsafe {
+                libc::getuid()
+            }),
+            Err(ActivationFailure::InvalidDescriptor)
+        ));
+        assert!(clone_connection(client.as_raw_fd(), &path, unsafe { libc::getuid() }).is_err());
+        drop(cloned);
+        assert!(accepted.peer_addr().is_ok());
+    }
+
+    #[test]
+    fn listening_or_unnamed_descriptors_cannot_be_used_as_connected_activation() {
+        let root = TempDir::new().unwrap();
+        let path = root.path().join("socket");
+        let listener = UnixListener::bind(&path).unwrap();
+        let (unnamed, _peer) = UnixStream::pair().unwrap();
+        for fd in [listener.as_raw_fd(), unnamed.as_raw_fd(), -1] {
+            assert!(clone_connection(fd, &path, unsafe { libc::getuid() }).is_err());
+        }
     }
 
     #[test]
