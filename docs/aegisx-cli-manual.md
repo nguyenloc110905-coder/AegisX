@@ -399,3 +399,28 @@ A future packaged endpoint release must bundle or install its runtime and servic
 verify signed artifacts. This development bundle still requires the source checkout and `uv`;
 server commands additionally require a working Docker/Podman Compose provider, while `local-*`
 commands do not.
+
+## Persistence preparation check — development branch only
+
+Available on `feature/persistence-evidence`, not yet on the installed stable launcher.
+From that checkout, use its own launcher explicitly:
+
+```bash
+uv run --project tools/launcher aegisx persistence-check
+```
+
+This checks the already-built release artifact at
+`components/persistence-helper/target/release/aegisx-persistence-helper` and its
+root-controlled runtime dependencies. It requires Linux x86_64, an ordinary
+nonroot user, distro `readelf` (binutils), `ldconfig` and a trusted loader cache.
+If the artifact is missing, build it as your normal user:
+
+```bash
+cargo build --release --manifest-path components/persistence-helper/Cargo.toml
+```
+
+The check does not execute that artifact, require sudo, start PostgreSQL, change
+services, write consent or collect configuration. Success means **preparation
+passed**, not that a privileged sandbox was accepted or Persistence detection is
+running. Installation/upgrade/disable/rollback are not implemented yet; do not
+manually grant file capabilities, setuid or passwordless sudo to this helper.

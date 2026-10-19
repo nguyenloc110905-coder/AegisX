@@ -62,6 +62,11 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   entrypoint; ordinary invocation fails closed. Installer and installed-service
   acceptance remain absent; this adds no Event/Detection coverage yet. See the
   2026-10-19 runtime assembly progress entry.
+- Persistence installer preparation now inspects pinned ELF metadata and its
+  trusted runtime closure without executing the source artifact, renders the
+  fixed per-connection units and exposes a read-only development `persistence-check`.
+  Privileged transactions, consent, rollback and installed-service proof are
+  still absent; passing preparation does not enable capture.
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or

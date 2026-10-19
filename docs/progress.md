@@ -1,5 +1,45 @@
 # Progress
 
+## Persistence installer preparation — 2026-10-19, Task 2 still incomplete
+
+Added unprivileged artifact/runtime inspection and deterministic socket/service
+preparation, plus a read-only development `persistence-check` command. This is
+preparation code, NOT a completed privileged installer or enabled Persistence.
+
+- Inspect a pinned regular ELF file without executing it: invoking-user ownership,
+  no writable/set-ID/file-capability artifact, native x86_64 interpreter, bounded
+  size/hash/metadata, and unchanged inode/metadata through inspection. O_PATH
+  validation precedes readable reopening, so FIFO/device artifacts are not opened
+  for reading. Cargo's ordinary hard-linked release artifact is supported.
+- Use root-controlled distro `readelf`/`ldconfig` with a clean environment, bounded
+  output/time and owned-child cleanup; never `ldd`, loader execution or an artifact
+  self-test. Recursively inspect root-controlled cached dependency variants and
+  fingerprints, reject unresolved dependencies/custom loader hooks, validate all
+  symlink traversal components and reject nonempty global preload configuration.
+- Render fixed Accept=yes / MaxConnections=1 socket and service definitions from
+  a validated numeric nonroot UID. The service requests the approved temporary
+  four-capability setup boundary, no ambient capabilities, private namespaces,
+  own-cgroup cleanup/deadlines and writable admission-file exception. Distro
+  systemd's parser accepts the generated definitions; the undeployed ExecStart
+  path is the explicitly allowed missing-executable diagnostic, not host proof.
+- Independent review reproduced a malformed DT_NEEDED omission using patched ELF
+  bytes. The parser now rejects every malformed/unconsumed dependency entry;
+  literal and real patched-ELF regressions cover it. Device-readable-open and
+  malformed dependency regressions were observed RED then GREEN.
+- CLI checks run before .env/database/launcher-state setup and report preparation
+  only. They do not write consent, install files, call sudo/systemctl, enable
+  capture or claim installed sandbox readiness.
+
+Fresh verification: 127 launcher tests, Ruff format/check, strict mypy (11 source
+files); native 79 tests, Cargo format/Clippy; agent 291 tests. Actual development
+helper preparation passed with three root-controlled runtime dependencies.
+API/PostgreSQL, migrations and eBPF were unchanged and not rerun.
+
+Remaining Task 2: privileged install/upgrade transaction, persistent runtime-file
+provisioning, explicit consent/receipt, enable/disable/rollback and actual service
+acceptance. No privilege installation or host service mutation was performed;
+Tasks 3–6 remain gated and main is unchanged.
+
 ## Persistence native runtime assembly — 2026-10-19, Task 2 still incomplete
 
 Completed the native assembly layer on `feature/persistence-evidence`; the earlier

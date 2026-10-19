@@ -2,6 +2,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from aegisx_launcher.persistence import PersistenceManager
 from aegisx_launcher.project import ProjectDiscoveryError, find_project_root, select_env_file
 from aegisx_launcher.realtime import RealtimeManager
 from aegisx_launcher.runtime import AegisXRuntime
@@ -30,6 +31,7 @@ def _parser() -> argparse.ArgumentParser:
             "realtime-status",
             "realtime-enable",
             "realtime-disable",
+            "persistence-check",
         ),
         default="run",
     )
@@ -64,6 +66,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except ProjectDiscoveryError as error:
         print(f"[failed] {error}", file=sys.stderr)
         return 2
+
+    if arguments.command == "persistence-check":
+        return PersistenceManager(root).check()
 
     if arguments.command.startswith("realtime-"):
         realtime = RealtimeManager(root)

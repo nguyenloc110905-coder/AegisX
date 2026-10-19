@@ -65,6 +65,14 @@ The agent's strict snapshot decoder and async client are under
 `apps/agent/src/aegisx_agent/persistence/`. They are not yet connected to runtime
 capture, durable baseline comparison or backend Detection rules.
 
+The development launcher now provides `persistence-check` through
+`uv run --project tools/launcher aegisx persistence-check`. This inspects pinned ELF
+metadata and the root-controlled cached runtime closure without executing the
+artifact. Fixed per-connection unit definitions are rendered by
+`tools/launcher/src/aegisx_launcher/persistence_installer.py` and tested with the
+distro systemd parser. These are preparation checks only: no installer transaction,
+consent receipt, runtime-file provisioning or installed-service proof exists yet.
+
 ## Policy and admission behavior
 
 Production policy path: `/etc/aegisx/persistence-collector.json`. Version 1 contains
