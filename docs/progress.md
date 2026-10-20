@@ -1,5 +1,34 @@
 # Progress
 
+## Persistence observation worker — 2026-10-20, Task 2 still incomplete
+
+Small stacked branch `feature/persistence-observation-worker` from `d36dab0`:
+owned unprivileged subprocess execution around the existing procfs reader. See
+[worker contract](persistence-observation-worker.md) and [branch map](development-branches.md).
+
+- Fixed isolated Python module, clean environment, no shell or privilege increase;
+  shared UID/GID/saved-ID/selection/ABI checks run before spawn and in the child.
+- Parent enforces one absolute running-worker deadline with nonblocking bounded
+  output, requires successful exit and rejects malformed/conflicting IPC records.
+- Catchable failures/interruption kill/reap only the owned worker and close its
+  channel. Unconfirmed cleanup retains Popen ownership and reports explicit failure.
+- Child self-timer covers normal running reads after startup. Process creation,
+  scheduling and uninterruptible kill/reap delays are not hard realtime guarantees;
+  startup before self-timer arming and whole installed service lifetime remain gates.
+- Fixed the prior extreme-integer deadline diagnostic (RED→GREEN) as part of shared
+  parent/worker budget validation. NUL result metadata rejection also observed RED→GREEN.
+- Independent review found three important interruption/alarm bugs; regressions
+  reproduced them before repair. Preserve child ownership through interrupted
+  construction/cleanup, defer SIGINT across handle transfer and unblock inherited
+  worker SIGALRM. Real SIGINT coverage confirms parent mask restoration.
+- Fresh full launcher verification: **305 passed** (31 worker and 31 observer
+  cases); Ruff format/check, strict mypy (15 source files) and whitespace passed.
+  No API/agent/native/PostgreSQL changes; those suites were not rerun here.
+
+No installed acceptance, root metadata access, service/CLI enable, rule, journal or
+Incident change. Task 2 remains incomplete; Tasks 3–6 stay gated. This is a bounded
+development component, not installed service acceptance or a new user command.
+
 ## Persistence process observer — 2026-10-20, Task 2 still incomplete
 
 Created `feature/persistence-process-observer` from `3662286`, only for pinned

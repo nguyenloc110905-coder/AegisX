@@ -46,7 +46,10 @@ The observer adds no privilege and does not invoke sudo or a shell.
 The supplied monotonic deadline must be within two seconds. Checks run around
 operations and reject a result that arrives late. **This is not hard cancellation
 of an individual blocked kernel syscall.** Future installed orchestration must
-also own an outer worker with enforced timeout/cleanup. This component does not
+also own an outer worker with enforced timeout/cleanup. The child
+[observation-worker branch](persistence-observation-worker.md) now implements
+that ordinary-user wrapper, with explicit startup/scheduling/cleanup limits.
+The direct reader itself remains cooperative. This component does not
 extend the native helper's approved deadline or guarantee capture fits every host.
 
 Ordinary-user access to another UID's namespace/FD metadata can be denied. That
@@ -76,10 +79,10 @@ ABI refusal and handle cleanup on interruption.
 
 Independent review found an incomplete privilege guard (GID/saved IDs), reproduced
 without changing real privileges. Added refusal tests observed RED, then GREEN
-after repair. A review minor remains: an astronomically large integer deadline
-can raise `OverflowError` before any handle opens, rather than the normal refusal
-exception. Normal callers should pass a finite `monotonic() + small_float` value;
-this internal component is not exposed through CLI/configuration.
+after repair. The earlier oversized-integer deadline diagnostic at checkpoint
+`d36dab0` is fixed in the observation-worker child branch by checking the bounded
+numeric range before conversion (regression RED→GREEN). Normal callers pass a
+finite `monotonic() + small_float` value; this component has no public CLI.
 
 Fresh checks: full launcher **273 passed**, including **30 observer tests**;
 Ruff format/check and strict mypy (14 source files) passed. To reproduce the

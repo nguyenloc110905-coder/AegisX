@@ -195,19 +195,13 @@ class _Reader:
         return KernelSample(first, status, group, namespaces, ((3, target),), info)
 
 
-def capture_process_evidence(
+def _validate_selection(
     pid: int,
     *,
     expected_start_ticks: int,
     expected_cgroup: str,
     deadline: float,
-) -> ProcessEvidence:
-    """Capture two samples for an already selected process, without escalation.
-
-    The caller must independently establish owned service/executable identity.
-    A PermissionError is refusal, never permission to retry as root or return a
-    partial observation. This function is not a full sandbox proof callback.
-    """
+) -> None:
     now = monotonic()
     if (
         sys.platform != "linux"
@@ -237,10 +231,31 @@ def capture_process_evidence(
         or len(expected_cgroup) > 4096
         or any(ord(c) < 32 for c in expected_cgroup)
         or type(deadline) not in {int, float}
-        or not math.isfinite(deadline)
         or not now < deadline <= now + 2
+        or not math.isfinite(deadline)
     ):
         raise ProcessObservationError("invalid process selection or observation budget")
+
+
+def capture_process_evidence(
+    pid: int,
+    *,
+    expected_start_ticks: int,
+    expected_cgroup: str,
+    deadline: float,
+) -> ProcessEvidence:
+    """Capture two samples for an already selected process, without escalation.
+
+    The caller must independently establish owned service/executable identity.
+    A PermissionError is refusal, never permission to retry as root or return a
+    partial observation. This function is not a full sandbox proof callback.
+    """
+    _validate_selection(
+        pid,
+        expected_start_ticks=expected_start_ticks,
+        expected_cgroup=expected_cgroup,
+        deadline=deadline,
+    )
     try:
         with ExitStack() as stack:
             reader = _Reader(stack, pid, expected_start_ticks, expected_cgroup, deadline)

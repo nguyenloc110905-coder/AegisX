@@ -82,6 +82,11 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   establish installed helper trust, privileged acquisition or hard cancellation.
   See [observer limits](persistence-process-observer.md) and
   [branch bases/scopes](development-branches.md).
+- `feature/persistence-observation-worker` wraps that reader in a fixed ordinary-user
+  child: parent-enforced running deadline, bounded nonblocking IPC, strict result
+  structure/selection and explicit owned-child cleanup failure. It does not make
+  process startup/OS kill latency realtime-safe or provide privileged acquisition;
+  [worker limits](persistence-observation-worker.md) remain part of the acceptance gate.
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or

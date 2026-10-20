@@ -386,3 +386,10 @@ def test_non_64_bit_interpreter_is_refused_before_native_statfs(
             expected_cgroup="/fixture",
             deadline=monotonic() + 1,
         )
+
+
+def test_astronomical_integer_deadline_is_normal_refusal_before_any_io() -> None:
+    with pytest.raises(ProcessObservationError):
+        capture_process_evidence(
+            os.getpid(), expected_start_ticks=1, expected_cgroup="/fixture", deadline=10**1000
+        )
