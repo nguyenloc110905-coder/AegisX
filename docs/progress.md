@@ -1,5 +1,25 @@
 # Progress
 
+## Persistence installed verifier — acquisition gate, 2026-10-20
+
+Task 2 remains incomplete. Read-only host checks confirmed ordinary-user access
+to `/proc/self/ns/mnt`, but namespace/FD inspection of PID 1 fails with errno 13.
+The fixed Persistence helper/unit files are absent and the socket load state is
+`not-found`; no installed-helper acceptance was run. PID 1 is only an access
+characterization, not the target helper or a sandbox compatibility verdict.
+
+The current observer/worker adds no rights and refuses root Python. The approved
+design requires independent privileged evidence but has no specified acquisition
+interface. Connecting these ordinary-user components alone cannot finish that
+gate. A one-shot native acceptance verifier is recommended for design review,
+not implemented or installed. See [evidence and alternatives](validation/2026-10-20-persistence-verifier-acquisition-gate.md).
+
+No source changes, sudo, service/capability/config changes or new tests were made
+for this investigation. No rule or journal integration started; Tasks 3–6 stay
+gated. Only documentation/whitespace checks apply to this report, not a fresh
+claim about the earlier test suite. The conditional 3–5 day estimate is not a
+commitment while acquisition design/host feasibility remains unresolved.
+
 ## Persistence observation worker — 2026-10-20, Task 2 still incomplete
 
 Small stacked branch `feature/persistence-observation-worker` from `d36dab0`:
