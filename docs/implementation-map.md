@@ -70,6 +70,12 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   Its 52 isolated tests do not install host services. Enable/disable CLI and a real
   installed-sandbox verifier are still absent; passing preparation does not enable
   capture. See [installer transaction contract](persistence-installer.md).
+- A separate `feature/persistence-sandbox-verifier` branch adds only pure process
+  evidence validation (`persistence_process_proof.py`): coherent incarnations,
+  exact post-handoff privileges/namespaces/cgroup and FD shape/identity. It returns
+  a typed partial result, not full installed acceptance. Trusted collection, mount
+  allowlist and service-lifetime proof remain missing; see
+  [process-proof boundary](persistence-process-proof.md).
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or

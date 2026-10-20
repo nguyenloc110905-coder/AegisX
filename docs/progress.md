@@ -1,5 +1,30 @@
 # Progress
 
+## Persistence process-boundary validator — 2026-10-20, Task 2 still incomplete
+
+Split the next component onto `feature/persistence-sandbox-verifier`, stacked on
+installer checkpoint `bbdb88e`; no CLI, rules, journal/schema or host changes.
+See [the component boundary](persistence-process-proof.md).
+
+- Pure validation of two supplied kernel observations per role: stable PID/start
+  time/parent, exact capability sets, NoNewPrivs/seccomp mode, one thread, expected
+  service cgroup and namespace topology, and only the permitted FD 3.
+- Match scanner socket inode and separately supplied admission inode/mount identity;
+  reject missing/duplicate/oversized evidence, PID reuse and outside descriptors.
+- Return a typed partial result, not the installer's full-proof digest. This module
+  does not acquire trusted host evidence, inspect mounts/filter contents, run sudo
+  or establish actual installed sandbox acceptance.
+- Tests include hand-derived malformed/benign profile variants and real read-only
+  local proc stat/fdinfo parsing. Initial tests failed before implementation; a
+  malformed multi-character state regression also failed before repair.
+
+Fresh verification: **243 launcher tests**, including **64 process-proof tests**;
+Ruff format/check, strict mypy (13 source files) and whitespace checks passed.
+Independent read-only review reran all 64 focused tests and reported no findings.
+API/PostgreSQL/agent/native code were unchanged and their suites were not rerun in
+this branch. Existing evidence, Incident semantics, realtime helper and installed
+CLI remain unchanged. Tasks 3–6 stay gated by the missing full installed-service proof.
+
 ## Persistence installer transactions — 2026-10-20, Task 2 still incomplete
 
 Implemented the internal fixed-path install/upgrade/disable transaction engine,
