@@ -59,14 +59,17 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   nested-mount rejection, anonymous private root/PID/proc view, outside-FD closure,
   capability reduction, scanner/supervisor seccomp and bounded own-child lifecycle.
   Rootless kernel fixtures pass and main invokes the guarded activated-service
-  entrypoint; ordinary invocation fails closed. Installer and installed-service
-  acceptance remain absent; this adds no Event/Detection coverage yet. See the
+  entrypoint; ordinary invocation fails closed. Installed-service
+  acceptance remains absent; this adds no Event/Detection coverage yet. See the
   2026-10-19 runtime assembly progress entry.
 - Persistence installer preparation now inspects pinned ELF metadata and its
   trusted runtime closure without executing the source artifact, renders the
   fixed per-connection units and exposes a read-only development `persistence-check`.
-  Privileged transactions, consent, rollback and installed-service proof are
-  still absent; passing preparation does not enable capture.
+  The internal `persistence_transaction.py` now implements fixed-path staging,
+  confirmation/receipt, upgrade/disable rollback and uncertain-command recovery.
+  Its 52 isolated tests do not install host services. Enable/disable CLI and a real
+  installed-sandbox verifier are still absent; passing preparation does not enable
+  capture. See [installer transaction contract](persistence-installer.md).
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or

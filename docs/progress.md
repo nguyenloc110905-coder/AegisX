@@ -1,5 +1,41 @@
 # Progress
 
+## Persistence installer transactions — 2026-10-20, Task 2 still incomplete
+
+Implemented the internal fixed-path install/upgrade/disable transaction engine,
+not exposed through enable/disable CLI and not installed on the host. This
+supersedes the previous entry's missing transaction/rollback code, not its
+installed-sandbox acceptance gate. See [transaction contract](persistence-installer.md).
+
+- Explicit confirmation, nonroot Python orchestration, absolute trusted tools and
+  sanitized sudo environment; no supplied password stored or editable code run as root.
+- Stage/hash five fixed files before quiescing the old collector, preserve verified
+  backups, reload systemd, provision admission state without truncation, temporarily
+  start for required verification and only then enable boot/commit a private receipt.
+- Guard parent paths, modes, links/capabilities, boot-enable links and effective
+  systemd ownership/overrides. Reject duplicate receipt keys and adoption of another
+  UID's root policy. Revalidate receipt parents and final hashes before commit.
+- Restore old files, exact receipt and previous lifecycle state on completed-command
+  failures. If stopping fails or privileged-command completion is uncertain, retain
+  lock/backups instead of racing live work. Post-commit cleanup never attempts an
+  impossible rollback after backup deletion. Stale transactions require manual recovery.
+- Disable preserves local journal/evidence, realtime consent, eBPF helper and admission
+  bytes. An absent installation is an idempotent no-op. No recursive data deletion.
+- Tests reproduced first-install missing-unit failure, unsafe receipt/policy adoption,
+  rollback replacing possibly live files, and committing after ineffective enable or
+  post-verification payload change. Added regressions and verified repairs.
+
+Fresh verification: **179 launcher tests** (including **52 transaction tests**),
+**291 agent tests**, **79 native tests**; launcher/agent Ruff format/check and strict
+mypy (12/33 source files), Cargo format/Clippy. Read-only development preparation
+passed with three root-controlled dependencies. `git diff --check` passed.
+API/PostgreSQL/migrations/eBPF source were unchanged and not rerun.
+
+Remaining: real bounded installed-sandbox verifier, CLI integration/consent, target
+systemd/SELinux compatibility and consented installed-service acceptance. Fixture
+proof digests are not real sandbox acceptance. No sudo, host service installation,
+merge or push was performed. Tasks 3–6 stay gated; main is unchanged.
+
 ## Persistence installer preparation — 2026-10-19, Task 2 still incomplete
 
 Added unprivileged artifact/runtime inspection and deterministic socket/service

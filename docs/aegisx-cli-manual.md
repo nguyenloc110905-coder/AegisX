@@ -422,5 +422,8 @@ cargo build --release --manifest-path components/persistence-helper/Cargo.toml
 The check does not execute that artifact, require sudo, start PostgreSQL, change
 services, write consent or collect configuration. Success means **preparation
 passed**, not that a privileged sandbox was accepted or Persistence detection is
-running. Installation/upgrade/disable/rollback are not implemented yet; do not
-manually grant file capabilities, setuid or passwordless sudo to this helper.
+running. Internal installation/upgrade/disable/rollback transactions now have
+isolated tests, but there is no user-facing enable/disable command or real
+installed-sandbox verifier yet. **Do not call the internal installer with a fake
+proof callback**, or manually grant file capabilities, setuid or passwordless
+sudo to this helper. See [the current installer boundary](persistence-installer.md).
