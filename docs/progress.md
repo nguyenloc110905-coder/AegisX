@@ -1,5 +1,31 @@
 # Progress
 
+## Persistence process observer — 2026-10-20, Task 2 still incomplete
+
+Created `feature/persistence-process-observer` from `3662286`, only for pinned
+ordinary-user kernel metadata acquisition. See [branch map](development-branches.md)
+and [reader contract](persistence-process-observer.md).
+
+- Pin pidfd/procfs/namespace handles; bind pidfd identity to the procfs view and
+  recheck incarnation, cgroup and liveness around two samples. Verify filesystem
+  types, enforce bounded reads/exact FD inventory, and never follow FD targets.
+- Return only the existing typed process evidence. No sudo, root Python, target
+  mutation, full-proof digest or installed-service discovery/enable is added.
+- Real owned-child tests cover successful acquisition. Fault tests cover process
+  exit, denied access, fake procfs, byte/time bounds, changed namespace and resource
+  cleanup. The pidfd/procfs binding regression was observed RED then GREEN.
+- Independent review reproduced missing GID/saved-ID refusal; added tests observed
+  RED then GREEN after repair. Also reject incompatible native statfs ABI before I/O.
+
+The observation budget is cooperative, not hard syscall cancellation. Privileged
+helper metadata access still needs a separate authorized acquisition path; do not
+run this Python module as root. Full installed sandbox acceptance and Tasks 3–6
+remain gated. A minor internal oversized-integer deadline diagnostic is documented.
+Fresh verification: **273 launcher tests**, including **30 observer tests**;
+Ruff format/check, strict mypy (14 source files) and whitespace checks passed.
+No main merge/push or host service changes were performed; API/agent/native/eBPF
+code is unchanged and those suites were not rerun for this launcher-only branch.
+
 ## Persistence process-boundary validator — 2026-10-20, Task 2 still incomplete
 
 Split the next component onto `feature/persistence-sandbox-verifier`, stacked on

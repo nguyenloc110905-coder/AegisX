@@ -60,7 +60,10 @@ cgroup v1 or missing kernel fields. An unsupported profile must fail closed.
 The trusted observer must collect from the correct owned unit/process incarnation,
 pin relevant identities/namespace handles across reads, enforce its own time and
 output bounds, and collect complete descriptor inventories before the scanner
-begins opening files. None of that acquisition is implemented in this component.
+begins opening files. Acquisition is separate from this validator. The child
+[observer branch](persistence-process-observer.md) now provides pinned ordinary-user
+procfs reads; authorized privileged acquisition and a hard outer deadline remain
+missing. It is not installed-service acceptance.
 
 For kernel field meaning, see Linux man-pages on
 [process status/NSpid](https://man7.org/linux/man-pages/man5/proc_pid_status.5.html)
