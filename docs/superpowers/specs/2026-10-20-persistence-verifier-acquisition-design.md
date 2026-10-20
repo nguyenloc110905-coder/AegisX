@@ -1,8 +1,9 @@
 # Persistence acceptance verifier — privileged acquisition amendment
 
 Date: 2026-10-20
-Status: **Draft for written review.** The user approved the one-shot native
-verifier direction, not this written specification or host installation.
+Status: **Written specification approved in chat** by the user's 2026-10-20
+"làm đi tốc độ" after the written-spec handoff. The implementation plan awaits
+review; host installation still requires separate consent.
 
 ## Intent and precedence
 

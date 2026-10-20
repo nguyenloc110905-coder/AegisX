@@ -1,5 +1,17 @@
 # Progress
 
+## Native verifier implementation plan — awaiting review, 2026-10-20
+
+The user approved the written acquisition direction/spec and requested faster
+execution. The [ordered plan](superpowers/plans/2026-10-20-persistence-verifier-acquisition.md)
+groups work into native acquisition, ordinary-user/full-acceptance coordination,
+transaction/consent integration and consented host verification. It preserves
+inline execution with one final review and requires plan review before code.
+No product source, dependency or privilege changes have been made. The local
+`libsystemd.pc` development metadata is absent; the plan uses the existing native
+runtime SONAME without silently installing development packages. Task 2 and its
+installed acceptance gate remain incomplete.
+
 ## Native verifier acquisition amendment — draft, 2026-10-20
 
 The user approved the one-shot native verifier direction and necessary elevated
