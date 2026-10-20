@@ -1,5 +1,16 @@
 # Progress
 
+## Native verifier acquisition amendment — draft, 2026-10-20
+
+The user approved the one-shot native verifier direction and necessary elevated
+rights, not permanent root for agent/Python or host installation. A separate
+documentation branch contains the [written amendment for review](superpowers/specs/2026-10-20-persistence-verifier-acquisition-design.md).
+It specifies a fixed trusted executable, temporary inspection capabilities,
+ordinary-user client coordination, bounded native acquisition, consent/receipt
+v2 changes and recovery on uncertain completion. It does not implement any of
+these changes or weaken the original full sandbox acceptance gate. Task 2 remains
+incomplete and Tasks 3–6 remain gated. Written-spec review precedes a new plan.
+
 ## Persistence installed verifier — acquisition gate, 2026-10-20
 
 Task 2 remains incomplete. Read-only host checks confirmed ordinary-user access

@@ -9,6 +9,7 @@ existing branches/worktrees have not been changed or deleted.
 | `feature/persistence-sandbox-verifier` | `feature/persistence-evidence` at `bbdb88e` | Only pure process-profile validation, tests/docs; checkpoint `3662286`. |
 | `feature/persistence-process-observer` | `feature/persistence-sandbox-verifier` at `3662286` | Only pinned unprivileged kernel metadata acquisition, tests/docs and this branch map. |
 | `feature/persistence-observation-worker` | `feature/persistence-process-observer` at `d36dab0` | Only owned subprocess/deadline/IPC cleanup around the reader, including its shared budget guard. |
+| `docs/persistence-verifier-design` | `feature/persistence-observation-worker` at `cae5d6b` | Only the proposed privileged-acquisition amendment and review/progress documentation; no implementation. |
 
 These are stacked branches: a child inherits its base's commits. Review its own
 change using the recorded base, not the whole inherited history. For example,
