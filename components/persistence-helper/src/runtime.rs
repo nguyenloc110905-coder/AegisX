@@ -344,6 +344,66 @@ mod tests {
             drop(helper);
             drop(pins);
             drop(lease);
+            if mode == "observe" {
+                // Exercise the independent reader against an actual assembled
+                // private view, not a hand-written mount/status response. This
+                // remains an owned rootless namespace fixture, not host root.
+                let limit = Instant::now() + Duration::from_secs(1);
+                loop {
+                    let observation = (|| -> Result<(), crate::verification::VerifyError> {
+                        use crate::verification::process::{PinnedProcess, ProcRoot};
+                        let procfs = ProcRoot::open()?;
+                        let group =
+                            std::fs::read_to_string(format!("/proc/{coordinator}/cgroup")).unwrap();
+                        let executable =
+                            std::fs::File::open(std::env::current_exe().unwrap()).unwrap();
+                        let supervisor = PinnedProcess::capture(
+                            &procfs,
+                            coordinator as u32,
+                            &group,
+                            &executable,
+                        )?;
+                        let scanner = PinnedProcess::capture(
+                            &procfs,
+                            supervisor.scanner_pid()?,
+                            &group,
+                            &executable,
+                        )?;
+                        scanner.verify_role(true)?;
+                        let view = scanner
+                            .root_view()
+                            .map_err(|_| crate::verification::VerifyError("NATIVE_VIEW_STAGE"))?;
+                        assert!(
+                            view.as_array()
+                                .unwrap()
+                                .iter()
+                                .any(|entry| entry["path"] == "etc/systemd/system/fixture.service")
+                        );
+                        assert!(
+                            view.as_array()
+                                .unwrap()
+                                .iter()
+                                .any(|entry| entry["path"] == "proc/1/fd/3")
+                        );
+                        assert!(
+                            view.as_array()
+                                .unwrap()
+                                .iter()
+                                .all(|entry| entry["readonly"] == true)
+                        );
+                        assert!(scanner.mountinfo()?.is_none()); // Detached root: never treat empty mountinfo as complete topology.
+                        Ok(())
+                    })();
+                    if observation.is_ok() {
+                        break;
+                    }
+                    assert!(
+                        Instant::now() < limit,
+                        "native observation failed: {observation:?}"
+                    );
+                    std::thread::sleep(Duration::from_millis(2));
+                }
+            }
             if mode == "silent" || mode == "deadline" {
                 let contender = std::fs::File::open(root.path().join("lease")).unwrap();
                 assert_eq!(
@@ -444,6 +504,7 @@ mod tests {
         }
         for mode in [
             "valid",
+            "observe",
             "missing",
             "nested",
             "malformed",

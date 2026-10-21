@@ -8,7 +8,7 @@
 
 **Tech Stack:** Existing Rust/libc/serde/SHA-256, native libsystemd ABI, Python/pytest/Ruff/strict mypy, existing installer and process validator.
 
-**Spec:** `docs/superpowers/specs/2026-10-20-persistence-verifier-acquisition-design.md`, direction/written specification approved by the user's 2026-10-20 go-ahead. This plan still requires review before execution.
+**Spec:** `docs/superpowers/specs/2026-10-20-persistence-verifier-acquisition-design.md`, direction/written specification approved by the user's 2026-10-20 go-ahead. Execution approved by the user's 2026-10-21 go-ahead. The native acquisition checkpoint does not complete the full installed acceptance gate.
 
 ## Global Constraints
 
@@ -103,7 +103,7 @@
 ## Execution and handoff
 
 Use inline execution, preserving the current approach, with one fresh final review.
-This document needs the user's review before code begins. After approval, proceed
+The user approved execution on 2026-10-21. Proceed
 continuously through implementation; stop only at a real design/security change,
 missing host-install consent or failed mandatory acceptance requirement.
 

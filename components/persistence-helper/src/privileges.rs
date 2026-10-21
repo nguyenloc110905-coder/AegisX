@@ -135,6 +135,29 @@ pub fn drop_to_supervisor() -> Result<(), PrivilegeFailure> {
     drop_setup(0)
 }
 
+/// Independent verifier only: never give these inspection rights to the scanner.
+pub(crate) fn drop_to_verifier() -> Result<(), PrivilegeFailure> {
+    let (mut real, mut effective, mut saved) = (0, 0, 0);
+    let mask = (1_u64 << 2) | (1_u64 << 19);
+    if unsafe { libc::getresuid(&mut real, &mut effective, &mut saved) } != 0
+        || (real, effective, saved) != (0, 0, 0)
+    {
+        return Err(PrivilegeFailure);
+    }
+    apply_boundary(mask)?;
+    if capabilities()?
+        != (Capabilities {
+            effective: mask,
+            permitted: mask,
+            inheritable: 0,
+            bounding: mask,
+        })
+    {
+        return Err(PrivilegeFailure);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 pub(crate) fn prepare_fixture_setup() -> Result<(), PrivilegeFailure> {
     apply_boundary(SETUP)
@@ -143,6 +166,31 @@ pub(crate) fn prepare_fixture_setup() -> Result<(), PrivilegeFailure> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn verifier_drops_to_inspection_only_and_cannot_regain_setup_rights() {
+        if std::env::var_os("AEGISX_PRIVILEGE_CHILD").is_some() {
+            drop_to_verifier().unwrap();
+            assert_eq!(
+                capabilities().unwrap(),
+                Capabilities {
+                    effective: 524292,
+                    permitted: 524292,
+                    inheritable: 0,
+                    bounding: 524292
+                }
+            );
+            assert_eq!(
+                unsafe { libc::prctl(libc::PR_GET_NO_NEW_PRIVS, 0, 0, 0, 0) },
+                1
+            );
+            assert_kernel_rejects_regain(SETUP);
+            return;
+        }
+        child_test(
+            "privileges::tests::verifier_drops_to_inspection_only_and_cannot_regain_setup_rights",
+        );
+    }
 
     fn assert_kernel_rejects_regain(mask: u64) {
         let header = CapHeader {

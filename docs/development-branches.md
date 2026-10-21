@@ -1,6 +1,6 @@
 # Current Persistence development branches
 
-Snapshot: 2026-10-20. This table covers the active Persistence stack only; other
+Snapshot: 2026-10-21. This table covers the active Persistence stack only; other
 existing branches/worktrees have not been changed or deleted.
 
 | Branch | Verified base | Scope since that base |
@@ -10,6 +10,7 @@ existing branches/worktrees have not been changed or deleted.
 | `feature/persistence-process-observer` | `feature/persistence-sandbox-verifier` at `3662286` | Only pinned unprivileged kernel metadata acquisition, tests/docs and this branch map. |
 | `feature/persistence-observation-worker` | `feature/persistence-process-observer` at `d36dab0` | Only owned subprocess/deadline/IPC cleanup around the reader, including its shared budget guard. |
 | `docs/persistence-verifier-design` | `feature/persistence-observation-worker` at `cae5d6b` | Only the proposed privileged-acquisition amendment and review/progress documentation; no implementation. |
+| `feature/persistence-native-verifier` | `docs/persistence-verifier-design` at `86000b2` | Native bounded acquisition session only, tests and docs. No Python coordinator/receipt-v2 wiring, privileged install or full installed acceptance. |
 
 These are stacked branches: a child inherits its base's commits. Review its own
 change using the recorded base, not the whole inherited history. For example,

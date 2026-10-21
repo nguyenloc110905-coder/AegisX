@@ -1,6 +1,45 @@
 # Progress
 
-## Native verifier implementation plan — awaiting review, 2026-10-20
+## Native verifier acquisition checkpoint — 2026-10-21
+
+The user's go-ahead approved implementation of the written acquisition plan.
+Work is isolated on `feature/persistence-native-verifier` from `86000b2`; main's
+unrelated changes are untouched. Native entrypoint/session, system-manager
+selection, pinned process/namespace evidence and complete bounded private-view
+inspection are implemented. See [scope, protocol and remaining gates](persistence-native-verifier.md).
+
+Independent review identified two Important protocol/deadline defects. New tests
+reproduced both before repairs: observation now includes serialization/output in
+its own budget, conservatively capped by process birth plus the unchanged
+two-second request window; FINISH requires EOF and rejects trailing bytes. The
+same repair pass includes exact JSON-array inventory accounting and bounded
+pre-READY failure categories. Review also confirms that the authenticated root
+system bus is part of the native TCB, not contained merely by two capability bits.
+
+No root install, sudo, service/config mutation or installed acceptance occurred.
+The local Fedora global service drop-in is currently refused, not silently
+whitelisted. Coordinator/full-proof validation, receipt v2 and consent CLI are
+still absent. This is **not** completion of the original Task 2 or the entire
+new verifier plan; original Tasks 3–6 remain blocked. Verification results for
+this checkpoint:
+
+- Native `cargo test` and `cargo test --release`: each **99 passed, 2 ignored**.
+  Both ignored read-only host-manager tests were then explicitly run: **2 passed**.
+  Rootless assembled collector/scanner observation is covered; no installed-root
+  acceptance is implied by these counts.
+- Native `cargo fmt --check` and all-target Clippy with `-D warnings`: passed.
+- Full launcher suite: **305 passed**. Launcher Ruff check/format (27 files) and
+  strict mypy (15 source files): passed. No launcher source changed here.
+- `git diff --check`: passed. API, agent, PostgreSQL/migrations and Compose were
+  not rerun for this isolated native checkpoint; full-plan verification is pending.
+
+Host installation is not authorized by code approval. Even with later consent,
+the observed global service drop-in must be reviewed under the approved effective
+unit-policy boundary before real acceptance; widening that policy is not part of
+this checkpoint. The private native wire protocol is implemented/tested, not yet
+integrated with the installed `aegisx` command.
+
+## Native verifier implementation plan — historical review checkpoint, 2026-10-20
 
 The user approved the written acquisition direction/spec and requested faster
 execution. The [ordered plan](superpowers/plans/2026-10-20-persistence-verifier-acquisition.md)

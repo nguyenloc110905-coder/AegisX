@@ -55,6 +55,13 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Partially implemented
 
+- Native Persistence acquisition verifier on `feature/persistence-native-verifier`:
+  fixed no-argument entrypoint, two-capability inspection boundary, authenticated
+  native system-manager queries, pinned procfs/namespace evidence, complete bounded
+  private-view metadata graph and strict READY/OBSERVE/FINISH framing. Acquisition
+  is explicitly partial proof; no coordinator, receipt-v2/consent CLI or installed
+  full acceptance yet. Host global drop-ins are refused, not implicitly trusted.
+  See [native verifier](persistence-native-verifier.md). Original Tasks 3–6 stay gated.
 - Persistence native runtime now assembles fixed-source descriptor pinning and
   nested-mount rejection, anonymous private root/PID/proc view, outside-FD closure,
   capability reduction, scanner/supervisor seccomp and bounded own-child lifecycle.

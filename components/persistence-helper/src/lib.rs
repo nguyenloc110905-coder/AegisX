@@ -13,4 +13,5 @@ pub mod sources;
 mod supervisor;
 pub mod syscall_filter;
 pub mod types;
+pub mod verification;
 mod watchdog;
