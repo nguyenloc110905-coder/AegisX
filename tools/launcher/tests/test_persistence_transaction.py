@@ -3,11 +3,14 @@ import json
 import os
 import shutil
 import stat
+import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from test_persistence_verification import installed_boundary_without_privilege, owned_native
 
+from aegisx_launcher import persistence_verification as verification
 from aegisx_launcher.commands import CommandResult, CommandRunner
 from aegisx_launcher.persistence_installer import PersistenceInstallError
 from aegisx_launcher.persistence_transaction import (
@@ -15,6 +18,7 @@ from aegisx_launcher.persistence_transaction import (
     PersistenceLayout,
     PersistenceRecoveryError,
 )
+from aegisx_launcher.persistence_verification import VerificationCompletionUnknown
 
 PROOF = "a" * 64  # A transaction-test adapter result, NEVER a host acceptance claim.
 
@@ -182,6 +186,78 @@ def test_upgrade_proof_failure_restores_previous_files_receipt_and_socket_state(
     assert installer.layout.receipt.read_bytes() == old_receipt
     assert system.active and system.enabled
     assert not installer.layout.lock.exists()
+
+
+def test_unknown_native_completion_preserves_upgrade_lock_backup_and_old_receipt(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+) -> None:
+    installer, _system = installation
+    installer.install(confirmed=True, verify=lambda: PROOF)
+    previous_receipt = installer.layout.receipt.read_bytes()
+    helper = installer.layout.files["helper"][0]
+    old_helper = helper.read_bytes()
+    installer.layout.rate.write_bytes(b"r" * 64)
+    with installer.layout.source.open("ab") as stream:
+        stream.write(b"upgrade fixture")
+    wrapper = subprocess.Popen(("/usr/bin/true",))  # An exited wrapper is NOT native proof.
+    wrapper.wait(timeout=2)
+
+    def unknown() -> str:
+        raise VerificationCompletionUnknown(wrapper)
+
+    with pytest.raises(VerificationCompletionUnknown) as error:
+        installer.install(confirmed=True, verify=unknown)
+    assert error.value.process is wrapper
+    assert installer.layout.lock.is_dir()
+    assert installer.layout.receipt.read_bytes() == previous_receipt
+    assert helper.read_bytes() == installer.layout.source.read_bytes()
+    assert helper.with_name(helper.name + ".previous").read_bytes() == old_helper
+    assert installer.layout.rate.read_bytes() == b"r" * 64
+
+
+def test_public_verifier_final_interrupt_cannot_trigger_transaction_rollback(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    installer, _system = installation
+    installer.install(confirmed=True, verify=lambda: PROOF)
+    receipt = installer.layout.receipt.read_bytes()
+    helper = installer.layout.files["helper"][0]
+    before = helper.read_bytes()
+    with installer.layout.source.open("ab") as stream:
+        stream.write(b"new fixture release")
+    installed_boundary_without_privilege(monkeypatch)
+    process, _expected = owned_native("early")
+    monkeypatch.setattr(verification, "_OwnedNative", lambda: process)
+
+    def unknown(*args: object) -> None:
+        raise VerificationCompletionUnknown(process)
+
+    monkeypatch.setattr(verification, "_coordinate", unknown)
+    calls = 0
+
+    def mask(*args: object) -> set[int]:
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            raise KeyboardInterrupt
+        return set()
+
+    monkeypatch.setattr(verification.signal, "pthread_sigmask", mask)
+
+    def verify() -> str:
+        verification.InstalledVerifier().acquire(confirmed=True)
+        raise AssertionError("unexpected completed acquisition")
+
+    try:
+        with pytest.raises(VerificationCompletionUnknown):
+            installer.install(confirmed=True, verify=verify)
+        assert installer.layout.lock.is_dir()
+        assert installer.layout.receipt.read_bytes() == receipt
+        assert helper.read_bytes() == installer.layout.source.read_bytes()
+        assert helper.with_name(helper.name + ".previous").read_bytes() == before
+    finally:
+        process.wait(timeout=2)
 
 
 def test_disable_preserves_journal_realtime_and_rate(

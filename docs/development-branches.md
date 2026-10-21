@@ -11,6 +11,7 @@ existing branches/worktrees have not been changed or deleted.
 | `feature/persistence-observation-worker` | `feature/persistence-process-observer` at `d36dab0` | Only owned subprocess/deadline/IPC cleanup around the reader, including its shared budget guard. |
 | `docs/persistence-verifier-design` | `feature/persistence-observation-worker` at `cae5d6b` | Only the proposed privileged-acquisition amendment and review/progress documentation; no implementation. |
 | `feature/persistence-native-verifier` | `docs/persistence-verifier-design` at `86000b2` | Native bounded acquisition session only, tests and docs. No Python coordinator/receipt-v2 wiring, privileged install or full installed acceptance. |
+| `feature/persistence-verifier-coordinator` | `feature/persistence-native-verifier` at `2d516ff` | Ordinary-user native-report decoding and pipe/socket coordination; uncertain-completion recovery tests. Partial Task 2, no full acceptance digest, receipt-v2, host install or new rules. |
 
 These are stacked branches: a child inherits its base's commits. Review its own
 change using the recorded base, not the whole inherited history. For example,

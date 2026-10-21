@@ -1,5 +1,35 @@
 # Progress
 
+## Ordinary-user verifier coordinator — 2026-10-21, Task 2 in progress
+
+Small stacked branch `feature/persistence-verifier-coordinator` from `2d516ff`.
+Added strict native-report decoding through the existing process-profile proof,
+private-view/source coherence checks and real pipe/socket session coordination.
+Separate terminal sudo authentication and fixed trusted native invocation are
+library-only; no host installation, native privileged launch, CLI enable wiring,
+receipt v2 or new permission has been performed. See [implemented boundary and
+remaining gates](persistence-verifier-coordinator.md).
+
+Typed acquisition and raw snapshot response are deliberately not an installer
+proof digest. Full installed acceptance remains absent, original Persistence
+Task 2 is incomplete, and original Tasks 3–6 stay blocked. Recovery tests exercise
+real temporary upgrade files: unknown native completion preserves lock/backups,
+the old receipt and admission state rather than racing file rollback. The Fedora
+global service drop-in refusal is unchanged. Final review/verification is in
+progress; full-plan acceptance is not claimed.
+
+Independent review found one Important recovery-boundary defect; four new tests
+reproduced final-mask/constructor/handoff interruptions before the repair. All
+four now pass, and a temporary-file installer regression confirms interrupted
+public acquisition cannot trigger blind rollback. Three Minor findings remain
+documented in the coordinator guide; the full adapter/receipt/host gates remain
+pending. Final launcher suite after the repair: **341 passed**. Fresh native debug
+suite: **99 passed, 2 ignored** (host-manager tests not rerun in this checkpoint).
+Launcher Ruff check/format (30 files), strict mypy (16 source files), and
+`git diff --check` passed. Native production source is unchanged from `2d516ff`;
+release/Clippy and API/agent/PostgreSQL/Compose were not rerun in this checkpoint.
+Those remain part of full-plan verification, not implied by the local test counts.
+
 ## Native verifier acquisition checkpoint — 2026-10-21
 
 The user's go-ahead approved implementation of the written acquisition plan.

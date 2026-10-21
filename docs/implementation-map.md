@@ -55,6 +55,12 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Partially implemented
 
+- Ordinary-user native-verifier coordinator on `feature/persistence-verifier-coordinator`:
+  strict acquisition decoding, existing process-profile validation, complete bounded
+  private-view/source coherence, fixed sudo/native pipe and collector socket ordering,
+  deadline/nonce/terminal-EOF handling and unknown-completion recovery protection.
+  Returns only partial proof plus raw response; no installed acceptance digest,
+  receipt-v2 or lifecycle CLI. See [coordinator](persistence-verifier-coordinator.md).
 - Native Persistence acquisition verifier on `feature/persistence-native-verifier`:
   fixed no-argument entrypoint, two-capability inspection boundary, authenticated
   native system-manager queries, pinned procfs/namespace evidence, complete bounded

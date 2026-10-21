@@ -1,0 +1,88 @@
+# Ordinary-user Persistence verifier coordinator
+
+2026-10-21 checkpoint, branch `feature/persistence-verifier-coordinator`, base
+`2d516ff`. This is part of native-verifier plan Task 2, **not complete installed
+acceptance**, an installer enable path or new Persistence detection coverage.
+
+## Implemented boundary
+
+`tools/launcher/src/aegisx_launcher/persistence_verification.py` adds:
+
+- `decode_acquisition`: strict bounded duplicate-free JSON, exact version/profile,
+  expected collector/verifier hashes, canonical boot identity and boottime interval.
+  It maps native samples through the existing `validate_process_boundary`, checks
+  unit/InvocationID/MainPID coherence, admission inode/mount identity, the complete
+  fixed private-view graph, safe flags and source/view inode identities.
+- `AcquisitionProof`: a typed **partial** observation, never the string digest the
+  installer accepts. Unavailable sources remain explicit; they are not complete
+  empty scans. A supplied report alone cannot establish its privileged provenance.
+- `InstalledVerifier.acquire(confirmed=True)`: an ordinary-user library operation
+  for an already installed trusted release. It checks fixed artifact paths and
+  runtime dependencies, authenticates sudo separately through the terminal, then
+  starts the fixed native command with `sudo -n` and a clean environment. It does
+  not install files, accept passwords/target selectors or run Python as root.
+- Private coordination: READY before collector connect; OBSERVE and pure evidence
+  validation before the normal snapshot request; FINISH plus terminal control EOF;
+  FINISHED plus native-output EOF and successful owned-wrapper exit. Observed target
+  processes are never signaled. Clock budgets include transport and parsing and
+  do not reset for each read or frame.
+- Aggregate native output bound 4 MiB including framing, bounded snapshot response,
+  strict nonce/phase checks and nonblocking private-pipe/socket transfers. Socket
+  parents and actual peer UID are checked; an ordinary-user peer is not root proof.
+- `AcquiredSession`: partial proof plus a **raw bounded** collector response. The
+  response is JSON/framing validated, not the agent's full typed domain decoder.
+  It must not advance a baseline, emit an Event or enable installation.
+- `VerificationCompletionUnknown`: retains the owned Popen handle and inherits the
+  existing transaction no-rollback contract. A lost FINISHED, timeout, malformed
+  session or interruption after privileged startup must preserve recovery state,
+  even if the sudo wrapper has exited. No speculative kill/rollback occurs.
+
+These library operations are not wired into the public CLI. No installed-host
+operation was executed during this checkpoint. Local real subprocess/pipe/socket
+tests use only owned **unprivileged** fixtures; installer tests use a temporary
+prefix and fake only external privileged tools/systemd while doing real file I/O.
+
+## Remaining mandatory work
+
+There is intentionally no `VerifiedAcceptance` or digest-returning `verify()` yet.
+Those require the full installed acceptance suite, not a list of caller-supplied
+PASS booleans. Outstanding checks include complete typed snapshot validation,
+legitimate scan and guarded denial proof for the selected trusted release,
+multi-connection admission persistence, safe source replacement/freshness and
+service lifetime/cleanup. The acquisition path cannot prove these merely by
+seeing Seccomp=2 or a root socket peer.
+
+Receipt v2, new consent/lifecycle CLI, real installer integration and full
+repository/installed-host verification remain pending. The previously observed
+Fedora global service drop-in is still refused; no policy is widened here. Any
+change to that approved effective-unit boundary requires a separate decision.
+Host installation/testing requires explicit, separate consent. Original
+Persistence Tasks 3–6 remain gated.
+
+Independent checkpoint review found and the repair pass fixed a recovery-boundary
+bug: final signal-mask restoration could replace the unknown-completion exception.
+Four fault-injection regressions first failed, then passed after restoration and
+constructor-owned process transfer were put inside the recovery boundary. A real
+temporary-file installer regression also checks that public acquisition interrupted
+at this point preserves the old receipt, lock and backups.
+
+Three Minor findings are explicitly deferred and must be addressed before full
+acceptance/deployment: public acquisition conservatively promotes a confirmed
+pre-READY refusal to recovery-required; an unavailable source skips the otherwise
+fixed source-root type check; final Popen wait uses a monotonic timeout (a later
+BOOTTIME check rejects late success, but suspend can delay return). The latter two
+are further reasons this partial decoder/session is not a full acceptance gate.
+
+## Local checks
+
+From this worktree (no sudo or host install):
+
+```bash
+uv run --project tools/launcher pytest tools/launcher/tests/test_persistence_acceptance.py tools/launcher/tests/test_persistence_verification.py tools/launcher/tests/test_persistence_transaction.py -q
+```
+
+Final checkpoint verification: launcher **341 passed**, native debug **99 passed,
+2 ignored**, Ruff check/format **30 files**, strict mypy **16 source files** and
+whitespace checks passed. No installed-root test, API/agent/PostgreSQL/Compose or
+fresh native release verification was run here; native production source is
+unchanged from `2d516ff`.
