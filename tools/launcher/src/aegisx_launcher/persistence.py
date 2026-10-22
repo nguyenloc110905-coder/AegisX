@@ -6,6 +6,7 @@ from pathlib import Path
 
 from aegisx_launcher.persistence_installer import (
     PersistenceInstallError,
+    RuntimeDependency,
     inspect_artifact,
     inspect_runtime,
     render_units,
@@ -26,12 +27,17 @@ class PersistenceManager:
                 self._root
                 / "components/persistence-helper/target/release/aegisx-persistence-helper"
             )
-            artifact = inspect_artifact(source)
-            dependencies = inspect_runtime(artifact)
+            artifacts = []
+            dependencies: set[RuntimeDependency] = set()
+            for binary in (source, source.with_name("aegisx-persistence-verify")):
+                artifact = inspect_artifact(binary)
+                dependencies.update(inspect_runtime(artifact))
+                artifacts.append((binary.name, artifact.sha256))
         except PersistenceInstallError as error:
             print(f"[failed] {error}")
             return 1
-        print(f"[ok] native ELF artifact inspected without execution sha256={artifact.sha256}")
+        for name, digest in artifacts:
+            print(f"[ok] native ELF {name} inspected without execution sha256={digest}")
         print(f"[ok] {len(dependencies)} root-controlled runtime dependencies inspected")
         print("[info] preparation only: not installation or sandbox acceptance")
         print("[info] persistence capture is not integrated; no host changes were made")

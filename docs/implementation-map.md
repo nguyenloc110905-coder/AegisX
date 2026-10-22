@@ -55,6 +55,13 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Partially implemented
 
+- `feature/persistence-verifier-installation` adds the fixed verifier to internal
+  lifecycle transactions, exact v1/v2 receipts and fresh profile2 consent. Both
+  runtime closures are re-resolved at activation boundaries; unsafe old runtime
+  prevents rollback restart and retains recovery protection. Pre-start unit-policy
+  inspection is read-only/no-follow. Preparation checks require both binaries;
+  full acceptance adapter, public lifecycle and Event/rule integration remain absent.
+
 - `feature/persistence-systemd-profiles` implements the approved compatibility
   boundary in native `verification/unit_policy.rs`, manager effective-property
   checks and Python `persistence_unit_policy.py`. Report/profile2 binds the exact

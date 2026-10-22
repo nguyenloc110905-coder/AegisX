@@ -1,10 +1,84 @@
 """Validate native policy evidence, not caller-supplied compatibility preferences."""
 
+import hashlib
+import os
 import stat
 from typing import cast
 
 _OVERRIDE = "/usr/lib/systemd/system/service.d/10-timeout-abort.conf"
 _DIGEST = "ae6b234f92bc22f1201a7572b59b454c9809f33c80d13f361b9674e1801acc37"
+
+
+def _pin_override() -> int:
+    descriptor = os.open("/", os.O_PATH | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        parts = _OVERRIDE.lstrip("/").split("/")
+        for index, part in enumerate(parts):
+            parent = os.fstat(descriptor)
+            if parent.st_uid != 0 or parent.st_mode & 0o022:
+                raise ValueError("unsafe unit override ancestor")
+            flags = os.O_PATH | os.O_CLOEXEC | os.O_NOFOLLOW
+            if index != len(parts) - 1:
+                flags |= os.O_DIRECTORY
+            child = os.open(part, flags, dir_fd=descriptor)
+            os.close(descriptor)
+            descriptor = child
+        return descriptor
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
+def _file_identity(info: os.stat_result) -> tuple[int, ...]:
+    return (
+        info.st_dev,
+        info.st_ino,
+        info.st_mode,
+        info.st_uid,
+        info.st_gid,
+        info.st_nlink,
+        info.st_size,
+        info.st_mtime_ns,
+        info.st_ctime_ns,
+    )
+
+
+def validate_installed_overrides(paths: tuple[str, ...]) -> None:
+    """Pre-start file guard; live effective policy still requires the native verifier."""
+    if paths == ():
+        return
+    if paths != (_OVERRIDE,):
+        raise ValueError("unsupported unit override")
+    try:
+        pin = _pin_override()
+        try:
+            before = os.fstat(pin)
+            if (
+                before.st_mode != stat.S_IFREG | 0o644
+                or before.st_uid != 0
+                or before.st_gid != 0
+                or before.st_nlink != 1
+                or not 0 < before.st_size <= 4096
+            ):
+                raise ValueError("unsafe unit override file")
+            raw = os.open(f"/proc/self/fd/{pin}", os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
+            with os.fdopen(raw, "rb") as stream:
+                content = stream.read(4097)
+                if (
+                    _file_identity(before) != _file_identity(os.fstat(stream.fileno()))
+                    or hashlib.sha256(content).hexdigest() != _DIGEST
+                ):
+                    raise ValueError("changed unit override")
+            current = _pin_override()
+            try:
+                if _file_identity(before) != _file_identity(os.fstat(current)):
+                    raise ValueError("replaced unit override")
+            finally:
+                os.close(current)
+        finally:
+            os.close(pin)
+    except OSError:
+        raise ValueError("unit override is unavailable or unsafe") from None
 
 
 def _object(value: object, keys: set[str]) -> dict[str, object]:

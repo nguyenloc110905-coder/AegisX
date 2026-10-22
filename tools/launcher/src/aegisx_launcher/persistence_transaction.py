@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 from uuid import uuid4
 
 from aegisx_launcher.commands import CommandRunner
@@ -18,11 +18,13 @@ from aegisx_launcher.persistence_installer import (
     PersistenceInstallError,
     RuntimeDependency,
     _identity,
+    _inspect_file,
     _trusted_host_path,
     inspect_artifact,
     inspect_runtime,
     render_units,
 )
+from aegisx_launcher.persistence_unit_policy import validate_installed_overrides
 
 _SOCKET = "aegisx-persistence.socket"
 _SERVICE = "aegisx-persistence@.service"
@@ -38,6 +40,7 @@ class Receipt(TypedDict):
     files: dict[str, str]
     runtime: list[dict[str, str]]
     sandbox_report_sha256: str
+    verification_profile_version: NotRequired[int]
 
 
 def _digest(value: object) -> bool:
@@ -88,9 +91,14 @@ class PersistenceLayout:
     prefix: Path = Path("/")
 
     @property
+    def verifier_source(self) -> Path:
+        return self.source.with_name("aegisx-persistence-verify")
+
+    @property
     def files(self) -> dict[str, tuple[Path, int]]:
         return {
             "helper": (self.prefix / "usr/libexec/aegisx/aegisx-persistence-helper", 0o755),
+            "verifier": (self.prefix / "usr/libexec/aegisx/aegisx-persistence-verify", 0o755),
             "policy": (self.prefix / "etc/aegisx/persistence-collector.json", 0o644),
             "socket": (self.prefix / "etc/systemd/system/aegisx-persistence.socket", 0o644),
             "service": (self.prefix / "etc/systemd/system/aegisx-persistence@.service", 0o644),
@@ -315,11 +323,24 @@ class PersistenceInstaller:
     def _decode_receipt(self, raw: bytes) -> Receipt:
         try:
             data = json.loads(raw, object_pairs_hook=_unique_object)
-            if not isinstance(data, dict) or set(data) != set(Receipt.__annotations__):
+            if not isinstance(data, dict):
+                raise ValueError
+            version = data.get("version")
+            keys = set(Receipt.__annotations__) - {"verification_profile_version"}
+            if version == 2:
+                keys.add("verification_profile_version")
+            if set(data) != keys:
                 raise ValueError
             if (
                 type(data["version"]) is not int
-                or data["version"] != 1
+                or data["version"] not in {1, 2}
+                or (
+                    version == 2
+                    and (
+                        type(data["verification_profile_version"]) is not int
+                        or data["verification_profile_version"] != 2
+                    )
+                )
                 or type(data["authorized_uid"]) is not int
                 or data["authorized_uid"] != os.getuid()
                 or not isinstance(data["transaction_id"], str)
@@ -332,7 +353,8 @@ class PersistenceInstaller:
             if stamp.tzinfo is None or stamp.utcoffset() is None:
                 raise ValueError
             files = data["files"]
-            if not isinstance(files, dict) or set(files) != set(self.layout.files):
+            roles = set(self.layout.files) - ({"verifier"} if version == 1 else set())
+            if not isinstance(files, dict) or set(files) != roles:
                 raise ValueError
             if not all(_digest(digest) for digest in files.values()):
                 raise ValueError
@@ -357,11 +379,13 @@ class PersistenceInstaller:
         present = {role: self._file(path, mode) for role, (path, mode) in self.layout.files.items()}
         if raw is None and not any(present.values()):
             return {}, None
-        if raw is None or not all(present.values()):
+        if raw is None:
             raise PersistenceRecoveryError("unowned or incomplete installation requires recovery")
         receipt = self._decode_receipt(raw)
+        if any(exists != (role in receipt["files"]) for role, exists in present.items()):
+            raise PersistenceRecoveryError("unowned or incomplete installation requires recovery")
         for role, (path, mode) in self.layout.files.items():
-            if self._hash(path, mode) != receipt["files"][role]:
+            if role in receipt["files"] and self._hash(path, mode) != receipt["files"][role]:
                 raise PersistenceRecoveryError("installed files differ from consent receipt")
         try:
             policy = json.loads(
@@ -388,8 +412,17 @@ class PersistenceInstaller:
             fragment = self._op("systemctl", "show", "--property=FragmentPath", "--value", name)
             if fragment and fragment != str(self.layout.files[role][0]):
                 raise PersistenceInstallError("a foreign systemd fragment occupies the unit name")
-            if self._op("systemctl", "show", "--property=DropInPaths", "--value", name):
-                raise PersistenceInstallError("systemd overrides require explicit review")
+            overrides = tuple(
+                self._op("systemctl", "show", "--property=DropInPaths", "--value", name).split()
+            )
+            if role == "socket" and overrides:
+                raise PersistenceInstallError("socket overrides require explicit review")
+            try:
+                validate_installed_overrides(overrides)
+            except ValueError as error:
+                raise PersistenceInstallError(
+                    "systemd overrides do not match the reviewed profile"
+                ) from error
         enabled = self._op("systemctl", "is-enabled", _SOCKET, allowed=(0, 1, 4))
         active = self._op("systemctl", "is-active", _SOCKET, allowed=(0, 3, 4))
         if enabled not in {"enabled", "disabled", "not-found"} or active not in {
@@ -469,14 +502,26 @@ class PersistenceInstaller:
             os.close(directory)
 
     def _payloads(self) -> tuple[dict[str, bytes], tuple[RuntimeDependency, ...]]:
-        artifact = inspect_artifact(self.layout.source)
-        runtime = inspect_runtime(artifact)
-        helper = _read_bytes(self.layout.source, os.getuid())
-        if hashlib.sha256(helper).hexdigest() != artifact.sha256:
-            raise PersistenceInstallError("artifact changed after preparation")
+        binaries: dict[str, bytes] = {}
+        dependencies: dict[Path, RuntimeDependency] = {}
+        for role, source in (
+            ("helper", self.layout.source),
+            ("verifier", self.layout.verifier_source),
+        ):
+            artifact = inspect_artifact(source)
+            for item in inspect_runtime(artifact):
+                if item.path in dependencies and dependencies[item.path] != item:
+                    raise PersistenceInstallError("runtime changed during preparation")
+                dependencies[item.path] = item
+            content = _read_bytes(source, os.getuid())
+            if hashlib.sha256(content).hexdigest() != artifact.sha256:
+                raise PersistenceInstallError("artifact changed after preparation")
+            binaries[role] = content
+        if len(dependencies) > 64:
+            raise PersistenceInstallError("too many runtime dependency variants")
         units = render_units(os.getuid())
         return {
-            "helper": helper,
+            **binaries,
             "policy": json.dumps(
                 {"version": 1, "authorized_uid": os.getuid()}, sort_keys=True, separators=(",", ":")
             ).encode(),
@@ -486,7 +531,7 @@ class PersistenceInstaller:
                 b"d /run/aegisx-persistence 0755 root root -\n"
                 b"f /run/aegisx-persistence/rate 0600 root root -\n"
             ),
-        }, runtime
+        }, tuple(dependencies[path] for path in sorted(dependencies))
 
     def _clean(self, old: dict[str, str], *, backups: bool) -> bool:
         clean = True
@@ -503,6 +548,34 @@ class PersistenceInstaller:
             except (OSError, PersistenceInstallError):
                 clean = False
         return clean
+
+    def _validate_activation(
+        self,
+        payloads: dict[str, bytes],
+        runtime: tuple[RuntimeDependency, ...],
+    ) -> None:
+        for role, (path, mode) in self.layout.files.items():
+            if self._hash(path, mode) != hashlib.sha256(payloads[role]).hexdigest():
+                raise PersistenceInstallError("installed payload changed after verification")
+        self._validate_runtime(runtime, ("helper", "verifier"))
+
+    def _validate_runtime(
+        self,
+        expected: tuple[RuntimeDependency, ...],
+        roles: tuple[str, ...],
+    ) -> None:
+        current: dict[Path, RuntimeDependency] = {}
+        for role in roles:
+            executable = self.layout.files[role][0]
+            artifact = _inspect_file(executable, owner=self._owner, executable=True)
+            for dependency in inspect_runtime(artifact):
+                if dependency.path in current and current[dependency.path] != dependency:
+                    raise PersistenceInstallError("runtime changed during activation check")
+                current[dependency.path] = dependency
+        if set(current.values()) != set(expected):
+            raise PersistenceInstallError(
+                "runtime resolver or dependency changed after preparation"
+            )
 
     def _rollback(
         self,
@@ -541,6 +614,17 @@ class PersistenceInstaller:
                 try:
                     self._sync_parents()
                     self._op("systemctl", "daemon-reload")
+                    if state and any(state):
+                        if raw is None:
+                            raise PersistenceRecoveryError("previous runtime receipt is missing")
+                        previous = self._decode_receipt(raw)
+                        self._validate_runtime(
+                            tuple(
+                                RuntimeDependency(Path(item["path"]), item["sha256"])
+                                for item in previous["runtime"]
+                            ),
+                            tuple(role for role in ("helper", "verifier") if role in old),
+                        )
                     if state and state[0]:
                         self._op("systemctl", "enable", _SOCKET)
                     if state and state[1]:
@@ -643,6 +727,7 @@ class PersistenceInstaller:
                 )
                 self._validate_rate(required=True)
                 self._systemd_state()  # Reject effective overrides before starting.
+                self._validate_activation(payloads, runtime)
                 self._op("systemctl", "start", _SOCKET)
                 report = verify() if verify else None
                 if not _digest(report):
@@ -650,7 +735,8 @@ class PersistenceInstaller:
                         "sandbox proof did not return a valid report digest"
                     )
                 receipt = Receipt(
-                    version=1,
+                    version=2,
+                    verification_profile_version=2,
                     authorized_uid=os.getuid(),
                     transaction_id=uuid4().hex,
                     consented_at=datetime.now(UTC).isoformat(),
@@ -661,15 +747,12 @@ class PersistenceInstaller:
                     runtime=[{"path": str(item.path), "sha256": item.sha256} for item in runtime],
                     sandbox_report_sha256=cast(str, report),
                 )
+                self._validate_activation(payloads, runtime)
                 self._op("systemctl", "enable", _SOCKET)
                 if self._systemd_state() != (True, True):
                     raise PersistenceInstallError("verified socket is not enabled and active")
                 self._boot_link()
-                for role, (path, mode) in self.layout.files.items():
-                    if self._hash(path, mode) != receipt["files"][role]:
-                        raise PersistenceInstallError(
-                            "installed payload changed after verification"
-                        )
+                self._validate_activation(payloads, runtime)
                 self._write_receipt(
                     json.dumps(receipt, sort_keys=True, separators=(",", ":")).encode()
                 )

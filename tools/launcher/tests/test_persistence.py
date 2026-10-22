@@ -14,6 +14,9 @@ def fixture_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     source.parent.mkdir(parents=True)
     shutil.copyfile("/usr/bin/true", source)
     source.chmod(0o755)
+    verifier = source.with_name("aegisx-persistence-verify")
+    shutil.copyfile("/usr/bin/true", verifier)
+    verifier.chmod(0o755)
     monkeypatch.setenv("AEGISX_PROJECT_ROOT", str(tmp_path))
     return source
 
@@ -43,3 +46,15 @@ def test_cli_bad_artifact_fails_without_executing_it(
     assert main(("persistence-check",)) == 1
     assert "[failed]" in capsys.readouterr().out
     assert not marker.exists()
+
+
+def test_cli_preparation_requires_both_native_binaries(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = fixture_project(tmp_path, monkeypatch)
+    source.with_name("aegisx-persistence-verify").unlink()
+    assert main(("persistence-check",)) == 1
+    output = capsys.readouterr().out
+    assert "[failed]" in output and "[ok]" not in output

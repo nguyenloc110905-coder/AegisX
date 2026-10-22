@@ -10,9 +10,10 @@ from pathlib import Path
 import pytest
 from test_persistence_verification import installed_boundary_without_privilege, owned_native
 
+from aegisx_launcher import persistence_transaction as transaction
 from aegisx_launcher import persistence_verification as verification
 from aegisx_launcher.commands import CommandResult, CommandRunner
-from aegisx_launcher.persistence_installer import PersistenceInstallError
+from aegisx_launcher.persistence_installer import PersistenceInstallError, RuntimeDependency
 from aegisx_launcher.persistence_transaction import (
     PersistenceInstaller,
     PersistenceLayout,
@@ -130,6 +131,9 @@ def installation(tmp_path: Path) -> tuple[PersistenceInstaller, FixtureSystem]:
     source = tmp_path / "collector"
     shutil.copyfile("/usr/bin/true", source)
     source.chmod(0o755)
+    verifier = source.with_name("aegisx-persistence-verify")
+    shutil.copyfile("/usr/bin/true", verifier)
+    verifier.chmod(0o755)
     prefix = tmp_path / "system"
     prefix.mkdir(mode=0o700)
     layout = PersistenceLayout(source, tmp_path / "state/persistence-consent.json", prefix)
@@ -165,6 +169,215 @@ def test_install_commits_only_after_proof_and_preserves_runtime_record(
         assert receipt["files"][role] == hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def test_new_install_owns_verifier_and_versioned_profile_receipt(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+) -> None:
+    installer, system = installation
+    installer.install(confirmed=True, verify=lambda: PROOF)
+    receipt = json.loads(installer.layout.receipt.read_text())
+    assert receipt["version"] == 2
+    assert receipt["verification_profile_version"] == 2
+    assert set(receipt["files"]) == {
+        "helper",
+        "verifier",
+        "policy",
+        "socket",
+        "service",
+        "tmpfiles",
+    }
+    verifier, mode = installer.layout.files["verifier"]
+    assert (
+        verifier.read_bytes()
+        == installer.layout.source.with_name("aegisx-persistence-verify").read_bytes()
+    )
+    assert stat.S_IMODE(verifier.stat().st_mode) == mode == 0o755
+    assert system.enabled
+
+
+def test_missing_verifier_source_cannot_stage_or_start_an_installation(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+) -> None:
+    installer, system = installation
+    installer.layout.source.with_name("aegisx-persistence-verify").unlink()
+    with pytest.raises(PersistenceInstallError):
+        installer.install(confirmed=True, verify=lambda: PROOF)
+    assert not system.calls
+    assert not installer.layout.receipt.exists()
+
+
+def legacy_receipt(installer: PersistenceInstaller) -> bytes:
+    """Produce a coherent five-artifact installation, without new-profile consent."""
+    receipt = json.loads(installer.layout.receipt.read_text())
+    receipt["version"] = 1
+    del receipt["verification_profile_version"]
+    del receipt["files"]["verifier"]
+    installer.layout.files["verifier"][0].unlink()
+    raw = json.dumps(receipt).encode()
+    installer.layout.receipt.write_bytes(raw)
+    return raw
+
+
+@pytest.mark.parametrize("operation", ["upgrade", "disable", "reject"])
+def test_coherent_v1_is_not_new_consent_and_can_upgrade_disable_or_rollback(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+    operation: str,
+) -> None:
+    installer, system = installation
+    installer.install(confirmed=True, verify=lambda: PROOF)
+    old = legacy_receipt(installer)
+    before = {r: p.read_bytes() for r, (p, _) in installer.layout.files.items() if p.exists()}
+    calls = len(system.calls)
+    with pytest.raises(PersistenceInstallError, match="consent"):
+        installer.install(verify=lambda: PROOF)
+    assert len(system.calls) == calls and installer.layout.receipt.read_bytes() == old
+    if operation == "disable":
+        installer.disable(confirmed=True)
+        assert not installer.layout.receipt.exists()
+        assert not any(p.exists() for p, _ in installer.layout.files.values())
+    elif operation == "upgrade":
+        installer.install(confirmed=True, verify=lambda: PROOF)
+        receipt = json.loads(installer.layout.receipt.read_text())
+        assert receipt["version"] == receipt["verification_profile_version"] == 2
+        assert installer.layout.files["verifier"][0].is_file()
+    else:
+
+        def reject() -> str:
+            raise PersistenceInstallError("fixture gate rejected")
+
+        with pytest.raises(PersistenceInstallError, match="gate rejected"):
+            installer.install(confirmed=True, verify=reject)
+        assert installer.layout.receipt.read_bytes() == old
+        assert {
+            r: p.read_bytes() for r, (p, _) in installer.layout.files.items() if p.exists()
+        } == before
+        assert not installer.layout.lock.exists()
+
+
+def test_v1_cannot_silently_adopt_an_unreceipted_verifier(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+) -> None:
+    installer, _ = installation
+    installer.install(confirmed=True, verify=lambda: PROOF)
+    old = legacy_receipt(installer)
+    verifier, _ = installer.layout.files["verifier"]
+    shutil.copyfile(installer.layout.verifier_source, verifier)
+    verifier.chmod(0o755)
+    with pytest.raises(PersistenceRecoveryError, match="incomplete"):
+        installer.install(confirmed=True, verify=lambda: PROOF)
+    assert installer.layout.receipt.read_bytes() == old
+    assert verifier.exists()
+
+
+def test_changed_verifier_after_acceptance_never_enables_boot_activation(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+) -> None:
+    installer, system = installation
+
+    def tamper() -> str:
+        with installer.layout.files["verifier"][0].open("ab") as stream:
+            stream.write(b"changed during fixture acceptance")
+        return PROOF
+
+    with pytest.raises(PersistenceInstallError, match="changed after verification"):
+        installer.install(confirmed=True, verify=tamper)
+    assert not any(
+        Path(call[0]).name == "systemctl" and call[1] == "enable" for call in system.calls
+    )
+    assert not installer.layout.receipt.exists()
+
+
+@pytest.mark.parametrize(
+    "mutation", ["missing_profile", "old_profile", "bool_profile", "extra", "missing_role"]
+)
+def test_invalid_v2_receipt_never_authorizes_disable(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+    mutation: str,
+) -> None:
+    installer, system = installation
+    installer.install(confirmed=True, verify=lambda: PROOF)
+    receipt = json.loads(installer.layout.receipt.read_text())
+    if mutation == "missing_profile":
+        del receipt["verification_profile_version"]
+    elif mutation == "old_profile":
+        receipt["verification_profile_version"] = 1
+    elif mutation == "bool_profile":
+        receipt["verification_profile_version"] = True
+    elif mutation == "extra":
+        receipt["files"]["extra"] = PROOF
+    else:
+        del receipt["files"]["verifier"]
+    raw = json.dumps(receipt).encode()
+    installer.layout.receipt.write_bytes(raw)
+    calls = len(system.calls)
+    with pytest.raises(PersistenceInstallError, match="invalid consent"):
+        installer.disable(confirmed=True)
+    assert len(system.calls) == calls
+    assert installer.layout.receipt.read_bytes() == raw
+    assert all(path.exists() for path, _ in installer.layout.files.values())
+
+
+def test_changed_loader_resolution_after_proof_cannot_enable(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    installer, system = installation
+    original = transaction.inspect_runtime
+    changed = False
+
+    def resolve(artifact: object) -> tuple[RuntimeDependency, ...]:
+        dependencies = original(artifact)
+        if changed:
+            return (
+                *dependencies,
+                RuntimeDependency(Path("/uninspected/loader-choice.so"), "b" * 64),
+            )
+        return dependencies
+
+    monkeypatch.setattr(transaction, "inspect_runtime", resolve)
+
+    def change_resolution() -> str:
+        nonlocal changed
+        changed = True
+        return PROOF
+
+    with pytest.raises(PersistenceInstallError, match="runtime"):
+        installer.install(confirmed=True, verify=change_resolution)
+    assert not system.enabled and not system.active
+    assert not installer.layout.receipt.exists()
+    assert not any(Path(c[0]).name == "systemctl" and c[1] == "enable" for c in system.calls)
+
+
+def test_runtime_rejection_cannot_restart_previous_deployment_with_changed_loader(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    installer, system = installation
+    installer.install(confirmed=True, verify=lambda: PROOF)
+    previous = installer.layout.receipt.read_bytes()
+    before = {role: path.read_bytes() for role, (path, _) in installer.layout.files.items()}
+    original = transaction.inspect_runtime
+    changed = False
+
+    def resolve(artifact: object) -> tuple[RuntimeDependency, ...]:
+        if changed:
+            raise PersistenceInstallError("runtime preload policy changed")
+        return original(artifact)
+
+    monkeypatch.setattr(transaction, "inspect_runtime", resolve)
+
+    def reject_with_changed_runtime() -> str:
+        nonlocal changed
+        changed = True
+        raise PersistenceInstallError("runtime policy changed during fixture verification")
+
+    with pytest.raises(PersistenceRecoveryError, match="recovery"):
+        installer.install(confirmed=True, verify=reject_with_changed_runtime)
+    assert installer.layout.receipt.read_bytes() == previous
+    assert {role: path.read_bytes() for role, (path, _) in installer.layout.files.items()} == before
+    assert installer.layout.lock.exists()
+    assert not system.active and not system.enabled
+
+
 def test_upgrade_proof_failure_restores_previous_files_receipt_and_socket_state(
     installation: tuple[PersistenceInstaller, FixtureSystem],
 ) -> None:
@@ -196,9 +409,13 @@ def test_unknown_native_completion_preserves_upgrade_lock_backup_and_old_receipt
     previous_receipt = installer.layout.receipt.read_bytes()
     helper = installer.layout.files["helper"][0]
     old_helper = helper.read_bytes()
+    verifier = installer.layout.files["verifier"][0]
+    old_verifier = verifier.read_bytes()
     installer.layout.rate.write_bytes(b"r" * 64)
     with installer.layout.source.open("ab") as stream:
         stream.write(b"upgrade fixture")
+    with installer.layout.verifier_source.open("ab") as stream:
+        stream.write(b"verifier upgrade fixture")
     wrapper = subprocess.Popen(("/usr/bin/true",))  # An exited wrapper is NOT native proof.
     wrapper.wait(timeout=2)
 
@@ -212,6 +429,8 @@ def test_unknown_native_completion_preserves_upgrade_lock_backup_and_old_receipt
     assert installer.layout.receipt.read_bytes() == previous_receipt
     assert helper.read_bytes() == installer.layout.source.read_bytes()
     assert helper.with_name(helper.name + ".previous").read_bytes() == old_helper
+    assert verifier.read_bytes() == installer.layout.verifier_source.read_bytes()
+    assert verifier.with_name(verifier.name + ".previous").read_bytes() == old_verifier
     assert installer.layout.rate.read_bytes() == b"r" * 64
 
 
@@ -529,7 +748,7 @@ def test_partial_staging_file_is_cleaned_without_stopping_old_collector(
     assert not installer.layout.lock.exists()
 
 
-@pytest.mark.parametrize("name", ["helper", "policy", "socket", "service", "tmpfiles"])
+@pytest.mark.parametrize("name", ["helper", "verifier", "policy", "socket", "service", "tmpfiles"])
 def test_interrupted_backup_rename_after_effect_is_rolled_back(
     installation: tuple[PersistenceInstaller, FixtureSystem],
     monkeypatch: pytest.MonkeyPatch,

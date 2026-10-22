@@ -402,16 +402,16 @@ commands do not.
 
 ## Persistence preparation check — development branch only
 
-Available on `feature/persistence-evidence`, not yet on the installed stable launcher.
+Updated on `feature/persistence-verifier-installation`, not yet on the installed stable launcher.
 From that checkout, use its own launcher explicitly:
 
 ```bash
 uv run --project tools/launcher aegisx persistence-check
 ```
 
-This checks the already-built release artifact at
-`components/persistence-helper/target/release/aegisx-persistence-helper` and its
-root-controlled runtime dependencies. It requires Linux x86_64, an ordinary
+This checks both already-built release binaries, `aegisx-persistence-helper` and
+`aegisx-persistence-verify`, under `components/persistence-helper/target/release/`,
+and their root-controlled runtime dependencies. It requires Linux x86_64, an ordinary
 nonroot user, distro `readelf` (binutils), `ldconfig` and a trusted loader cache.
 If the artifact is missing, build it as your normal user:
 
@@ -423,7 +423,8 @@ The check does not execute that artifact, require sudo, start PostgreSQL, change
 services, write consent or collect configuration. Success means **preparation
 passed**, not that a privileged sandbox was accepted or Persistence detection is
 running. Internal installation/upgrade/disable/rollback transactions now have
-isolated tests, but there is no user-facing enable/disable command or real
-installed-sandbox verifier yet. **Do not call the internal installer with a fake
+isolated tests, including verifier installation and v1-to-v2 receipt upgrades.
+There is no user-facing enable/disable command or full installed acceptance
+adapter yet. **Do not call the internal installer with a fake
 proof callback**, or manually grant file capabilities, setuid or passwordless
 sudo to this helper. See [the current installer boundary](persistence-installer.md).

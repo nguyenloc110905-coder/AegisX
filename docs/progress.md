@@ -1,5 +1,36 @@
 # Progress
 
+## Persistence verifier installation transaction — 2026-10-22
+
+`feature/persistence-verifier-installation` continues from9565237. Internal
+transactions now inspect/stage/backup/restore/remove both collector and verifier.
+New receipts are v2 with the exact six roles and verification profile2; coherent
+five-role v1 installations can be explicitly upgraded or disabled. Failed upgrades
+restore v1 without leaving an adopted verifier. Foreign/partial ownership refuses.
+
+Both ELF dependency closures are prepared. Payload/runtime are revalidated before
+start, before boot activation and before receipt. Review exposed two Important
+runtime gaps: old-path hashes missed changed loader resolution, and rollback could
+restart an old release under changed runtime. Both new regressions failed before
+repair. Current checks reinspect both closures and leave recovery protection if
+the previous runtime cannot safely restart. Completion uncertainty still preserves
+lock/backups without speculative rollback; journal/admission/eBPF are untouched.
+
+Pre-start override validation checks the fixed reviewed file using descriptor-based
+no-follow traversal, stable identity and hash. Rootless proc/chroot tests exercise
+actual file checks without changing installed host paths. `persistence-check` now
+requires both binaries and their dependencies but still says preparation only.
+
+Final verification: launcher393passed; strictmypy17sourcefiles; Ruff check/format
+32files; native debug/release105passed/2ignored, fmt/Clippy and whitespace passed.
+Actual unprivileged preparation check inspected both built binaries and five
+runtime dependencies; it explicitly reported no installation/capture. API/agent/
+PostgreSQL suites were not rerun for these launcher-only changes. No full installed adapter,
+VerifiedAcceptance, public lifecycle CLI, receipt on this host, Persistence Events
+or rules are claimed. This is internal installation integration, not Task2/full
+Persistence completion. The approved host consent remains separate from actual
+terminal sudo authentication, which has not been performed.
+
 ## Persistence systemd compatibility — implementation, 2026-10-22
 
 The user approved the written profile and scoped host installation/test, then

@@ -1,6 +1,6 @@
 # Persistence installer transaction — development checkpoint
 
-Date: 2026-10-20. Branch: `feature/persistence-evidence`.
+Updated: 2026-10-22. Branch: `feature/persistence-verifier-installation`.
 
 This documents the internal lifecycle implementation, not an installed feature or
 a replacement for the approved bootstrap amendment. Task 2 is still incomplete.
@@ -23,6 +23,7 @@ Production destinations are fixed:
 | Role | Path | Mode |
 | --- | --- | --- |
 | Native helper | `/usr/libexec/aegisx/aegisx-persistence-helper` | 0755 |
+| Native verifier | `/usr/libexec/aegisx/aegisx-persistence-verify` | 0755 |
 | Authorized UID policy | `/etc/aegisx/persistence-collector.json` | 0644 |
 | Socket | `/etc/systemd/system/aegisx-persistence.socket` | 0644 |
 | Service template | `/etc/systemd/system/aegisx-persistence@.service` | 0644 |
@@ -31,9 +32,12 @@ Production destinations are fixed:
 Managed files must be regular, root-owned, single-link, exact-mode and without
 file capabilities, beneath non-writable root-controlled directories. Staging and
 backup names are fixed `.installing` / `.previous` siblings. The boot-enable link
-may only name the managed socket. Foreign fragments, any systemd drop-ins and
-unsupported lifecycle states are refused, not silently overridden. This includes
-distro-wide service drop-ins: host compatibility still requires explicit review.
+may only name the managed socket. Foreign fragments, socket drop-ins, unknown
+service drop-ins and unsupported lifecycle states refuse. Only the approved exact
+service override is eligible: before starting, its no-follow path, root ownership,
+mode, link count, bounded hash and stable inode are checked. The native verifier
+must still validate actual effective settings and retain the pin through FINISH.
+The pre-start check alone is not sandbox acceptance.
 
 The private user-owned 0700 state directory contains a 0600 consent receipt.
 Receipt checks reject duplicate JSON keys, malformed fields and unsafe parents;
@@ -43,11 +47,11 @@ or tamper-proof audit storage.
 
 ## Install / upgrade sequence
 
-1. Require explicit consent and a verifier adapter. Inspect the source ELF and
-   trusted dependency closure without executing the source artifact.
+1. Require explicit consent and a verifier adapter. Inspect both source ELFs and
+   the union of their trusted dependency closures without executing either source.
 2. Refuse stale transaction files/lock or unsafe paths, then acquire the exclusive
    root-owned directory lock. Snapshot old hashes, receipt and socket state.
-3. Stage all five files and verify hashes before interrupting an existing collector.
+3. Stage all six files and verify hashes before interrupting an existing collector.
 4. Stop the owned socket/instances, disable boot activation, and move the old files
    to backups. On first install, do not stop/disable a nonexistent socket unit;
    still stop any loaded instances of the exact owned template.
@@ -55,15 +59,20 @@ or tamper-proof audit storage.
    the fixed runtime directory/admission file without truncating existing state.
 6. Check effective unit ownership/overrides, start the socket temporarily and run
    the required installed-sandbox verifier.
-7. Only after a valid proof digest, enable boot activation, check enabled/active
-   state and final payload hashes, then atomically replace and fsync the receipt.
+7. Reinspect both installed ELF/runtime closures (including cache, symlinks and
+   preload policy), not merely hashes of previously resolved paths. Recheck
+   payloads/runtime before starting, after verification before boot activation,
+   and before the receipt. Only then commit the receipt after enabled/active checks.
 8. Remove verified old backups and release the lock. Report recovery-required if
    cleanup fails; do not roll back a committed release whose backups may be gone.
 
-Receipt version 1 records the authorized UID, transaction UUID, UTC consent time,
-all five payload hashes, inspected dependency paths/hashes and sandbox-report
-SHA-256. Install currently repeats verification even for an identical artifact;
-it is not an optimized no-op upgrade.
+Receipt version 2 records the authorized UID, transaction UUID, UTC consent time,
+all six hashes (including verifier), dependency paths/hashes, sandbox-report hash
+and `verification_profile_version=2`. Exact role/field sets and integer versions
+are required. Version 1 remains readable only with its exact original five roles
+and no profile field. It is not new consent; upgrade requires explicit consent
+and full fresh acceptance. An extra unreceipted verifier is not silently adopted.
+Install repeats verification even for identical artifacts; no no-op optimization.
 
 ## Failure / disable contract
 
@@ -74,13 +83,14 @@ it is not an optimized no-op upgrade.
 | Staging fails before quiescing | Preserve old running collector; clean safe partial staging. |
 | Receipt replacement succeeds but directory fsync fails | Restore the previous receipt/release; commit was not declared. |
 | Collector stop fails during rollback | Do not replace possibly live files; retain lock/backups for manual recovery. |
+| Old runtime no longer matches during rollback | Restore owned files/receipt when safe, but do not restart/enable the old deployment; retain recovery lock and report recovery required. |
 | Privileged command times out or is interrupted | Completion is uncertain. Do not race a potentially running descendant with rollback; retain lock/files for inspection. |
 | Cleanup fails after commit | Keep the new release/receipt; retain recovery lock and report recovery-required. |
 | Repeated interrupt, stale lock/backup or SIGKILL/power loss | No automatic speculative recovery. A later operation refuses ambiguous state. |
 
 Disable requires its own confirmation, a coherent receipt and matching installed
 policy/files. It stops/disables only the fixed Persistence units, removes only
-the five managed files/receipt and preserves the admission record. Journal data,
+the receipt-owned managed files (five for v1, six for v2) and preserves admission. Journal data,
 existing Events, Detections, Incidents, eBPF helper and realtime consent are not
 targets. Disable with no managed installation is a no-op without commands or
 state-directory creation. Neither runtime directory nor unrelated user data is
@@ -107,7 +117,8 @@ Still required before exposure/deployment:
   do not weaken confinement or disable SELinux to pass installation.
 - Consented installed-service tests, including runtime admission persistence,
   source replacement and real systemd upgrade/disable/rollback. No host service
-  or privileged artifact has been installed by this checkpoint.
+  or privileged artifact has been installed by this checkpoint. Approval for scoped
+  installation/testing exists, but has not been exercised; no password from chat is used.
 - Tasks 3–6 (journal baseline, new config Events/rules and end-to-end acceptance)
   remain gated by installed sandbox acceptance.
 
