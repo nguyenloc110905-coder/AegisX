@@ -13,6 +13,7 @@ existing branches/worktrees have not been changed or deleted.
 | `feature/persistence-native-verifier` | `docs/persistence-verifier-design` at `86000b2` | Native bounded acquisition session only, tests and docs. No Python coordinator/receipt-v2 wiring, privileged install or full installed acceptance. |
 | `feature/persistence-verifier-coordinator` | `feature/persistence-native-verifier` at `2d516ff` | Ordinary-user native-report decoding and pipe/socket coordination; uncertain-completion recovery tests. Partial Task 2, no full acceptance digest, receipt-v2, host install or new rules. |
 | `feature/persistence-verifier-hardening` | `feature/persistence-verifier-coordinator` at `599c310` | Resolve the three deferred coordinator findings and audit acceptance/host-policy gates. No relaxed compatibility rule or installed-host acceptance. |
+| `docs/persistence-systemd-compatibility` | `feature/persistence-verifier-hardening` at `53c985b` | Written controlled-profile and crash-dump-boundary amendment for review only. No policy implementation or host change. |
 
 These are stacked branches: a child inherits its base's commits. Review its own
 change using the recorded base, not the whole inherited history. For example,

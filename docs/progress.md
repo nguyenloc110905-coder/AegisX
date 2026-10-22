@@ -1,5 +1,23 @@
 # Progress
 
+## Persistence systemd compatibility — written proposal, 2026-10-22
+
+The user approved the controlled Fedora-profile direction. The
+[written amendment](superpowers/specs/2026-10-22-persistence-systemd-compatibility-design.md)
+is saved on `docs/persistence-systemd-compatibility` from `53c985b` and awaits
+written-spec review; it is not source implementation or host-install consent.
+It defines strict/no-drop-in and exact-hash Fedora profiles, actual effective
+settings, report/profile version 2 and mandatory non-dumpable native processes.
+
+Read-only source/host checks confirmed that the owned template currently sets
+LimitCORE=0 but not dumpable=0, and this host pipes core dumps to systemd-coredump.
+Primary documentation says the zero core-size limit alone is insufficient for
+piped dumps. The proposal therefore checks abort/kill behavior as well as file
+identity; it does not merely whitelist a known path/hash. No crash, sudo,
+unit/sysctl change or new privilege was performed. Code tests are not newly
+claimed for this documentation-only checkpoint. Full acceptance, receipt/lifecycle
+integration and original Persistence Tasks 3–6 remain incomplete/gated.
+
 ## Persistence coordinator hardening — 2026-10-22
 
 Branch `feature/persistence-verifier-hardening` from `599c310`; main/user changes
