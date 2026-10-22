@@ -290,3 +290,75 @@ def test_constructor_owned_process_survives_final_restore_failure(
             if stream is not None:
                 stream.close()
         process.wait(timeout=2)
+
+
+def test_public_acquire_preserves_completed_initialization_refusal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    installed_boundary_without_privilege(monkeypatch)
+    process, _expected = owned_native("early")
+    monkeypatch.setattr(verification, "_OwnedNative", lambda: process)
+    try:
+        with pytest.raises(verification.VerificationRejected, match="initialization refused"):
+            verification.InstalledVerifier().acquire(confirmed=True)
+        assert process.returncode == 2
+        assert process.stdin is not None and process.stdin.closed
+        assert process.stdout is not None and process.stdout.closed
+    finally:
+        for stream in (process.stdin, process.stdout):
+            if stream is not None:
+                stream.close()
+        process.wait(timeout=2)
+
+
+def test_restore_failure_after_confirmed_refusal_still_requires_recovery(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    installed_boundary_without_privilege(monkeypatch)
+    process, _expected = owned_native("early")
+    monkeypatch.setattr(verification, "_OwnedNative", lambda: process)
+    calls = 0
+
+    def mask(*args: object) -> set[int]:
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            raise OSError("fixture restore failed")
+        return set()
+
+    monkeypatch.setattr(verification.signal, "pthread_sigmask", mask)
+    try:
+        with pytest.raises(verification.VerificationCompletionUnknown) as error:
+            verification.InstalledVerifier().acquire(confirmed=True)
+        assert error.value.process is process
+        assert process.returncode == 2
+    finally:
+        process.wait(timeout=2)
+
+
+def test_reap_rechecks_boottime_after_simulated_suspend_without_killing_child(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    process = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.3)"])
+    original_wait = process.wait
+    now = 1_000_000_000
+    waits: list[float] = []
+
+    def wait(timeout: float | None = None) -> int:
+        nonlocal now
+        assert timeout is not None
+        waits.append(timeout)
+        try:
+            return original_wait(timeout=timeout)
+        finally:
+            now = 20_000_000_000  # BOOTTIME advances through suspend; monotonic need not.
+
+    monkeypatch.setattr(process, "wait", wait)
+    monkeypatch.setattr(verification, "_clock_ns", lambda: now)
+    try:
+        with pytest.raises(verification.VerificationRejected, match="deadline"):
+            verification._wait_process(process, 13_000_000_000)
+        assert waits and max(waits) <= 0.1
+        assert original_wait(timeout=2) == 0
+    finally:
+        original_wait(timeout=2)

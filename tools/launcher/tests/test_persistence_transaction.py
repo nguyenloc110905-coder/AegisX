@@ -260,6 +260,36 @@ def test_public_verifier_final_interrupt_cannot_trigger_transaction_rollback(
         process.wait(timeout=2)
 
 
+def test_completed_public_native_refusal_rolls_upgrade_back_without_recovery_lock(
+    installation: tuple[PersistenceInstaller, FixtureSystem],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    installer, _system = installation
+    installer.install(confirmed=True, verify=lambda: PROOF)
+    receipt = installer.layout.receipt.read_bytes()
+    helper = installer.layout.files["helper"][0]
+    before = helper.read_bytes()
+    with installer.layout.source.open("ab") as stream:
+        stream.write(b"rejected upgrade fixture")
+    installed_boundary_without_privilege(monkeypatch)
+    process, _expected = owned_native("early")
+    monkeypatch.setattr(verification, "_OwnedNative", lambda: process)
+
+    def verify() -> str:
+        verification.InstalledVerifier().acquire(confirmed=True)
+        raise AssertionError("unexpected acquisition")
+
+    try:
+        with pytest.raises(verification.VerificationRejected, match="initialization refused"):
+            installer.install(confirmed=True, verify=verify)
+        assert installer.layout.receipt.read_bytes() == receipt
+        assert helper.read_bytes() == before
+        assert not installer.layout.lock.exists()
+        assert not helper.with_name(helper.name + ".previous").exists()
+    finally:
+        process.wait(timeout=2)
+
+
 def test_disable_preserves_journal_realtime_and_rate(
     installation: tuple[PersistenceInstaller, FixtureSystem],
 ) -> None:

@@ -66,12 +66,16 @@ constructor-owned process transfer were put inside the recovery boundary. A real
 temporary-file installer regression also checks that public acquisition interrupted
 at this point preserves the old receipt, lock and backups.
 
-Three Minor findings are explicitly deferred and must be addressed before full
-acceptance/deployment: public acquisition conservatively promotes a confirmed
-pre-READY refusal to recovery-required; an unavailable source skips the otherwise
-fixed source-root type check; final Popen wait uses a monotonic timeout (a later
-BOOTTIME check rejects late success, but suspend can delay return). The latter two
-are further reasons this partial decoder/session is not a full acceptance gate.
+The three Minor findings from this checkpoint were addressed on 2026-10-22:
+public acquisition preserves the private completed-initialization rejection,
+unavailable sources still require the fixed private-root node type, and all owned
+process waits recalculate BOOTTIME between at most 50 ms wait slices. Delayed
+success is refused. A confirmed rejection may roll back, while restoration or
+completion uncertainty still retains recovery protection. This does not make
+scheduling/kernel stalls hard realtime or complete the acceptance gate.
+
+See the [current gate audit and policy decision](validation/2026-10-22-persistence-acceptance-gates.md)
+before changing host compatibility behavior.
 
 ## Local checks
 

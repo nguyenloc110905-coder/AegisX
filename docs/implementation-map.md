@@ -61,6 +61,9 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   deadline/nonce/terminal-EOF handling and unknown-completion recovery protection.
   Returns only partial proof plus raw response; no installed acceptance digest,
   receipt-v2 or lifecycle CLI. See [coordinator](persistence-verifier-coordinator.md).
+  Follow-up `feature/persistence-verifier-hardening` fixes completed-refusal
+  classification, unavailable-root type checks and BOOTTIME reap bounds. Full
+  acceptance remains pending; see the [2026-10-22 gate audit](validation/2026-10-22-persistence-acceptance-gates.md).
 - Native Persistence acquisition verifier on `feature/persistence-native-verifier`:
   fixed no-argument entrypoint, two-capability inspection boundary, authenticated
   native system-manager queries, pinned procfs/namespace evidence, complete bounded

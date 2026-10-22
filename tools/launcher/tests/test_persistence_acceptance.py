@@ -175,3 +175,28 @@ def test_missing_required_fields_and_duplicate_json_keys_are_refused() -> None:
             ),
             now_ns=1_200_000_000,
         )
+
+
+@pytest.mark.parametrize(
+    "path,mode",
+    [
+        ("etc/crontab", stat.S_IFDIR | 0o755),
+        ("etc/cron.d", stat.S_IFREG | 0o644),
+        ("etc/systemd/system", stat.S_IFREG | 0o644),
+    ],
+)
+def test_unavailable_source_still_requires_the_fixed_private_placeholder_type(
+    path: str,
+    mode: int,
+) -> None:
+    report = json.loads(json.dumps(native_report()))
+    for key in ("sources_before", "sources_after"):
+        report[key] = [
+            ({"path": path, "identity_unavailable": True} if row["path"] == path else row)
+            for row in report[key]
+        ]
+    for row in report["private_view"]:
+        if row["path"] == path:
+            row["mode"] = mode
+    with pytest.raises(verification.VerificationRejected):
+        decode(report)

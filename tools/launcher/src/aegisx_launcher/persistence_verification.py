@@ -75,6 +75,10 @@ class VerificationRejected(PersistenceInstallError):  # noqa: N818 - approved in
     """A completed check rejects evidence; no raw payload in diagnostics."""
 
 
+class _InitializationRejected(VerificationRejected):
+    """Reaped exit 2 before READY, with no collector connection opened."""
+
+
 class VerificationCompletionUnknown(_CommandCompletionUnknownError):  # noqa: N818
     """Reuse the existing no-rollback contract for uncertain privileged work."""
 
@@ -262,12 +266,12 @@ def _view(value: object, source_value: object, after_value: object) -> tuple[str
                 raise _reject()
     for path, expected_kind in _SOURCES.items():
         before = sources[path]
-        if "identity_unavailable" in before:
-            unavailable.append(path)
-            continue
         row = rows[path]
         if stat.S_IFMT(_integer(row["mode"])) != expected_kind:
             raise _reject()
+        if "identity_unavailable" in before:
+            unavailable.append(path)
+            continue
         # A cloned mount has a new mount ID/flags; compare the actual source inode.
         for key in ("device_major", "device_minor", "inode", "mode", "uid", "gid", "size"):
             if row[key] != before[key]:
@@ -405,6 +409,17 @@ def _remaining(deadline: int) -> float:
     return remaining
 
 
+def _wait_process(process: subprocess.Popen[bytes], deadline: int) -> int:
+    """Reap only our wrapper, checking BOOTTIME across every short wait."""
+    while True:
+        try:
+            result = process.wait(timeout=min(0.05, _remaining(deadline)))
+        except subprocess.TimeoutExpired:
+            continue
+        _remaining(deadline)
+        return result
+
+
 def _wait(fd: int, event: int, deadline: int) -> None:
     with selectors.DefaultSelector() as selector:
         selector.register(fd, event)
@@ -529,7 +544,7 @@ def _coordinate(
         process.stdin.close()  # Terminal EOF is part of the native v1 session contract.
         channel.receive("FINISHED", deadline)
         channel.require_eof(deadline)
-        if process.wait(timeout=_remaining(deadline)) != 0:
+        if _wait_process(process, deadline) != 0:
             raise _reject()
         _remaining(deadline)
         return AcquiredSession(proof, raw)
@@ -538,11 +553,15 @@ def _coordinate(
         # connection was opened. Any later loss remains unknown, even if sudo exits.
         if not ready:
             try:
-                if process.wait(timeout=min(0.25, _remaining(deadline))) == 2:
-                    raise VerificationRejected("native verifier initialization refused") from error
-            except (subprocess.TimeoutExpired, VerificationRejected):
+                if _wait_process(process, min(deadline, _clock_ns() + 250_000_000)) == 2:
+                    raise _InitializationRejected(
+                        "native verifier initialization refused"
+                    ) from error
+            except VerificationRejected:
                 if process.returncode == 2:
-                    raise VerificationRejected("native verifier initialization refused") from error
+                    raise _InitializationRejected(
+                        "native verifier initialization refused"
+                    ) from error
         raise VerificationCompletionUnknown(process) from error
     finally:
         if connection is not None:
@@ -657,6 +676,8 @@ class InstalledVerifier:
                     # Pending SIGINT/restore failure must stay INSIDE the outer
                     # recovery boundary, never overwrite its recovery marker.
                     signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+        except _InitializationRejected:
+            raise
         except BaseException as error:
             if process is not None:
                 raise VerificationCompletionUnknown(process) from error

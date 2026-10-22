@@ -1,5 +1,28 @@
 # Progress
 
+## Persistence coordinator hardening — 2026-10-22
+
+Branch `feature/persistence-verifier-hardening` from `599c310`; main/user changes
+are preserved. The three deferred coordinator findings are fixed: confirmed
+pre-READY exit-2 refusal is not promoted to uncertain completion; unavailable
+sources still require the approved private placeholder inode type; wrapper waits
+recheck BOOTTIME in at most 50 ms slices. Five new cases reproduced the old
+behavior before repair; two extra recovery/temporary-file upgrade regressions
+confirm that completed rejection rolls back while restore failure stays protected.
+
+Full launcher tests: **348 passed**. Ruff check/format (30 files) and strict mypy
+(16 source files) passed. Native, API/agent/PostgreSQL, release and Compose checks
+are not newly claimed for these Python-only changes. No sudo, host installation,
+unit start/config change or installed acceptance occurred.
+
+[The current acceptance gate audit](validation/2026-10-22-persistence-acceptance-gates.md)
+separates unfinished implementation (typed/full adapter, receipt v2, integration)
+from the host policy decision. The global Fedora service drop-in still exists;
+fixed installed artifacts and socket remain absent. Supporting that service
+profile requires an explicit approved compatibility-policy change, not silently
+ignoring overrides. Original Persistence Task 2/full acceptance is not complete;
+original Tasks 3–6 remain blocked. No new completion estimate follows from counts.
+
 ## Ordinary-user verifier coordinator — 2026-10-21, Task 2 in progress
 
 Small stacked branch `feature/persistence-verifier-coordinator` from `2d516ff`.
