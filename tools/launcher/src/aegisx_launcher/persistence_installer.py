@@ -374,8 +374,13 @@ TasksMax=2
 TimeoutStartSec=8s
 RuntimeMaxSec=8s
 TimeoutStopSec=1ms
+TimeoutAbortSec=1ms
+TimeoutStartFailureMode=kill
+TimeoutStopFailureMode=kill
 KillMode=control-group
 KillSignal=SIGKILL
+FinalKillSignal=SIGKILL
+WatchdogSignal=SIGKILL
 SendSIGKILL=yes
 Restart=no
 """,

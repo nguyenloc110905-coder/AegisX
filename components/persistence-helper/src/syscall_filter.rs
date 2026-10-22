@@ -136,6 +136,7 @@ pub fn install_scanner_filter() -> Result<(), FilterUnavailable> {
             equal(0, 1, 0),
             ret(DENY),
             load(16),
+            equal(libc::PR_GET_DUMPABLE as u32, 4, 0),
             equal(libc::PR_GET_NO_NEW_PRIVS as u32, 3, 0),
             equal(libc::PR_GET_SECCOMP as u32, 2, 0),
             equal(libc::PR_CAPBSET_READ as u32, 1, 0),

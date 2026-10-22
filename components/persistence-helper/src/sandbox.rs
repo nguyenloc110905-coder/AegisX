@@ -75,6 +75,7 @@ fn validate_status(status: &str) -> Result<(), SandboxFailure> {
 /// Check kernel identity before opening policy, accepting peers or collecting.
 /// Passing this check alone is NOT filesystem/syscall sandbox acceptance.
 pub fn verify_kernel_boundary() -> Result<(), SandboxFailure> {
+    crate::dumpability::require_non_dumpable().map_err(|_| SandboxFailure::Confinement)?;
     if unsafe { libc::getpid() } != 1 || unsafe { libc::geteuid() } != 0 {
         return Err(SandboxFailure::Identity);
     }

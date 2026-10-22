@@ -30,6 +30,7 @@ from aegisx_launcher.persistence_process_proof import (
     validate_process_boundary,
 )
 from aegisx_launcher.persistence_transaction import _CommandCompletionUnknownError
+from aegisx_launcher.persistence_unit_policy import validate_unit_policy
 
 _MAX_OUTPUT = 4 * 1024 * 1024
 _SOURCES = {
@@ -104,6 +105,7 @@ class AcquisitionProof:
     invocation: bytes
     observed_ns: int
     unavailable_sources: tuple[str, ...]
+    policy_id: str
 
 
 def _reject() -> VerificationRejected:
@@ -304,11 +306,12 @@ def decode_acquisition(raw: bytes, *, expected: ExpectedRelease, now_ns: int) ->
                 "sources_before",
                 "sources_after",
                 "host_namespaces",
+                "unit_policy",
             },
         )
         if (
-            _integer(report["version"]) != 1
-            or _integer(report["profile_version"]) != 1
+            _integer(report["version"]) != 2
+            or _integer(report["profile_version"]) != 2
             or report["outcome"] != "ACQUIRED"
             or report["acquisition_only"] is not True
         ):
@@ -338,10 +341,10 @@ def decode_acquisition(raw: bytes, *, expected: ExpectedRelease, now_ns: int) ->
             re.fullmatch(r"aegisx-persistence@[A-Za-z0-9_.:\\-]+\.service", unit) is None
             or group.rsplit("/", 1)[-1] != unit
             or selected["fragment"] != "/etc/systemd/system/aegisx-persistence@.service"
-            or selected["drop_ins"] != []
             or selected["active"] not in {"active", "activating"}
         ):
             raise _reject()
+        policy_id = validate_unit_policy(report["unit_policy"], selected["drop_ins"])
         invocation = selected["invocation"]
         if not isinstance(invocation, list) or len(invocation) != 16:
             raise _reject()
@@ -371,7 +374,7 @@ def decode_acquisition(raw: bytes, *, expected: ExpectedRelease, now_ns: int) ->
         unavailable = _view(
             report["private_view"], report["sources_before"], report["sources_after"]
         )
-        return AcquisitionProof(proof, unit, identity, observed, unavailable)
+        return AcquisitionProof(proof, unit, identity, observed, unavailable, policy_id)
     except (ValueError, TypeError, KeyError, OverflowError, ProcessProofError):
         raise _reject() from None
 

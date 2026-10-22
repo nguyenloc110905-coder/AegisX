@@ -1,5 +1,12 @@
 # Persistence acceptance gates — 2026-10-22
 
+Update after this audit: the user approved the written compatibility amendment
+and scoped installation/testing. `feature/persistence-systemd-profiles` now
+implements report/profile2 validation and non-dumpable guards; see current
+`docs/progress.md`. The missing full adapter/receipt/lifecycle/installed proof
+below remains missing. Earlier decision-request wording is historical, not an
+additional approval requirement. No host configuration has been changed.
+
 This is a read-only state audit and decision request, not host-install consent or
 a changed acceptance policy. Branch `feature/persistence-verifier-hardening` starts
 at `599c310`. No privileged artifact, unit or host policy was changed.

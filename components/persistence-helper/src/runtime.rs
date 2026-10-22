@@ -36,6 +36,9 @@ fn boottime() -> Option<u64> {
 
 pub fn run() -> ! {
     let started = Instant::now();
+    if crate::dumpability::disable_core_dumps().is_err() {
+        stop(2);
+    }
     if crate::watchdog::arm(Duration::from_secs(8)).is_err() {
         stop(2);
     }
@@ -149,7 +152,10 @@ fn isolate_connection(
     // This branch never returns/unwinds. Other inherited Rust FD owners below
     // its stack are abandoned and cannot close newly reused descriptor numbers.
     let retained = unsafe { crate::runtime_fds::retain_one(lease) };
-    if retained.is_err() || crate::privileges::drop_to_supervisor().is_err() {
+    if retained.is_err()
+        || crate::privileges::drop_to_supervisor().is_err()
+        || crate::dumpability::require_non_dumpable().is_err()
+    {
         unsafe {
             libc::kill(pid, libc::SIGKILL);
             libc::waitpid(pid, std::ptr::null_mut(), 0);
@@ -204,7 +210,9 @@ fn worker(
         Ok(channel) => UnixStream::from(channel),
         Err(_) => stop(22),
     };
-    if crate::privileges::drop_to_scanner().is_err() {
+    if crate::privileges::drop_to_scanner().is_err()
+        || crate::dumpability::require_non_dumpable().is_err()
+    {
         stop(23);
     }
     if crate::syscall_filter::install_scanner_filter().is_err()
@@ -319,6 +327,8 @@ mod tests {
                     unsafe { libc::_exit(92) }
                 }
                 let pins = SourcePins::pin_from_host(unsafe { OwnedFd::from_raw_fd(raw) }).unwrap();
+                // This fixture enters the internal bootstrap directly, bypassing run().
+                crate::dumpability::disable_core_dumps().unwrap();
                 isolate_connection(
                     helper,
                     pins,

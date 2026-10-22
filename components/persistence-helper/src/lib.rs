@@ -1,5 +1,6 @@
 pub mod access;
 pub mod activation;
+pub mod dumpability;
 mod mount_topology;
 pub mod private_view;
 pub mod privileges;

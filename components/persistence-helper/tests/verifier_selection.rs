@@ -27,6 +27,15 @@ fn selects_one_fresh_owned_invocation_not_a_stale_pid() {
 }
 
 #[test]
+fn reviewed_override_is_only_eligible_for_later_pinned_policy_validation() {
+    let mut record = unit();
+    record
+        .drop_ins
+        .push("/usr/lib/systemd/system/service.d/10-timeout-abort.conf".into());
+    assert_eq!(choose_fresh(&[], &[record]).unwrap().main_pid, 42);
+}
+
+#[test]
 fn zero_multiple_foreign_overridden_or_malformed_units_are_not_selected() {
     assert!(choose_fresh(&[], &[]).is_err());
     assert!(choose_fresh(&[], &[unit(), unit()]).is_err());

@@ -55,6 +55,15 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Partially implemented
 
+- `feature/persistence-systemd-profiles` implements the approved compatibility
+  boundary in native `verification/unit_policy.rs`, manager effective-property
+  checks and Python `persistence_unit_policy.py`. Report/profile2 binds the exact
+  policy and pinned override identity/hash; unknown overrides still refuse.
+  `dumpability.rs` disables core dumping before sensitive work and scanner/verifier
+  filters permit only its getter. Rootless path/replacement/kernel-crash tests
+  are not installed acceptance. Full adapter, receipt2, CLI and Event integration
+  remain unfinished; no additional detection coverage is claimed.
+
 - Ordinary-user native-verifier coordinator on `feature/persistence-verifier-coordinator`:
   strict acquisition decoding, existing process-profile validation, complete bounded
   private-view/source coherence, fixed sudo/native pipe and collector socket ordering,
@@ -69,7 +78,8 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   native system-manager queries, pinned procfs/namespace evidence, complete bounded
   private-view metadata graph and strict READY/OBSERVE/FINISH framing. Acquisition
   is explicitly partial proof; no coordinator, receipt-v2/consent CLI or installed
-  full acceptance yet. Host global drop-ins are refused, not implicitly trusted.
+  full acceptance yet. Unknown global drop-ins remain refused; the reviewed
+  compatibility profile is a separate explicit policy, not implicit distro trust.
   See [native verifier](persistence-native-verifier.md). Original Tasks 3–6 stay gated.
 - Persistence native runtime now assembles fixed-source descriptor pinning and
   nested-mount rejection, anonymous private root/PID/proc view, outside-FD closure,

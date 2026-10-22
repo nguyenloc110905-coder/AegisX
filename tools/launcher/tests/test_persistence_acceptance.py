@@ -60,8 +60,9 @@ def native_report() -> dict[str, object]:
     ]
     view.extend(copy.deepcopy(sources))
     return dict(
-        version=1,
-        profile_version=1,
+        version=2,
+        profile_version=2,
+        unit_policy=strict_policy(),
         outcome="ACQUIRED",
         acquisition_only=True,
         boot_id="11111111-1111-4111-8111-111111111111",
@@ -108,6 +109,128 @@ def test_native_observation_is_typed_partial_proof_not_installer_digest() -> Non
     assert result.unavailable_sources == ()
 
 
+def strict_policy() -> dict[str, object]:
+    return dict(
+        id="systemd-strict-v1",
+        version=1,
+        drop_ins=[],
+        effective={
+            "Type": "exec",
+            "Restart": "no",
+            "KillMode": "control-group",
+            "SendSIGKILL": True,
+            "KillSignal": 9,
+            "FinalKillSignal": 9,
+            "WatchdogSignal": 9,
+            "TimeoutStartFailureMode": "kill",
+            "TimeoutStopFailureMode": "kill",
+            "TimeoutStartUSec": 8000000,
+            "RuntimeMaxUSec": 8000000,
+            "TimeoutStopUSec": 1000,
+            "TimeoutAbortUSec": 1000,
+            "LimitCORE": 0,
+            "LimitCORESoft": 0,
+        },
+    )
+
+
+def test_v2_strict_policy_has_explicit_effective_settings() -> None:
+    report = native_report()
+    report.update(version=2, profile_version=2, unit_policy=strict_policy())
+    proof = decode(report)
+    assert proof.policy_id == "systemd-strict-v1"
+
+
+def reviewed_policy_report() -> dict[str, object]:
+    report = json.loads(json.dumps(native_report()))
+    path = "/usr/lib/systemd/system/service.d/10-timeout-abort.conf"
+    report["selected"]["drop_ins"] = [path]
+    policy = report["unit_policy"]
+    policy["id"] = "fedora-stop-abort-v1"
+    policy["effective"]["TimeoutStopFailureMode"] = "abort"
+    policy["drop_ins"] = [
+        dict(
+            path=path,
+            sha256="ae6b234f92bc22f1201a7572b59b454c9809f33c80d13f361b9674e1801acc37",
+            dev=10,
+            inode=100,
+            mode=stat.S_IFREG | 0o644,
+            uid=0,
+            gid=0,
+            nlink=1,
+            size=596,
+            mtime_ns=1000000000,
+            ctime_ns=1000000000,
+        )
+    ]
+    return report
+
+
+def test_reviewed_override_requires_bound_file_and_effective_policy() -> None:
+    assert decode(reviewed_policy_report()).policy_id == "fedora-stop-abort-v1"
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("path", "/untrusted/10-timeout-abort.conf"),
+        ("sha256", "0" * 64),
+        ("uid", 1000),
+        ("gid", 1000),
+        ("nlink", 2),
+        ("inode", 0),
+        ("mode", stat.S_IFREG | 0o666),
+        ("mode", stat.S_IFLNK | 0o644),
+        ("size", 4097),
+        ("size", -1),
+        ("mtime_ns", True),
+        ("ctime_ns", "1"),
+    ],
+)
+def test_reviewed_override_rejects_untrusted_identity(field: str, value: object) -> None:
+    report = reviewed_policy_report()
+    report["unit_policy"]["drop_ins"][0][field] = value
+    with pytest.raises(verification.VerificationRejected):
+        decode(report)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("WatchdogSignal", 6),
+        ("FinalKillSignal", 15),
+        ("SendSIGKILL", 1),
+        ("TimeoutAbortUSec", 90000000),
+        ("RuntimeMaxUSec", 9000000),
+        ("KillSignal", 9.0),
+        ("LimitCORE", False),
+        ("Restart", "always"),
+    ],
+)
+def test_reviewed_effective_settings_are_exact_typed_evidence(field: str, value: object) -> None:
+    report = reviewed_policy_report()
+    report["unit_policy"]["effective"][field] = value
+    with pytest.raises(verification.VerificationRejected):
+        decode(report)
+
+
+@pytest.mark.parametrize("mutation", ["version", "missing", "extra", "duplicate", "mismatch"])
+def test_policy_downgrade_missing_or_incoherent_evidence_is_rejected(mutation: str) -> None:
+    report = reviewed_policy_report()
+    if mutation == "version":
+        report["version"] = report["profile_version"] = 1
+    elif mutation == "missing":
+        del report["unit_policy"]["effective"]["WatchdogSignal"]
+    elif mutation == "extra":
+        report["unit_policy"]["effective"]["extra"] = True
+    elif mutation == "duplicate":
+        report["selected"]["drop_ins"] *= 2
+    else:
+        report["unit_policy"]["id"] = "systemd-strict-v1"
+    with pytest.raises(verification.VerificationRejected):
+        decode(report)
+
+
 @pytest.mark.parametrize(
     "field,value",
     [
@@ -115,7 +238,7 @@ def test_native_observation_is_typed_partial_proof_not_installer_digest() -> Non
         ("verifier_sha256", "c" * 64),
         ("boot_id", "22222222-2222-4222-8222-222222222222"),
         ("version", True),
-        ("profile_version", 2),
+        ("profile_version", 1),
         ("acquisition_only", False),
         ("started_boottime_ns", 800_000_000),
         ("observed_boottime_ns", 1_300_000_000),

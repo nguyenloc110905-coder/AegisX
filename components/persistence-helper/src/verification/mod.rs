@@ -3,6 +3,7 @@ mod filter;
 pub mod manager;
 pub(crate) mod process;
 pub mod session;
+pub mod unit_policy;
 
 #[derive(Debug)]
 pub struct VerifyError(pub &'static str);
@@ -42,6 +43,8 @@ fn invoking_identity() -> bool {
         && (real, effective, saved) == (0, 0, 0)
 }
 fn startup() -> Result<(File, String, File, String), VerifyError> {
+    crate::dumpability::disable_core_dumps()
+        .map_err(|_| VerifyError("NON_DUMPABLE_GUARD_FAILED"))?;
     if !cfg!(all(target_arch = "x86_64", target_os = "linux"))
         || !invoking_identity()
         || std::env::args_os().count() != 1
@@ -94,6 +97,8 @@ fn startup() -> Result<(File, String, File, String), VerifyError> {
     }
     crate::privileges::drop_to_verifier()
         .map_err(|_| VerifyError("VERIFIER_CAPABILITY_DROP_FAILED"))?;
+    crate::dumpability::require_non_dumpable()
+        .map_err(|_| VerifyError("NON_DUMPABLE_GUARD_FAILED"))?;
     let (collector, collector_hash) = process::fixed_executable(COLLECTOR)?;
     Ok((verifier, verifier_hash, collector, collector_hash))
 }
@@ -113,11 +118,16 @@ struct Acquisition {
     host_namespaces: process::HostNamespaces,
     ticks_per_second: u64,
     observation_cutoff: Option<u64>,
+    unit_policy: Option<unit_policy::UnitPolicy>,
 }
 impl Acquisition {
     fn observe_inner(&mut self) -> Result<serde_json::Value, VerifyError> {
         let start = Instant::now();
         let selected = self.manager.select_fresh(&self.initial)?;
+        let unit_policy = unit_policy::UnitPolicy::capture(
+            &selected.drop_ins,
+            self.manager.effective(&selected)?,
+        )?;
         let procfs = ProcRoot::open()?;
         let group = format!("0::{}\n", selected.cgroup);
         let source_before = process::fixed_sources()?;
@@ -167,14 +177,17 @@ impl Acquisition {
         if !supervisor.alive()? || !scanner.alive()? {
             return Err(VerifyError("SELECTED_PROCESS_EXITED"));
         }
+        unit_policy.recheck(&selected.drop_ins, self.manager.effective(&selected)?)?;
         let observed = boottime()?;
-        let report = serde_json::json!({"version":1,"profile_version":1,"outcome":"ACQUIRED","acquisition_only":true,
+        let report = serde_json::json!({"version":2,"profile_version":2,"outcome":"ACQUIRED","acquisition_only":true,
+            "unit_policy":unit_policy.evidence,
             "boot_id":self.boot,"started_boottime_ns":self.started,"observed_boottime_ns":observed,"selected":selected,
             "collector_sha256":self.collector_hash,"verifier_sha256":self.verifier_hash,
             "supervisor":supervisor.evidence(),"scanner":scanner.evidence(),"private_view":private_view,
             "scanner_mountinfo":scanner_mountinfo,"supervisor_mountinfo":supervisor_mountinfo,
             "admission":admission,"sources_before":source_before,"sources_after":source_after,"host_namespaces":self.host_namespaces.links});
         self.pinned = Some((selected, supervisor, scanner));
+        self.unit_policy = Some(unit_policy);
         Ok(report)
     }
     fn finish_inner(&mut self) -> Result<(), VerifyError> {
@@ -188,13 +201,18 @@ impl Acquisition {
             }
             std::thread::sleep(Duration::from_millis(2));
         }
-        if self
-            .manager
-            .inventory()?
-            .iter()
-            .any(|unit| unit.name == selected.name && unit.invocation != selected.invocation)
-        {
-            return Err(VerifyError("INVOCATION_REPLACED"));
+        let policy = self
+            .unit_policy
+            .as_ref()
+            .ok_or(VerifyError("NO_PINNED_UNIT_POLICY"))?;
+        policy.recheck_file()?;
+        for unit in self.manager.inventory()? {
+            if unit.name == selected.name {
+                if unit.invocation != selected.invocation || unit.fragment != selected.fragment {
+                    return Err(VerifyError("INVOCATION_REPLACED"));
+                }
+                policy.recheck(&unit.drop_ins, self.manager.effective(&unit)?)?;
+            }
         }
         let (current_collector, digest) = process::fixed_executable(COLLECTOR)?;
         let (current_verifier, own_digest) = process::fixed_executable(VERIFIER)?;
@@ -317,6 +335,7 @@ pub fn run() -> ! {
                 host_namespaces,
                 ticks_per_second,
                 observation_cutoff: None,
+                unit_policy: None,
             },
         ))
     })();

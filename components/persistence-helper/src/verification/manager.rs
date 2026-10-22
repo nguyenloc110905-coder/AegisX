@@ -136,7 +136,7 @@ pub fn choose_fresh(
                 return Err(VerifyError("INVALID_UNIT_INVENTORY"));
             }
             if unit.fragment != "/etc/systemd/system/aegisx-persistence@.service"
-                || !unit.drop_ins.is_empty()
+                || super::unit_policy::profile_for(&unit.drop_ins).is_err()
             {
                 return Err(VerifyError("UNREVIEWED_UNIT_CONFIGURATION"));
             }
@@ -399,5 +399,63 @@ impl Manager {
     }
     pub fn select_fresh(&self, initial: &[UnitRecord]) -> Result<UnitRecord, VerifyError> {
         choose_fresh(initial, &self.inventory()?)
+    }
+
+    pub fn effective(
+        &self,
+        unit: &UnitRecord,
+    ) -> Result<super::unit_policy::EffectiveService, VerifyError> {
+        let name =
+            CString::new(unit.name.as_str()).map_err(|_| VerifyError("INVALID_UNIT_INVENTORY"))?;
+        let path = self.get_unit(&name)?;
+        let profile = super::unit_policy::profile_for(&unit.drop_ins)?;
+        let expected = super::unit_policy::EffectiveService::expected(profile)?;
+        let mut values = std::collections::BTreeMap::new();
+        for (name, value) in expected.0 {
+            let key =
+                CString::new(name.as_str()).map_err(|_| VerifyError("INVALID_MANAGER_REPLY"))?;
+            let kind = if value.is_string() {
+                c"s"
+            } else if value.is_boolean() {
+                c"b"
+            } else if name.ends_with("Signal") {
+                c"i"
+            } else {
+                c"t"
+            };
+            let reply = self.property(&path, SERVICE, &key, kind)?;
+            let actual = match kind.to_bytes() {
+                b"s" => serde_json::json!(reply.string(c"s")?),
+                b"b" | b"i" => {
+                    let mut number = 0_i32;
+                    if check(unsafe { sd_bus_message_read(reply.0, kind.as_ptr(), &mut number) })?
+                        != 1
+                    {
+                        return Err(VerifyError("INVALID_MANAGER_REPLY"));
+                    }
+                    if kind == c"b" {
+                        if ![0, 1].contains(&number) {
+                            return Err(VerifyError("INVALID_MANAGER_REPLY"));
+                        }
+                        serde_json::json!(number == 1)
+                    } else {
+                        serde_json::json!(number)
+                    }
+                }
+                _ => {
+                    let mut number = 0_u64;
+                    if check(unsafe { sd_bus_message_read(reply.0, c"t".as_ptr(), &mut number) })?
+                        != 1
+                    {
+                        return Err(VerifyError("INVALID_MANAGER_REPLY"));
+                    }
+                    serde_json::json!(number)
+                }
+            };
+            values.insert(name, actual);
+        }
+        let effective = super::unit_policy::EffectiveService(values);
+        effective.validate(profile)?;
+        Ok(effective)
     }
 }

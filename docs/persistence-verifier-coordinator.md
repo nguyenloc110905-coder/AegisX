@@ -53,11 +53,12 @@ service lifetime/cleanup. The acquisition path cannot prove these merely by
 seeing Seccomp=2 or a root socket peer.
 
 Receipt v2, new consent/lifecycle CLI, real installer integration and full
-repository/installed-host verification remain pending. The previously observed
-Fedora global service drop-in is still refused; no policy is widened here. Any
-change to that approved effective-unit boundary requires a separate decision.
-Host installation/testing requires explicit, separate consent. Original
-Persistence Tasks 3–6 remain gated.
+repository/installed-host verification remain pending. The user approved the
+2026-10-22 compatibility amendment and scoped installation/test. Its implementation
+adds report/profile2 policy evidence: only strict/no-drop-ins or the exact reviewed
+override, with pinned identity/hash and exact effective service settings. Report1
+is no longer accepted by the current decoder. These observations are still partial;
+they do not substitute for full acceptance. Original Tasks3–6 remain gated.
 
 Independent checkpoint review found and the repair pass fixed a recovery-boundary
 bug: final signal-mask restoration could replace the unknown-completion exception.

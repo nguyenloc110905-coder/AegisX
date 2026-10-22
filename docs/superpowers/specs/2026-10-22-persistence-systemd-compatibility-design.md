@@ -1,8 +1,9 @@
 # Persistence — reviewed systemd compatibility profiles
 
-Date: 2026-10-22. Status: direction approved in chat; **written amendment awaiting
-review**. No compatibility exception, new unit configuration or privilege has been
-implemented or installed. This is an architectural amendment, not an enable command.
+Date: 2026-10-22. Status: written amendment and scoped installation/testing
+approved in chat (user: "oke" after the explicit compatibility/install request).
+Implementation and installed acceptance are not yet complete. This does not
+authorize changing distro configuration or reusing a supplied password.
 
 ## Intent and scope
 

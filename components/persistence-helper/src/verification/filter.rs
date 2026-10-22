@@ -54,6 +54,7 @@ pub(crate) fn install(bus: i32, output: i32, error: i32) -> Result<(), VerifyErr
     for call in [
         libc::SYS_read,
         libc::SYS_readv,
+        libc::SYS_pread64,
         libc::SYS_close,
         libc::SYS_fstat,
         libc::SYS_newfstatat,
@@ -161,6 +162,7 @@ pub(crate) fn install(bus: i32, output: i32, error: i32) -> Result<(), VerifyErr
             eq(0, 1, 0),
             ret(DENY),
             ins(0x20, 16),
+            eq(libc::PR_GET_DUMPABLE as u32, 4, 0),
             eq(libc::PR_GET_NO_NEW_PRIVS as u32, 3, 0),
             eq(libc::PR_GET_SECCOMP as u32, 2, 0),
             eq(libc::PR_CAPBSET_READ as u32, 1, 0),

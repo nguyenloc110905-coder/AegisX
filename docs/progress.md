@@ -1,5 +1,40 @@
 # Progress
 
+## Persistence systemd compatibility — implementation, 2026-10-22
+
+The user approved the written profile and scoped host installation/test, then
+requested prioritizing a usable slice over nonessential polish. Work continues
+on `feature/persistence-systemd-profiles`; main and unrelated edits are untouched.
+
+- Native entrypoints now disable core dumping; scanner/supervisor recheck after
+  capability reduction, and scanner/verifier filters allow the getter, not setter.
+  A disposable non-dumpable process crash fixture verifies no core flag; no
+  installed-root crash or host dump policy change is performed.
+- Native selection accepts only strict/no-drop-ins or the exact reviewed path;
+  actual policy validation pins root-owned file metadata/hash and rechecks it.
+  Manager effective properties enforce bounded kill/abort behavior. The owned
+  template makes these termination settings explicit; distro files are untouched.
+- Acquisition report/profile 2 carries policy evidence; Python rejects downgraded,
+  mismatched, malformed and unsafe evidence. Control/collector protocol remain v1.
+- Current checks: launcher375passed; native debug/release105passed/2ignored;
+  Ruff check/format31files, strictmypy17sourcefiles, native fmt/Clippy passed.
+  Fresh review found no concrete authorization bypass and one important test gap.
+  Added literal-path/rootless chroot tests for symlinked ancestors/final component,
+  unsafe ancestors, changed bytes and identical-content inode replacement. A
+  deliberate missing-recheck mutation failed, then the restored real code passed.
+  This is NOT complete installed acceptance.
+
+Two minor findings are deferred per the user's progress-first instruction:
+nonblocking rejection of a privileged FIFO replacement (current watchdog still
+fails closed), and shared native/Python literal parity vectors (both current
+validators have independent positive/negative tests). Neither is a newly granted
+permission or a reason to broaden scope. Full installed testing remains required.
+
+The existing full acceptance adapter, receipt2/lifecycle integration and original
+Persistence Tasks3–6 remain unfinished. `sudo -n true` requires authentication;
+no chat password was used, no installed artifacts or systemd policy changed.
+API/agent/PostgreSQL/Compose tests are not newly claimed for this checkpoint.
+
 ## Persistence systemd compatibility — written proposal, 2026-10-22
 
 The user approved the controlled Fedora-profile direction. The
