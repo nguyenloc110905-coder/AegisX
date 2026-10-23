@@ -8,7 +8,6 @@ from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from aegisx_api.console.repository import ConsoleRepository
 from aegisx_api.db.base import Base
 from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
@@ -20,6 +19,7 @@ from aegisx_api.models.incident import (
     incident_detections,
     incident_events,
 )
+from aegisx_api.operator.repository import OperatorRepository
 
 
 def _event(*, event_id: UUID, device_id: UUID, timestamp: datetime) -> Event:
@@ -179,7 +179,7 @@ async def test_console_queries_on_migrated_postgresql_are_exact_and_read_only() 
 
     engine = create_async_engine(database_url, pool_pre_ping=True)
     session_factory = async_sessionmaker(engine, expire_on_commit=False)
-    repository = ConsoleRepository(
+    repository = OperatorRepository(
         session_factory,
         engine=engine,
         now=lambda: evaluation_time,

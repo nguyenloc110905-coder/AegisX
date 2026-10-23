@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from aegisx_api.console.runtime import runtime_summary
+from aegisx_api.operator.runtime import runtime_summary
 
 
 def test_runtime_requires_fresh_live_process_and_rejects_invalid_state(tmp_path) -> None:

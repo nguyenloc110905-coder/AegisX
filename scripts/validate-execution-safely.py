@@ -18,14 +18,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from aegisx_api.config import Settings
-from aegisx_api.console.main import LocalAgentSettings
-from aegisx_api.console.repository import ConsoleRepository
-from aegisx_api.console.runtime import runtime_summary
 from aegisx_api.models.correlation import correlation_candidate_events
 from aegisx_api.models.detection import Detection
 from aegisx_api.models.device import Device
 from aegisx_api.models.event import Event
 from aegisx_api.models.incident import incident_events
+from aegisx_api.operator.repository import OperatorRepository
+from aegisx_api.operator.runtime import runtime_summary
+from aegisx_api.operator.settings import LocalAgentSettings
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -195,7 +195,7 @@ async def main() -> int:
                 journal.close()
             if not events or not journal_valid:
                 failures.append("journal_checksum_or_ack")
-            repository = ConsoleRepository(sessions)
+            repository = OperatorRepository(sessions)
             console_ids = set()
             for rule_id in ("EXEC_TEMP_PATH", "EXEC_FD_PATH"):
                 rows = await repository.load_detection_group(device_id, rule_id)

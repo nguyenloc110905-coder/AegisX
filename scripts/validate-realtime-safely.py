@@ -22,12 +22,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from aegisx_api.config import Settings
-from aegisx_api.console.main import LocalAgentSettings
-from aegisx_api.console.runtime import runtime_summary
 from aegisx_api.models.correlation import CorrelationCandidate, correlation_candidate_events
 from aegisx_api.models.detection import Detection
 from aegisx_api.models.device import Device
 from aegisx_api.models.event import Event
+from aegisx_api.operator.runtime import runtime_summary
+from aegisx_api.operator.settings import LocalAgentSettings
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 

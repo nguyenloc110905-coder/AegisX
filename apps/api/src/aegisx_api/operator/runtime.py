@@ -1,4 +1,4 @@
-"""Read bounded, local agent status; configuration never proves runtime health."""
+"""Read bounded local agent status; configuration never proves runtime health."""
 
 import json
 import os

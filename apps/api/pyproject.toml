@@ -12,7 +12,6 @@ dependencies = [
   "pydantic-settings>=2.7,<3",
   "sqlalchemy[asyncio]>=2.0.36,<3",
   "structlog>=24.4,<26",
-  "textual>=8,<9",
   "uvicorn[standard]>=0.34,<1",
 ]
 
@@ -34,7 +33,7 @@ build-backend = "hatchling.build"
 packages = ["src/aegisx_api"]
 
 [project.scripts]
-aegisx-console = "aegisx_api.console.main:main"
+aegisx-operator = "aegisx_api.operator.cli:main"
 aegisx-maintenance = "aegisx_api.maintenance.cli:main"
 
 [tool.pytest.ini_options]

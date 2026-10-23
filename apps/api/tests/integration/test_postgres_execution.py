@@ -2,24 +2,25 @@
 
 # ruff: noqa: S108 -- synthetic path strings, no files created
 
+import asyncio
+import json
 import os
+import sys
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
 from sqlalchemy import delete, func, select
-from textual.widgets import DataTable, TabbedContent
 
 from aegisx_api.config import Settings
-from aegisx_api.console.app import AegisXConsole
-from aegisx_api.console.repository import ConsoleRepository
 from aegisx_api.main import create_app
 from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
 from aegisx_api.models.device import Device
 from aegisx_api.models.event import Event
 from aegisx_api.models.incident import Incident
+from aegisx_api.operator.repository import OperatorRepository
 
 
 @pytest.mark.integration
@@ -125,7 +126,7 @@ async def test_execution_pack_persists_idempotently_with_console_evidence_on_pos
                         )
                         == 0
                     )
-            repository = ConsoleRepository(app.state.session_factory)
+            repository = OperatorRepository(app.state.session_factory)
             snapshot = await repository.load()
             groups = [g for g in snapshot.overview.detection_groups if g.device_id == device_id]
             assert {g.rule_id: g.match_count for g in groups} == {
@@ -141,29 +142,33 @@ async def test_execution_pack_persists_idempotently_with_console_evidence_on_pos
                     assert evidence is not None
                     assert evidence.event_type == "process.exec_observed"
                     assert evidence.executable is not None
-            console = AegisXConsole(repository)
-            async with console.run_test() as pilot:
-                await pilot.pause()
-                table = console.query_one("#tbl-signal-groups", DataTable)
-                row_index = next(
-                    index
-                    for index in range(table.row_count)
-                    if table.get_row_at(index)[0] == "EXEC_FD_PATH"
-                    and table.get_row_at(index)[1] == fixture_device_name
+
+            async def cli(*arguments: str) -> dict:
+                process = await asyncio.create_subprocess_exec(
+                    sys.executable,
+                    "-I",
+                    "-B",
+                    "-m",
+                    "aegisx_api.operator.cli",
+                    *arguments,
+                    "--json",
+                    env={**os.environ, "DATABASE_URL": database_url},
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
                 )
-                table.move_cursor(row=row_index)
-                table.focus()
-                await pilot.press("enter")
-                await pilot.pause()
-                assert console.query_one("#tabs", TabbedContent).active == "detections"
-                detail = console.query_one("#tbl-detections", DataTable)
-                assert detail.row_count == 1
-                assert "EXEC_FD_PATH" in detail.get_row_at(0)
-                detail.focus()
-                await pilot.press("enter")
-                await pilot.pause()
-                assert console.query_one("#tabs", TabbedContent).active == "events"
-                assert console.query_one("#tbl-events", DataTable).row_count == 1
+                output, error = await asyncio.wait_for(process.communicate(), 15)
+                assert process.returncode == 0, error.decode()
+                return json.loads(output)
+
+            page = await cli("detections", "--device", str(device_id), "--rule", "EXEC_FD_PATH")
+            assert len(page["rows"]) == 1
+            detection = page["rows"][0]
+            assert detection["rule_id"] == "EXEC_FD_PATH"
+            detail = await cli("show", "detection", detection["id"])
+            assert detail["item"]["evidence_event_ids"] == [events[3]["id"]]
+            source = await cli("show", "event", detail["item"]["source_event_id"])
+            assert source["item"]["event_type"] == "process.exec_observed"
+            assert source["item"]["executable"] == "/proc/self/fd/3"
         finally:
             if device_id is not None:
                 async with app.state.session_factory() as session:

@@ -2,6 +2,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from aegisx_launcher.operator import COMMANDS, run_operator
 from aegisx_launcher.project import ProjectDiscoveryError, find_project_root, select_env_file
 from aegisx_launcher.realtime import RealtimeManager
 from aegisx_launcher.runtime import AegisXRuntime
@@ -30,6 +31,7 @@ def _parser() -> argparse.ArgumentParser:
             "realtime-status",
             "realtime-enable",
             "realtime-disable",
+            *COMMANDS,
         ),
         default="run",
     )
@@ -58,7 +60,15 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    arguments = _parser().parse_args(argv)
+    selected = list(sys.argv[1:] if argv is None else argv)
+    if selected and selected[0] in COMMANDS:
+        try:
+            root = find_project_root()
+            return run_operator(root, select_env_file(root), selected)
+        except ProjectDiscoveryError as error:
+            print(f"[failed] {error}", file=sys.stderr)
+            return 2
+    arguments = _parser().parse_args(selected)
     try:
         root = find_project_root()
     except ProjectDiscoveryError as error:

@@ -11,7 +11,17 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.sql.elements import ColumnElement
 
-from aegisx_api.console.types import (
+from aegisx_api.models.correlation import CorrelationCandidate
+from aegisx_api.models.detection import Detection
+from aegisx_api.models.device import Device
+from aegisx_api.models.event import Event
+from aegisx_api.models.incident import (
+    Incident,
+    incident_correlation_candidates,
+    incident_detections,
+    incident_events,
+)
+from aegisx_api.operator.types import (
     AttentionIncidentRow,
     CandidateRow,
     DashboardCounts,
@@ -26,23 +36,13 @@ from aegisx_api.console.types import (
     OverviewSnapshot,
     TelemetryStatus,
 )
-from aegisx_api.models.correlation import CorrelationCandidate
-from aegisx_api.models.detection import Detection
-from aegisx_api.models.device import Device
-from aegisx_api.models.event import Event
-from aegisx_api.models.incident import (
-    Incident,
-    incident_correlation_candidates,
-    incident_detections,
-    incident_events,
-)
 
 
 def _bounded_limit(limit: int, *, maximum: int = 500) -> int:
     return min(max(limit, 1), maximum)
 
 
-class ConsoleRepository:
+class OperatorRepository:
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
@@ -62,7 +62,7 @@ class ConsoleRepository:
         database_url: str,
         *,
         stale_after: timedelta = timedelta(seconds=90),
-    ) -> "ConsoleRepository":
+    ) -> "OperatorRepository":
         engine = create_async_engine(database_url, pool_pre_ping=True)
         return cls(
             async_sessionmaker(engine, expire_on_commit=False),

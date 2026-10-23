@@ -6,13 +6,13 @@ import pytest
 from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from aegisx_api.console.repository import ConsoleRepository
 from aegisx_api.db.base import Base
 from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
 from aegisx_api.models.device import Device
 from aegisx_api.models.event import Event
 from aegisx_api.models.incident import Incident
+from aegisx_api.operator.repository import OperatorRepository
 
 
 def _device(*, device_id: UUID, name: str, last_seen_at: datetime) -> Device:
@@ -256,7 +256,7 @@ async def test_repository_loads_bounded_display_records_without_device_secret() 
             select_statements.append(statement)
 
     sqlalchemy_event.listen(engine.sync_engine, "before_cursor_execute", capture_selects)
-    repository = ConsoleRepository(session_factory, engine=engine)
+    repository = OperatorRepository(session_factory, engine=engine)
     snapshot = await repository.load(limit=1)
 
     assert snapshot.counts.devices == 1
@@ -308,7 +308,7 @@ async def test_repository_derives_enrollment_and_telemetry_status_at_boundaries(
             )
         await session.commit()
 
-    repository = ConsoleRepository(
+    repository = OperatorRepository(
         session_factory,
         engine=engine,
         stale_after=timedelta(seconds=90),
@@ -411,7 +411,7 @@ async def test_repository_loads_priority_and_inclusive_24_hour_overview() -> Non
             session.add_all(detection)
         await session.commit()
 
-    repository = ConsoleRepository(
+    repository = OperatorRepository(
         session_factory,
         engine=engine,
         stale_after=timedelta(seconds=90),
@@ -511,7 +511,7 @@ async def test_repository_orders_attention_by_incident_uuid_after_equal_priority
         session.add_all([*incidents, *evidence])
         await session.commit()
 
-    repository = ConsoleRepository(session_factory, engine=engine, now=lambda: evaluation_time)
+    repository = OperatorRepository(session_factory, engine=engine, now=lambda: evaluation_time)
     snapshot = await repository.load()
 
     assert [str(row.id) for row in snapshot.overview.attention] == [
@@ -551,7 +551,7 @@ async def test_repository_aggregates_many_detection_matches_without_deleting_his
             )
         await session.commit()
 
-    repository = ConsoleRepository(session_factory, engine=engine, now=lambda: evaluation_time)
+    repository = OperatorRepository(session_factory, engine=engine, now=lambda: evaluation_time)
     snapshot = await repository.load(limit=20)
 
     assert snapshot.overview.detection_groups == ()
@@ -623,7 +623,7 @@ async def test_repository_loads_exact_bounded_detection_group() -> None:
         )
         await session.commit()
 
-    repository = ConsoleRepository(session_factory, engine=engine)
+    repository = OperatorRepository(session_factory, engine=engine)
 
     zero_bounded_rows = await repository.load_detection_group(
         device_one_id, "PROCESS_STARTED", limit=0
@@ -746,7 +746,7 @@ async def test_repository_loads_independently_bounded_incident_evidence() -> Non
             select_statements.append(statement)
 
     sqlalchemy_event.listen(engine.sync_engine, "before_cursor_execute", capture_selects)
-    repository = ConsoleRepository(session_factory, engine=engine)
+    repository = OperatorRepository(session_factory, engine=engine)
 
     minimum_bounded = await repository.load_incident_evidence(incident_id, limit=0)
     assert minimum_bounded is not None
@@ -805,7 +805,7 @@ async def test_detection_source_event_resolves_outside_snapshot_without_raw_payl
         score=0,
     )
     newer_event = _event(event_id=uuid4(), device_id=device_id, timestamp=now)
-    repository = ConsoleRepository(factory, engine=engine, now=lambda: now)
+    repository = OperatorRepository(factory, engine=engine, now=lambda: now)
     statements: list[str] = []
 
     def capture(_conn, _cursor, statement, _parameters, _context, _executemany):
@@ -844,7 +844,7 @@ async def test_same_device_rule_groups_keep_distinct_severity_and_score() -> Non
     factory = async_sessionmaker(engine, expire_on_commit=False)
     now = datetime(2026, 9, 13, 12, tzinfo=UTC)
     device_id = uuid4()
-    repository = ConsoleRepository(factory, engine=engine, now=lambda: now)
+    repository = OperatorRepository(factory, engine=engine, now=lambda: now)
     try:
         async with factory() as session:
             session.add(_device(device_id=device_id, name="group-identity", last_seen_at=now))

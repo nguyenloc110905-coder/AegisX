@@ -140,7 +140,7 @@ class IncidentEvidenceSnapshot:
     events: tuple[EventRow, ...]
 
 
-class ConsoleDataSource(Protocol):
+class OperatorDataSource(Protocol):
     async def load(self, limit: int = 200) -> DashboardSnapshot: ...
 
     async def load_detection_group(
