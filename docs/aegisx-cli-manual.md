@@ -402,6 +402,12 @@ commands do not.
 
 ## Persistence preparation check — development branch only
 
+The snapshot-validation development adapter also requires the ordinary-user agent
+environment: run `uv sync --project apps/agent` from the checkout. It checks that
+the real decoder and its dependencies load before privileged acquisition. This
+does not enable Persistence, install a service, or certify installed acceptance;
+there is not yet a public Persistence enable command on this branch.
+
 Updated on `feature/persistence-verifier-installation`, not yet on the installed stable launcher.
 From that checkout, use its own launcher explicitly:
 

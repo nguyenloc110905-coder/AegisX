@@ -55,6 +55,13 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Partially implemented
 
+- `feature/persistence-snapshot-acceptance` connects completed native acquisition
+  to the agent's existing strict snapshot decoder through a fixed ordinary-user
+  private-pipe module. Boot/timing/source-completeness checks return a typed
+  `ValidatedSession`, NOT full installer acceptance. No duplicate launcher schema,
+  root Python, new launcher runtime dependency, Event or baseline advancement.
+  Full multi-connection/negative-peer/installed gate and public lifecycle remain.
+
 - `feature/persistence-verifier-installation` adds the fixed verifier to internal
   lifecycle transactions, exact v1/v2 receipts and fresh profile2 consent. Both
   runtime closures are re-resolved at activation boundaries; unsafe old runtime

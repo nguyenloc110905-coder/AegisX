@@ -44,6 +44,35 @@ prefix and fake only external privileged tools/systemd while doing real file I/O
 
 ## Remaining mandatory work
 
+### Typed snapshot continuation — 2026-10-23
+
+`InstalledVerifier.acquire_snapshot(root, confirmed=True)` now preflights the
+prepared agent interpreter with a bounded `--check` readiness handshake before
+any privileged acquisition. Missing decoder modules or dependencies refuse before
+sudo/native startup, not after a privileged scan. After the existing
+native session has completed FINISH/EOF/reaping, it launches only the fixed
+`aegisx_agent.persistence.acceptance` module as the ordinary user, in isolated
+Python mode (`-I -B`) with no inherited Python path or caller module selectors.
+Launcher runtime dependencies remain stdlib-only. Prepare the ordinary agent
+environment with `uv sync --project apps/agent`; this is not a root operation.
+
+The module uses the SAME strict `SnapshotResponse` decoder as `PersistenceClient`,
+not a copied launcher schema. It binds every scope to the acquired boot and native
+interval, including actual response-receive time recorded before FINISH. An
+unavailable source cannot become an empty complete scope. Raw configuration bytes
+remain absent from telemetry. Decoder errors never print raw payload or Pydantic
+input details. Private expectation input is at most4KiB, payload at most4MiB,
+summary at most4KiB; a separate10s BOOTTIME budget covers ordinary-user decoding.
+This does not extend the collector8s or native12s lifetime. Only the owned
+ordinary-user decoder may be killed/reaped on its failure, never sudo/collector.
+
+`ValidatedSession` combines typed snapshot observations with completed acquisition.
+It deliberately has no installer `report_sha256` or PASS. Native acquisition plus
+valid domain data still does not prove multi-connection admission, unauthorized
+peer rejection or all installed acceptance cases. No baseline/Event/receipt/boot
+activation follows from this method. The old raw `acquire()` remains explicitly
+partial for its existing callers.
+
 There is intentionally no `VerifiedAcceptance` or digest-returning `verify()` yet.
 Those require the full installed acceptance suite, not a list of caller-supplied
 PASS booleans. Outstanding checks include complete typed snapshot validation,

@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from uuid import UUID
 
 from aegisx_launcher.persistence_installer import (
@@ -31,6 +31,9 @@ from aegisx_launcher.persistence_process_proof import (
 )
 from aegisx_launcher.persistence_transaction import _CommandCompletionUnknownError
 from aegisx_launcher.persistence_unit_policy import validate_unit_policy
+
+if TYPE_CHECKING:
+    from aegisx_launcher.persistence_snapshot import ValidatedSession
 
 _MAX_OUTPUT = 4 * 1024 * 1024
 _SOURCES = {
@@ -106,6 +109,8 @@ class AcquisitionProof:
     observed_ns: int
     unavailable_sources: tuple[str, ...]
     policy_id: str
+    boot_id: str
+    started_ns: int
 
 
 def _reject() -> VerificationRejected:
@@ -374,7 +379,9 @@ def decode_acquisition(raw: bytes, *, expected: ExpectedRelease, now_ns: int) ->
         unavailable = _view(
             report["private_view"], report["sources_before"], report["sources_after"]
         )
-        return AcquisitionProof(proof, unit, identity, observed, unavailable, policy_id)
+        return AcquisitionProof(
+            proof, unit, identity, observed, unavailable, policy_id, boot, started
+        )
     except (ValueError, TypeError, KeyError, OverflowError, ProcessProofError):
         raise _reject() from None
 
@@ -399,6 +406,7 @@ class AcquiredSession:
 
     proof: AcquisitionProof
     snapshot_payload: bytes
+    received_ns: int
 
 
 def _clock_ns() -> int:
@@ -538,6 +546,7 @@ def _coordinate(
         if not 0 < size <= _MAX_OUTPUT:
             raise _reject()
         raw = _read(connection.fileno(), size, scan_deadline)
+        received_ns = _clock_ns()
         _json(raw)  # Reject duplicate keys/NaN/flood; domain decoding is a separate gate.
         connection.close()
         connection = None
@@ -550,7 +559,7 @@ def _coordinate(
         if _wait_process(process, deadline) != 0:
             raise _reject()
         _remaining(deadline)
-        return AcquiredSession(proof, raw)
+        return AcquiredSession(proof, raw, received_ns)
     except BaseException as error:
         # Exit 2 before READY proves only pre-initialization refusal: no collector
         # connection was opened. Any later loss remains unknown, even if sudo exits.
@@ -638,6 +647,16 @@ class _OwnedNative(subprocess.Popen[bytes]):
 
 
 class InstalledVerifier:
+    def acquire_snapshot(self, root: Path, *, confirmed: bool = False) -> "ValidatedSession":
+        """Domain-validated acquisition, still NOT complete installer acceptance."""
+        from aegisx_launcher.persistence_snapshot import check_decoder, validate_acquired_snapshot
+
+        if confirmed is not True:
+            raise VerificationRejected("explicit native verification consent required")
+        check_decoder(root)  # Load module/dependencies before sudo/collector startup.
+        acquired = self.acquire(confirmed=confirmed)
+        return validate_acquired_snapshot(root, acquired)
+
     def acquire(self, *, confirmed: bool = False) -> AcquiredSession:
         """Explicit opt-in only. Does not install files or certify full acceptance."""
         if confirmed is not True:

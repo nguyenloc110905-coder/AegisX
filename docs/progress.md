@@ -1,5 +1,30 @@
 # Progress
 
+## Persistence typed snapshot continuation — 2026-10-23
+
+Branch `feature/persistence-snapshot-acceptance` continues from485f93e. The
+ordinary-user acquisition adapter now reuses the agent's strict snapshot schema
+through a fixed isolated Python module and private bounded pipes. Boot identity,
+native observation/receive interval, and unavailable-source completeness are
+checked. A validated snapshot is partial evidence, not installer acceptance.
+
+Review found that an existing interpreter could still lack the decoder or a
+dependency. Both real empty-venv regression cases failed before repair; a bounded
+module readiness handshake now refuses before privileged acquisition. Timeout,
+output overflow, malformed data and child reaping are covered without sudo.
+
+Full agent300passed and launcher401passed.
+Ruff format/check passed for61agent/34launcher files; strict mypy passed for
+34agent/18launcher source files. No native source, API, database, migration,
+installed host configuration or main-branch changes were made. No host acceptance
+or full Task2 completion is claimed. Remaining gates: multi-connection admission,
+negative peer/sandbox proof, installed freshness/lifetime, the full acceptance
+adapter and public lifecycle CLI. Original Persistence Events/rules remain gated.
+
+Deferred Minor review findings: normalize decoder spawn errors, reject arbitrary
+unhashable summary categories uniformly, and consolidate historical coordinator
+documentation. These do not waive installed acceptance or permit a PASS receipt.
+
 ## Persistence verifier installation transaction — 2026-10-22
 
 `feature/persistence-verifier-installation` continues from9565237. Internal
