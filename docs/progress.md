@@ -1,5 +1,31 @@
 # Progress
 
+## Background service installed rollout — 2026-10-23
+
+Main fast-forwarded throughf2650ca; editable launcher refreshed from main. The
+fixed ordinary-user unit is installed/enabled and Linger=yes was rechecked;
+loginctl's normal authorization succeeded without sudo/password injection. Unit
+startup alone was not accepted as health: the initial Docker-selected DB caused
+401 with the retained agent identity. Service was stopped, a read-only digest
+comparison proved that identity belongs to the existing Podman DB, and local
+ignored `.env` now explicitly pins `AEGISX_COMPOSE_COMMAND="podman compose"`.
+The checkout setting survives boot without exporting secrets into the unit.
+
+Installed status subsequently reported Enhanced realtime healthy, reported lost0,
+last delivery succeeded,1recent device and the same23enrolled devices. The local
+journal verified72254/72254 Events. API acknowledged real delivery batches. Existing
+helper consent/capabilities remained CAP_BPF,CAP_PERFMON; no root Python was used.
+This proves real background collection at that time, not universal detection or
+reboot acceptance. The service is left enabled for normal monitoring.
+
+The earlier failed attempts exhausted the configured3starts/300seconds budget;
+an explicit restart correctly hit start-limit-hit. After fixing provider selection,
+the exact owned unit's failed state was reset and startup resumed. Manual recovery
+is documented rather than silently removing the restart limit. Live-service testing
+also exposed two legacy CLI tests sharing the real launcher lock; their module now
+uses private temporary state. Launcher156passed with the real service installed.
+The main user's four dirty paths and old recovery stash remain intact.
+
 ## Background service foundation — 2026-10-23
 
 `feature/background-service` adds a fixed ordinary-user systemd service, prepared
@@ -8,7 +34,7 @@ worker, explicit installer consent/default boot setup and CLI lifecycle. Default
 and collector heartbeat remain distinct. No root Python, new realtime capability,
 evidence deletion, engine semantics, Policy/Decision or response execution changes.
 
-Full API247passed with PostgreSQL enabled, agent218passed, launcher149passed after
+Full API247passed with PostgreSQL enabled, agent218passed, launcher156passed after
 the final review fixes. All three Ruff format/check and strict project-configured
 mypy passed (59/29/12source files). Compose Docker/Podman config, foundation checks,
 unit syntax/ownership tests and branch whitespace checks passed. Alembic upgrade,

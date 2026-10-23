@@ -6,6 +6,11 @@ from aegisx_launcher.cli import main
 from aegisx_launcher.project import ProjectDiscoveryError, find_project_root, select_env_file
 
 
+@pytest.fixture(autouse=True)
+def isolate_launcher_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AEGISX_AGENT_STATE_DIR", str(tmp_path / "agent-state"))
+
+
 def _make_project(path: Path) -> Path:
     path.mkdir(parents=True)
     (path / "compose.yaml").write_text("name: test\n", encoding="utf-8")

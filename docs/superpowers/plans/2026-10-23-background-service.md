@@ -32,25 +32,30 @@ explicit linger setup; CLI lifecycle separate from evidence reads and realtime c
 **Files:** `runtime.py`, new `service_worker.py`; launcher runtime/worker tests.
 **Interfaces:** `AegisXRuntime.run(show_ui=False, prepared=False)`; `service_worker.main(argv)`.
 
-- [ ] RED tests: prepared boot uses fixed venv interpreters, no sync, refuses missing env before DB; worker SIGTERM cleanup, unexpected0exit becomes failure.
-- [ ] Implement prepared path and signal boundary, retain normal foreground setup.
-- [ ] Run full launcher suite and commit.
+- [x] RED tests: prepared boot uses fixed venv interpreters, no sync, refuses missing env before DB; worker SIGTERM cleanup, unexpected0exit becomes failure.
+- [x] Implement prepared path and signal boundary, retain normal foreground setup.
+- [x] Run full launcher suite and commit.
 
 ## Task 2: Service ownership/lifecycle and CLI
 
 **Files:** new `service.py`, tests `test_service.py`; `cli.py`, CLI tests.
 **Interfaces:** `ServiceManager(root)` render/install/start/stop/restart/status/disable/uninstall/logs; no free-form unit/root selectors to elevated command.
 
-- [ ] RED temporary-file tests for owned unit, foreign/symlink/drop-in refusal, quoted paths, actual unit verification, denied/rechecked linger, failed start, uninstall evidence preservation.
-- [ ] Implement fixed unit, manager preflight/ownership and explicit fixed loginctl operation; no root execution of checkout code.
-- [ ] RED CLI tests for run background/foreground, service commands, invalid flag combinations and no read regression; implement dispatch.
-- [ ] Run full launcher tests, Ruff/mypy; commit.
+- [x] RED temporary-file tests for owned unit, foreign/symlink/drop-in refusal, quoted paths, actual unit verification, denied/rechecked linger, failed start, uninstall evidence preservation.
+- [x] Implement fixed unit, manager preflight/ownership and explicit fixed loginctl operation; no root execution of checkout code.
+- [x] RED CLI tests for run background/foreground, service commands, invalid flag combinations and no read regression; implement dispatch.
+- [x] Run full launcher tests, Ruff/mypy; commit.
 
 ## Task 3: Installer and acceptance/docs
 
 **Files:** `scripts/install-aegisx`, installer behavior tests; manual, progress, implementation map, validation report.
 
-- [ ] RED installer execution tests with controlled tool doubles: default disclosure/consent, --yes, --no-service, failed provisioning and no privileged Python.
-- [ ] Implement preparation/service handoff and documentation; preserve optional realtime consent unchanged.
-- [ ] Full API/PostgreSQL, agent, launcher, Python lint/types, systemd-analyze, Compose and migration checks. Exercise an owned service with isolated state/DB and stop/restart/log retrieval.
-- [ ] Fresh whole-branch review, one TDD fix pass; publish feature branch. Host install/linger only after review and with honest auth/boot-test limitations. Do not silently merge dirty main.
+- [x] RED installer execution tests with controlled tool doubles: default disclosure/consent, --yes, --no-service, failed provisioning and no privileged Python.
+- [x] Implement preparation/service handoff and documentation; preserve optional realtime consent unchanged.
+- [x] Full API/PostgreSQL, agent, launcher, Python lint/types, systemd-analyze, Compose and migration checks. Exercise an owned service with isolated state/DB and stop/restart/log retrieval.
+- [x] Fresh whole-branch review, one TDD fix pass; publish feature branch. Host install/linger only after review and with honest auth/boot-test limitations. Do not silently merge dirty main.
+
+Rollout findings and extra TDD repairs: persisted provider selection to prevent
+Docker/Podman DB identity mismatch; temporary CLI test state when the real unit is
+active. No telemetry/engine/security-boundary redesign. Alembic check-name drift
+remains an explicit pre-existing failure, not a passed verification claim.

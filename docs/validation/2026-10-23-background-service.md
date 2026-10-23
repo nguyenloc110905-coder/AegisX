@@ -9,7 +9,7 @@ engine, agent telemetry semantics, database schema or response execution changes
   passed247, including PostgreSQL tests on an isolated PostgreSQL17 tmpfs container,
   loopback55441. No production database was used.
 - Agent: `uv run --project apps/agent pytest apps/agent/tests -q` passed218.
-- Launcher suite passed149 after the final review repair pass.
+- Launcher suite passed156 after review and actual rollout repairs.
 - API/agent/launcher Ruff format/check passed; strict mypy must run from each
   package directory to load its project-specific third-party import overrides.
   API59, agent29 and launcher12 source files passed.
@@ -66,3 +66,11 @@ override retains precedence, invalid/duplicate file values fail closed, and pinn
 provider failure never falls back to another DB. Seven regression cases added;
 launcher156passed. One legacy dispatch test now explicitly simulates no installed
 unit rather than inspecting the real host's newly installed service.
+
+Real installed `status --json` then reported Enhanced realtime healthy, lost0,
+last delivery succeeded and1recent/23enrolled devices; local-verify passed72254
+Events. Existing helper consent and CAP_BPF,CAP_PERFMON remained intact.
+The earlier failed attempts triggered the intended3starts/300seconds limit during
+an explicit restart; after diagnosis the exact unit was reset-failed and started.
+Legacy project CLI tests now use private temporary state so a real active worker's
+lock cannot make fake-runtime tests fail. Actual reboot/logout remains untested.

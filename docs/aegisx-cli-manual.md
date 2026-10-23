@@ -117,7 +117,9 @@ aegisx service-uninstall --yes # bỏ unit; giữ dữ liệu/helper/linger
 Linger được giữ lại khi gỡ vì dịch vụ khác của tài khoản có thể cần nó. Unit khác,
 unit bị sửa hoặc drop-in không được duyệt sẽ bị từ chối, không ghi đè. Chỉ một
 drop-in timeout Fedora đã kiểm tra chính xác hash được chấp nhận. Service thử lại
-tối đa3 lần/300giây, cách10giây; hết ngân sách cần kiểm tra log và khởi động lại.
+tối đa3 lần/300giây, cách10giây. Nếu báo `start-limit-hit`, sửa nguyên nhân qua log,
+rồi chạy `systemctl --user reset-failed aegisx.service` và `aegisx start` (hoặc chờ
+hết cửa sổ giới hạn). Không reset liên tục để che lỗi.
 Không tự cập nhật dependencies, không tự chặn/kill hoạt động bị nghi ngờ.
 
 Nếu máy có cả Docker và Podman, hai bên có thể chứa hai database khác nhau dù
