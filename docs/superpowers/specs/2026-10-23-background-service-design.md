@@ -46,6 +46,9 @@ and database ownership behavior remain; rootless Podman uses the user's manager.
   Unsupported inherited hardening must cause truthful realtime fallback/status.
 - Unit contains only fixed argv/paths and PATH, not passwords/tokens or environment
   dumps. Components continue reading the selected checkout `.env` normally.
+  Persist an explicit Compose provider in that `.env` when more than one runtime
+  exists; shell/explicit override takes precedence, malformed/duplicate selection
+  fails closed. Never silently reset agent identity to fit another runtime's DB.
 - Manage only the exact current version's unit body for the same checkout and
   interpreter. Refuse symlinks, foreign/modified units and unreviewed drop-ins.
   One compatibility exception: the fixed root-controlled vendor user-service

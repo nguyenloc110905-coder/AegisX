@@ -125,6 +125,7 @@ def test_cli_dispatches_to_runtime(
 
     monkeypatch.setenv("AEGISX_PROJECT_ROOT", str(project))
     monkeypatch.setattr("aegisx_launcher.cli.AegisXRuntime", FakeRuntime)
+    monkeypatch.setattr("aegisx_launcher.cli.ServiceManager.installed", lambda self: False)
 
     assert main(arguments) == expected_code
     assert called == [expected_method]

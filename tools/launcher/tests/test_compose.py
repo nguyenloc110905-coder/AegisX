@@ -150,3 +150,48 @@ def test_override_is_the_only_provider_considered(tmp_path: Path) -> None:
 
     assert [provider.command for provider in providers] == [("custom", "compose")]
     assert runner.calls == [custom_config]
+
+
+@pytest.mark.parametrize("value", ['"podman compose"', "'podman compose'", "podman compose"])
+def test_checkout_provider_survives_missing_interactive_shell_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.delenv("AEGISX_COMPOSE_COMMAND", raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"AEGISX_COMPOSE_COMMAND={value}\n")
+    runner = FakeRunner(available={"docker", "podman"}, results={})
+    providers = discover_compose_providers(runner, tmp_path, env_file)
+    assert [provider.command for provider in providers] == [("podman", "compose")]
+
+
+def test_shell_provider_overrides_checkout_provider(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("AEGISX_COMPOSE_COMMAND", "docker compose")
+    env_file = tmp_path / ".env"
+    env_file.write_text('AEGISX_COMPOSE_COMMAND="podman compose"\n')
+    runner = FakeRunner(available={"docker", "podman"}, results={})
+    assert discover_compose_providers(runner, tmp_path, env_file)[0].command == (
+        "docker",
+        "compose",
+    )
+
+
+@pytest.mark.parametrize(
+    "contents",
+    [
+        "AEGISX_COMPOSE_COMMAND=\n",
+        'AEGISX_COMPOSE_COMMAND="unterminated\n',
+        "AEGISX_COMPOSE_COMMAND=podman compose\nAEGISX_COMPOSE_COMMAND=docker compose\n",
+    ],
+)
+def test_invalid_persisted_provider_never_falls_back_to_another_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, contents: str
+) -> None:
+    monkeypatch.delenv("AEGISX_COMPOSE_COMMAND", raising=False)
+    env_file = tmp_path / ".env"
+    env_file.write_text(contents)
+    runner = FakeRunner(available={"docker", "podman"}, results={})
+    with pytest.raises(ComposeConfigurationError):
+        discover_compose_providers(runner, tmp_path, env_file)
+    assert runner.calls == []

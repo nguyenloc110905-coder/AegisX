@@ -45,6 +45,34 @@ def parse_compose_override(raw: str) -> tuple[str, ...]:
     return parsed
 
 
+def _checkout_override(env_file: Path) -> str | None:
+    """Read only provider selection, never export the checkout's secrets to systemd."""
+    try:
+        lines = env_file.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return None
+    except (OSError, UnicodeError):
+        raise ComposeConfigurationError("Cannot read checkout provider configuration") from None
+    matches = []
+    for line in lines:
+        key, separator, value = line.strip().partition("=")
+        if separator and key.strip() == "AEGISX_COMPOSE_COMMAND":
+            matches.append(value)
+    if not matches:
+        return None
+    if len(matches) != 1:
+        raise ComposeConfigurationError("Duplicate checkout Compose provider configuration")
+    try:
+        values = shlex.split(matches[0], comments=True)
+    except ValueError:
+        raise ComposeConfigurationError(
+            "Malformed checkout Compose provider configuration"
+        ) from None
+    if not values:
+        raise ComposeConfigurationError("Empty checkout Compose provider configuration")
+    return values[0] if len(values) == 1 else shlex.join(values)
+
+
 def discover_compose_providers(
     runner: CommandExecutor,
     root: Path,
@@ -55,6 +83,8 @@ def discover_compose_providers(
     configured_override = (
         override if override is not None else os.environ.get("AEGISX_COMPOSE_COMMAND")
     )
+    if configured_override is None:
+        configured_override = _checkout_override(env_file)
     commands = (
         (parse_compose_override(configured_override),)
         if configured_override is not None

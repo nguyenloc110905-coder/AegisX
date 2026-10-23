@@ -120,6 +120,13 @@ drop-in timeout Fedora đã kiểm tra chính xác hash được chấp nhận. 
 tối đa3 lần/300giây, cách10giây; hết ngân sách cần kiểm tra log và khởi động lại.
 Không tự cập nhật dependencies, không tự chặn/kill hoạt động bị nghi ngờ.
 
+Nếu máy có cả Docker và Podman, hai bên có thể chứa hai database khác nhau dù
+cùng tên project. Ghi provider đang chứa dữ liệu thật vào `.env` để boot không
+phụ thuộc biến của terminal, ví dụ `AEGISX_COMPOSE_COMMAND="podman compose"`.
+Ưu tiên: override truyền vào > biến môi trường > `.env` > Docker/Podman fallback.
+Provider đã chọn nhưng lỗi sẽ báo lỗi, không tự nhảy sang database khác. Cấu hình
+trùng/rỗng/sai dấu nháy bị từ chối. Không reset token hoặc journal để xử lý HTTP401.
+
 Chế độ chẩn đoán: `aegisx run --foreground` giữ log trên terminal; Ctrl+C dừng
 API/agent do launcher tạo. Không chạy song song với service. Khi không có unit được
 cài, `aegisx stop` giữ hành vi cũ là dừng PostgreSQL. Database chạy sẵn trước worker

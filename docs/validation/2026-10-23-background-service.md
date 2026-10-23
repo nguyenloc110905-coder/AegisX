@@ -50,3 +50,19 @@ owned detached container. No application children were launched for that test.
 Installer fixtures now resolve the actual uv tool directory, including a custom
 directory with spaces outside PATH. Realtime consent instructions stop the worker
 before taking its safety lock. No second review loop or scope expansion.
+
+## Installed rollout finding
+
+Main installation enabled the owned unit and verified Linger=yes, but operational
+validation caught Docker becoming available where earlier normal runs used Podman.
+That selected a different database and the unchanged agent token received401.
+The service was stopped rather than resetting credentials or deleting evidence.
+Read-only comparison confirmed the existing token digest matches the Podman DB;
+that DB retained23devices and94232Events before restart. No token/digest was printed.
+
+Provider selection now also reads a single explicit checkout `.env` setting so
+it survives the loss of the interactive shell environment at boot. Explicit/shell
+override retains precedence, invalid/duplicate file values fail closed, and pinned
+provider failure never falls back to another DB. Seven regression cases added;
+launcher156passed. One legacy dispatch test now explicitly simulates no installed
+unit rather than inspecting the real host's newly installed service.
