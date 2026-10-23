@@ -1,5 +1,34 @@
 # Progress
 
+## Installed background/realtime safe acceptance — 2026-10-23
+
+On installed main926511c, all11 harmless host capture groups passed:127 process
+Events,129 audited Events including the long listener transitions, complete identities,
+checksums/ACK, zero observed gaps in the test window and zero linked Incidents.
+The separate normal/temp/FD execution proof passed10 Events/two expected low matches.
+Native helper128process load proof passed (CPU0.020s/RSS5352KiB/zero reported ring
+loss), including only its own helper's graceful/forced shutdown. Queued-FORK race
+diagnostic passed. This is capture/evidence validation, not a malware efficacy claim.
+
+The0.1second listener produced no network Events, confirming the polling blind spot.
+Observed timestamp→journal median0.284672s; timestamp→backend median6.932128s,
+max28.948767s. Future prevention cannot assume this batched backend path is immediate.
+OS-denied setuid and file-renaming fixtures prove process capture only, not attack
+classification. No high/critical false positive or linked Incident for these fixtures.
+
+Real installed restart recovered a new healthy realtime agent and successful delivery
+in about9.42seconds; identity/credentials unchanged and journal84290→84420, no reset.
+Post-restart full local verification passed85065/85065 Events.
+No reboot/logout or claim of continuous capture during intentional restart. The
+ordinary-user service remains enabled; helper rights/consent unchanged.
+
+API247/PostgreSQL, agent218, launcher156 passed. Initial fresh test-DB run failed
+17cases due missing pre-run migration; explicit migration and full rerun resolved
+setup without source changes. Ruff/strict mypy, Compose/foundation and migration
+current/heads passed; known Alembic naming drift remains. See
+`docs/validation/2026-10-23-background-runtime-acceptance.md` for exact boundaries,
+artifacts, commands and timing. No application source changed in this verification.
+
 ## Background service installed rollout — 2026-10-23
 
 Main fast-forwarded throughf2650ca; editable launcher refreshed from main. The
