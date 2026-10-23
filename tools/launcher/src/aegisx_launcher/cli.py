@@ -6,6 +6,7 @@ from aegisx_launcher.operator import COMMANDS, run_operator
 from aegisx_launcher.project import ProjectDiscoveryError, find_project_root, select_env_file
 from aegisx_launcher.realtime import RealtimeManager
 from aegisx_launcher.runtime import AegisXRuntime
+from aegisx_launcher.service import ServiceError, ServiceManager
 from aegisx_launcher.state import LauncherState, LauncherStateError
 
 
@@ -19,6 +20,13 @@ def _parser() -> argparse.ArgumentParser:
         nargs="?",
         choices=(
             "run",
+            "start",
+            "restart",
+            "logs",
+            "service-install",
+            "service-status",
+            "service-disable",
+            "service-uninstall",
             "doctor",
             "stop",
             "dev-reset",
@@ -35,6 +43,10 @@ def _parser() -> argparse.ArgumentParser:
         ),
         default="run",
     )
+    parser.add_argument(
+        "--foreground", action="store_true", help="run in this terminal instead of the user service"
+    )
+    parser.add_argument("--follow", action="store_true", help="follow service journal (logs only)")
     parser.add_argument(
         "--no-ui",
         action="store_true",
@@ -72,11 +84,63 @@ def main(argv: Sequence[str] | None = None) -> int:
     arguments = parser.parse_args(selected)
     if arguments.command in COMMANDS:
         parser.error("put the read command first; lifecycle flags do not apply to operator queries")
+    if arguments.foreground and arguments.command != "run":
+        parser.error("--foreground applies only to run")
+    if arguments.follow and arguments.command != "logs":
+        parser.error("--follow applies only to logs")
+    service_commands = {
+        "start",
+        "restart",
+        "logs",
+        "service-install",
+        "service-status",
+        "service-disable",
+        "service-uninstall",
+    }
+    if arguments.command in service_commands or (
+        arguments.command == "run" and not arguments.foreground
+    ):
+        if (
+            arguments.apply
+            or arguments.dry_run
+            or (
+                arguments.yes
+                and arguments.command
+                not in {"service-install", "service-disable", "service-uninstall"}
+            )
+        ):
+            parser.error("unsupported flags for service command")
     try:
         root = find_project_root()
     except ProjectDiscoveryError as error:
         print(f"[failed] {error}", file=sys.stderr)
         return 2
+
+    try:
+        if arguments.command in service_commands or (
+            arguments.command == "run" and not arguments.foreground
+        ):
+            manager = ServiceManager(root)
+            if arguments.command in {"run", "start"}:
+                return manager.start()
+            if arguments.command == "restart":
+                return manager.restart()
+            if arguments.command == "logs":
+                return manager.logs(follow=arguments.follow)
+            if arguments.command == "service-status":
+                return manager.status()
+            if arguments.command == "service-install":
+                return manager.install(confirmed=arguments.yes)
+            if arguments.command == "service-disable":
+                return manager.disable(confirmed=arguments.yes)
+            return manager.uninstall(confirmed=arguments.yes)
+        if arguments.command == "stop":
+            manager = ServiceManager(root)
+            if manager.installed():
+                return manager.stop()
+    except ServiceError as error:
+        print(f"[failed] {error}", file=sys.stderr)
+        return 1
 
     if arguments.command.startswith("realtime-"):
         realtime = RealtimeManager(root)

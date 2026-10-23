@@ -355,7 +355,7 @@ class AegisXRuntime:
         api_process: Process | None = None
         agent_process: Process | None = None
         try:
-            setup_commands = (
+            setup_commands: tuple[tuple[str, ...], ...] = (
                 ("uv", "sync", "--project", "apps/api", "--all-groups"),
                 ("uv", "sync", "--project", "apps/agent", "--all-groups"),
                 (

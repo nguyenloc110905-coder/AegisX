@@ -92,7 +92,7 @@ def test_help_is_available_without_discovering_a_project(
 
 @pytest.mark.parametrize(
     ("arguments", "expected_method", "expected_code"),
-    [([], "run", 7), (["doctor"], "doctor", 8), (["stop"], "stop", 9)],
+    [(["run", "--foreground"], "run", 7), (["doctor"], "doctor", 8), (["stop"], "stop", 9)],
 )
 def test_cli_dispatches_to_runtime(
     tmp_path: Path,
@@ -243,7 +243,7 @@ def test_run_command_holds_single_instance_state_while_runtime_runs(
     monkeypatch.setattr("aegisx_launcher.cli.LauncherState", FakeState)
     monkeypatch.setattr("aegisx_launcher.cli.AegisXRuntime", FakeRuntime)
 
-    assert main([]) == 0
+    assert main(["run", "--foreground"]) == 0
     assert events == ["state-enter", "runtime-run:False", "state-exit"]
 
 
@@ -263,7 +263,7 @@ def test_run_no_ui_dispatches_log_mode(tmp_path: Path, monkeypatch: pytest.Monke
     monkeypatch.setenv("AEGISX_PROJECT_ROOT", str(project))
     monkeypatch.setattr("aegisx_launcher.cli.AegisXRuntime", FakeRuntime)
 
-    assert main(["run", "--no-ui"]) == 0
+    assert main(["run", "--no-ui", "--foreground"]) == 0
     assert selected == [False]
 
 
@@ -484,7 +484,7 @@ def test_dev_reset_dispatches_confirmation_while_holding_state(
     assert events == ["state-enter", f"dev-reset:{confirmed}", "state-exit"]
 
 
-@pytest.mark.parametrize("arguments", [[], ["dev-reset", "--yes"]])
+@pytest.mark.parametrize("arguments", [["run", "--foreground"], ["dev-reset", "--yes"]])
 def test_duplicate_launcher_is_reported_without_starting_runtime(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
