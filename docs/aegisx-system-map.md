@@ -78,7 +78,7 @@ aegisx run
    +-- chạy Alembic migration tới head
    +-- khởi động FastAPI và chờ /health/ready
    +-- khởi động Linux Agent trên máy thật
-   `-- mở bảng điều khiển Textual trong terminal
+   `-- chạy logs; terminal thứ hai dùng status/detections/show/watch (không TUI)
 ```
 
 `aegisx run --no-ui` chạy API và Agent ở chế độ log, không mở bảng điều khiển. Đây vẫn là gói phát

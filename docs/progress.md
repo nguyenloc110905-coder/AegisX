@@ -1,5 +1,41 @@
 # Progress
 
+## CLI-first operator migration — 2026-10-23
+
+User-approved replacement of the terminal UI on `feature/cli-first` fromc1aed3d.
+Default `run` now supervises API/agent only with foreground logs and Ctrl+C cleanup;
+`--no-ui` is a deprecated no-op. No Textual dependency or console executable remains.
+Read-only query/runtime code and tests moved to `operator`, not deleted with the UI.
+
+- Public reads: `status`, `devices`, `events`, `detections`, `candidates`, `incidents`,
+  `show <kind> <uuid>`, `watch`. SQL filters/paging default50/max200; timezone-aware
+  inclusive ranges, exact severity/rule/type/status, stable timestamp/UUID ordering.
+- Details preserve source Event UUIDs, Candidate/Incident associations and Incident
+  audit transitions. References/timeline are capped200 and disclose `has_more`;
+  paging those detail associations beyond200 is a known limitation.
+- JSON schema version1; watch streams sampled NDJSON summaries, not every Event.
+  It uses inherited output streams without buffering its full lifetime. Text
+  escapes controls; projections exclude tokens/digests and raw Event data/metadata.
+- Reads never invoke Compose, migrations, sudo or the run lock. Database failure
+  is nonzero/sanitized, not empty success. Missing/stale runtime stays unknown;
+  zero detections is not a coverage guarantee. Local journal/realtime/maintenance
+  command semantics are unchanged.
+- Full API245passed on an isolated PostgreSQL17 tmpfs container; agent218passed;
+  launcher100passed. Real execution ingestion/replay→Detection→CLI→source Event
+  is tested, plus real decoder-process JSON, unsafe terminal names, paging/filter
+  boundaries, watch sampling/SIGINT, missing DB and missing prepared environment.
+- Ruff format/check and strict mypy passed (API59/agent29/launcher10 source files).
+  Alembic upgrade/current/heads reach0007; Docker/Podman Compose config and foundation
+  checks pass. `alembic check` FAILS on an existing0007 constraint-name mismatch:
+  `ck_events_ck_events_non_negative_*` versus model `ck_events_non_negative_*`.
+  Reproduced using unchanged main source with the same dependency environment.
+  No migration/model/engine/ingestion/agent changes are included here.
+
+Main's unrelated edits and the unfinished Persistence branches are untouched;
+installed `aegisx` is not silently switched. No live malware, privilege test,
+response execution, AI or new UI. Runtime acceptance here is isolated CLI/DB and
+automated lifecycle tests, not a new real-host eBPF/security benchmark.
+
 ## Submission-first Persistence implementation preparation
 
 The user approved the read-only privileged Persistence design on 2026-10-09

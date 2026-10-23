@@ -2,12 +2,12 @@
 
 This document maps the source code through the verified Milestone 6A Incident Foundation,
 one-command developer bundle, telemetry signal-quality hardening, endpoint local journal,
-consent-driven realtime process telemetry, and operator triage Overview. It does not treat plans,
+consent-driven realtime process telemetry, and CLI-first operator triage. It does not treat plans,
 backlogs, or README claims as implementation evidence.
 
 ## 1. Current status
 
-The repository has working foundations, an async FastAPI ingestion backend, PostgreSQL migrations, a Linux telemetry agent, deterministic detection/correlation foundations, the Milestone 6A Incident Foundation, a read-only terminal Operator Console, and a one-command local developer launcher. Later detection packs, web/desktop UI, notifications, and response actions have not started. AI Investigator has been removed from the roadmap.
+The repository has working foundations, an async FastAPI ingestion backend, PostgreSQL migrations, a Linux telemetry agent, deterministic detection/correlation foundations, the Milestone 6A Incident Foundation, read-only operator CLI commands, and a one-command local developer launcher. The TUI was removed in favor of CLI-first operation. Web/desktop UI, notifications, and response actions are not implemented. AI Investigator has been removed from the roadmap.
 
 ### Implemented
 
@@ -49,8 +49,8 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   positive-score Detections as 24-hour security signals, retains score-zero matches as
   informational evidence, and excludes active Incident records missing Candidate/Detection/Event
   links while reporting their count.
-- Console Overview refreshes every 5 seconds with single-flight reads and stable selection;
-  detailed evidence snapshots stay held until explicit refresh. A private agent runtime heartbeat
+- CLI `watch` samples bounded summaries every5seconds after each completed read; lists/details
+  remain ordinary independent reads. A private agent runtime heartbeat
   reports actual local realtime/polling/fallback state, with bounded validation and freshness checks.
 
 ### Partially implemented
@@ -252,7 +252,8 @@ failure from Event/Detection evidence. Correlation is neither Incident nor attac
 ### Developer launcher
 
 **Status: implemented.** `tools/launcher/` packages the dependency-free `aegisx` command. It owns
-Compose/API/agent/console startup and maintenance. Realtime check/status bypass Compose and
+Compose/API/agent startup and maintenance. Read-only operator commands do not start services,
+run migrations, acquire the run lock or request sudo. Realtime check/status bypass Compose and
 PostgreSQL; enable/disable use explicit consent, fixed safe paths, hash/capability/probe validation,
 transactional rollback, and polling baseline handoff. Normal runtime remains unprivileged.
 
@@ -266,43 +267,27 @@ Direct and Detection-mediated Candidate/Incident evidence is excluded. Age uses 
 Candidate/Incident deletion, or `VACUUM FULL`. This server policy is separate from endpoint-local
 journal retention.
 
-### Terminal Operator Console
+### CLI-first operator interface
 
-**Status: implemented.** The read boundary is
-`ConsoleDataSource -> ConsoleRepository -> OverviewSnapshot -> AegisXConsole`.
-`ConsoleDataSource` is the typed UI-facing protocol; the repository executes bounded SQL and maps
-explicit projections into immutable display records. `DashboardSnapshot` carries the Overview
-alongside the detailed tables. No schema change or migration is required for operator triage;
-Alembic remains at `0007_realtime_process_identity`.
+**Status: implemented on `feature/cli-first`.** `tools/launcher/operator.py` runs a
+prepared ordinary-user API interpreter, no dependency installation or captured watch
+output. `operator/cli.py` validates/prints commands; `operator/query.py` owns explicit
+SQL projections, filters, stable timestamp/UUID ordering and bounded pages.
+`operator/repository.py` preserves existing aggregate/evidence queries;
+`operator/runtime.py` preserves bounded local heartbeat validation. No schema migration.
 
-Overview is the default landing page. `Needs attention` filters `OPEN`/`INVESTIGATING` Incidents
-and orders severity, risk, last evidence, then UUID. The inclusive trailing 24-hour Activity summary
-groups Detections by device UUID, rule, severity, and score with SQL count/min/max. Counts are
-database-wide for the predicate rather than counts of the capped display rows. Read models exclude
-tokens, raw payloads, metadata, and command lines. Enrollment remains separate from configurable
-telemetry recency (`recent`, `stale`, `never`, `disabled`).
+Public commands: `status`, `devices`, `events`, `detections`, `candidates`, `incidents`,
+`show <kind> <uuid>`, `watch`. Lists use50default/200max and SQL offset/filtering;
+JSON is version1, watch is sampled NDJSON. Details link Event/Detection/Candidate
+IDs and Incident audit transitions, capped200 with `has_more` metadata. Status
+retains evidence-backed active Incident filtering and inclusive24hour rule groups,
+enrollment/recency distinction and missing/stale local runtime warnings.
 
-Enter follows immutable Incident UUIDs into independently capped Candidate/Detection/Event
-association queries, or exact device UUID/rule/severity/score buckets into retained Detection
-history. Enter on a Detection follows its immutable `source_event_id` through an exact, bounded,
-safe-field Event projection even when the source Event is outside the default Event list. Each
-drill-down list is capped at 200 in SQL and has deterministic timestamp/UUID ordering. Headings show
-displayed rows versus total matching Overview rows.
-
-Detail queries run in an exclusive cancellable Textual worker group instead of inside the message
-handler. Request generations reject results from cancelled dependencies that finish late, so a
-newer selection or refresh cannot be overwritten. Tabs and Quit remain responsive while a query is
-pending. Evidence provenance is tracked per table: mixed Incident and Detection-group drill-downs
-describe the active table's real retained scope rather than one global filter. Both `r` and `c`
-reload unfiltered tables; filters are not retained across refresh. Failed detail reads preserve
-current tables and show `Evidence no longer available`; failed main refreshes preserve existing
-content with a stale warning that remains visible during subsequent drill-down. A failed first load
-never claims there are no active Incidents.
-
-The six tabs are Overview, Devices, Events, Detections, Candidates, and Incidents (`1` through `6`).
-The persistent polling warning and explicit empty/error states avoid implying complete coverage or
-malware attribution. The console adds no AI, Decision/Policy, response execution, fake Incident,
-or Incident promotion behavior.
+Textual, the console executable/app and UI-only tests are removed; repository/runtime
+and PostgreSQL evidence tests remain. Human text escapes controls; output excludes
+token digests and raw Event data/metadata. Missing DB is a nonzero failure, not an
+empty safe verdict. `run` logs headlessly, Ctrl+C cleans owned processes; `--no-ui`
+is a deprecated compatibility no-op. Engine/workflow/privileges are unchanged.
 
 ### Notification / UI
 

@@ -51,14 +51,19 @@ aegisx
 
 The install step is required once per checkout. After that, `aegisx` can be called from any directory. It starts PostgreSQL, applies Alembic migrations, starts the API, waits for readiness, and then runs the host agent. Press `Ctrl+C` to stop the API and agent. A PostgreSQL service that was already running is preserved.
 
-`aegisx run` opens the AegisX Operator Console directly in the terminal. Use number keys `1`–`6`
-to switch between Overview, Devices, Events, Detections, Candidates, and Incidents; press `r` to
-refresh and `q` to exit and stop launcher-owned processes. No browser is used.
+`aegisx run` runs headlessly with logs. Open a second terminal for read-only operator
+commands; there is no TUI/web/app. Ctrl+C in a read command does not stop collection.
 
 Useful commands:
 
 ```bash
 aegisx doctor
+aegisx status
+aegisx devices
+aegisx detections --severity medium --limit 20
+aegisx incidents --status OPEN
+aegisx events --event-type process.exec_observed --limit 20 --json
+aegisx watch --interval 5
 aegisx data-status
 aegisx prune --dry-run
 aegisx local-data-status
@@ -72,11 +77,14 @@ aegisx stop
 aegisx run --no-ui
 ```
 
-`--no-ui` retains the log-oriented mode for headless development and troubleshooting.
+`--no-ui` is a deprecated no-op. Use `show detection UUID`, `show event UUID`,
+`show candidate UUID` or `show incident UUID` to follow evidence. Lists are bounded,
+SQL-filtered and paged; `--json` supports scripts. Read commands need the prepared API
+environment and a running database but never start services, migrate or request sudo.
 See the [AegisX CLI manual](docs/aegisx-cli-manual.md) before using destructive maintenance commands.
 
 The launcher tries Docker Compose and then rootless Podman Compose. Normal run, status, journal,
-and console paths remain unprivileged. Only an explicitly confirmed `realtime-enable`/`disable`
+and operator-query paths remain unprivileged. Only an explicitly confirmed `realtime-enable`/`disable`
 operation invokes `sudo`, and only to install/remove the fixed helper with
 `CAP_BPF,CAP_PERFMON`; it never grants `CAP_SYS_ADMIN` or elevates the Python agent. Normal commands
 never delete the named database volume. Override provider selection when required:

@@ -78,46 +78,88 @@ Enhanced mode requires Linux kernel 5.8+, readable `/sys/kernel/btf/vmlinux`, li
 bundle can build it when Rust, Clang, `bpftool`, and libbpf development packages are available. An
 unsupported host should stay on Standard polling; broad privilege is not a supported workaround.
 
-## Start and use the console
+## Start headlessly and query from a second terminal
 
 ```bash
 aegisx run
 ```
 
 The launcher finds the checkout, validates a Compose provider, starts PostgreSQL, synchronizes the
-API and agent environments, applies Alembic migrations, waits for API readiness, and opens the
-terminal Operator Console. The first run may take several minutes while images and Python packages
-download.
+API and agent environments, applies Alembic migrations, waits for API readiness, and runs
+the agent with foreground logs. No terminal UI, browser, or desktop app is opened.
+The first run may take several minutes while images and packages download.
 
-Console keys:
+Giữ terminal này mở; `Ctrl+C` dừng API/agent do launcher tạo, không xóa bằng chứng.
+`aegisx stop` chỉ dừng PostgreSQL qua Compose, không thay cho Ctrl+C ở terminal chạy agent.
+Database đã chạy từ trước được giữ nguyên khi launcher thoát. `--no-ui` vẫn nhận để
+tương thích lệnh cũ nhưng không còn tác dụng riêng; `q` không còn là phím thoát.
 
-| Key | Action |
-|---|---|
-| `1` | Overview (default landing page) |
-| `2` | Devices |
-| `3` | Events |
-| `4` | Detections |
-| `5` | Candidates |
-| `6` | Incidents |
-| Enter | Follow the selected Incident, activity group, or Detection to its evidence |
-| `c` | Clear the current evidence filter |
-| `r` | Refresh the bounded read-only view |
-| `p` | Pause/resume automatic Overview refresh (5 seconds) |
-| `q` | Quit and clean up launcher-owned processes |
+Mở terminal thứ hai:
 
-Use `aegisx run --no-ui` for API and agent logs instead of the console. Use `aegisx stop` to stop the
-Compose PostgreSQL service. Normal stop does not delete its volume.
+```bash
+aegisx status
+aegisx devices
+aegisx detections --severity medium --limit 20
+aegisx incidents --status OPEN
+aegisx watch --interval 5
+```
 
-Overview and headline counts update automatically every 5 seconds. At most one database read runs
-at a time; a slow read is skipped at the next tick and a failed read keeps the last successful view.
-The selected Overview item and scroll position are preserved when that item still exists.
-Devices/Events/Detections/Candidates/Incidents tables stay on their current snapshot so incoming
-data cannot move the evidence you are reading. Press `r` to load newer evidence; the status line
-shows the latest stored Event count while the table is held. Automatic refresh preserves
-drill-down filters; `r` and `c` explicitly return to an unfiltered snapshot. `p` pauses database
-refresh only; collection, delivery, and the local runtime health indicator continue.
+`status` cho biết số bằng chứng lưu, nhóm rule trong 24 giờ, Incident cần chú ý và
+heartbeat agent cục bộ. `watch` in tóm tắt định kỳ, KHÔNG đổ từng Event ra màn hình;
+Ctrl+C chỉ dừng watch, không dừng agent. Chờ tối thiểu2giây, mặc định5giây sau mỗi
+truy vấn hoàn tất. Dùng `--count 3` nếu chỉ muốn3mẫu.
 
-The coverage panel reads the local agent's runtime heartbeat, not the installation receipt.
+Lệnh đọc KHÔNG khởi động Docker/Podman, migration, sudo hoặc lấy khóa `run`. Cần
+môi trường API đã chuẩn bị (`uv sync --project apps/api`) và PostgreSQL đang chạy.
+DB không truy cập được là lỗi, không phải "không có phát hiện". Chạy `aegisx run`
+để chuẩn bị dịch vụ, không dùng lệnh đọc để bật ngầm.
+
+### Bộ lọc, phân trang và bằng chứng
+
+```bash
+aegisx events --event-type process.exec_observed --limit 50 --offset 0
+aegisx detections --rule EXEC_TEMP_PATH --since 2026-10-23T00:00:00+07:00
+aegisx candidates --limit 20
+# Thay các giá trị bên dưới bằng UUID lấy từ kết quả thực tế:
+aegisx show detection DETECTION_UUID
+aegisx show event SOURCE_EVENT_UUID
+aegisx show candidate CANDIDATE_UUID
+aegisx show incident INCIDENT_UUID
+```
+
+`devices/events/detections/candidates/incidents` nhận `--limit` (1..200, mặc định50),
+`--offset` (0..100000), `--device UUID`, `--since/--until` (ISO8601 có múi giờ,
+bao gồm hai biên). Devices lọc ngày đăng ký; loại khác lọc timestamp Event/Detection,
+bắt đầu Candidate hoặc bằng chứng cuối Incident. UUID lấy từ `devices`, không dùng tên máy.
+
+`--severity` lọc chính xác: Event `normal/low/medium/high`, Detection/Incident
+`informational/low/medium/high/critical`. Chỉ Detection có `--rule`, Event có
+`--event-type`, Incident có `--status OPEN/INVESTIGATING/RESOLVED`; sai loại bị từ chối.
+Các trang sắp timestamp giảm rồi UUID tăng. `has_more=true`: tăng offset bằng limit.
+Đây không phải snapshot cố định; dữ liệu mới có thể dịch trang, nên dùng khoảng thời
+gian cố định khi điều tra. Một trang không phải toàn bộ lịch sử. Timeout mỗi truy vấn15giây.
+
+Detection có `source_event_id` và `evidence_event_ids`; Candidate/Incident có ID
+liên kết trong `evidence`. Incident thêm `timeline` chuyển trạng thái. Không đổi trạng
+thái qua CLI đợt này. `show device UUID` xem đăng ký/độ mới. Mỗi danh sách liên kết/
+timeline tối đa200 và báo `has_more`; chưa phân trang phần liên kết vượt200 trong show.
+Truy vấn trực tiếp ID không bị giới hạn bởi trang list. Không xuất device token/digest,
+Event payload/metadata thô hoặc biến môi trường; ký tự điều khiển được escape.
+
+### JSON và script
+
+```bash
+aegisx detections --limit 100 --json
+aegisx status --json
+aegisx watch --json --interval 5 --count 3
+```
+
+JSON có `version=1`. Watch xuất NDJSON: mỗi dòng một mẫu (`sampled=true`), không
+đảm bảo giao mọi Event. Mã thoát:0thành công (kể cả list trống),1lỗi truy cập/môi
+trường,2sai cú pháp,4ID không tồn tại,130bị ngắt. Lỗi JSON có `error`, không trả
+traceback/URL chứa mật khẩu. Dùng `aegisx COMMAND --help` xem tùy chọn.
+
+The status summary reads the local agent's runtime heartbeat, not the installation receipt.
 It distinguishes Enhanced realtime healthy/starting/degraded, Standard polling, and polling
 fallback. A missing or more-than-15-second-old heartbeat reports unavailable/stale. The reported
 loss counter belongs to the current helper session; zero loss does not prove complete historical
@@ -137,13 +179,13 @@ capture/coverage check failed; it does not mean actual malware was found. Read t
 [reconciliation repair and fresh verification](validation/2026-10-07-reconciliation-repair.md)
 before interpreting it as a security benchmark.
 
-Sau khi cập nhật code, thoát phiên AegisX cũ bằng `q`/`Ctrl+C`, rồi chạy lại `aegisx run`.
+Sau khi cập nhật code, thoát phiên AegisX cũ bằng `Ctrl+C`, rồi chạy lại `aegisx run`.
 Không cần bật quyền realtime lại nếu `aegisx realtime-status` vẫn báo receipt hợp lệ. Bản sửa
 reconciliation đọc sự kiện trong khi quét tiến trình và đợi đủ một mốc dữ liệu hữu hạn; máy không
 cần ngừng tạo sự kiện mới. Thiếu evidence thật vẫn được báo coverage gap. Realtime ở đây chỉ thu
 thập lifecycle tiến trình; không có nghĩa AegisX đã phát hiện hoặc chặn mọi mã độc/leo thang quyền.
 
-### Read Overview before investigating
+### Read the status overview before investigating
 
 The device card reads `ENROLLED / RECENT / STALE`. `ENROLLED` means collection is enabled for the
 stored device record; it does **not** mean the endpoint is online. `RECENT` means its last telemetry
@@ -166,35 +208,17 @@ refresh time. Match totals and first/last timestamps summarize existing evidence
 not delete, merge, or rewrite the stored Events or Detections. Overview counts cover the matching
 database rows even when a displayed table is capped.
 
-Select an attention row and press Enter to open that exact Incident's linked Candidates,
-Detections, and Events. Select an activity group and press Enter to open Detections for the exact
-device UUID, rule ID, severity, and score bucket. Group drill-down includes retained history beyond
-the summary's 24 hours but does not mix other severity/score variants. Select a Detection and press
-Enter to load its exact immutable source Event, even when that Event is outside the default bounded
-Event table. Only the promoted safe Event fields are shown; raw payload and metadata remain hidden.
-Evidence lists are bounded to 200 rows per list. Use `3`, `4`, and `5` to inspect the filtered
-Incident evidence. Both `r` (refresh) and `c` reload the unfiltered snapshot, so enter the selected
-group or Incident again after refreshing. UUIDs, not row positions
-or device names, identify the evidence. The view intentionally omits raw payloads, command lines,
-metadata, and credentials.
-
-The Overview headings say `showing N of TOTAL`, so a bounded table is not mistaken for the full
-database result. The status line is scoped to the active table: after opening Incident evidence,
-switching among Events, Detections, and Candidates continues to name that Incident; a later
-Detection-group filter changes only the Detection table's scope. Detail reads run in cancellable
-background workers, so tabs and `q` remain responsive. A newer selection or refresh supersedes an
-older unfinished read and prevents its result from replacing newer data.
-
-A failed refresh retains the last successful tables with a `Data stale` warning. Failed or missing
-drill-down keeps the current tables and reports `Evidence no longer available`; those retained rows
-must not be interpreted as evidence for the failed selection. First-load failure reports
-`Data unavailable`, not an empty/safe verdict.
+Use `show incident UUID`, then `show detection UUID` and `show event UUID` for exact
+linked evidence. Filter retained history by device UUID, rule and time rather than
+names or row positions. Status summaries cap attention/groups at20; aggregate counts
+remain database-wide. List pages expose `has_more`. Failed reads exit nonzero, never
+present a previous invocation's output as fresh evidence.
 
 The default rule reports only listener-opened transitions as low severity (score 5). A benign Python
 development listener is not automatically malicious and the current low-confidence process/listener
 Candidate has no production Incident-promotion policy. Standard process mode and all network
 transitions poll every 30 seconds, so short-lived activity may be missed. Enhanced process mode uses
-kernel fork/exec/exit evidence, but explicit coverage gaps are still possible. This console is
+kernel fork/exec/exit evidence, but explicit coverage gaps are still possible. These queries are
 read-only and performs no response or blocking.
 
 ## Data status and retention
@@ -371,8 +395,8 @@ failure.
 With Enhanced realtime healthy, the default backend also evaluates `EXEC_TEMP_PATH`
 (low/10), `EXEC_TEMP_PATH_UID0` (medium/20), and `EXEC_FD_PATH` (low/10).
 These mean a reported execution path matched a rule, not that malware or privilege
-escalation was proved. In Overview, select a signal group and press Enter for its
-Detections, then Enter for the source Event; `c` clears the filter.
+escalation was proved. Use `aegisx detections --rule EXEC_TEMP_PATH`, then
+`aegisx show detection UUID` and `aegisx show event SOURCE_EVENT_UUID` for evidence.
 
 For a harmless test, keep `aegisx run` open and run this from the checkout in another terminal:
 

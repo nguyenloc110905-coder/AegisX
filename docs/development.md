@@ -13,7 +13,13 @@ Install the repository-local launcher once, then run the stack from any director
 aegisx
 ```
 
-The default and explicit `aegisx run` commands open the Textual Operator Console in the current terminal after the API becomes ready. Keys `1`–`5` select object tabs, `r` refreshes the bounded read-only PostgreSQL view, and `q` exits the console and stops launcher-owned API/agent processes. The Device table separates enrollment (`enabled`/`disabled`) from telemetry recency (`recent`/`stale`/`never`/`disabled`). `AEGISX_DEVICE_STALE_AFTER_SECONDS` controls the recency threshold and defaults to 90 seconds. The persistent console warning is intentional: polling can miss activity and AegisX does not currently prevent attacks. Use `aegisx run --no-ui` when raw API/agent logs are required.
+Default/explicit `aegisx run` now runs headlessly with foreground API/agent logs;
+Ctrl+C cleans up launcher-owned processes. `--no-ui` is a deprecated no-op. Use a
+second terminal for `aegisx status`, `devices`, `events`, `detections`, `candidates`,
+`incidents`, `show` or `watch`. Reads use the prepared API interpreter without stack
+startup/migrations/sudo. `AEGISX_DEVICE_STALE_AFTER_SECONDS` still defaults to90;
+enrollment is not proof of recent telemetry. Watch samples bounded summaries, not
+all events. See the CLI manual for paging, JSON, warnings and exit codes.
 
 `aegisx` validates Compose, starts PostgreSQL, synchronizes the API and agent environments, applies Alembic migrations, starts FastAPI, waits for `/health/ready`, and then starts the host agent. It falls back from Docker to rootless Podman and starts `podman.socket` for the current user when required. It does not use root privileges or delete database volumes.
 
