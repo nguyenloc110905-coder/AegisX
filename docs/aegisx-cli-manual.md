@@ -159,6 +159,9 @@ JSON có `version=1`. Watch xuất NDJSON: mỗi dòng một mẫu (`sampled=tru
 trường,2sai cú pháp,4ID không tồn tại,130bị ngắt. Lỗi JSON có `error`, không trả
 traceback/URL chứa mật khẩu. Dùng `aegisx COMMAND --help` xem tùy chọn.
 
+Đặt lệnh đọc trước, ví dụ `aegisx status --json`. Các cờ `--no-ui/--yes/--dry-run/--apply`
+không dùng cho lệnh đọc; đặt trước `status/events/watch` sẽ bị từ chối, không chạy stack.
+
 The status summary reads the local agent's runtime heartbeat, not the installation receipt.
 It distinguishes Enhanced realtime healthy/starting/degraded, Standard polling, and polling
 fallback. A missing or more-than-15-second-old heartbeat reports unavailable/stale. The reported

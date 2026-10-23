@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+from asyncpg.exceptions import InterfaceError, PostgresError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -196,7 +197,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return asyncio.run(_run(arguments))
     except KeyboardInterrupt:
         return 130
-    except (SQLAlchemyError, OSError, ValueError, TimeoutError):
+    except (SQLAlchemyError, PostgresError, InterfaceError, OSError, ValueError, TimeoutError):
         # Driver and settings exceptions can contain credentials, SQL or input data.
         document = {
             "version": 1,

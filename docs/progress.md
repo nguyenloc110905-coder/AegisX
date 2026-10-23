@@ -20,8 +20,8 @@ Read-only query/runtime code and tests moved to `operator`, not deleted with the
   is nonzero/sanitized, not empty success. Missing/stale runtime stays unknown;
   zero detections is not a coverage guarantee. Local journal/realtime/maintenance
   command semantics are unchanged.
-- Full API245passed on an isolated PostgreSQL17 tmpfs container; agent218passed;
-  launcher100passed. Real execution ingestion/replay→Detection→CLI→source Event
+- Final full API247passed on an isolated PostgreSQL17 tmpfs container; agent218passed;
+  launcher104passed. Real execution ingestion/replay→Detection→CLI→source Event
   is tested, plus real decoder-process JSON, unsafe terminal names, paging/filter
   boundaries, watch sampling/SIGINT, missing DB and missing prepared environment.
 - Ruff format/check and strict mypy passed (API59/agent29/launcher10 source files).
@@ -30,11 +30,19 @@ Read-only query/runtime code and tests moved to `operator`, not deleted with the
   `ck_events_ck_events_non_negative_*` versus model `ck_events_non_negative_*`.
   Reproduced using unchanged main source with the same dependency environment.
   No migration/model/engine/ingestion/agent changes are included here.
+- Fresh whole-branch review found two Important defects. Four RED regressions
+  showed lifecycle flags before reads could start the stack; these now refuse
+  before project/runtime/lock access. Two real PostgreSQL RED regressions showed
+  missing database/role errors escaped the sanitized boundary, including terminal
+  control bytes in the role; driver errors now return nonzero sanitized JSON.
+  Both fixes and the complete suites passed. No deferred Minor review findings.
 
 Main's unrelated edits and the unfinished Persistence branches are untouched;
 installed `aegisx` is not silently switched. No live malware, privilege test,
 response execution, AI or new UI. Runtime acceptance here is isolated CLI/DB and
 automated lifecycle tests, not a new real-host eBPF/security benchmark.
+
+[Verification and branch-use commands](validation/2026-10-23-cli-first.md).
 
 ## Submission-first Persistence implementation preparation
 

@@ -5,6 +5,7 @@ import signal
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 import pytest
@@ -149,3 +150,29 @@ def test_interrupt_is_explicit(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(cli, "_run", interrupted)
     assert cli.main(["watch"]) == 130
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("failure", ["database", "role"])
+def test_real_postgresql_startup_errors_are_sanitized_json(
+    failure: str,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from aegisx_api.operator.cli import main
+
+    url = os.getenv("AEGISX_TEST_POSTGRES_URL")
+    if not url:
+        pytest.skip("AEGISX_TEST_POSTGRES_URL is not configured")
+    parsed = urlsplit(url)
+    if failure == "database":
+        bad = urlunsplit(parsed._replace(path="/CLI_SECRET_MISSING_DATABASE"))
+    else:
+        host = parsed.netloc.rsplit("@", 1)[-1]
+        bad = urlunsplit(parsed._replace(netloc=f"CLI_SECRET_%1B_ROLE@{host}"))
+    monkeypatch.setenv("DATABASE_URL", bad)
+    assert main(["status", "--json"]) == 1
+    captured = capsys.readouterr()
+    assert json.loads(captured.out)["error"] == "QUERY_UNAVAILABLE"
+    assert "CLI_SECRET" not in captured.out + captured.err
+    assert "Traceback" not in captured.err and "\x1b" not in captured.err

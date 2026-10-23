@@ -73,3 +73,27 @@ def test_missing_prepared_environment_does_not_install_or_start(
     monkeypatch.setenv("AEGISX_PROJECT_ROOT", str(root))
     assert main(["events"]) == 1
     assert "uv sync --project apps/api" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--no-ui", "status"],
+        ["--yes", "events"],
+        ["--dry-run", "watch"],
+        ["--apply", "incidents"],
+    ],
+)
+def test_legacy_flags_before_read_commands_cannot_start_stack(
+    monkeypatch: pytest.MonkeyPatch,
+    args: list[str],
+) -> None:
+    def forbidden(*_args: object, **_kwargs: object) -> None:
+        pytest.fail("operator syntax must refuse before project/runtime/lock access")
+
+    monkeypatch.setattr("aegisx_launcher.cli.find_project_root", forbidden)
+    monkeypatch.setattr("aegisx_launcher.cli.AegisXRuntime", forbidden)
+    monkeypatch.setattr("aegisx_launcher.cli.LauncherState", SimpleNamespace(default=forbidden))
+    with pytest.raises(SystemExit) as error:
+        main(args)
+    assert error.value.code == 2

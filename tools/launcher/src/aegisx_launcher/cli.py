@@ -68,7 +68,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         except ProjectDiscoveryError as error:
             print(f"[failed] {error}", file=sys.stderr)
             return 2
-    arguments = _parser().parse_args(selected)
+    parser = _parser()
+    arguments = parser.parse_args(selected)
+    if arguments.command in COMMANDS:
+        parser.error("put the read command first; lifecycle flags do not apply to operator queries")
     try:
         root = find_project_root()
     except ProjectDiscoveryError as error:
