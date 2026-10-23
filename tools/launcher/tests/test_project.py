@@ -244,7 +244,7 @@ def test_run_command_holds_single_instance_state_while_runtime_runs(
     monkeypatch.setattr("aegisx_launcher.cli.AegisXRuntime", FakeRuntime)
 
     assert main([]) == 0
-    assert events == ["state-enter", "runtime-run:True", "state-exit"]
+    assert events == ["state-enter", "runtime-run:False", "state-exit"]
 
 
 def test_run_no_ui_dispatches_log_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

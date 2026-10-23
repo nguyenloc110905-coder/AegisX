@@ -162,14 +162,13 @@ def test_readiness_failure_prevents_agent_start_and_cleans_up(tmp_path: Path) ->
     assert any("stop" in call and "postgres" in call for call in runner.calls)
 
 
-def test_runtime_runs_console_in_foreground_and_cleans_up_background_children(
+def test_runtime_default_runs_only_api_agent_with_logs_and_cleans_up_children(
     tmp_path: Path,
 ) -> None:
     runner = FakeRunner(lambda _: (0, "", ""))
-    api = FakeProcess([None, None])
+    api = FakeProcess([None, 0])
     agent = FakeProcess([None, None])
-    console = FakeProcess([None, 0])
-    processes = FakeProcessFactory([api, agent, console])
+    processes = FakeProcessFactory([api, agent])
     runtime = AegisXRuntime(
         tmp_path,
         tmp_path / ".env",
@@ -181,15 +180,18 @@ def test_runtime_runs_console_in_foreground_and_cleans_up_background_children(
     )
 
     assert runtime.run() == 0
+    assert len(processes.calls) == 2
     assert processes.calls[-1] == (
         "uv",
         "run",
         "--project",
-        "apps/api",
-        "aegisx-console",
+        "apps/agent",
+        "aegisx-agent",
+        "run",
     )
-    assert processes.quiet_calls == [True, True, False]
-    assert api.terminated and agent.terminated
+    assert processes.quiet_calls == [False, False]
+    assert api.poll() == 0 and not api.killed
+    assert agent.terminated
 
 
 def test_podman_runtime_starts_user_socket_once_then_retries(tmp_path: Path) -> None:

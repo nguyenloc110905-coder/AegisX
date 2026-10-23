@@ -36,7 +36,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--no-ui",
         action="store_true",
-        help="run API and agent logs without the terminal operator console",
+        help="deprecated compatibility flag; AegisX now always runs without a UI",
     )
     parser.add_argument(
         "--yes",
@@ -124,7 +124,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return runtime.prune(apply=True, confirmed=arguments.yes)
             if arguments.command == "local-prune":
                 return runtime.local_prune(apply=True, confirmed=arguments.yes)
-            return runtime.run(show_ui=not arguments.no_ui)
+            return runtime.run(show_ui=False)
     except LauncherStateError as error:
         print(f"[failed] {error}", file=sys.stderr)
         return 3
