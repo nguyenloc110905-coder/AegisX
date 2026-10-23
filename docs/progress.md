@@ -1,5 +1,42 @@
 # Progress
 
+## CLI-first installed rollout — 2026-10-23
+
+User approved integration; main fast-forwarded to4006181, then the ordinary-user
+launcher was refreshed with editable `uv tool install --force` from this main
+checkout. API environment was synchronized without Textual. No native helper
+build, sudo, privileged installation or realtime-consent change was performed.
+The four pre-existing user dirty paths remain; the manual's overlapping one-line
+edit was stashed/restored exactly. Other three files retained identical SHA256.
+The recovery stash is intentionally retained, not silently dropped.
+
+Before merge and again on merged main: API247passed with all PostgreSQL tests
+enabled, agent218passed, launcher104passed. All three Ruff format/check and strict
+mypy checks passed (59/29/10source files). Docker/Podman Compose and foundation
+validation passed. Committed CLI changes are whitespace-clean; full dirty-worktree
+`git diff --check` still reports the user's existing two Markdown hard-break
+trailing spaces in the realtime design spec; those were not modified.
+
+Real installed-command acceptance used a separate Compose project
+`aegisx-cli-smoke-20261023`, loopback DB port55440, its own database/volume and
+private temporary agent state. Process mode was explicitly polling for this
+smoke only; actual `.env`, production DB and normal journal were unchanged.
+`aegisx run` started PostgreSQL, API and agent without a console. From the home
+directory, installed `status/devices/events/detections/candidates/incidents/show`
+and bounded `watch --count 2` returned valid JSON. Status showed one recent device,
+real polling/delivery health and a low LISTENER_OPENED match, not malware proof.
+
+Ctrl+C returned130, released launcher state, stopped owned API/agent and newly
+started PostgreSQL, and left no API listener/agent/console process. With that
+database stopped, installed `status --json` returned sanitized QUERY_UNAVAILABLE
+without starting services. Temporary journal verification passed181/181:
+172ACKED,9PENDING,0quarantined,0coverage gaps. Pending-at-stop data remains durable;
+this is not a claim every captured Event was delivered before shutdown.
+
+Remaining: known Alembic constraint-name drift, beyond200 detail-link pagination,
+and unfinished Persistence acceptance on its independent branch. This rollout
+does not complete Persistence or prove Enhanced realtime/security efficacy.
+
 ## CLI-first operator migration — 2026-10-23
 
 User-approved replacement of the terminal UI on `feature/cli-first` fromc1aed3d.

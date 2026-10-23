@@ -269,7 +269,7 @@ journal retention.
 
 ### CLI-first operator interface
 
-**Status: implemented on `feature/cli-first`.** `tools/launcher/operator.py` runs a
+**Status: merged into main and installed, 2026-10-23.** `tools/launcher/operator.py` runs a
 prepared ordinary-user API interpreter, no dependency installation or captured watch
 output. `operator/cli.py` validates/prints commands; `operator/query.py` owns explicit
 SQL projections, filters, stable timestamp/UUID ordering and bounded pages.
