@@ -47,7 +47,13 @@ and database ownership behavior remain; rootless Podman uses the user's manager.
 - Unit contains only fixed argv/paths and PATH, not passwords/tokens or environment
   dumps. Components continue reading the selected checkout `.env` normally.
 - Manage only the exact current version's unit body for the same checkout and
-  interpreter. Refuse symlinks, foreign/modified units and drop-ins. Replace unit
+  interpreter. Refuse symlinks, foreign/modified units and unreviewed drop-ins.
+  One compatibility exception: the fixed root-controlled vendor user-service
+  `10-timeout-abort.conf`, SHA25665ada61f9dc2af8c0cf87c3c71fe0eea50a664c07d451cb478238aed64f1cf41,
+  only setting `TimeoutStopFailureMode=abort`. Validate non-writable root ancestors,
+  regular root-owned single-link file/hash; reject any additional path or changed
+  file. Unit LimitCORE=0 prevents memory dumps; TimeoutAbortSec=10 bounds this
+  shutdown mode. No OS file is removed/masked/modified. Replace unit
   atomically with mode0600; fail visibly on enable/start errors. Do not delete DB,
   journal, identity, consent/helper or unrelated units. Uninstall leaves account
   linger enabled because other user services may depend on it.

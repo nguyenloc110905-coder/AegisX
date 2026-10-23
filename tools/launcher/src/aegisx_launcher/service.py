@@ -1,5 +1,6 @@
 """Fixed ordinary-user service lifecycle; never run application Python as root."""
 
+import hashlib
 import json
 import os
 import stat
@@ -12,6 +13,8 @@ from aegisx_launcher.commands import CommandResult, CommandRunner
 from aegisx_launcher.runtime import Runner
 
 UNIT = "aegisx.service"
+_VENDOR_OVERRIDE = Path("/usr/lib/systemd/user/service.d/10-timeout-abort.conf")
+_VENDOR_SHA256 = "65ada61f9dc2af8c0cf87c3c71fe0eea50a664c07d451cb478238aed64f1cf41"
 
 
 class ServiceError(RuntimeError):
@@ -69,7 +72,8 @@ class ServiceManager:
             f"Environment={_quote('PATH=' + search_path)}\n"
             "ExecStart=" + " ".join(_quote(part, command=True) for part in command) + "\n"
             "Restart=on-failure\nRestartSec=10\nTimeoutStopSec=90\nKillMode=mixed\n"
-            "UMask=0077\nStandardOutput=journal\nStandardError=journal\n\n"
+            "UMask=0077\nLimitCORE=0\nTimeoutAbortSec=10\n"
+            "StandardOutput=journal\nStandardError=journal\n\n"
             "[Install]\nWantedBy=default.target\n"
         ).encode()
 
@@ -113,9 +117,13 @@ class ServiceManager:
             return None
         except OSError:
             raise ServiceError("refusing unsafe user service file") from None
-        with os.fdopen(fd, "rb") as source:
-            metadata = os.fstat(source.fileno())
-            raw = source.read(32769)
+        try:
+            metadata = os.fstat(fd)
+            if not stat.S_ISREG(metadata.st_mode):
+                raise ServiceError("refusing non-regular user service file")
+            raw = os.read(fd, 32769)
+        finally:
+            os.close(fd)
         if (
             not stat.S_ISREG(metadata.st_mode)
             or metadata.st_uid != os.getuid()
@@ -126,6 +134,31 @@ class ServiceManager:
         ):
             raise ServiceError("refusing foreign, modified or different-checkout user service")
         return raw
+
+    @staticmethod
+    def _vendor_compatible(dropins: str) -> bool:
+        if dropins != str(_VENDOR_OVERRIDE):
+            return False
+        try:
+            for parent in _VENDOR_OVERRIDE.parents:
+                info = parent.lstat()
+                if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+                    return False
+            fd = os.open(_VENDOR_OVERRIDE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            try:
+                info = os.fstat(fd)
+                return (
+                    stat.S_ISREG(info.st_mode)
+                    and info.st_uid == 0
+                    and info.st_nlink == 1
+                    and not info.st_mode & 0o022
+                    and info.st_size <= 32768
+                    and hashlib.sha256(os.read(fd, 32769)).hexdigest() == _VENDOR_SHA256
+                )
+            finally:
+                os.close(fd)
+        except OSError:
+            return False
 
     def installed(self) -> bool:
         return self._read_unit() is not None
@@ -139,7 +172,10 @@ class ServiceManager:
         )
         raw = self._read_unit()
         properties = self._properties()
-        if properties.get("DropInPaths") or properties.get("FragmentPath", "") not in (
+        dropins = properties.get("DropInPaths", "")
+        if (dropins and not self._vendor_compatible(dropins)) or properties.get(
+            "FragmentPath", ""
+        ) not in (
             "",
             str(self.unit_path),
         ):
@@ -235,6 +271,7 @@ class ServiceManager:
             self._ensure_linger()
             self._write()
             self._require(("systemctl", "--user", "daemon-reload"), "user manager reload failed")
+            self._preflight(owned=True)
             self._require(
                 ("systemctl", "--user", "enable", "--now", UNIT),
                 "user service enable/start failed; inspect service-status/logs",

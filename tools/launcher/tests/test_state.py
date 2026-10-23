@@ -91,7 +91,7 @@ def test_installer_invokes_uv_tool_install_with_absolute_launcher_path(tmp_path:
     environment["AEGISX_TEST_ARGS"] = str(args_file)
 
     completed = subprocess.run(  # noqa: S603
-        (str(installer),),
+        (str(installer), "--no-service"),
         cwd=tmp_path,
         env=environment,
         text=True,

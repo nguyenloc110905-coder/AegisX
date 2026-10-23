@@ -1,5 +1,34 @@
 # Progress
 
+## Background service foundation — 2026-10-23
+
+`feature/background-service` adds a fixed ordinary-user systemd service, prepared
+worker, explicit installer consent/default boot setup and CLI lifecycle. Default
+`run` requests background startup; `--foreground` retains diagnostics. Unit state
+and collector heartbeat remain distinct. No root Python, new realtime capability,
+evidence deletion, engine semantics, Policy/Decision or response execution changes.
+
+Full API247passed with PostgreSQL enabled, agent218passed, launcher149passed after
+the final review fixes. All three Ruff format/check and strict project-configured
+mypy passed (59/29/12source files). Compose Docker/Podman config, foundation checks,
+unit syntax/ownership tests and branch whitespace checks passed. Alembic upgrade,
+current and heads agree on0007; `alembic check` still fails on the known pre-existing
+double-prefixed check-constraint names. That debt is not fixed by this branch.
+
+Real isolated transient systemd acceptance verified capture/delivery, restart and
+graceful stop (exit0/no API listener/owned DB stopped). It caught a real missing
+agent entrypoint invocation that mocked argv tests had missed; fixed argv now calls
+the actual agent main function. One fresh whole-branch review found two Important
+issues: interrupted database startup cleanup and installer tool-directory lookup.
+Both gained failing regressions before repair; actual detached-DB interruption
+acceptance now returns130 and leaves its owned container stopped. Existing/unknown
+database ownership is preserved. The minor realtime consent instruction was fixed
+to stop→change helper consent→start because the live worker holds the safety lock.
+
+No observed reboot/logout proof is claimed. Permanent main integration/host
+installation status is recorded separately after rollout. See
+`docs/validation/2026-10-23-background-service.md` for commands and isolation.
+
 ## CLI-first installed rollout — 2026-10-23
 
 User approved integration; main fast-forwarded to4006181, then the ordinary-user

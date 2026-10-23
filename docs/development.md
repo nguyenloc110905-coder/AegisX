@@ -13,15 +13,21 @@ Install the repository-local launcher once, then run the stack from any director
 aegisx
 ```
 
-Default/explicit `aegisx run` now runs headlessly with foreground API/agent logs;
-Ctrl+C cleans up launcher-owned processes. `--no-ui` is a deprecated no-op. Use a
-second terminal for `aegisx status`, `devices`, `events`, `detections`, `candidates`,
+Default/explicit `aegisx run` requests background startup after service installation.
+Use `aegisx logs --follow`, `service-status`, `restart` and `stop` for lifecycle.
+For opt-out development, install with `--no-service` and run `aegisx run --foreground`;
+Ctrl+C then cleans up launcher-owned processes. `--no-ui` is a deprecated no-op. Use
+`aegisx status`, `devices`, `events`, `detections`, `candidates`,
 `incidents`, `show` or `watch`. Reads use the prepared API interpreter without stack
 startup/migrations/sudo. `AEGISX_DEVICE_STALE_AFTER_SECONDS` still defaults to90;
 enrollment is not proof of recent telemetry. Watch samples bounded summaries, not
 all events. See the CLI manual for paging, JSON, warnings and exit codes.
 
-`aegisx` validates Compose, starts PostgreSQL, synchronizes the API and agent environments, applies Alembic migrations, starts FastAPI, waits for `/health/ready`, and then starts the host agent. It falls back from Docker to rootless Podman and starts `podman.socket` for the current user when required. It does not use root privileges or delete database volumes.
+Installation synchronizes API/agent environments; boot never runs dependency installation.
+The prepared worker validates Compose, starts PostgreSQL, applies migrations, starts FastAPI,
+waits for readiness and starts the ordinary-user host agent. Docker/Podman fallback is retained.
+Boot operation requires verified linger and accessible source/home; service state is not health.
+No named database volume is deleted. See the manual for consent and administrator prerequisites.
 
 ```bash
 aegisx doctor

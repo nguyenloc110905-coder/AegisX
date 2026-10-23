@@ -49,10 +49,12 @@ Enhanced realtime additionally needs Linux kernel 5.8+, readable kernel BTF, lit
 aegisx
 ```
 
-The install step is required once per checkout. After that, `aegisx` can be called from any directory. It starts PostgreSQL, applies Alembic migrations, starts the API, waits for readiness, and then runs the host agent. Press `Ctrl+C` to stop the API and agent. A PostgreSQL service that was already running is preserved.
+The installer asks for consent to persistent monitoring, prepares dependencies, and enables an ordinary-user systemd service. Boot-before-login requires verified account linger; if authorization is denied, follow the displayed fixed `loginctl` instruction and retry. No application Python runs as root. An accessible checkout/home and working container provider are required at boot.
 
-`aegisx run` runs headlessly with logs. Open a second terminal for read-only operator
-commands; there is no TUI/web/app. Ctrl+C in a read command does not stop collection.
+`aegisx run` requests background startup; use `aegisx logs --follow` for logs,
+`aegisx service-status` for unit state, and `aegisx status` for collector health.
+Use `./scripts/install-aegisx --no-service` to opt out, then `aegisx run --foreground`
+for diagnostic operation with Ctrl+C cleanup. There is no TUI/web/app.
 
 Useful commands:
 
@@ -74,7 +76,10 @@ aegisx realtime-status
 aegisx realtime-enable
 aegisx realtime-disable
 aegisx stop
-aegisx run --no-ui
+aegisx restart
+aegisx logs --follow
+aegisx service-status
+aegisx run --foreground
 ```
 
 `--no-ui` is a deprecated no-op. Use `show detection UUID`, `show event UUID`,
@@ -115,4 +120,4 @@ The next work is telemetry quality, correlation quality, contextual Incident sco
 - Enhanced realtime covers process fork/exec/exit only. System and network telemetry still poll,
   gaps are explicit, and AegisX observes but does not prevent attacks.
 - This remains a development source bundle, not a signed portable production endpoint package or
-  managed system service.
+  portable endpoint package. Background operation uses a source-checkout-dependent systemd user service.

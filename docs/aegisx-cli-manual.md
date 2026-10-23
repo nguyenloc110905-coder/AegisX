@@ -21,6 +21,15 @@ aegisx doctor
 The installer places the `aegisx` command in the user environment through `uv tool install`. If the
 shell cannot find it, add `$HOME/.local/bin` to `PATH`, restart the shell, then rerun `aegisx doctor`.
 
+Mặc định installer hỏi trước khi bật giám sát chạy ngầm và khởi động cùng máy.
+`--yes` xác nhận tự động, không thay thế quyền quản trị. Muốn chỉ cài CLI, dùng
+`./scripts/install-aegisx --no-service` (không tắt một service đã có).
+Python/API/agent luôn chạy bằng tài khoản thường. Để chạy trước khi đăng nhập,
+installer kiểm tra `Linger=yes`; nếu bị từ chối quyền, chạy đúng lệnh
+`sudo /usr/bin/loginctl enable-linger UID` được in ra rồi thử lại.
+Không đưa mật khẩu vào lệnh/script. Home/checkout và container provider phải truy cập
+được lúc boot; home mã hóa chỉ mở sau đăng nhập không đáp ứng điều kiện này.
+
 ## Choose process collection mode
 
 AegisX always supports **Standard polling**. **Enhanced realtime** is optional and observes Linux
@@ -42,14 +51,18 @@ effective agent mode (`environment`, `.env`, or default).
 To enable interactively:
 
 ```bash
+aegisx stop
 aegisx realtime-enable
+aegisx start
 ```
 
 The menu has no default. Choose `1` for Enhanced realtime, `2` to keep Standard polling without
 changing the host, or `q` to cancel. Automation must state consent explicitly:
 
 ```bash
+aegisx stop
 aegisx realtime-enable --yes
+aegisx start
 ```
 
 Only this confirmed operation invokes `sudo`. It stages one fixed root-owned helper at
@@ -62,7 +75,9 @@ upgrade failure restores the previous helper and receipt.
 Disable with explicit confirmation:
 
 ```bash
+aegisx stop
 aegisx realtime-disable
+aegisx start
 # or for automation
 aegisx realtime-disable --yes
 ```
@@ -70,8 +85,8 @@ aegisx realtime-disable --yes
 Disable stops only a process executing the exact installed helper inode, removes its capabilities,
 binary and receipt, selects mode `off`, and resets only the non-evidence process baseline so the
 next complete polling snapshot is baseline-only. It does **not** delete identity, token, SQLite
-journal, PostgreSQL, Event, Detection, Candidate, or Incident data. Restart `aegisx run` after an
-enable/disable change.
+journal, PostgreSQL, Event, Detection, Candidate, or Incident data. Stop collection before
+changing helper consent: a running worker holds the safety lock. Start again afterward.
 
 Enhanced mode requires Linux kernel 5.8+, readable `/sys/kernel/btf/vmlinux`, little-endian
 `x86_64` or `aarch64`, file-capability support, and a helper built for the machine. This source
@@ -84,17 +99,34 @@ unsupported host should stay on Standard polling; broad privilege is not a suppo
 aegisx run
 ```
 
-The launcher finds the checkout, validates a Compose provider, starts PostgreSQL, synchronizes the
-API and agent environments, applies Alembic migrations, waits for API readiness, and runs
-the agent with foreground logs. No terminal UI, browser, or desktop app is opened.
-The first run may take several minutes while images and packages download.
+Lệnh trả về sau khi systemd nhận yêu cầu chạy ngầm, không có giao diện và không cần
+giữ terminal mở. Dependencies được chuẩn bị khi cài, không tải/cài lại lúc boot.
+Worker khởi động PostgreSQL, migration, API rồi agent sau readiness.
 
-Giữ terminal này mở; `Ctrl+C` dừng API/agent do launcher tạo, không xóa bằng chứng.
-`aegisx stop` chỉ dừng PostgreSQL qua Compose, không thay cho Ctrl+C ở terminal chạy agent.
-Database đã chạy từ trước được giữ nguyên khi launcher thoát. `--no-ui` vẫn nhận để
-tương thích lệnh cũ nhưng không còn tác dụng riêng; `q` không còn là phím thoát.
+```bash
+aegisx service-status       # trạng thái unit, KHÔNG chứng minh collector khỏe
+aegisx status               # heartbeat/coverage và bằng chứng thực tế
+aegisx logs --follow        # Ctrl+C chỉ thoát xem log
+aegisx restart              # áp dụng thay đổi .env/realtime
+aegisx stop                 # dừng service, không xóa dữ liệu
+aegisx service-disable --yes # dừng và bỏ tự chạy; giữ unit/dữ liệu/linger
+aegisx service-install --yes # chuẩn bị lại và bật service
+aegisx service-uninstall --yes # bỏ unit; giữ dữ liệu/helper/linger
+```
 
-Mở terminal thứ hai:
+Linger được giữ lại khi gỡ vì dịch vụ khác của tài khoản có thể cần nó. Unit khác,
+unit bị sửa hoặc drop-in không được duyệt sẽ bị từ chối, không ghi đè. Chỉ một
+drop-in timeout Fedora đã kiểm tra chính xác hash được chấp nhận. Service thử lại
+tối đa3 lần/300giây, cách10giây; hết ngân sách cần kiểm tra log và khởi động lại.
+Không tự cập nhật dependencies, không tự chặn/kill hoạt động bị nghi ngờ.
+
+Chế độ chẩn đoán: `aegisx run --foreground` giữ log trên terminal; Ctrl+C dừng
+API/agent do launcher tạo. Không chạy song song với service. Khi không có unit được
+cài, `aegisx stop` giữ hành vi cũ là dừng PostgreSQL. Database chạy sẵn trước worker
+được giữ nguyên khi worker dừng; database do worker bật sẽ được dừng, không xóa volume.
+`--no-ui` chỉ còn là cờ tương thích, không thay thế `--foreground`.
+
+Các lệnh đọc:
 
 ```bash
 aegisx status
@@ -112,7 +144,7 @@ truy vấn hoàn tất. Dùng `--count 3` nếu chỉ muốn3mẫu.
 Lệnh đọc KHÔNG khởi động Docker/Podman, migration, sudo hoặc lấy khóa `run`. Cần
 môi trường API đã chuẩn bị (`uv sync --project apps/api`) và PostgreSQL đang chạy.
 DB không truy cập được là lỗi, không phải "không có phát hiện". Chạy `aegisx run`
-để chuẩn bị dịch vụ, không dùng lệnh đọc để bật ngầm.
+để yêu cầu bật service đã cài, không dùng lệnh đọc để bật ngầm.
 
 ### Bộ lọc, phân trang và bằng chứng
 
@@ -182,7 +214,8 @@ capture/coverage check failed; it does not mean actual malware was found. Read t
 [reconciliation repair and fresh verification](validation/2026-10-07-reconciliation-repair.md)
 before interpreting it as a security benchmark.
 
-Sau khi cập nhật code, thoát phiên AegisX cũ bằng `Ctrl+C`, rồi chạy lại `aegisx run`.
+Sau khi cập nhật code, chạy `aegisx service-install --yes` để chuẩn bị dependencies,
+rồi `aegisx restart`. Nếu dùng foreground, thoát bằng Ctrl+C rồi chạy lại với `--foreground`.
 Không cần bật quyền realtime lại nếu `aegisx realtime-status` vẫn báo receipt hợp lệ. Bản sửa
 reconciliation đọc sự kiện trong khi quét tiến trình và đợi đủ một mốc dữ liệu hữu hạn; máy không
 cần ngừng tạo sự kiện mới. Thiếu evidence thật vẫn được báo coverage gap. Realtime ở đây chỉ thu
@@ -260,7 +293,7 @@ strong tamper evidence.
 Journal writes now reuse a checked payload-size total instead of scanning the entire
 history for every Event. This makes retained history less costly without weakening quota,
 checksums or durable-before-ACK. Restart/prune/other-writer changes cause recalculation.
-No new command or permission is needed: restart `aegisx run` after updating the checkout.
+No new realtime permission is needed: prepare dependencies and restart the service after updating.
 `local-data-status` and `local-verify` still read real stored data, not this transient cache.
 
 Local policy version 2 keeps acknowledged data for at least 24 hours (`BULK` observations and
@@ -401,7 +434,7 @@ These mean a reported execution path matched a rule, not that malware or privile
 escalation was proved. Use `aegisx detections --rule EXEC_TEMP_PATH`, then
 `aegisx show detection UUID` and `aegisx show event SOURCE_EVENT_UUID` for evidence.
 
-For a harmless test, keep `aegisx run` open and run this from the checkout in another terminal:
+For a harmless test, leave the background service running and run this from the checkout:
 
 ```bash
 uv run --project apps/api python scripts/validate-execution-safely.py

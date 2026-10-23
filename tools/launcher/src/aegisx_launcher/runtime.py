@@ -187,27 +187,38 @@ class AegisXRuntime:
                 timeout=30,
             )
             was_running = status.returncode == 0 and "postgres" in status.stdout.splitlines()
-            started = self._runner.run(
-                candidate.argv(self._env_file, "up", "-d", "--wait", "postgres"),
-                cwd=self._root,
-                timeout=120,
-            )
-            if (
-                started.returncode != 0
-                and candidate.command[0] == "podman"
-                and self._runner.executable_exists("systemctl")
-            ):
-                socket = self._runner.run(
-                    ("systemctl", "--user", "start", "podman.socket"),
+            try:
+                started = self._runner.run(
+                    candidate.argv(self._env_file, "up", "-d", "--wait", "postgres"),
                     cwd=self._root,
-                    timeout=30,
+                    timeout=120,
                 )
-                if socket.returncode == 0:
-                    started = self._runner.run(
-                        candidate.argv(self._env_file, "up", "-d", "--wait", "postgres"),
+                if (
+                    started.returncode != 0
+                    and candidate.command[0] == "podman"
+                    and self._runner.executable_exists("systemctl")
+                ):
+                    socket = self._runner.run(
+                        ("systemctl", "--user", "start", "podman.socket"),
                         cwd=self._root,
-                        timeout=120,
+                        timeout=30,
                     )
+                    if socket.returncode == 0:
+                        started = self._runner.run(
+                            candidate.argv(self._env_file, "up", "-d", "--wait", "postgres"),
+                            cwd=self._root,
+                            timeout=120,
+                        )
+            except (KeyboardInterrupt, OSError):
+                # A detached container may already exist even though up never returned.
+                # An unknown pre-start status is not proof we own that database.
+                if status.returncode == 0 and not was_running:
+                    self._runner.run(
+                        candidate.argv(self._env_file, "stop", "postgres"),
+                        cwd=self._root,
+                        timeout=60,
+                    )
+                raise
             if started.returncode == 0:
                 print(f"[ok] PostgreSQL ready via {candidate.name}")
                 return candidate, not was_running
@@ -348,13 +359,14 @@ class AegisXRuntime:
             print("[failed] no valid Docker or Podman Compose provider")
             return 1
 
-        provider, postgres_started_here = self._start_postgres(providers)
-        if provider is None:
-            return 1
-
+        provider = None
+        postgres_started_here = False
         api_process: Process | None = None
         agent_process: Process | None = None
         try:
+            provider, postgres_started_here = self._start_postgres(providers)
+            if provider is None:
+                return 1
             setup_commands: tuple[tuple[str, ...], ...] = (
                 ("uv", "sync", "--project", "apps/api", "--all-groups"),
                 ("uv", "sync", "--project", "apps/agent", "--all-groups"),
@@ -414,7 +426,14 @@ class AegisXRuntime:
 
             agent_argv = ("uv", "run", "--project", "apps/agent", "aegisx-agent", "run")
             if prepared:
-                agent_argv = (str(agent_python), "-I", "-B", "-m", "aegisx_agent.cli", "run")
+                agent_argv = (
+                    str(agent_python),
+                    "-I",
+                    "-B",
+                    "-c",
+                    "from aegisx_agent.cli import main; main()",
+                    "run",
+                )
             agent_process = self._process_factory(agent_argv, cwd=self._root, quiet=False)
             print("[ok] AegisX is running; press Ctrl+C to stop")
 
@@ -431,7 +450,7 @@ class AegisXRuntime:
         finally:
             self._terminate(agent_process)
             self._terminate(api_process)
-            if postgres_started_here:
+            if postgres_started_here and provider is not None:
                 self._runner.run(
                     provider.argv(self._env_file, "stop", "postgres"),
                     cwd=self._root,

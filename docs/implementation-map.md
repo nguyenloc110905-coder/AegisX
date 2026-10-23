@@ -64,9 +64,10 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 - Process lifecycle completeness under OS races: starts and exits require complete consecutive snapshots, so any inaccessible/vanished record deliberately defers lifecycle transitions until a later complete comparison.
 - Network lifecycle fidelity depends on complete snapshots; malformed or denied OS data intentionally defers transition comparison.
 - Operational logging beyond correlation: JSON agent cycle logs and bounded correlation outcome logs exist, but there is no request correlation middleware or centralized exception logging.
-- Agent service lifecycle: continuous CLI execution exists, but no systemd unit/install/uninstall flow exists.
+- Agent service lifecycle: prepared ordinary-user systemd unit, consented install/uninstall,
+  verified linger and bounded restart exist; actual reboot acceptance remains a separate gate.
 - Realtime distribution: development install/enable/disable and supported-host proof exist, but no
-  signed public package, managed service, or verified `aarch64` artifact exists.
+  signed public package or verified `aarch64` artifact exists. The managed user service still depends on this checkout.
 - API architecture: telemetry ingestion has a service boundary; device registration still persists
   directly in its route. The console has a read-only repository, but write paths do not.
 - Integration coverage: the core Device/Event/Detection/CorrelationCandidate flow has automated PostgreSQL coverage; most fast API tests still use SQLite for isolation.
@@ -256,6 +257,11 @@ Compose/API/agent startup and maintenance. Read-only operator commands do not st
 run migrations, acquire the run lock or request sudo. Realtime check/status bypass Compose and
 PostgreSQL; enable/disable use explicit consent, fixed safe paths, hash/capability/probe validation,
 transactional rollback, and polling baseline handoff. Normal runtime remains unprivileged.
+
+`service.py` owns fixed `aegisx.service` validation, provisioning, lifecycle and journal access.
+`service_worker.py` runs prepared interpreters without boot-time sync; SIGTERM takes the runtime
+cleanup path and unexpected child exits trigger bounded systemd restart. Installer consent and
+account linger are separate from realtime consent; no new capabilities or response execution.
 
 ### Data retention
 

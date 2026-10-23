@@ -41,8 +41,8 @@ def test_prepared_worker_does_not_install_dependencies_at_startup(tmp_path: Path
         str(tmp_path / "apps/agent/.venv/bin/python"),
         "-I",
         "-B",
-        "-m",
-        "aegisx_agent.cli",
+        "-c",
+        "from aegisx_agent.cli import main; main()",
         "run",
     )
 
@@ -57,6 +57,30 @@ def test_missing_prepared_environment_does_not_start_database(tmp_path: Path) ->
     )
     assert runtime.run(prepared=True) == 1
     assert runner.calls == []
+
+
+@pytest.mark.parametrize(
+    "status_code,was_running,stop_expected", [(0, False, True), (0, True, False), (1, False, False)]
+)
+def test_interrupted_database_start_cleans_only_newly_owned_database(
+    tmp_path: Path, status_code: int, was_running: bool, stop_expected: bool
+) -> None:
+    def command(argv: tuple[str, ...]) -> tuple[int, str, str]:
+        if "ps" in argv:
+            return status_code, "postgres\n" if was_running else "", ""
+        if "up" in argv:
+            raise KeyboardInterrupt
+        return 0, "", ""
+
+    runner = FakeRunner(command)
+    runtime = AegisXRuntime(
+        tmp_path,
+        tmp_path / ".env",
+        runner=runner,
+        providers=(ComposeProvider(("podman", "compose")),),
+    )
+    assert runtime.run() == 130
+    assert any("stop" in call for call in runner.calls) is stop_expected
 
 
 @pytest.mark.parametrize("result", [0, 4, 130])

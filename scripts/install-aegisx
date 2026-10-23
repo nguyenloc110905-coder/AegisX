@@ -1,6 +1,34 @@
 #!/bin/sh
 set -eu
 
+service_mode=yes
+confirmed=no
+for argument in "$@"; do
+    case "$argument" in
+        --no-service) service_mode=no ;;
+        --yes) confirmed=yes ;;
+        --help|-h)
+            echo "Usage: ./scripts/install-aegisx [--yes] [--no-service]"
+            echo "Default: install a background user service and enable boot startup."
+            echo "--no-service installs the launcher only; use aegisx run --foreground."
+            exit 0 ;;
+        *) echo "Unknown installer argument: $argument" >&2; exit 2 ;;
+    esac
+done
+
+if [ "$service_mode" = yes ]; then
+    echo "Default installation enables background monitoring and boot startup before login."
+    echo "It prepares ordinary-user dependencies and enables account-wide systemd linger."
+    echo "No root Python or new eBPF permissions are granted; realtime keeps its separate consent."
+    echo "Linger stays enabled on uninstall because other user services may use it."
+    echo "Use --no-service to opt out. Administrator authentication may be required for linger."
+    if [ "$confirmed" != yes ]; then
+        printf 'Enable this background/boot installation? [y/N]: '
+        read -r answer || answer=n
+        case "$answer" in y|Y|yes|YES) ;; *) echo "Installation cancelled."; exit 2 ;; esac
+    fi
+fi
+
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 project_root=$(CDPATH= cd -- "$script_dir/.." && pwd)
 
@@ -28,4 +56,15 @@ fi
 
 echo "AegisX launcher installed."
 echo "Run 'aegisx realtime-check' to inspect Enhanced realtime support."
-echo "Run 'aegisx run' to start with the currently selected telemetry mode."
+if [ "$service_mode" = yes ]; then
+    tool_bin=$(uv tool dir --bin)
+    if AEGISX_PROJECT_ROOT="$project_root" "$tool_bin/aegisx" service-install --yes; then
+        echo "Background service configured. Use 'aegisx service-status' and 'aegisx status'."
+    else
+        echo "Launcher installed, but background/boot setup did NOT complete." >&2
+        echo "Resolve the reported prerequisite, then retry 'aegisx service-install --yes'." >&2
+        exit 1
+    fi
+else
+    echo "Background service not installed or changed. Use 'aegisx run --foreground'."
+fi

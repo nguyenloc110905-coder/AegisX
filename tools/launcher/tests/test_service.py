@@ -79,7 +79,7 @@ def test_install_requires_consent_then_verifies_linger_and_starts_owned_unit(
     assert service.installed()
 
 
-@pytest.mark.parametrize("problem", ["bus", "linger", "dropins", "foreign", "symlink"])
+@pytest.mark.parametrize("problem", ["bus", "linger", "dropins", "foreign", "symlink", "directory"])
 def test_failed_preflight_never_adopts_or_starts_unit(tmp_path: Path, problem: str) -> None:
     runner = ManagerRunner()
     service = manager(tmp_path, runner)
@@ -93,14 +93,27 @@ def test_failed_preflight_never_adopts_or_starts_unit(tmp_path: Path, problem: s
         service.unit_path.parent.mkdir(parents=True)
         if problem == "foreign":
             service.unit_path.write_text("[Service]\nExecStart=/foreign\n")
-        else:
+        elif problem == "symlink":
             target = tmp_path / "untouched"
             target.write_text("foreign")
             service.unit_path.symlink_to(target)
-    before = service.unit_path.read_bytes() if service.unit_path.exists() else None
+        else:
+            service.unit_path.mkdir()
+    before = service.unit_path.read_bytes() if service.unit_path.is_file() else None
     assert service.install(confirmed=True) == 1
     assert not any("enable" in call or "--now" in call for call in runner.calls)
-    assert (service.unit_path.read_bytes() if service.unit_path.exists() else None) == before
+    assert (service.unit_path.read_bytes() if service.unit_path.is_file() else None) == before
+
+
+def test_reviewed_systemd_vendor_timeout_dropin_is_compatible(tmp_path: Path) -> None:
+    path = Path("/usr/lib/systemd/user/service.d/10-timeout-abort.conf")
+    if not path.is_file():
+        pytest.skip("host has no reviewed vendor override")
+    runner = ManagerRunner()
+    runner.dropins = str(path)
+    service = manager(tmp_path, runner)
+    assert service.install(confirmed=True) == 0
+    assert service.start() == 0
 
 
 def test_failed_enable_is_not_reported_as_success(tmp_path: Path) -> None:
