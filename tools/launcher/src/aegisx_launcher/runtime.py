@@ -330,9 +330,17 @@ class AegisXRuntime:
         mode = ("--apply", "--yes") if apply else ("--dry-run",)
         return self._local_maintenance(("local-prune", *mode))
 
-    def run(self, *, show_ui: bool = False) -> int:
+    def run(self, *, show_ui: bool = False, prepared: bool = False) -> int:
         # Compatibility argument only: operator queries are separate CLI processes.
-        if not self._runner.executable_exists("uv"):
+        api_python = self._root / "apps/api/.venv/bin/python"
+        agent_python = self._root / "apps/agent/.venv/bin/python"
+        if prepared and any(
+            not path.is_file() or not os.access(path, os.X_OK)
+            for path in (api_python, agent_python)
+        ):
+            print("[failed] prepared API/agent environments missing; rerun installation")
+            return 1
+        if not prepared and not self._runner.executable_exists("uv"):
             print("[failed] uv is required; install it from https://docs.astral.sh/uv/")
             return 1
         providers = self._providers()
@@ -362,6 +370,20 @@ class AegisXRuntime:
                     "head",
                 ),
             )
+            if prepared:
+                setup_commands = (
+                    (
+                        str(api_python),
+                        "-I",
+                        "-B",
+                        "-m",
+                        "alembic",
+                        "-c",
+                        "apps/api/alembic.ini",
+                        "upgrade",
+                        "head",
+                    ),
+                )
             for argv in setup_commands:
                 result = self._runner.run(argv, cwd=self._root, timeout=900)
                 if result.returncode != 0:
@@ -383,12 +405,16 @@ class AegisXRuntime:
                 "--port",
                 "8000",
             )
+            if prepared:
+                api_argv = (str(api_python), "-I", "-B", "-m", "uvicorn", *api_argv[5:])
             api_process = self._process_factory(api_argv, cwd=self._root, quiet=False)
             if not self._readiness_waiter(API_READY_URL, 30):
                 print("[failed] API readiness timed out after 30 seconds")
                 return 1
 
             agent_argv = ("uv", "run", "--project", "apps/agent", "aegisx-agent", "run")
+            if prepared:
+                agent_argv = (str(agent_python), "-I", "-B", "-m", "aegisx_agent.cli", "run")
             agent_process = self._process_factory(agent_argv, cwd=self._root, quiet=False)
             print("[ok] AegisX is running; press Ctrl+C to stop")
 
