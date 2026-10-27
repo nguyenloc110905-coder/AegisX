@@ -1,5 +1,22 @@
 # Progress
 
+## VM campaign: high-load transport defect repaired — 2026-10-28
+
+Sequential VM validation continued on the isolated credential feature branch.
+Namespace/thread/exec/leader-exit cases, pending collision cleanup, native read-fault,
+missing-hook isolation and ring overflow have now passed individual scenarios.
+These are capture/failure proofs, not malware classification or whole-feature release.
+
+Actual PID reuse under a temporarily reduced guest-only PID limit exposed a real
+duplex deadlock: a blocking helper send could wait on the receiver while that
+receiver waited to send its ACK. A small-socket Rust regression reproduced failure;
+bounded nonblocking sends now drain/validate controls without advancing ACK state
+out of order. Future/unsent ACKs are rejected and stalled sends time out visibly.
+The same native PID-reuse workload passes after the fix, with complete separated
+incarnations and no reported ring loss. Guest PID limit restored; host unchanged.
+Rust28tests, clippy and release build pass. The complete Task1 matrix is being rerun;
+Task2 remains gated. No agent/API rollout, rules expansion or host helper update.
+
 ## Credential helper native slice — 2026-10-28 (Task 1 still incomplete)
 
 User installed the disclosed build/VM packages; the earlier preflight blocker is

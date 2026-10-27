@@ -1,3 +1,5 @@
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::fs;
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
@@ -25,25 +27,89 @@ use uuid::Uuid;
 const DEFAULT_HEARTBEAT_SECONDS: f64 = 5.0;
 const MAX_LIFECYCLE_SEND_BATCH: usize = 64;
 
-#[derive(Clone, Copy)]
 struct Transport {
     fd: RawFd,
     version: u16,
+    pending_controls: RefCell<VecDeque<ControlMessage>>,
+    last_transmitted: Cell<u64>,
 }
 
 impl Transport {
-    fn send(self, kind: u16, payload: &serde_json::Value) -> Result<(), ()> {
-        send_packet(
-            self.fd,
-            &encode_packet_version(self.version, kind, payload).map_err(|_| ())?,
-        )
-        .map_err(|_| ())
+    fn new(fd: RawFd, version: u16) -> Self {
+        Self {
+            fd,
+            version,
+            pending_controls: RefCell::new(VecDeque::new()),
+            last_transmitted: Cell::new(0),
+        }
+    }
+
+    fn validate_ack(&self, control: &ControlMessage) -> Result<(), ()> {
+        if let ControlMessage::Acknowledge { sequence, .. } = control
+            && *sequence > self.last_transmitted.get()
+        {
+            return Err(());
+        }
+        Ok(())
+    }
+
+    fn send(&self, kind: u16, payload: &serde_json::Value) -> Result<(), ()> {
+        let packet = encode_packet_version(self.version, kind, payload).map_err(|_| ())?;
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            match send_packet(self.fd, &packet) {
+                Ok(()) => {
+                    if let Some(sequence) =
+                        payload.get("sequence").and_then(serde_json::Value::as_u64)
+                    {
+                        self.last_transmitted.set(sequence);
+                    }
+                    return Ok(());
+                }
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {}
+                Err(_) => return Err(()),
+            }
+            // Drain peer controls under duplex pressure; apply to Session later,
+            // in original order. Never allow unbounded buffering or future ACKs.
+            while let Some(packet) = receive_packet_nonblocking(self.fd).map_err(|_| ())? {
+                let control = decode_control_version(self.version, &packet).map_err(|_| ())?;
+                self.validate_ack(&control)?;
+                let mut pending = self.pending_controls.borrow_mut();
+                if pending.len() >= MAX_UNACKNOWLEDGED {
+                    return Err(());
+                }
+                pending.push_back(control);
+            }
+            if Instant::now() >= deadline {
+                return Err(());
+            }
+            let mut descriptor = libc::pollfd {
+                fd: self.fd,
+                events: libc::POLLIN | libc::POLLOUT,
+                revents: 0,
+            };
+            // SAFETY: descriptor is one initialized pollfd, bounded one-second wait.
+            let result = unsafe { libc::poll(&raw mut descriptor, 1, 1000) };
+            if result < 0 && io::Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+                return Err(());
+            }
+            if descriptor.revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0 {
+                return Err(());
+            }
+        }
     }
 }
 
 fn send_packet(fd: RawFd, packet: &[u8]) -> io::Result<()> {
     // SAFETY: `packet` is a valid readable buffer and `fd` was validated as a socket.
-    let sent = unsafe { libc::send(fd, packet.as_ptr().cast(), packet.len(), libc::MSG_NOSIGNAL) };
+    let sent = unsafe {
+        libc::send(
+            fd,
+            packet.as_ptr().cast(),
+            packet.len(),
+            libc::MSG_NOSIGNAL | libc::MSG_DONTWAIT,
+        )
+    };
     if sent == packet.len() as isize {
         Ok(())
     } else if sent < 0 {
@@ -91,15 +157,22 @@ fn receive_packet_nonblocking(fd: RawFd) -> io::Result<Option<Vec<u8>>> {
 }
 
 fn handle_control_packets(
-    transport: Transport,
+    transport: &Transport,
     session: &mut Session,
     session_id: Uuid,
 ) -> Result<bool, ()> {
     loop {
-        let Some(packet) = receive_packet_nonblocking(transport.fd).map_err(|_| ())? else {
-            return Ok(false);
+        let queued = { transport.pending_controls.borrow_mut().pop_front() };
+        let control = if let Some(control) = queued {
+            control
+        } else {
+            let Some(packet) = receive_packet_nonblocking(transport.fd).map_err(|_| ())? else {
+                return Ok(false);
+            };
+            decode_control_version(transport.version, &packet).map_err(|_| ())?
         };
-        match decode_control_version(transport.version, &packet).map_err(|_| ())? {
+        transport.validate_ack(&control)?;
+        match control {
             ControlMessage::Acknowledge {
                 session_id: control_session,
                 sequence,
@@ -213,7 +286,7 @@ fn bounded_c_string(bytes: &[u8]) -> String {
 }
 
 fn send_lifecycle(
-    transport: Transport,
+    transport: &Transport,
     session: &mut Session,
     session_id: Uuid,
     boot_id: Uuid,
@@ -261,7 +334,7 @@ fn send_lifecycle(
 }
 
 fn send_credential(
-    transport: Transport,
+    transport: &Transport,
     session: &mut Session,
     boot_id: Uuid,
     record: BpfCredentialRecord,
@@ -288,7 +361,7 @@ fn send_credential(
     )
 }
 
-fn send_fatal(transport: Transport, session: &mut Session, session_id: Uuid, category: &str) {
+fn send_fatal(transport: &Transport, session: &mut Session, session_id: Uuid, category: &str) {
     let Ok(sequence) = session.next_sequence() else {
         return;
     };
@@ -329,10 +402,7 @@ fn refresh_credentials(
 fn run() -> Result<(), ()> {
     let raw_fd = inherited_socket_fd().map_err(|_| ())?;
     let requested = credentials_requested().map_err(|_| ())?;
-    let transport = Transport {
-        fd: raw_fd,
-        version: if requested { 2 } else { 1 },
-    };
+    let transport = Transport::new(raw_fd, if requested { 2 } else { 1 });
     let ring_size = configured_ring_bytes(DEFAULT_RING_BYTES)
         .ok()
         .and_then(|value| aegisx_ebpf_helper::probe::validate_ring_size(value).ok())
@@ -383,25 +453,28 @@ fn run() -> Result<(), ()> {
     transport.send(HELLO, &hello)?;
 
     if current_static_support().is_err() {
-        send_fatal(transport, &mut session, session_id, "UNSUPPORTED");
+        send_fatal(&transport, &mut session, session_id, "UNSUPPORTED");
         return Err(());
     }
 
     let mut collector = match ProcessCollector::load_and_attach(ring_size) {
         Ok(collector) => collector,
         Err(error) => {
-            send_fatal(transport, &mut session, session_id, error.fatal_category());
+            send_fatal(&transport, &mut session, session_id, error.fatal_category());
             return Err(());
         }
     };
     if drop_process_capabilities().is_err() {
-        send_fatal(transport, &mut session, session_id, "INTERNAL_ERROR");
+        send_fatal(&transport, &mut session, session_id, "INTERNAL_ERROR");
         return Err(());
     }
 
     let mut credential_counters = CredentialCounters::default();
     let mut next_heartbeat = Instant::now() + heartbeat_interval;
     loop {
+        if handle_control_packets(&transport, &mut session, session_id)? {
+            return Ok(());
+        }
         let now = Instant::now();
         let timeout = next_heartbeat.saturating_duration_since(now);
         let capacity = MAX_UNACKNOWLEDGED.saturating_sub(session.unacknowledged());
@@ -415,20 +488,20 @@ fn run() -> Result<(), ()> {
             timeout,
         )
         .map_err(|_| ())?;
-        if control_ready && handle_control_packets(transport, &mut session, session_id)? {
+        if control_ready && handle_control_packets(&transport, &mut session, session_id)? {
             return Ok(());
         }
         if ring_ready {
             let records = match collector.consume(capacity.min(MAX_LIFECYCLE_SEND_BATCH)) {
                 Ok(records) => records,
                 Err(_) => {
-                    send_fatal(transport, &mut session, session_id, "INTERNAL_ERROR");
+                    send_fatal(&transport, &mut session, session_id, "INTERNAL_ERROR");
                     return Err(());
                 }
             };
             for record in records {
-                if send_lifecycle(transport, &mut session, session_id, boot_id, &record).is_err() {
-                    send_fatal(transport, &mut session, session_id, "INTERNAL_ERROR");
+                if send_lifecycle(&transport, &mut session, session_id, boot_id, &record).is_err() {
+                    send_fatal(&transport, &mut session, session_id, "INTERNAL_ERROR");
                     return Err(());
                 }
             }
@@ -447,7 +520,7 @@ fn run() -> Result<(), ()> {
                 match credential.consume(capacity.min(MAX_LIFECYCLE_SEND_BATCH)) {
                     Ok(records) => {
                         for record in records {
-                            send_credential(transport, &mut session, boot_id, record)?;
+                            send_credential(&transport, &mut session, boot_id, record)?;
                         }
                     }
                     Err(error) => {
@@ -462,7 +535,7 @@ fn run() -> Result<(), ()> {
             let (produced, consumed, lost) = match collector.counters() {
                 Ok(counters) => counters,
                 Err(_) => {
-                    send_fatal(transport, &mut session, session_id, "INTERNAL_ERROR");
+                    send_fatal(&transport, &mut session, session_id, "INTERNAL_ERROR");
                     return Err(());
                 }
             };
@@ -516,6 +589,103 @@ mod tests {
     use aegisx_ebpf_helper::protocol::{ACK, encode_packet};
 
     #[test]
+    fn sender_drains_acks_while_data_socket_is_backpressured() {
+        let mut descriptors = [-1, -1];
+        // SAFETY: writable storage for both returned socket descriptors.
+        assert_eq!(
+            unsafe {
+                libc::socketpair(
+                    libc::AF_UNIX,
+                    libc::SOCK_SEQPACKET,
+                    0,
+                    descriptors.as_mut_ptr(),
+                )
+            },
+            0
+        );
+        // SAFETY: socketpair returned two newly owned descriptors.
+        let helper = unsafe { OwnedFd::from_raw_fd(descriptors[0]) };
+        // SAFETY: socketpair returned two newly owned descriptors.
+        let agent = unsafe { OwnedFd::from_raw_fd(descriptors[1]) };
+        let small: libc::c_int = 4096;
+        for fd in [helper.as_raw_fd(), agent.as_raw_fd()] {
+            // SAFETY: small is initialized and size matches the setsockopt argument.
+            assert_eq!(
+                unsafe {
+                    libc::setsockopt(
+                        fd,
+                        libc::SOL_SOCKET,
+                        libc::SO_SNDBUF,
+                        (&raw const small).cast(),
+                        std::mem::size_of_val(&small) as libc::socklen_t,
+                    )
+                },
+                0
+            );
+        }
+        // SAFETY: valid descriptor; nonblocking affects only the agent endpoint.
+        assert_eq!(
+            unsafe { libc::fcntl(agent.as_raw_fd(), libc::F_SETFL, libc::O_NONBLOCK) },
+            0
+        );
+        let session_id = Uuid::new_v4();
+        let reader = std::thread::spawn(move || -> Result<OwnedFd, &'static str> {
+            let deadline = Instant::now() + Duration::from_secs(2);
+            for sequence in 1..=64 {
+                let received = loop {
+                    if Instant::now() >= deadline {
+                        return Err("data/ACK duplex stalled");
+                    }
+                    if let Some(data) = receive_packet_nonblocking(agent.as_raw_fd())
+                        .map_err(|_| "receive failed")?
+                    {
+                        break data;
+                    }
+                    std::thread::sleep(Duration::from_millis(1));
+                };
+                let received = aegisx_ebpf_helper::protocol::decode_packet(&received).unwrap();
+                assert_eq!(received.payload["sequence"], sequence);
+                let ack = encode_packet(ACK, &json!({"sequence":sequence,"session_id":session_id}))
+                    .unwrap();
+                loop {
+                    if send_packet(agent.as_raw_fd(), &ack).is_ok() {
+                        break;
+                    }
+                    if Instant::now() >= deadline {
+                        return Err("ACK socket remained backpressured");
+                    }
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+            }
+            Ok(agent)
+        });
+        let transport = Transport::new(helper.as_raw_fd(), 1);
+        let mut session = Session::new(session_id);
+        let mut sent = true;
+        for _ in 0..64 {
+            let sequence = session.record_lifecycle().unwrap();
+            if transport
+                .send(
+                    PROCESS_FORK,
+                    &json!({"sequence":sequence,"session_id":session_id,"comm":"x".repeat(3000)}),
+                )
+                .is_err()
+            {
+                sent = false;
+                break;
+            }
+        }
+        let peer = reader.join().unwrap();
+        assert!(
+            sent,
+            "sender deadlocked while the peer was sending valid ACKs: {peer:?}"
+        );
+        let _peer = peer.unwrap();
+        assert!(!handle_control_packets(&transport, &mut session, session_id).unwrap());
+        assert_eq!(session.unacknowledged(), 0);
+    }
+
+    #[test]
     fn control_handler_drains_all_pending_cumulative_acknowledgements() {
         let mut descriptors = [-1, -1];
         // SAFETY: descriptors is writable storage for exactly two socket descriptors.
@@ -536,23 +706,15 @@ mod tests {
         let agent = unsafe { OwnedFd::from_raw_fd(descriptors[1]) };
         let session_id = Uuid::new_v4();
         let mut session = Session::new(session_id);
+        let transport = Transport::new(helper.as_raw_fd(), 1);
         for sequence in 1..=3 {
             assert_eq!(session.record_lifecycle().unwrap(), sequence);
             let payload = json!({"sequence": sequence, "session_id": session_id});
+            transport.send(PROCESS_FORK, &payload).unwrap();
             send_packet(agent.as_raw_fd(), &encode_packet(ACK, &payload).unwrap()).unwrap();
         }
 
-        assert!(
-            !handle_control_packets(
-                Transport {
-                    fd: helper.as_raw_fd(),
-                    version: 1
-                },
-                &mut session,
-                session_id
-            )
-            .unwrap()
-        );
+        assert!(!handle_control_packets(&transport, &mut session, session_id).unwrap());
         assert_eq!(session.unacknowledged(), 0);
     }
 }
