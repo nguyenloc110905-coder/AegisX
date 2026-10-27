@@ -1,8 +1,8 @@
 # Credential-change evidence foundation
 
-Status: proposed design, not approved for implementation. Base main3e665f5.
-User approved preparing this spec; hook/protocol choices below are engineering
-proposals, not previously approved product behavior. No helper was loaded/changed,
+Status: design approved by the user's subsequent `ok`; implementation plan pending
+review. Base main3e665f5. Hook/protocol choices below were engineering proposals
+accepted with this spec, not claims of runtime feasibility. No helper was loaded/changed,
 capability granted, service restarted or application source edited for this design.
 
 ## Intent and boundary

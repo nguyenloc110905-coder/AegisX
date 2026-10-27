@@ -1,5 +1,22 @@
 # Progress
 
+## Credential-change implementation plan — 2026-10-27
+
+User approved the design in chat. Saved/self-reviewed
+`docs/superpowers/plans/2026-10-27-credential-change-foundation.md`: five task-level
+deliverables, inline execution with one final independent review, preserving the
+current method. Native optional-helper feasibility in an identified disposable VM
+is Task1's hard gate before agent/backend work. No authorized VM is assumed from
+mere tool availability. Same CAP_BPF,CAP_PERFMON ceiling; no daily-host activation.
+
+Plan fixes AGXR2 framing/payload/counter/ACK boundaries,128byte credential ABI,
+8192pending/1MiB credential ring, separate coverage and explicit hash-bound opt-in,
+low10 rule and30day evidence policy. These are planned contracts, not implemented
+capabilities or measured results. Spec status updated to accepted; implementation
+plan awaits user review. Foundation/staged whitespace checks passed; no dependency
+installation, product-source edit or application/native test was run for this
+docs-only task. Existing main worktree/user changes remain untouched.
+
 ## Credential-change foundation design — 2026-10-27
 
 Design-only branch `design/credential-change-foundation`, based on main3e665f5.
@@ -15,7 +32,8 @@ for planning. Native hook availability/privilege/portability remain explicit pro
 gates, not completed tests. No source, helper install, service restart, new rights,
 malware/VM fixture or policy/block action was performed. Foundation and staged
 whitespace checks passed for docs-only work; application suites were not rerun.
-Spec is ready for user review, not approved for implementation or runtime claims.
+That initial spec-review status was superseded by the user approval/plan entry above;
+no native/runtime capability claim follows from design approval.
 
 ## Installed background/realtime safe acceptance — 2026-10-23
 
