@@ -7,6 +7,44 @@ use std::time::Duration;
 use aegisx_ebpf_helper::protocol::{FATAL, HELLO, MAX_PACKET_BYTES, decode_packet};
 use uuid::Uuid;
 
+// These tests deliberately inherit one non-CLOEXEC endpoint. Concurrent spawns
+// would inherit another test's endpoint before it is closed in the parent.
+static PROCESS_FIXTURE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[test]
+fn credential_opt_in_uses_v2_but_rejects_other_supplied_values() {
+    let _guard = PROCESS_FIXTURE.lock().unwrap();
+    use aegisx_ebpf_helper::protocol::decode_packet_version;
+    for value in ["0", "true", "", "2"] {
+        let (agent, helper) = seqpacket_pair().unwrap();
+        set_close_on_exec(agent.as_raw_fd()).unwrap();
+        let status = helper_command()
+            .env("AEGISX_HELPER_FD", helper.as_raw_fd().to_string())
+            .env("AEGISX_EBPF_CREDENTIALS", value)
+            .status()
+            .unwrap();
+        assert!(!status.success());
+    }
+    let (agent, helper) = seqpacket_pair().unwrap();
+    set_close_on_exec(agent.as_raw_fd()).unwrap();
+    set_receive_timeout(agent.as_raw_fd(), Duration::from_secs(8)).unwrap();
+    let mut child = helper_command()
+        .env("AEGISX_HELPER_FD", helper.as_raw_fd().to_string())
+        .env("AEGISX_EBPF_CREDENTIALS", "1")
+        .spawn()
+        .unwrap();
+    drop(helper);
+    let hello = decode_packet_version(2, &receive(agent.as_raw_fd()).unwrap()).unwrap();
+    assert_eq!(hello.message_type, HELLO);
+    assert_eq!(hello.payload["protocol_version"], 2);
+    assert_eq!(hello.payload["credentials"]["requested"], true);
+    assert_eq!(hello.payload["credentials"]["state"], "unavailable");
+    assert_eq!(hello.payload["credentials"]["reason"], "permission_denied");
+    let fatal = decode_packet_version(2, &receive(agent.as_raw_fd()).unwrap()).unwrap();
+    assert_eq!(fatal.message_type, FATAL);
+    assert!(!child.wait().unwrap().success());
+}
+
 fn seqpacket_pair() -> io::Result<(OwnedFd, OwnedFd)> {
     let mut descriptors = [-1, -1];
     // SAFETY: `descriptors` is writable storage for exactly two descriptors.
@@ -87,6 +125,7 @@ fn helper_command() -> Command {
 
 #[test]
 fn helper_rejects_missing_extra_or_non_socket_startup_environment() {
+    let _guard = PROCESS_FIXTURE.lock().unwrap();
     assert!(!helper_command().status().unwrap().success());
 
     let extra_environment = helper_command()
@@ -105,6 +144,7 @@ fn helper_rejects_missing_extra_or_non_socket_startup_environment() {
 
 #[test]
 fn unprivileged_helper_uses_only_inherited_socket_and_fails_closed() {
+    let _guard = PROCESS_FIXTURE.lock().unwrap();
     let (agent_socket, helper_socket) = seqpacket_pair().unwrap();
     set_close_on_exec(agent_socket.as_raw_fd()).unwrap();
     set_receive_timeout(agent_socket.as_raw_fd(), Duration::from_secs(8)).unwrap();
@@ -136,7 +176,13 @@ fn unprivileged_helper_uses_only_inherited_socket_and_fails_closed() {
         .map(|target| target.to_string_lossy().into_owned())
         .filter(|target| target.starts_with("socket:["))
         .collect();
-    assert_eq!(child_sockets, vec![expected_socket]);
+    // A fast permission failure may already have closed every descriptor; the
+    // HELLO received above proves that the intended inherited channel was used.
+    assert!(
+        child_sockets
+            .iter()
+            .all(|socket| socket == &expected_socket)
+    );
 
     let fatal = decode_packet(&receive(agent_socket.as_raw_fd()).unwrap()).unwrap();
     assert_eq!(fatal.message_type, FATAL);

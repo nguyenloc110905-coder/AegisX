@@ -4,15 +4,19 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
-use aegisx_ebpf_helper::bpf::ProcessCollector;
+use aegisx_ebpf_helper::bpf::{
+    CREDENTIAL_RING_BYTES, CredentialCollector, CredentialCounters, ProcessCollector,
+    credential_failure_category,
+};
+use aegisx_ebpf_helper::credentials::{BpfCredentialRecord, CredentialPayload};
 use aegisx_ebpf_helper::probe::{BpfLifecycleRecord, DEFAULT_RING_BYTES, current_static_support};
 use aegisx_ebpf_helper::protocol::{
-    ControlMessage, FATAL, HEALTH, HELLO, MAX_PACKET_BYTES, PROCESS_EXEC, PROCESS_EXIT,
-    PROCESS_FORK, SHUTDOWN_ACK, decode_control, encode_packet,
+    CREDENTIAL_CHANGE, ControlMessage, FATAL, HEALTH, HELLO, MAX_PACKET_BYTES, PROCESS_EXEC,
+    PROCESS_EXIT, PROCESS_FORK, SHUTDOWN_ACK, decode_control_version, encode_packet_version,
 };
 use aegisx_ebpf_helper::security::{
-    configured_heartbeat_seconds, configured_ring_bytes, drop_process_capabilities,
-    harden_after_initialization, inherited_socket_fd,
+    configured_heartbeat_seconds, configured_ring_bytes, credentials_requested,
+    drop_process_capabilities, harden_after_initialization, inherited_socket_fd,
 };
 use aegisx_ebpf_helper::session::{MAX_UNACKNOWLEDGED, Session};
 use serde_json::json;
@@ -20,6 +24,22 @@ use uuid::Uuid;
 
 const DEFAULT_HEARTBEAT_SECONDS: f64 = 5.0;
 const MAX_LIFECYCLE_SEND_BATCH: usize = 64;
+
+#[derive(Clone, Copy)]
+struct Transport {
+    fd: RawFd,
+    version: u16,
+}
+
+impl Transport {
+    fn send(self, kind: u16, payload: &serde_json::Value) -> Result<(), ()> {
+        send_packet(
+            self.fd,
+            &encode_packet_version(self.version, kind, payload).map_err(|_| ())?,
+        )
+        .map_err(|_| ())
+    }
+}
 
 fn send_packet(fd: RawFd, packet: &[u8]) -> io::Result<()> {
     // SAFETY: `packet` is a valid readable buffer and `fd` was validated as a socket.
@@ -70,12 +90,16 @@ fn receive_packet_nonblocking(fd: RawFd) -> io::Result<Option<Vec<u8>>> {
     Ok(Some(packet))
 }
 
-fn handle_control_packets(fd: RawFd, session: &mut Session, session_id: Uuid) -> Result<bool, ()> {
+fn handle_control_packets(
+    transport: Transport,
+    session: &mut Session,
+    session_id: Uuid,
+) -> Result<bool, ()> {
     loop {
-        let Some(packet) = receive_packet_nonblocking(fd).map_err(|_| ())? else {
+        let Some(packet) = receive_packet_nonblocking(transport.fd).map_err(|_| ())? else {
             return Ok(false);
         };
-        match decode_control(&packet).map_err(|_| ())? {
+        match decode_control_version(transport.version, &packet).map_err(|_| ())? {
             ControlMessage::Acknowledge {
                 session_id: control_session,
                 sequence,
@@ -96,8 +120,7 @@ fn handle_control_packets(fd: RawFd, session: &mut Session, session_id: Uuid) ->
                     "sequence": sequence,
                     "session_id": session_id,
                 });
-                send_packet(fd, &encode_packet(SHUTDOWN_ACK, &payload).map_err(|_| ())?)
-                    .map_err(|_| ())?;
+                transport.send(SHUTDOWN_ACK, &payload)?;
                 return Ok(true);
             }
         }
@@ -107,8 +130,9 @@ fn handle_control_packets(fd: RawFd, session: &mut Session, session_id: Uuid) ->
 fn wait_activity(
     control_fd: RawFd,
     ring_fd: Option<RawFd>,
+    credential_fd: Option<RawFd>,
     timeout: Duration,
-) -> io::Result<(bool, bool)> {
+) -> io::Result<(bool, bool, bool)> {
     let timeout_ms = i32::try_from(timeout.as_millis()).unwrap_or(i32::MAX);
     let mut descriptors = [
         libc::pollfd {
@@ -121,8 +145,13 @@ fn wait_activity(
             events: libc::POLLIN,
             revents: 0,
         },
+        libc::pollfd {
+            fd: credential_fd.unwrap_or(-1),
+            events: libc::POLLIN,
+            revents: 0,
+        },
     ];
-    let count = if ring_fd.is_some() { 2 } else { 1 };
+    let count = descriptors.len() as libc::nfds_t;
     // SAFETY: descriptors contains `count` initialized pollfd values for this call.
     let result = unsafe { libc::poll(descriptors.as_mut_ptr(), count, timeout_ms) };
     if result < 0 {
@@ -134,8 +163,9 @@ fn wait_activity(
             "agent socket closed",
         ));
     }
-    if ring_fd.is_some()
-        && descriptors[1].revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0
+    if descriptors[1..]
+        .iter()
+        .any(|fd| fd.revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0)
     {
         return Err(io::Error::new(
             io::ErrorKind::BrokenPipe,
@@ -145,6 +175,7 @@ fn wait_activity(
     Ok((
         result > 0 && descriptors[0].revents & libc::POLLIN != 0,
         result > 0 && descriptors[1].revents & libc::POLLIN != 0,
+        result > 0 && descriptors[2].revents & libc::POLLIN != 0,
     ))
 }
 
@@ -182,7 +213,7 @@ fn bounded_c_string(bytes: &[u8]) -> String {
 }
 
 fn send_lifecycle(
-    fd: RawFd,
+    transport: Transport,
     session: &mut Session,
     session_id: Uuid,
     boot_id: Uuid,
@@ -226,10 +257,38 @@ fn send_lifecycle(
             },
         );
     }
-    send_packet(fd, &encode_packet(message_type, &payload).map_err(|_| ())?).map_err(|_| ())
+    transport.send(message_type, &payload)
 }
 
-fn send_fatal(fd: RawFd, session: &mut Session, session_id: Uuid, category: &str) {
+fn send_credential(
+    transport: Transport,
+    session: &mut Session,
+    boot_id: Uuid,
+    record: BpfCredentialRecord,
+) -> Result<(), ()> {
+    let payload = CredentialPayload {
+        session_id: session.session_id(),
+        sequence: session.record_credential().map_err(|_| ())?,
+        boot_id,
+        tgid: record.tgid,
+        tid: record.tid,
+        process_start_time_ns: record.leader_start_ns,
+        task_start_time_ns: record.task_start_ns,
+        kernel_entry_time_ns: record.entry_ns,
+        kernel_event_time_ns: record.return_ns,
+        before: record.before,
+        after: record.after,
+        observed_fields_version: 1,
+        subject_scope: "task".to_owned(),
+        capture_method: "commit_creds_fexit".to_owned(),
+    };
+    transport.send(
+        CREDENTIAL_CHANGE,
+        &serde_json::to_value(payload).map_err(|_| ())?,
+    )
+}
+
+fn send_fatal(transport: Transport, session: &mut Session, session_id: Uuid, category: &str) {
     let Ok(sequence) = session.next_sequence() else {
         return;
     };
@@ -239,13 +298,41 @@ fn send_fatal(fd: RawFd, session: &mut Session, session_id: Uuid, category: &str
         "sequence": sequence,
         "session_id": session_id,
     });
-    if let Ok(packet) = encode_packet(FATAL, &payload) {
-        let _ = send_packet(fd, &packet);
+    let _ = transport.send(FATAL, &payload);
+}
+
+fn refresh_credentials(
+    collector: &CredentialCollector,
+    counters: &mut CredentialCounters,
+    state: &mut &'static str,
+    reason: &mut Option<&'static str>,
+) -> Result<(), ()> {
+    match collector.counters() {
+        Ok(current) => *counters = current,
+        Err(error) => {
+            *state = "failed";
+            *reason = Some(credential_failure_category(&error).ok_or(())?);
+            return Ok(());
+        }
     }
+    if *state == "active" && (counters.capture_errors > 0 || counters.lost > 0) {
+        *state = "failed";
+        *reason = Some(if counters.capture_errors > 0 {
+            "capture_failure"
+        } else {
+            "record_loss"
+        });
+    }
+    Ok(())
 }
 
 fn run() -> Result<(), ()> {
     let raw_fd = inherited_socket_fd().map_err(|_| ())?;
+    let requested = credentials_requested().map_err(|_| ())?;
+    let transport = Transport {
+        fd: raw_fd,
+        version: if requested { 2 } else { 1 },
+    };
     let ring_size = configured_ring_bytes(DEFAULT_RING_BYTES)
         .ok()
         .and_then(|value| aegisx_ebpf_helper::probe::validate_ring_size(value).ok())
@@ -260,10 +347,28 @@ fn run() -> Result<(), ()> {
     let mut session = Session::new(session_id);
     harden_after_initialization().map_err(|_| ())?;
 
-    let hello = json!({
+    let mut credential_collector = None;
+    let mut credential_state = "unavailable";
+    let mut credential_reason: Option<&str> = None;
+    if requested {
+        match CredentialCollector::load_and_attach(CREDENTIAL_RING_BYTES) {
+            Ok(collector) => {
+                credential_collector = Some(collector);
+                credential_state = "active";
+            }
+            Err(error) => {
+                credential_reason = Some(match error.fatal_category() {
+                    "PERMISSION_DENIED" => "permission_denied",
+                    "BPF_LOAD_FAILED" | "BPF_ATTACH_FAILED" => "unsupported",
+                    _ => "start_failure",
+                });
+            }
+        }
+    }
+    let mut hello = json!({
         "boot_id": boot_id,
         "helper_version": env!("CARGO_PKG_VERSION"),
-        "protocol_version": 1,
+        "protocol_version": transport.version,
         "session_id": session_id,
         "supported_hooks": [
             "sched_process_fork",
@@ -271,83 +376,84 @@ fn run() -> Result<(), ()> {
             "sched_process_exit"
         ]
     });
-    send_packet(
-        socket.as_raw_fd(),
-        &encode_packet(HELLO, &hello).map_err(|_| ())?,
-    )
-    .map_err(|_| ())?;
+    if requested {
+        hello["credentials"] =
+            json!({"requested":true,"state":credential_state,"reason":credential_reason});
+    }
+    transport.send(HELLO, &hello)?;
 
     if current_static_support().is_err() {
-        send_fatal(socket.as_raw_fd(), &mut session, session_id, "UNSUPPORTED");
+        send_fatal(transport, &mut session, session_id, "UNSUPPORTED");
         return Err(());
     }
 
     let mut collector = match ProcessCollector::load_and_attach(ring_size) {
         Ok(collector) => collector,
         Err(error) => {
-            send_fatal(
-                socket.as_raw_fd(),
-                &mut session,
-                session_id,
-                error.fatal_category(),
-            );
+            send_fatal(transport, &mut session, session_id, error.fatal_category());
             return Err(());
         }
     };
     if drop_process_capabilities().is_err() {
-        send_fatal(
-            socket.as_raw_fd(),
-            &mut session,
-            session_id,
-            "INTERNAL_ERROR",
-        );
+        send_fatal(transport, &mut session, session_id, "INTERNAL_ERROR");
         return Err(());
     }
 
+    let mut credential_counters = CredentialCounters::default();
     let mut next_heartbeat = Instant::now() + heartbeat_interval;
     loop {
         let now = Instant::now();
         let timeout = next_heartbeat.saturating_duration_since(now);
         let capacity = MAX_UNACKNOWLEDGED.saturating_sub(session.unacknowledged());
-        let (control_ready, ring_ready) = wait_activity(
+        let (control_ready, ring_ready, credentials_ready) = wait_activity(
             socket.as_raw_fd(),
             (capacity > 0).then(|| collector.epoll_fd()),
+            credential_collector
+                .as_ref()
+                .filter(|_| capacity > 0 && credential_state == "active")
+                .map(|collector| collector.epoll_fd()),
             timeout,
         )
         .map_err(|_| ())?;
-        if control_ready && handle_control_packets(socket.as_raw_fd(), &mut session, session_id)? {
+        if control_ready && handle_control_packets(transport, &mut session, session_id)? {
             return Ok(());
         }
         if ring_ready {
             let records = match collector.consume(capacity.min(MAX_LIFECYCLE_SEND_BATCH)) {
                 Ok(records) => records,
                 Err(_) => {
-                    send_fatal(
-                        socket.as_raw_fd(),
-                        &mut session,
-                        session_id,
-                        "INTERNAL_ERROR",
-                    );
+                    send_fatal(transport, &mut session, session_id, "INTERNAL_ERROR");
                     return Err(());
                 }
             };
             for record in records {
-                if send_lifecycle(
-                    socket.as_raw_fd(),
-                    &mut session,
-                    session_id,
-                    boot_id,
-                    &record,
-                )
-                .is_err()
-                {
-                    send_fatal(
-                        socket.as_raw_fd(),
-                        &mut session,
-                        session_id,
-                        "INTERNAL_ERROR",
-                    );
+                if send_lifecycle(transport, &mut session, session_id, boot_id, &record).is_err() {
+                    send_fatal(transport, &mut session, session_id, "INTERNAL_ERROR");
                     return Err(());
+                }
+            }
+        }
+        if credentials_ready && credential_state == "active" {
+            let capacity = MAX_UNACKNOWLEDGED.saturating_sub(session.unacknowledged());
+            let credential = credential_collector.as_mut().ok_or(())?;
+            // Validate loss counters before sending any records from this trust interval.
+            refresh_credentials(
+                credential,
+                &mut credential_counters,
+                &mut credential_state,
+                &mut credential_reason,
+            )?;
+            if credential_state == "active" {
+                match credential.consume(capacity.min(MAX_LIFECYCLE_SEND_BATCH)) {
+                    Ok(records) => {
+                        for record in records {
+                            send_credential(transport, &mut session, boot_id, record)?;
+                        }
+                    }
+                    Err(error) => {
+                        credential_reason = Some(credential_failure_category(&error).ok_or(())?);
+                        credential_state = "failed";
+                    }
                 }
             }
         }
@@ -356,16 +462,11 @@ fn run() -> Result<(), ()> {
             let (produced, consumed, lost) = match collector.counters() {
                 Ok(counters) => counters,
                 Err(_) => {
-                    send_fatal(
-                        socket.as_raw_fd(),
-                        &mut session,
-                        session_id,
-                        "INTERNAL_ERROR",
-                    );
+                    send_fatal(transport, &mut session, session_id, "INTERNAL_ERROR");
                     return Err(());
                 }
             };
-            let payload = json!({
+            let mut payload = json!({
                 "boot_id": boot_id,
                 "consumed": consumed,
                 "heartbeat_boottime_ns": boottime_ns().map_err(|_| ())?,
@@ -376,11 +477,26 @@ fn run() -> Result<(), ()> {
                 "sequence": sequence,
                 "session_id": session_id,
             });
-            send_packet(
-                socket.as_raw_fd(),
-                &encode_packet(HEALTH, &payload).map_err(|_| ())?,
-            )
-            .map_err(|_| ())?;
+            if requested {
+                if let Some(credential) = credential_collector.as_ref() {
+                    refresh_credentials(
+                        credential,
+                        &mut credential_counters,
+                        &mut credential_state,
+                        &mut credential_reason,
+                    )?;
+                }
+                payload["credentials"] = json!({
+                    "state":credential_state,"reason":credential_reason,
+                    "produced":credential_counters.produced,
+                    "consumed":credential_counters.consumed,
+                    "lost":credential_counters.lost,
+                    "capture_errors":credential_counters.capture_errors,
+                    "last_credential_sequence":session.last_credential_sequence(),
+                    "ring_size":CREDENTIAL_RING_BYTES,
+                });
+            }
+            transport.send(HEALTH, &payload)?;
             next_heartbeat = Instant::now() + heartbeat_interval;
         }
     }
@@ -397,7 +513,7 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aegisx_ebpf_helper::protocol::ACK;
+    use aegisx_ebpf_helper::protocol::{ACK, encode_packet};
 
     #[test]
     fn control_handler_drains_all_pending_cumulative_acknowledgements() {
@@ -426,7 +542,17 @@ mod tests {
             send_packet(agent.as_raw_fd(), &encode_packet(ACK, &payload).unwrap()).unwrap();
         }
 
-        assert!(!handle_control_packets(helper.as_raw_fd(), &mut session, session_id).unwrap());
+        assert!(
+            !handle_control_packets(
+                Transport {
+                    fd: helper.as_raw_fd(),
+                    version: 1
+                },
+                &mut session,
+                session_id
+            )
+            .unwrap()
+        );
         assert_eq!(session.unacknowledged(), 0);
     }
 }

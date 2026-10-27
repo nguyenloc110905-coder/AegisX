@@ -7,6 +7,7 @@ use thiserror::Error;
 const HELPER_FD_ENV: &str = "AEGISX_HELPER_FD";
 const RING_BYTES_ENV: &str = "AEGISX_EBPF_RING_BYTES";
 const HEARTBEAT_SECONDS_ENV: &str = "AEGISX_EBPF_HEARTBEAT_SECONDS";
+const CREDENTIALS_ENV: &str = "AEGISX_EBPF_CREDENTIALS";
 
 #[derive(Debug, Error)]
 pub enum SecurityError {
@@ -21,7 +22,10 @@ pub enum SecurityError {
 pub fn inherited_socket_fd() -> Result<RawFd, SecurityError> {
     let variables: Vec<_> = env::vars_os().collect();
     if variables.iter().any(|(name, _)| {
-        name != HELPER_FD_ENV && name != RING_BYTES_ENV && name != HEARTBEAT_SECONDS_ENV
+        name != HELPER_FD_ENV
+            && name != RING_BYTES_ENV
+            && name != HEARTBEAT_SECONDS_ENV
+            && name != CREDENTIALS_ENV
     }) {
         return Err(SecurityError::InvalidEnvironment);
     }
@@ -35,6 +39,14 @@ pub fn inherited_socket_fd() -> Result<RawFd, SecurityError> {
     }
     validate_seqpacket(fd)?;
     Ok(fd)
+}
+
+pub fn credentials_requested() -> Result<bool, SecurityError> {
+    match env::var_os(CREDENTIALS_ENV) {
+        None => Ok(false),
+        Some(value) if value == "1" => Ok(true),
+        Some(_) => Err(SecurityError::InvalidEnvironment),
+    }
 }
 
 pub fn configured_ring_bytes(default: u64) -> Result<u64, SecurityError> {

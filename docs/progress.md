@@ -1,5 +1,32 @@
 # Progress
 
+## Credential helper native slice — 2026-10-28 (Task 1 still incomplete)
+
+User installed the disclosed build/VM packages; the earlier preflight blocker is
+resolved. An ordinary-user QEMU/KVM disposable Fedora44 guest is prepared, with
+private overlay/dedicated SSH key and loopback-only inbound SSH. No host directory
+or application identity/token is shared. Daily-host helper and service unchanged.
+
+Implemented an isolated optional credential BPF object, checked scalar snapshots,
+task identity/pending bound/exit cleanup,128byte decoder, explicit v2 framing and
+credential metadata, separate counters, shared bounded ACK and opt-in environment.
+Credential-off v1 golden vectors remain unchanged. Backend/agent/consent integration
+is NOT implemented and this branch must not be deployed as a finished feature.
+
+Rust27tests pass; fmt/clippy/release build pass. In guest6.19.10-300.fc44.x86_64,
+the installed candidate with exactly CAP_BPF,CAP_PERFMON passed the unchanged v1
+128process proof and captured five expected native UID transitions, including a
+non-leader task. No-op/denied gain generated no false transition. Effective/permitted/
+inheritable/ambient capabilities were zero after initialization. A separate native
+8192entry pending-map overflow test marked credentials failed without inventing
+evidence; lifecycle remained active. This is capture proof, NOT malware detection
+or efficacy certification. Details/remaining gates:
+`docs/validation/2026-10-28-credential-native-slice.md`.
+
+Task1 is not complete: native reentry/read-fault/namespace/de-thread/ring-saturation,
+unsupported-component isolation and fuller mixed-stream acceptance remain. Task2
+has NOT started; do not infer the full native feasibility gate from the smoke tests.
+
 ## Credential execution preflight — 2026-10-28
 
 User approved the implementation plan; isolated branch

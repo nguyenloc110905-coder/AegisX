@@ -9,7 +9,7 @@ pub const MAX_UNACKNOWLEDGED: usize = 10_000;
 pub enum SessionError {
     #[error("sequence counter overflowed")]
     SequenceOverflow,
-    #[error("unacknowledged lifecycle limit reached")]
+    #[error("unacknowledged data limit reached")]
     UnacknowledgedLimit,
     #[error("acknowledgement is not monotonic")]
     NonMonotonicAck,
@@ -25,7 +25,8 @@ pub struct Session {
     last_sent: u64,
     last_acknowledged: u64,
     last_lifecycle_sequence: u64,
-    unacknowledged_lifecycle: VecDeque<u64>,
+    last_credential_sequence: u64,
+    unacknowledged_data: VecDeque<u64>,
 }
 
 impl Session {
@@ -41,7 +42,8 @@ impl Session {
             last_sent: next_sequence.saturating_sub(1),
             last_acknowledged: next_sequence.saturating_sub(1),
             last_lifecycle_sequence: 0,
-            unacknowledged_lifecycle: VecDeque::new(),
+            last_credential_sequence: 0,
+            unacknowledged_data: VecDeque::new(),
         }
     }
 
@@ -60,12 +62,23 @@ impl Session {
     }
 
     pub fn record_lifecycle(&mut self) -> Result<u64, SessionError> {
-        if self.unacknowledged_lifecycle.len() >= MAX_UNACKNOWLEDGED {
+        let sequence = self.record_data()?;
+        self.last_lifecycle_sequence = sequence;
+        Ok(sequence)
+    }
+
+    pub fn record_credential(&mut self) -> Result<u64, SessionError> {
+        let sequence = self.record_data()?;
+        self.last_credential_sequence = sequence;
+        Ok(sequence)
+    }
+
+    fn record_data(&mut self) -> Result<u64, SessionError> {
+        if self.unacknowledged_data.len() >= MAX_UNACKNOWLEDGED {
             return Err(SessionError::UnacknowledgedLimit);
         }
         let sequence = self.next_sequence()?;
-        self.unacknowledged_lifecycle.push_back(sequence);
-        self.last_lifecycle_sequence = sequence;
+        self.unacknowledged_data.push_back(sequence);
         Ok(sequence)
     }
 
@@ -78,11 +91,11 @@ impl Session {
         }
         self.last_acknowledged = sequence;
         while self
-            .unacknowledged_lifecycle
+            .unacknowledged_data
             .front()
             .is_some_and(|queued| *queued <= sequence)
         {
-            self.unacknowledged_lifecycle.pop_front();
+            self.unacknowledged_data.pop_front();
         }
         Ok(())
     }
@@ -95,10 +108,14 @@ impl Session {
     }
 
     pub fn unacknowledged(&self) -> usize {
-        self.unacknowledged_lifecycle.len()
+        self.unacknowledged_data.len()
     }
 
     pub fn last_lifecycle_sequence(&self) -> u64 {
         self.last_lifecycle_sequence
+    }
+
+    pub fn last_credential_sequence(&self) -> u64 {
+        self.last_credential_sequence
     }
 }
