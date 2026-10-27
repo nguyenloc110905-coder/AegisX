@@ -87,7 +87,7 @@ entry marker. Detect occupied pending keys rather than overwriting them. Attach 
 before entry; readiness only after both hooks; unmatched startup/teardown calls are
 conservative unavailable intervals. Never silently infer equality after read failure.
 
-## Task1: Native optional collector and compatibility proof (hard feasibility gate)
+### Task 1: Native optional collector and compatibility proof (hard feasibility gate)
 
 **Files:** create `components/ebpf-helper/bpf/credential_changes.bpf.c`,
 `bpf/credential_changes.h`, `src/credentials.rs`, `tests/credentials.rs`,
@@ -135,7 +135,7 @@ new environment input. Helper never executes external commands.
   paths: `feat(helper): capture bounded optional credential transitions`. Deliver
   the standalone native proof as the first testable slice, not a deployed feature.
 
-## Task2: Agent typed protocol, durable journal and independent coverage
+### Task 2: Agent typed protocol, durable journal and independent coverage
 
 **Files:** create `apps/agent/src/aegisx_agent/realtime/credentials.py`,
 `tests/realtime/test_credentials.py`; modify `realtime/{protocol,source,coordinator}.py`,
@@ -169,7 +169,7 @@ the matching feature-consent receipt (Task4) before passing true.
   lifecycle reconciling watermark is unchanged under credential load. Commit
   `feat(agent): journal credential evidence with separate coverage`.
 
-## Task3: API contract, one pure rule, retention and readable evidence
+### Task 3: API contract, one pure rule, retention and readable evidence
 
 **Files:** create `apps/api/src/aegisx_api/detection/rules/credentials.py`,
 `tests/detection/test_credentials.py`, `tests/integration/test_postgres_credentials.py`;
@@ -200,7 +200,7 @@ Rule ID/severity/score exactly EFFECTIVE_UID_ZERO_TRANSITION/low/10. No new tabl
 - [ ] Run API/PostgreSQL, agent affected policy tests, Ruff/strict mypy and CLI JSON
   shape/security tests. Commit `feat(detection): persist and explain credential transitions`.
 
-## Task4: Explicit opt-in, upgrade rollback and component-aware CLI
+### Task 4: Explicit opt-in, upgrade rollback and component-aware CLI
 
 **Files:** create `tools/launcher/src/aegisx_launcher/credentials.py`,
 `tests/test_credentials.py`; modify cli.py, installer.py, realtime.py and installer
@@ -234,7 +234,7 @@ New `InstallLayout.credential_receipt` property derives a fixed adjacent
 - [ ] Run full launcher/agent/API operator tests, Ruff and strict mypy. Commit
   `feat(cli): manage explicit credential capture consent and health`.
 
-## Task5: Full acceptance, documentation and review handoff
+### Task 5: Full acceptance, documentation and review handoff
 
 **Files:** create `scripts/validate-credentials-safely.py` and
 `apps/api/tests/integration/test_credential_validator.py`,

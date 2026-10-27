@@ -1,5 +1,16 @@
 # Progress
 
+## Credential execution preflight — 2026-10-28
+
+User approved the implementation plan; isolated branch
+`feature/credential-change-foundation` created fromaaecf7e. Task1 preflight found
+Rust/BTF/KVM device, but Clang/bpftool and qemu-kvm/libvirt tooling are not installed
+and no disposable VM is identified. No source implementation, build/test claim,
+new privilege, helper replacement or VM fixture was made. Task1 remains incomplete;
+Task2 is not started. Toolchain/authorized VM setup needs user direction. Details:
+`docs/validation/2026-10-28-credential-preflight.md`. Execution-parser heading
+format corrected mechanically; approved task scope unchanged.
+
 ## Credential-change implementation plan — 2026-10-27
 
 User approved the design in chat. Saved/self-reviewed
