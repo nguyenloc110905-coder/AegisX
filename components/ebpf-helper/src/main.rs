@@ -589,6 +589,35 @@ mod tests {
     use aegisx_ebpf_helper::protocol::{ACK, encode_packet};
 
     #[test]
+    fn ack_for_allocated_but_unsent_evidence_is_rejected() {
+        let mut descriptors = [-1, -1];
+        // SAFETY: two writable descriptors for socketpair.
+        assert_eq!(
+            unsafe {
+                libc::socketpair(
+                    libc::AF_UNIX,
+                    libc::SOCK_SEQPACKET,
+                    0,
+                    descriptors.as_mut_ptr(),
+                )
+            },
+            0
+        );
+        // SAFETY: socketpair returned newly owned descriptors.
+        let helper = unsafe { OwnedFd::from_raw_fd(descriptors[0]) };
+        // SAFETY: socketpair returned newly owned descriptors.
+        let agent = unsafe { OwnedFd::from_raw_fd(descriptors[1]) };
+        let transport = Transport::new(helper.as_raw_fd(), 1);
+        let session_id = Uuid::new_v4();
+        let mut session = Session::new(session_id);
+        assert_eq!(session.record_lifecycle().unwrap(), 1);
+        let ack = encode_packet(ACK, &json!({"sequence":1,"session_id":session_id})).unwrap();
+        send_packet(agent.as_raw_fd(), &ack).unwrap();
+        assert!(handle_control_packets(&transport, &mut session, session_id).is_err());
+        assert_eq!(session.unacknowledged(), 1);
+    }
+
+    #[test]
     fn sender_drains_acks_while_data_socket_is_backpressured() {
         let mut descriptors = [-1, -1];
         // SAFETY: writable storage for both returned socket descriptors.

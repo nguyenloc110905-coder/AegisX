@@ -56,9 +56,9 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 ### Partially implemented
 
 - Credential-change experimental helper branch: separate checked task-scoped CO-RE
-  collector and explicit AGXR2 framing have native VM smoke and pending-overflow
-  proof. Task1 acceptance remains incomplete; no agent/API/consent rollout exists.
-  See [native slice and outstanding gates](validation/2026-10-28-credential-native-slice.md).
+  collector and explicit AGXR2 framing have passed Task1's native Fedora VM gate,
+  including PID reuse, namespace/thread cases and injected failures. Agent/API/consent
+  rollout is not complete. See [native acceptance](validation/2026-10-28-credential-helper-acceptance.md).
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or

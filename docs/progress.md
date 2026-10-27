@@ -1,5 +1,20 @@
 # Progress
 
+## Credential plan Task1 native gate passed — 2026-10-28
+
+The complete normal/extended/PID-reuse/pending-overflow/reentry/read-fault/
+unsupported-hook/ring-loss matrix passes in the authorized Fedora guest, including
+separate counts/watermarks, post-attach capability drop and graceful shutdown.
+Legacy v1 proof also passes. Rust29tests, fmt/clippy, strict C/shell syntax, release,
+foundation and whitespace checks pass. Future ACK regression was mutation-checked:
+removing the transmitted-sequence guard fails, restoring it passes.
+
+Task1 is a standalone native helper acceptance, NOT completed agent/API credential
+functionality or malware efficacy. Evidence and limitations are recorded in
+`docs/validation/2026-10-28-credential-helper-acceptance.md`. The daily host's helper,
+service and user changes remain untouched. Proceed to the approved Task2 durable
+agent protocol/journal boundary; capture remains off until matching explicit consent.
+
 ## VM campaign: high-load transport defect repaired — 2026-10-28
 
 Sequential VM validation continued on the isolated credential feature branch.

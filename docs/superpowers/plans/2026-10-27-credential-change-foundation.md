@@ -102,27 +102,27 @@ returns global sequence without changing last_lifecycle_sequence. Add helper env
 `AEGISX_EBPF_CREDENTIALS=1` (absent=off; any other supplied value rejected). No other
 new environment input. Helper never executes external commands.
 
-- [ ] Write failing Rust tests `credential_record_abi_is_128_bytes`,
+- [x] Write failing Rust tests `credential_record_abi_is_128_bytes`,
   `v1_vectors_remain_byte_identical`, `v2_vectors_roundtrip_strictly`,
   `credential_sequence_does_not_change_lifecycle_counters`,
   `ack_bound_covers_both_data_kinds`, `unsupported_credentials_preserve_lifecycle`;
   assert8message kind, complete snapshots, independent3→3 lifecycle count after a
   credential record, and no ACK beyond sent/session mismatch accepted.
-- [ ] Run `cargo test --manifest-path components/ebpf-helper/Cargo.toml` and verify
+- [x] Run `cargo test --manifest-path components/ebpf-helper/Cargo.toml` and verify
   RED for missing new contracts, not missing compiler dependencies. Record required
   AEGISX_CLANG/AEGISX_BPFTOOL paths; do not install a toolchain without disclosure.
-- [ ] Implement the separate BPF object, matched scalar capture, read-error checks,
+- [x] Implement the separate BPF object, matched scalar capture, read-error checks,
   task-exit cleanup and bounded error counters; use only current-task credentials
   at return. Keep lifecycle object/maps untouched and effective capability drop
   after initialization. Round-robin bounded consumption prevents credential flood
   starving lifecycle delivery; max64 records/component per send turn.
-- [ ] Add native script assertions for no-op/denied suppression, UID drop/regain,
+- [x] Add native script assertions for no-op/denied suppression, UID drop/regain,
   non-leader change, namespace-root distinction, pending overflow/reentry/read-fault
   injection, teardown, exec de-threading and loss visibility. Real gain/drop fixtures
   are fixed C binaries inside the VM, not privileged Python or host SUID artifacts.
   Emit private JSON with exact Event candidates, kernel, verifier result, measured
   resources and capability proof; no pointers or unredacted environments.
-- [ ] In an explicitly identified disposable VM, stage the candidate only at the
+- [x] In an explicitly identified disposable VM, stage the candidate only at the
   existing fixed installer path under normal ownership/capability checks. Use the
   unchanged v1 installer baseline proof, then a private AF_UNIX parent running
   `test-credential-helper.sh` against that VM's installed candidate in v2. This probe
@@ -131,7 +131,7 @@ new environment input. Helper never executes external commands.
   effective caps dropped after attach. If unsupported, permission exceeds ceiling
   or no authorized VM exists: record native acceptance NOT VERIFIED and STOP before
   Task2. Do not claim synthetic tests satisfy this gate.
-- [ ] Run Rust tests/fmt/clippy, old helper proof and new VM proof. Commit only Task1
+- [x] Run Rust tests/fmt/clippy, old helper proof and new VM proof. Commit only Task1
   paths: `feat(helper): capture bounded optional credential transitions`. Deliver
   the standalone native proof as the first testable slice, not a deployed feature.
 
