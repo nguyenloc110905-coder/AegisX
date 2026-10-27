@@ -9,6 +9,7 @@ from typing import Protocol
 
 from aegisx_agent.realtime.protocol import (
     MAX_PACKET_BYTES,
+    CredentialMessage,
     FatalMessage,
     HealthMessage,
     HelloMessage,
@@ -62,7 +63,7 @@ class SocketPacketTransport:
         self._connection.close()
 
 
-ProcessLauncher = Callable[[Path, int, int, float], Awaitable[_HelperProcess]]
+ProcessLauncher = Callable[[Path, int, int, float, bool], Awaitable[_HelperProcess]]
 
 
 async def _launch_process(
@@ -70,14 +71,18 @@ async def _launch_process(
     socket_fd: int,
     ring_bytes: int,
     heartbeat_seconds: float,
+    credentials: bool = False,
 ) -> _HelperProcess:
+    environment = {
+        "AEGISX_EBPF_HEARTBEAT_SECONDS": str(heartbeat_seconds),
+        "AEGISX_EBPF_RING_BYTES": str(ring_bytes),
+        "AEGISX_HELPER_FD": str(socket_fd),
+    }
+    if credentials:
+        environment["AEGISX_EBPF_CREDENTIALS"] = "1"
     return await asyncio.create_subprocess_exec(
         str(helper_path),
-        env={
-            "AEGISX_EBPF_HEARTBEAT_SECONDS": str(heartbeat_seconds),
-            "AEGISX_EBPF_RING_BYTES": str(ring_bytes),
-            "AEGISX_HELPER_FD": str(socket_fd),
-        },
+        env=environment,
         pass_fds=(socket_fd,),
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.DEVNULL,
@@ -90,6 +95,8 @@ class RealtimeProcessSource:
         self,
         transport: PacketTransport,
         process: _HelperProcess | None = None,
+        *,
+        credentials: bool = False,
     ) -> None:
         self._transport = transport
         self._process = process
@@ -97,6 +104,11 @@ class RealtimeProcessSource:
         self._last_sequence = 0
         self._last_acknowledged = 0
         self._closed = False
+        self._protocol_version = 2 if credentials else 1
+        self._credential_state: str | None = None
+        self._credential_count = 0
+        self._last_credential_sequence = 0
+        self._previous_credential_counters: tuple[int, int, int, int] | None = None
 
     @classmethod
     async def launch(
@@ -106,6 +118,7 @@ class RealtimeProcessSource:
         ring_bytes: int = 8 * 1024 * 1024,
         heartbeat_seconds: float = 5.0,
         launcher: ProcessLauncher = _launch_process,
+        credentials: bool = False,
     ) -> "RealtimeProcessSource":
         if not helper_path.is_absolute():
             raise ValueError("helper path must be absolute")
@@ -124,13 +137,14 @@ class RealtimeProcessSource:
                 child.fileno(),
                 ring_bytes,
                 heartbeat_seconds,
+                credentials,
             )
         except Exception:
             parent.close()
             raise
         finally:
             child.close()
-        source = cls(SocketPacketTransport(parent), process)
+        source = cls(SocketPacketTransport(parent), process, credentials=credentials)
         try:
             await source.start()
         except Exception:
@@ -148,13 +162,16 @@ class RealtimeProcessSource:
         if self._hello is not None:
             raise HelperProtocolError("helper source was already started")
         try:
-            message = decode_packet(await self._transport.receive_packet())
+            message = decode_packet(
+                await self._transport.receive_packet(), expected_version=self._protocol_version
+            )
             if not isinstance(message, HelloMessage):
                 raise HelperProtocolError("first helper message must be HELLO")
         except Exception:
             await self.close()
             raise
         self._hello = message
+        self._credential_state = message.credentials.state if message.credentials else None
         return message
 
     async def receive(self) -> HelperMessage:
@@ -162,12 +179,14 @@ class RealtimeProcessSource:
         if hello is None:
             raise HelperProtocolError("helper source has not started")
         try:
-            message = decode_packet(await self._transport.receive_packet())
+            message = decode_packet(
+                await self._transport.receive_packet(), expected_version=self._protocol_version
+            )
             if isinstance(message, HelloMessage):
                 raise HelperProtocolError("HELLO may only be the first helper message")
             if message.session_id != hello.session_id:
                 raise HelperProtocolError("helper session id changed")
-            if isinstance(message, (LifecycleMessage, HealthMessage)):
+            if isinstance(message, (LifecycleMessage, CredentialMessage, HealthMessage)):
                 if message.boot_id != hello.boot_id:
                     raise HelperProtocolError("helper boot id changed")
             expected = self._last_sequence + 1
@@ -175,6 +194,42 @@ class RealtimeProcessSource:
                 raise HelperProtocolError(
                     f"helper sequence was {message.sequence}, expected {expected}"
                 )
+            if isinstance(message, CredentialMessage):
+                if self._credential_state != "active":
+                    raise HelperProtocolError("credential record outside active coverage")
+                self._credential_count += 1
+                self._last_credential_sequence = message.sequence
+            if isinstance(message, HealthMessage) and message.credentials is not None:
+                coverage = message.credentials
+                if (
+                    self._credential_state in {"failed", "unavailable"}
+                    and coverage.state != self._credential_state
+                ):
+                    raise HelperProtocolError("credential coverage resumed without a new session")
+                if self._credential_state == "active" and coverage.state == "unavailable":
+                    raise HelperProtocolError("active credential coverage became a startup failure")
+                if (
+                    coverage.last_credential_sequence != self._last_credential_sequence
+                    or coverage.consumed > self._credential_count
+                ):
+                    raise HelperProtocolError(
+                        "credential health watermark/consumption is inconsistent"
+                    )
+                if coverage.state == "active" and coverage.consumed != self._credential_count:
+                    raise HelperProtocolError("active credential consumption is incomplete")
+                counters = (
+                    coverage.produced,
+                    coverage.consumed,
+                    coverage.lost,
+                    coverage.capture_errors,
+                )
+                previous = self._previous_credential_counters
+                if previous is not None and any(
+                    current < old for current, old in zip(counters, previous, strict=True)
+                ):
+                    raise HelperProtocolError("credential counters regressed")
+                self._previous_credential_counters = counters
+                self._credential_state = coverage.state
             self._last_sequence = message.sequence
             return message
         except Exception:
@@ -192,6 +247,7 @@ class RealtimeProcessSource:
                 HelperMessageType.ACK,
                 session_id=hello.session_id,
                 sequence=sequence,
+                version=self._protocol_version,
             )
         )
         self._last_acknowledged = sequence
@@ -207,6 +263,7 @@ class RealtimeProcessSource:
                 encode_control_message(
                     HelperMessageType.SHUTDOWN_REQUEST,
                     session_id=self._hello.session_id,
+                    version=self._protocol_version,
                 )
             )
             response = await self.receive()

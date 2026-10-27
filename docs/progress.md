@@ -1,5 +1,24 @@
 # Progress
 
+## Credential plan Task2 agent boundary — 2026-10-28
+
+The experimental feature branch now has strict AGXR2 credential parsing, task-scoped
+deterministic normalization, a separate coverage component, and SQLite commit-before-ACK.
+Credential evidence never mutates process membership or lifecycle reconciliation fences.
+Failed writes retain one bounded pending Event and retry it before another helper session;
+HEALTH cannot acknowledge past that failed write. This pending slot is memory-only:
+process death while storage is unavailable cannot be promised lossless. Durable journal
+rows survive reopen/replay and preserve quarantine behavior.
+
+Native VM acceptance passed through the real ordinary-user Python source and SQLite
+journal: expected main/nonleader UID changes, zero reported loss/errors, exact reopen,
+and replay idempotency. Final host and guest agent suites each passed281tests with
+the native opt-in case skipped separately; the dedicated native case passed1test.
+Ruff format/check, strict mypy and whitespace checks pass.
+Capture defaults OFF and requires separate hash-bound feature consent plus exact
+root-owned helper capability validation. Receipt consumer was pulled forward from Task4;
+no credential enable CLI, backend rule, deployment or host helper update exists yet.
+
 ## Credential plan Task1 native gate passed — 2026-10-28
 
 The complete normal/extended/PID-reuse/pending-overflow/reentry/read-fault/
