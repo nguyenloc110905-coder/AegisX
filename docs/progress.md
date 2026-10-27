@@ -1,5 +1,22 @@
 # Progress
 
+## Credential-change foundation design — 2026-10-27
+
+Design-only branch `design/credential-change-foundation`, based on main3e665f5.
+Proposed spec: `docs/superpowers/specs/2026-10-27-credential-change-foundation-design.md`.
+Current helper/agent/API/retention contracts and primary Linux credential/CO-RE
+sources were inspected. Proposed matched commit_creds fentry/fexit evidence is
+task-scoped, namespace-aware and separate from process-leader lifecycle membership.
+New protocol2, independent credential coverage and explicit opt-in are review
+gates; cap ceiling remains CAP_BPF,CAP_PERFMON, not a proven attach result.
+
+One independent read-only builder check reported nothing important left unanswered
+for planning. Native hook availability/privilege/portability remain explicit proof
+gates, not completed tests. No source, helper install, service restart, new rights,
+malware/VM fixture or policy/block action was performed. Foundation and staged
+whitespace checks passed for docs-only work; application suites were not rerun.
+Spec is ready for user review, not approved for implementation or runtime claims.
+
 ## Installed background/realtime safe acceptance — 2026-10-23
 
 On installed main926511c, all11 harmless host capture groups passed:127 process
