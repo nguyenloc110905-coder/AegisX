@@ -93,6 +93,15 @@ loopback-only SSH, no host share. AppArmor unprivileged-userns restriction remai
 Private evidence: `~/.local/state/aegisx-lab/ubuntu-2404-20261028/extended-native.json`.
 Fedora prior complete native matrix/pipeline remains in the linked original report.
 
+The final main checkout release build has a different artifact hash (build paths
+are not reproducible here):
+`5df806636d69b602cc80bfd8c1b30ec6e7fbb51262d2b6ebb0adf1b411c3ebb5`.
+That exact binary was installed only in Ubuntu VM and independently passed v1
+128process proof, ordinary-user credential support and the extended10record case,
+produced=consumed10/lost0/errors0/capabilities dropped. Private summary is
+`~/.local/state/aegisx-lab/ubuntu-2404-20261028/final-artifact-proof.json`.
+Guest helper capabilities were removed again and guest powered off.
+
 ## Combined verification
 
 After merging the narrow DB fix into credential foundation: API/PostgreSQL304passed,
@@ -103,6 +112,14 @@ Launcher166passed; Rust29passed, clippy/fmt; all project Ruff check/format and s
 mypy (60API/30agent/13launcher source files) passed. Podman Compose config and
 foundation check passed. Final main-tree integration verification is recorded in
 progress after integration, not inferred from branch results.
+
+Main-tree API305passed (including the native audit), agent288/one native opt-in
+skip and launcher166passed. A Rust test then exposed its own join-before-final-ACK
+circular wait; only cfg(test) was corrected in a separate branch. Independent
+review rejected invalid duplicate-ACK stress input; the protocol remains strict.
+Final Rust29/clippy/fmt and25 repeated duplex tests pass; temporarily removing
+production send-time ACK draining still makes the test fail. The mutation was
+restored. This correction changes neither deployed helper nor release semantics.
 
 ## Remaining limits
 

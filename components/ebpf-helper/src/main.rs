@@ -704,6 +704,14 @@ mod tests {
                 break;
             }
         }
+        // The peer may still be flushing its final ACKs after the last payload.
+        // Joining before draining creates a test-only circular wait. Production
+        // returns to handle_control_packets at the next event-loop iteration.
+        let drain_deadline = Instant::now() + Duration::from_secs(2);
+        while !reader.is_finished() && Instant::now() < drain_deadline {
+            assert!(!handle_control_packets(&transport, &mut session, session_id).unwrap());
+            std::thread::sleep(Duration::from_millis(1));
+        }
         let peer = reader.join().unwrap();
         assert!(
             sent,
