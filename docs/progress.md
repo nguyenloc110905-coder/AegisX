@@ -1,5 +1,30 @@
 # Progress
 
+## Final main integration verification — 2026-10-28
+
+Credential foundation and the separate schema fix are integrated locally. Main
+API/PostgreSQL305passed, including46integration cases and the isolated read-only
+native evidence audit. Agent288passed/one native opt-in skip; launcher166passed;
+Ruff format/check, strict mypy, Compose/foundation and Alembic0008current/heads/check
+pass. Existing unrelated tracked/untracked user documentation edits were preserved.
+Daily-host helper hash/rights, active service and database were not changed.
+
+A final Rust run exposed an intermittent test-only circular wait: after final data
+send, the test joined its reader before draining tail ACKs. Separate narrow fix
+adds only a bounded control-drain in cfg(test), matching the existing production
+loop; no runtime/protocol semantics change. Initial stress attempt used duplicate
+ACKs incorrectly; independent review caught strict-monotonic rejection. That
+attempt was removed, not accommodated by weakening the protocol. Final Rust29,
+clippy/fmt and25 repeated duplex cases pass. A temporary send-drain removal still
+fails the regression, demonstrating that final draining does not hide a real
+send-time deadlock. Mutation was restored before verification/commit.
+
+Main-built helper hash5df806636d69b602cc80bfd8c1b30ec6e7fbb51262d2b6ebb0adf1b411c3ebb5
+also passed Ubuntu6.8 native v1/support/extended proofs (10credential records,
+zero reported loss/errors), separately from the original worktree-built artifact.
+No helper activation on the daily host. Remaining release limits are explicit in
+`docs/validation/2026-10-28-operational-portability.md`.
+
 ## Credential operational/portability follow-up — 2026-10-28
 
 Approved continuous verification advanced beyond the earlier review gate. Separate
