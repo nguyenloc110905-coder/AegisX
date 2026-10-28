@@ -45,7 +45,21 @@ retained evidence database), agent288passed/one opt-in native skip, launcher167,
 Rust29; Ruff format/check, strict mypy, foundation/Compose and Alembic check passed.
 No new native collector implementation exists in this change, so no new VM malware
 or privileged fixture execution was necessary. Whole-branch review follows before
-publication; final findings are recorded in progress.
+publication; it found no Critical/Important findings. The reviewer independently
+ran21focused tests (one PG case intentionally skipped), and checked engine disposal
+for synthetic failure/cancellation. Full PostgreSQL results are executor-provided.
+
+Deferred minor, reproduced: explicit `--until 0001-01-01T00:00:00Z` with default
+since underflows datetime and exits with traceback before querying. Present-day
+windows are unaffected. No minor-only fix loop was performed.
+
+Implementation decisions: summary not suppression/provenance (triage only);
+decode intact JSON in batches500 to preserve UID types (more internal read bytes);
+shared final query/CLI verification after expected CLI RED entered a full run;
+flood completeness is explicitly not promised (split windows to inspect older
+matches); physical invalid-JSON/UUID DB corruption is not repaired by a read model;
+review did not repeat production deployment or full PostgreSQL (executor verifies
+them, not a claim of two independent complete acceptance runs).
 
 ## Read-only daily-host smoke
 
