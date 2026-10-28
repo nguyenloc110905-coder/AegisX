@@ -59,6 +59,9 @@ class RealtimeManager:
         return "off", "default"
 
     def _set_mode(self, mode: str) -> None:
+        self._set_configuration("AEGISX_REALTIME_MODE", mode)
+
+    def _set_configuration(self, key: str, mode: str) -> None:
         environment = self._root / ".env"
         if environment.is_symlink():
             raise InstallError("refusing symlink .env path")
@@ -80,7 +83,6 @@ class RealtimeManager:
                 raise InstallError(f"could not read environment template: {error}") from error
         except OSError as error:
             raise InstallError(f"could not read agent environment: {error}") from error
-        key = "AEGISX_REALTIME_MODE"
         replacement = f"{key}={mode}"
         output: list[str] = []
         replaced = False

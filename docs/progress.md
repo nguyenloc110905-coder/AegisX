@@ -1,5 +1,24 @@
 # Progress
 
+## Credential plan Task4 consent and visibility — 2026-10-28
+
+The experimental branch adds `credentials-check/status/enable/disable`, separate
+hash-bound consent, launcher-lock exclusion, config rollback and both-receipt/helper
+rollback on failed upgrade. Default lifecycle-only installation never renews
+credential consent. Disable preserves lifecycle, journal, identity and backend data.
+Read-only check/status do not invoke sudo/start/migrate. Preliminary check is NOT
+native support proof. Status/watch now distinguish legacy credential-unknown from
+v2 active/unavailable/failed and preserve independent lifecycle health.
+
+Native support proof passed in the authorized guest: ordinary Python creates one
+owned user-namespace child and verifies an actual credential frame/healthy counters,
+post-initialization capability drop and graceful shutdown. No host-root gain; hosts
+denying this proof fail closed rather than widening privileges. Launcher166tests
+pass on host and VM, including executable filesystem rollback tests; full privileged
+interactive installer UX is not claimed by these simulated-capability transaction tests.
+Daily host helper/config/service remain unchanged. Final full pipeline, documentation
+and fresh review remain Task5; this branch is not yet a completed feature release.
+
 ## Credential plan Task3 backend/evidence boundary — 2026-10-28
 
 Strict `process.credentials_changed` ingestion and a pure default rule

@@ -3,6 +3,7 @@ import json
 import os
 import platform
 import stat
+import sys
 import tempfile
 import time
 from dataclasses import dataclass
@@ -37,6 +38,14 @@ class InstallLayout:
     target: Path
     receipt: Path
     proof: Path
+
+    @property
+    def credential_receipt(self) -> Path:
+        return self.receipt.with_name("credentials-consent.json")
+
+    @property
+    def credential_proof(self) -> Path:
+        return self.proof.with_name("test-credential-support.py")
 
     @property
     def staging(self) -> Path:
@@ -243,6 +252,52 @@ class RealtimeInstaller:
             messages.append(str(error))
         return supported, tuple(messages)
 
+    def _validate_credential_proof(self) -> None:
+        try:
+            info = self.layout.credential_proof.lstat()
+        except OSError as error:
+            raise InstallError("credential support proof is unavailable") from error
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+            raise InstallError("credential support proof must be a safe invoking-user-owned file")
+
+    def check_credentials(self) -> tuple[bool, tuple[str, ...]]:
+        supported, messages = self.check()
+        try:
+            self._validate_credential_proof()
+        except InstallError as error:
+            return False, (*messages, str(error))
+        return supported, (
+            *messages,
+            "Preliminary checks only; explicit install runs native credential proof.",
+        )
+
+    def credential_status(self) -> tuple[bool, tuple[str, ...]]:
+        try:
+            if self._elevated_prefix:
+                for parent in self.layout.target.parents:
+                    info = parent.lstat()
+                    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+                        return False, ("Credential helper parent path is unsafe",)
+            raw = json.loads(self.layout.credential_receipt.read_text(encoding="utf-8"))
+            if (
+                not isinstance(raw, dict)
+                or raw.pop("feature", None) != "credential_changes"
+                or type(raw.get("version")) is not int
+                or not _valid_receipt(raw)
+            ):
+                return False, ("No valid credential-specific consent receipt",)
+            if raw["helper_path"] != str(self.layout.target) or raw["helper_sha256"] != _sha256(
+                self.layout.target
+            ):
+                return False, ("Credential consent does not match installed helper",)
+        except (OSError, ValueError, TypeError):
+            return False, ("No valid credential-specific consent receipt",)
+        installed, messages = self.status()
+        return installed, (
+            *messages,
+            "Credential consent installed; this does not prove active runtime coverage.",
+        )
+
     def status(self) -> tuple[bool, tuple[str, ...]]:
         messages: list[str] = []
         try:
@@ -279,7 +334,7 @@ class RealtimeInstaller:
         messages.append("capabilities=cap_bpf,cap_perfmon")
         return True, tuple(messages)
 
-    def _prepare_receipt(self, digest: str) -> Path:
+    def _prepare_receipt(self, digest: str, *, credential: bool = False) -> Path:
         directory = self.layout.receipt.parent
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.chmod(directory, 0o700)
@@ -293,6 +348,8 @@ class RealtimeInstaller:
                 "helper_sha256": digest,
                 "version": 1,
             }
+            if credential:
+                payload["feature"] = "credential_changes"
             encoded = json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
             os.write(descriptor, encoded)
             os.fsync(descriptor)
@@ -325,12 +382,20 @@ class RealtimeInstaller:
             )
         return capabilities
 
-    def install(self) -> None:
+    def install(self, *, credential_consent: bool = False) -> None:
         self._validate_source()
         self._validate_tools()
+        if credential_consent:
+            self._validate_credential_proof()
         digest = _sha256(self.layout.source)
         receipt_temporary = self._prepare_receipt(digest)
         try:
+            try:
+                previous_credential = self.layout.credential_receipt.read_bytes()
+                previous_credential_mode = self.layout.credential_receipt.stat().st_mode & 0o777
+            except FileNotFoundError:
+                previous_credential = None
+                previous_credential_mode = 0o600
             previous_receipt = self.layout.receipt.read_bytes()
             previous_receipt_mode = self.layout.receipt.stat().st_mode & 0o777
         except FileNotFoundError:
@@ -345,6 +410,8 @@ class RealtimeInstaller:
         backed_up = False
         swapped = False
         receipt_replaced = False
+        credential_replaced = False
+        credential_temporary: Path | None = None
         try:
             self._run(
                 ("mkdir", "-p", str(self.layout.target.parent)),
@@ -381,6 +448,19 @@ class RealtimeInstaller:
                 timeout=60,
                 category="attach self-test",
             )
+            if credential_consent:
+                self._run(
+                    (
+                        sys.executable,
+                        "-I",
+                        "-B",
+                        str(self.layout.credential_proof),
+                        str(self.layout.staging),
+                    ),
+                    timeout=30,
+                    category="credential self-test",
+                )
+                credential_temporary = self._prepare_receipt(digest, credential=True)
             if previous_exists:
                 self._run(
                     ("mv", str(self.layout.target), str(self.layout.backup)),
@@ -400,6 +480,14 @@ class RealtimeInstaller:
             os.replace(receipt_temporary, self.layout.receipt)
             receipt_temporary = Path()
             receipt_replaced = True
+            if credential_temporary is not None:
+                os.replace(credential_temporary, self.layout.credential_receipt)
+                credential_temporary = None
+                credential_replaced = True
+            elif previous_credential is not None:
+                # A lifecycle-only reinstall never silently renews credential consent.
+                self.layout.credential_receipt.unlink()
+                credential_replaced = True
             if previous_exists:
                 self._run(
                     ("rm", "-f", str(self.layout.backup)),
@@ -441,11 +529,22 @@ class RealtimeInstaller:
                         self.layout.receipt.unlink(missing_ok=True)
                     else:
                         self._restore_receipt(previous_receipt, previous_receipt_mode)
+                if credential_replaced:
+                    if previous_credential is None:
+                        self.layout.credential_receipt.unlink(missing_ok=True)
+                    else:
+                        self._restore_receipt(
+                            previous_credential,
+                            previous_credential_mode,
+                            path=self.layout.credential_receipt,
+                        )
             except OSError as rollback_error:
                 rollback_failures.append(f"receipt restore: {rollback_error}")
             finally:
                 if receipt_temporary != Path():
                     receipt_temporary.unlink(missing_ok=True)
+                if credential_temporary is not None:
+                    credential_temporary.unlink(missing_ok=True)
             if rollback_failures:
                 raise InstallError(
                     "installation failed and rollback needs manual recovery: "
@@ -455,9 +554,10 @@ class RealtimeInstaller:
                 raise
             raise InstallError(f"installation transaction failed: {error}") from error
 
-    def _restore_receipt(self, payload: bytes, mode: int) -> None:
+    def _restore_receipt(self, payload: bytes, mode: int, *, path: Path | None = None) -> None:
+        destination = path or self.layout.receipt
         descriptor, name = tempfile.mkstemp(
-            prefix=".realtime-consent-restore-", dir=self.layout.receipt.parent
+            prefix=".realtime-consent-restore-", dir=destination.parent
         )
         temporary = Path(name)
         try:
@@ -466,7 +566,7 @@ class RealtimeInstaller:
             os.fsync(descriptor)
             os.close(descriptor)
             descriptor = -1
-            os.replace(temporary, self.layout.receipt)
+            os.replace(temporary, destination)
         finally:
             if descriptor >= 0:
                 os.close(descriptor)
