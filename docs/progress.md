@@ -1,5 +1,21 @@
 # Progress
 
+## Realtime constraint-name alignment — 2026-10-28
+
+Narrow fix branch adds migration0008_realtime_check_names; historical0007 remains
+unchanged. Existing double-prefixed names are renamed in place to model-canonical
+names, without replacing constraints, columns, Events or Detection evidence links.
+Already-canonical names are accepted; missing/ambiguous states abort transactionally.
+Lock waiting is bounded5seconds and statement execution30seconds.
+
+Dedicated PostgreSQL17 validation: full API252passed; five migration cases verify
+linked evidence/identity preservation, both negative timestamp checks, reversible
+downgrade/reupgrade, canonical/ambiguous/missing states and bounded lock failure.
+Ruff format/check, strict mypy, current/heads/check pass at0008. The earlier
+constraint-name drift is repaired on this branch, not ignored by comparison filters.
+No live database migration, daily-host helper or service change was performed.
+Separate real VM installer acceptance continues outside this narrow fix.
+
 ## Installed background/realtime safe acceptance — 2026-10-23
 
 On installed main926511c, all11 harmless host capture groups passed:127 process

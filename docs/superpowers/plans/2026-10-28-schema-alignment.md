@@ -19,17 +19,17 @@ Tech stack: Alembic, PostgreSQL17, SQLAlchemy2, Python3.12.
 
 ### Task 1: reproduce and repair
 
-- [ ] Baseline API tests; dedicated PostgreSQL DB only.
-- [ ] RED real-PG test: upgrade0007, insert linked Device/Event/Detection and record
+- [x] Baseline API tests; dedicated PostgreSQL DB only.
+- [x] RED real-PG test: upgrade0007, insert linked Device/Event/Detection and record
   definitions/identity; upgradehead expects canonical names and Alembiccheck clean.
-- [ ] Add0008 rename migration; preserve0007; bounded transaction lock timeout.
-- [ ] Verify downgrade0008→0007 restores old names and keeps data; reupgrade.
-- [ ] Test pre-canonical and ambiguous/missing states; reject negative timestamps.
+- [x] Add0008 rename migration; preserve0007; bounded transaction lock timeout.
+- [x] Verify downgrade0008→0007 restores old names and keeps data; reupgrade.
+- [x] Test pre-canonical and ambiguous/missing states; reject negative timestamps.
 
 ### Task 2: verify and publish narrow fix
 
-- [ ] Update migration head expectations and integration round trips to end at head.
-- [ ] Full API/PostgreSQL, Ruff format/check, strict mypy, current/heads/check.
+- [x] Update migration head expectations and integration round trips to end at head.
+- [x] Full API/PostgreSQL, Ruff format/check, strict mypy, current/heads/check.
 - [ ] Update progress/map with actual results; commit and publish only this fix.
 
 Then continue separately to actual VM installer acceptance and credential integration.
