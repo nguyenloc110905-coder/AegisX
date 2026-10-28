@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
 
-RETENTION_POLICY_VERSION: Final = 2
+RETENTION_POLICY_VERSION: Final = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +21,7 @@ class RetentionRule:
 
 
 RETENTION_RULES: Final = (
+    RetentionRule("process.credentials_changed", timedelta(days=30), "process_ebpf_credentials"),
     RetentionRule("process.resource_usage", timedelta(hours=24)),
     RetentionRule("network.listener_observed", timedelta(hours=24)),
     RetentionRule("network.connection_observed", timedelta(hours=24)),

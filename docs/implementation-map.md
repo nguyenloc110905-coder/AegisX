@@ -60,8 +60,11 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   including PID reuse, namespace/thread cases and injected failures. Agent strict v2
   parsing/normalization, independent coverage, durable journal-before-ACK, pending-write
   retry and fail-closed consent consumer now exist on the feature branch. A real VM
-  ordinary-user agent/source/SQLite reopen-and-replay test passes. API/rule/consent
-  producer and rollout are not complete. See [native acceptance](validation/2026-10-28-credential-helper-acceptance.md).
+  ordinary-user agent/source/SQLite reopen-and-replay test passes. Typed API ingestion,
+  low/10 `EFFECTIVE_UID_ZERO_TRANSITION`, exact Event evidence projection and source-aware
+  policy-v3 SECURITY30day retention are implemented/tested on the branch, including
+  dedicated PostgreSQL replay/failure isolation. Consent producer, rollout and final
+  native backend acceptance are not complete. See [native acceptance](validation/2026-10-28-credential-helper-acceptance.md).
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or

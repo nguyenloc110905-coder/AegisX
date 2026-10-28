@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Table, select
+from pydantic import ValidationError
+from sqlalchemy import Table, case, select
 from sqlalchemy.sql.selectable import FromClause
 
 from aegisx_api.models.correlation import (
@@ -24,6 +25,31 @@ from aegisx_api.models.incident import (
     incident_events,
 )
 from aegisx_api.operator.repository import OperatorRepository
+from aegisx_api.schemas.event import ProcessCredentialsChangedData
+
+
+def _credential_column() -> Any:
+    return case(
+        (
+            (Event.event_type == "process.credentials_changed")
+            & (Event.source == "process_ebpf_credentials"),
+            Event.data,
+        ),
+        else_=None,
+    ).label("_credential_data")
+
+
+def _project_credentials(row: dict[str, Any]) -> None:
+    raw = row.pop("_credential_data", None)
+    if raw is None:
+        return
+    try:
+        row["credential_change"] = ProcessCredentialsChangedData.model_validate(raw).model_dump(
+            mode="json"
+        )
+    except (ValidationError, TypeError):
+        # Legacy/malformed DB evidence is not repaired or exposed as untyped JSON.
+        row["credential_change"] = None
 
 
 @dataclass(frozen=True)
@@ -180,6 +206,8 @@ class OperatorQueries(OperatorRepository):
         spec = _PROJECTIONS[kind]
         c = spec.table.c
         statement = select(*(c[name] for name in spec.fields))
+        if kind == "events":
+            statement = statement.add_columns(_credential_column())
         if filters.device is not None:
             statement = (
                 statement.where(c.id == filters.device)
@@ -214,6 +242,9 @@ class OperatorQueries(OperatorRepository):
         async with self._session_factory() as session:
             rows = (await session.execute(statement)).mappings().all()
         result = [json_value(dict(row)) for row in rows[: filters.limit]]
+        if kind == "events":
+            for row in result:
+                _project_credentials(row)
         if kind == "devices":
             for row, raw in zip(result, rows, strict=False):
                 row["telemetry_status"] = self._telemetry_status(
@@ -247,18 +278,15 @@ class OperatorQueries(OperatorRepository):
         spec = _PROJECTIONS[KINDS[kind]]
         c = spec.table.c
         async with self._session_factory() as session:
-            raw = (
-                (
-                    await session.execute(
-                        select(*(c[name] for name in spec.fields)).where(c.id == object_id)
-                    )
-                )
-                .mappings()
-                .one_or_none()
-            )
+            statement = select(*(c[name] for name in spec.fields)).where(c.id == object_id)
+            if kind == "event":
+                statement = statement.add_columns(_credential_column())
+            raw = (await session.execute(statement)).mappings().one_or_none()
             if raw is None:
                 return None
             result: dict[str, Any] = json_value(dict(raw))
+            if kind == "event":
+                _project_credentials(result)
             if kind == "device":
                 result["telemetry_status"] = self._telemetry_status(
                     is_active=raw["is_active"],

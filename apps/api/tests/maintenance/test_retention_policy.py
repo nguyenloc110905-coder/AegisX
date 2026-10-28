@@ -11,9 +11,10 @@ from aegisx_api.maintenance.retention_policy import (
 
 
 def test_policy_v2_has_source_aware_realtime_ttls() -> None:
-    assert RETENTION_POLICY_VERSION == 2
+    assert RETENTION_POLICY_VERSION == 3
     assert {(rule.event_type, rule.source): rule.retention for rule in RETENTION_RULES} == {
         ("process.resource_usage", None): timedelta(hours=24),
+        ("process.credentials_changed", "process_ebpf_credentials"): timedelta(days=30),
         ("network.listener_observed", None): timedelta(hours=24),
         ("network.connection_observed", None): timedelta(hours=24),
         ("system.status", None): timedelta(days=7),

@@ -1,5 +1,25 @@
 # Progress
 
+## Credential plan Task3 backend/evidence boundary — 2026-10-28
+
+Strict `process.credentials_changed` ingestion and a pure default rule
+`EFFECTIVE_UID_ZERO_TRANSITION` now exist on the experimental feature branch.
+Only nonzero→zero EUID with complete task identities/times in the same initial
+user namespace matches; low severity/score10, authorization unknown. Drops,
+namespace changes/root, already-zero and malformed evidence do not match.
+No automatic Candidate, Incident or response policy was added. Existing promoted
+process columns are reused; no database migration is needed.
+
+Read-only filtered Event lists and `show event` expose a bounded typed
+`credential_change` projection, never arbitrary data/metadata. Local/server
+retention policies are version3: exact source/type SECURITY30days, existing ACK,
+age and higher-order evidence protection unchanged. Credential gaps cannot claim
+polling recovery. Full API suite with a separate migrated PostgreSQL17 container:
+274passed; agent282passed/1native opt-in skip; Ruff/strict mypy verified separately.
+The dedicated integration test verifies replay, low-only interpretation, exact
+Event links, CLI JSON, and authoritative evidence surviving correlation failure.
+This is not a release: opt-in installation/status and final native pipeline remain.
+
 ## Credential plan Task2 agent boundary — 2026-10-28
 
 The experimental feature branch now has strict AGXR2 credential parsing, task-scoped

@@ -1,5 +1,6 @@
 from aegisx_api.detection.engine import DetectionEngine
 from aegisx_api.detection.registry import RuleRegistry
+from aegisx_api.detection.rules.credentials import EffectiveUidZeroTransitionRule
 from aegisx_api.detection.rules.execution import (
     FileDescriptorPathExecutionRule,
     TempPathExecutionRule,
@@ -13,6 +14,7 @@ def create_default_engine() -> DetectionEngine:
         RuleRegistry(
             [
                 ListenerOpenedRule(),
+                EffectiveUidZeroTransitionRule(),
                 TempPathExecutionRule(),
                 UidZeroTempPathExecutionRule(),
                 FileDescriptorPathExecutionRule(),
