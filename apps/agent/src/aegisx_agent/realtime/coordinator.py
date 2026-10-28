@@ -263,6 +263,14 @@ class ProcessTelemetryCoordinator:
             self._status = CoordinatorStatus(RealtimeState.STOPPING)
             if source is not None:
                 await self._stop_source(source)
+            if self._credential_status is not None:
+                # End an explicit coordinator/service shutdown as unavailable,
+                # not each failed helper attempt. Retry time belongs to the gap.
+                try:
+                    for category in CREDENTIAL_GAPS.values():
+                        await self._store.close_gap(category, RecoveryMode.UNAVAILABLE)
+                except LocalStoreError:
+                    pass
 
     async def _run_session(
         self,
@@ -370,23 +378,19 @@ class ProcessTelemetryCoordinator:
                 return_exceptions=True,
             )
             self._reconciliation_task = None
-            if startup is not None:
-                if (
-                    not stop_event.is_set()
-                    and self._credential_status is not None
-                    and self._credential_status.state == "active"
-                ):
-                    await self._safe_open_gap(CoverageGapCategory.CREDENTIAL_CAPTURE_FAILURE, None)
-                try:
-                    for category in CREDENTIAL_GAPS.values():
-                        await self._store.close_gap(category, RecoveryMode.UNAVAILABLE)
-                except LocalStoreError:
-                    pass
-                if (
-                    self._credential_status is not None
-                    and self._credential_status.state == "active"
-                ):
-                    self._credential_status = None
+            if (
+                startup is not None
+                and not stop_event.is_set()
+                and self._credential_status is not None
+                and self._credential_status.state == "active"
+            ):
+                # Keep the outage open across fallback, backoff and failed starts.
+                # Counter values remain last observed, not invented loss totals.
+                self._credential_status = self._credential_status.model_copy(
+                    update={"state": "failed", "reason": "capture_failure"}
+                )
+                self._credential_recovered = False
+                await self._safe_open_gap(CoverageGapCategory.CREDENTIAL_CAPTURE_FAILURE, None)
 
     async def _collect_reconciliation_snapshot(self) -> tuple[ProcessSnapshot, int]:
         snapshot = await self._snapshot_provider()

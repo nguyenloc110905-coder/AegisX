@@ -18,6 +18,9 @@ it before starting another helper session; no HEALTH ACK skips it. This slot is
 not crash-durable when storage itself is unavailable. Already committed evidence
 survives journal reopen/replay, offline delivery and quarantine behavior. Credential
 failure/status is independent of lifecycle; no polling reconstruction is invented.
+An unexpected credential session loss keeps its gap open across fallback/backoff
+and repeated helper-start failures. Only active credential HEALTH closes it as
+realtime recovery; deliberate coordinator/service shutdown finalizes unavailable.
 
 Runtime heartbeat schema2 adds strict credential state/reason/counters. Readers
 accept schema1 as credential-unknown, not active. Missing/stale/malformed heartbeat

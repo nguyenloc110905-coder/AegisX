@@ -93,6 +93,15 @@ acceptance evidence. No live database was involved or silently repaired.
 
 ## Limitations / release gates
 
+Final fresh review found an Important outage-accounting defect: a failed helper
+session closed credential gaps before backoff/retry. Six RED→GREEN regressions
+exercise active/failed/unavailable sessions, multiple failed starts and explicit
+shutdown against real SQLite with a controlled clock. The fix keeps the interval
+open through retry, marks credential status failed/unavailable rather than active,
+and closes only on active credential HEALTH or deliberate service shutdown.
+Lifecycle membership and ACK handling are unchanged. This is a deterministic
+coordinator/journal regression, not a claimed native kernel disconnect benchmark.
+
 - One Fedora kernel/x86_64 native acceptance only; second distro/kernel/aarch64
   acceptance is still pending. CO-RE is not a promise of universal compatibility.
 - Finite rings/pending map/ACK queue and disk quota can lose coverage under overload;

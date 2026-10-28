@@ -149,23 +149,23 @@ anchor:ClockAnchor)->NormalizedEvent`; deterministic UUID algorithm in the spec.
 validated env opt-in. New agent setting `AEGISX_CREDENTIAL_TELEMETRY=false` requires
 the matching feature-consent receipt (Task4) before passing true.
 
-- [ ] Add RED tests `credential_event_uuid_is_replay_stable_and_task_scoped`,
+- [x] Add RED tests `credential_event_uuid_is_replay_stable_and_task_scoped`,
   `nonleader_credential_event_does_not_create_process`, `interleaved_ack_waits_for_durable_store`,
   `credential_loss_leaves_lifecycle_healthy`, `v1_agent_behavior_is_unchanged`,
   `missing_receipt_never_enables_capture`; use golden-v2 from Task1. Assert no-op,
   booleans/overflows, missing namespace, inverted time and unknown fields rejected.
-- [ ] Run `uv run --project apps/agent pytest apps/agent/tests/realtime -q`; verify
+- [x] Run `uv run --project apps/agent pytest apps/agent/tests/realtime -q`; verify
   feature assertions fail before changes. Implement separate parsing/routing rather
   than coercing the new record into existing leader lifecycle types.
-- [ ] Journal exact canonical Event before ACK using existing async outbox boundary.
+- [x] Journal exact canonical Event before ACK using existing async outbox boundary.
   Keep pending data on SQLite write failure; no HEALTH ACK can skip it. Add restart,
   replay, offline retry/quarantine and process/TID reuse tests. Credential gaps use
   the fixed categories above, with unavailable startup reason visible; no polling
   recovery fiction and no stale pending state across helper sessions.
-- [ ] Publish runtime schema2 with `credentials` status/counters alongside unchanged
+- [x] Publish runtime schema2 with `credentials` status/counters alongside unchanged
   lifecycle fields; old advisory schema1 still parses in downstream readers as
   credential status unknown, not active. Test heartbeat failure cannot lose evidence.
-- [ ] Run agent suite, Ruff and strict mypy; native mixed-stream fixture confirms
+- [x] Run agent suite, Ruff and strict mypy; native mixed-stream fixture confirms
   lifecycle reconciling watermark is unchanged under credential load. Commit
   `feat(agent): journal credential evidence with separate coverage`.
 
@@ -181,23 +181,23 @@ modify agent local_policy.py and tests for its new event priority/version.
 with strict typed before/after; `EffectiveUidZeroTransitionRule.evaluate(Event)->RuleMatch|None`.
 Rule ID/severity/score exactly EFFECTIVE_UID_ZERO_TRANSITION/low/10. No new table.
 
-- [ ] RED tests `effective_uid_zero_transition_matches_exact_source_event`,
+- [x] RED tests `effective_uid_zero_transition_matches_exact_source_event`,
   `legitimate_transition_remains_low`, `namespace_root_does_not_match`,
   `drop_or_real_uid_only_change_does_not_match`, `malformed_direct_model_fails_closed`;
   assert source Event reference, initial namespace both sides/equal inode, euid1000→0,
   low/10 and neutral reason including TID/TGID. No tool-name authorization guessing.
-- [ ] Implement schema/rule/registry and Event process identity projection, bounded
+- [x] Implement schema/rule/registry and Event process identity projection, bounded
   source-specific operator detail `credential_change` containing exactly task IDs,
   capture labels/times and before/after fields. Both `show event` and filtered lists
   expose evidence without raw secrets or SQL. Event source check is not attestation.
-- [ ] Add exact source/type local SECURITY30day and server30day entries; bump existing
+- [x] Add exact source/type local SECURITY30day and server30day entries; bump existing
   policy versions2→3, preserve old classifications. Test ACK/age/protection gates,
   unknown types unchanged, clock boundaries and new credential gap retention.
-- [ ] Dedicated PostgreSQL test migrates first, ingests one valid transition plus
+- [x] Dedicated PostgreSQL test migrates first, ingests one valid transition plus
   benign/nonmatch examples, verifies exact Detection link and replay accepted0 /
   duplicatesN, no Candidate/Incident auto-promotion, transaction-isolated correlation
   failure. Never run migration/cleanup tests on the live aegisx database.
-- [ ] Run API/PostgreSQL, agent affected policy tests, Ruff/strict mypy and CLI JSON
+- [x] Run API/PostgreSQL, agent affected policy tests, Ruff/strict mypy and CLI JSON
   shape/security tests. Commit `feat(detection): persist and explain credential transitions`.
 
 ### Task 4: Explicit opt-in, upgrade rollback and component-aware CLI
@@ -213,25 +213,25 @@ public `credentials-check`, `credentials-status`, `credentials-enable --yes`,
 New `InstallLayout.credential_receipt` property derives a fixed adjacent
 `credentials-consent.json`; do not accept arbitrary privileged paths from CLI.
 
-- [ ] RED installer execution tests: no-consent exit2/no writes, active launcher lock
+- [x] RED installer execution tests: no-consent exit2/no writes, active launcher lock
   refuses, old receipt means lifecycle-only, env=true without receipt never activates,
   failed native credential proof/receipt write restores old binary AND both receipt
   bytes/config. No new consent defaults or unexpected service stop/restart.
-- [ ] Add strict credential receipt version1 with feature=`credential_changes`,
+- [x] Add strict credential receipt version1 with feature=`credential_changes`,
   consented_at/helper_path/helper_sha256; bind to the installed regular root-owned
   helper and exact cap set, not merely a local candidate's hash. Existing lifecycle
   receipt schema remains unchanged. Activation/config writes participate in the
   existing installer transaction rollback; no ordinary-user shell code runs as root.
-- [ ] Add bounded capability/support/proof checks. Credentials-disabled helper keeps
+- [x] Add bounded capability/support/proof checks. Credentials-disabled helper keeps
   v1 behavior; opt-in runs BOTH old lifecycle and v2 credential proof before commit.
   If fentry cannot attach inside the cap ceiling, error visibly and retain old setup.
   Disable clears only credential opt-in/receipt, retaining lifecycle helper, state,
   token, DB and journal. No automatic fallback to root Python or broader caps.
-- [ ] CLI status/watch parses runtime1 as credential unknown and runtime2 accurately;
+- [x] CLI status/watch parses runtime1 as credential unknown and runtime2 accurately;
   installed consent ≠ active coverage. `credentials-check/status` never start services,
   migrate, request sudo, or rewrite receipts. Simulated state tests cover stale,
   unavailable, permission denied, degraded and healthy independently of lifecycle.
-- [ ] Run full launcher/agent/API operator tests, Ruff and strict mypy. Commit
+- [x] Run full launcher/agent/API operator tests, Ruff and strict mypy. Commit
   `feat(cli): manage explicit credential capture consent and health`.
 
 ### Task 5: Full acceptance, documentation and review handoff
@@ -250,20 +250,20 @@ Validator requires ordinary-user Python, helper
 hash/consent and active credential coverage; produces mode0600 scoped JSON. Fixture
 processes/files are owned and bounded; database/journal audit is read-only.
 
-- [ ] Write negative validator tests for daily-host/no-VM, missing receipt/coverage,
+- [x] Write negative validator tests for daily-host/no-VM, missing receipt/coverage,
   fake healthy lifecycle-only and a backend-only synthetic Event. They must refuse
   native success claims without actual capture. Do not use malware/exploits.
-- [ ] VM acceptance: legitimate controlled privilege acquisition/drop/regain, nonleader
+- [x] VM acceptance: legitimate controlled privilege acquisition/drop/regain, nonleader
   thread change, denied attempt, no-op, namespace0 mapping and UID0 already present;
   exact Event before/after and task identity; low-only matches, no Incident/block;
   ACK/hash/replay, offline buffering and graceful restart identity preservation.
   Measure local/backend latency and resources, disclose capture gaps rather than
   hiding them. Record skips and kernel/distro; second distro pending is a release limit.
-- [ ] Run full API with isolated PostgreSQL17 migrated first, agent, launcher,
+- [x] Run full API with isolated PostgreSQL17 migrated first, agent, launcher,
   Rust tests/fmt/clippy and both native proofs; Ruff format/check, project-configured
   strict mypy, Compose config, foundation, Alembic current/heads/check and git
   whitespace/status. Known old check-name drift is a separate failure, not a pass.
-- [ ] One fresh whole-branch reviewer checks the five Review Focus items and spec
+- [x] One fresh whole-branch reviewer checks the five Review Focus items and spec
   coverage; repair Critical/Important findings with regression tests in one pass,
   rerun affected/full verification. Document remaining Minors instead of review loops.
 - [ ] Publish the single feature branch with verified remote SHA and a runnable CLI
