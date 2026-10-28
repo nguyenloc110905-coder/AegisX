@@ -266,7 +266,7 @@ processes/files are owned and bounded; database/journal audit is read-only.
 - [x] One fresh whole-branch reviewer checks the five Review Focus items and spec
   coverage; repair Critical/Important findings with regression tests in one pass,
   rerun affected/full verification. Document remaining Minors instead of review loops.
-- [ ] Publish the single feature branch with verified remote SHA and a runnable CLI
+- [x] Publish the single feature branch with verified remote SHA and a runnable CLI
   handoff. Stop for user review before main integration/daily-host helper activation.
   Completion requires native VM evidence; otherwise report implemented versus
   unverified portions explicitly. No Policy/Decision or attack blocking work begins.

@@ -1,6 +1,6 @@
 # Progress
 
-## Credential plan Task5 acceptance — 2026-10-28, publication pending
+## Credential foundation handoff — 2026-10-28
 
 Full API suite passes288tests, including real PostgreSQL17 integration and a separate
 read-only audit of native VM evidence. Agent288passed/1native opt-in skipped in the
@@ -18,8 +18,17 @@ One fresh whole-branch review found an Important credential-outage duration bug;
 the single fix pass added six real-SQLite RED→GREEN regressions spanning retry/start
 failures and explicit shutdown. Full host and VM agent suites now each pass288tests;
 API288, launcher166 and Rust29 pass again. No further Critical/Important finding
-was reported in that review. Publication remains. No daily-host helper replacement,
+was reported in that review. Feature branch published and remote SHA checked at
+4784063fe73ff821df368cc97b76572236cba134 before this documentation follow-up;
+the final documentation head is pushed/checked separately. No daily-host helper replacement,
 main merge, broad privilege, malware execution or new blocking policy.
+
+All five approved tasks are implemented and their bounded verification is recorded.
+The whole repository is NOT declared universally green: old Alembic name drift,
+second-distro/kernel acceptance and interactive sudo/PAM installation remain limits.
+Raw private logs/reports are retained under
+`~/.local/state/aegisx-lab/credential-vm-20261028/credential-foundation-evidence/`.
+Worktree stays for review; next authority gate is user review before main/host activation.
 
 ## Credential plan Task4 consent and visibility — 2026-10-28
 

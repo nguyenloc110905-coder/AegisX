@@ -53,9 +53,7 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   remain ordinary independent reads. A private agent runtime heartbeat
   reports actual local realtime/polling/fallback state, with bounded validation and freshness checks.
 
-### Partially implemented
-
-- Credential-change experimental helper branch: separate checked task-scoped CO-RE
+- Credential-change experimental foundation (verified on feature branch only): separate checked task-scoped CO-RE
   collector and explicit AGXR2 framing have passed Task1's native Fedora VM gate,
   including PID reuse, namespace/thread cases and injected failures. Agent strict v2
   parsing/normalization, independent coverage, durable journal-before-ACK, pending-write
@@ -66,8 +64,12 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   dedicated PostgreSQL replay/failure isolation. Separate credential consent commands,
   both-receipt/config rollback and runtime2 component visibility are implemented.
   Native offline/reopen/replay/backend acceptance and a read-only PostgreSQL audit
-  passed; final fresh review/publication remain before feature handoff. No main/host
+  passed; fresh review's outage-accounting defect is fixed with six real-SQLite
+  regressions and full host/VM agent verification. Feature branch published; no main/host
   rollout. See [pipeline acceptance](validation/2026-10-28-credential-change.md).
+
+### Partially implemented
+
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or

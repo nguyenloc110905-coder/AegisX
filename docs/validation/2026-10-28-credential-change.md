@@ -61,7 +61,7 @@ Final isolated run:
   not a throughput/SLA or full end-to-end blocking metric. Delivery was intentionally
   delayed until the capture/offline/reopen checks completed.
 
-Private raw report: plan workspace `native-pipeline-isolated.json`; no bearer token
+Private raw report: `~/.local/state/aegisx-lab/credential-vm-20261028/credential-foundation-evidence/native-pipeline-isolated.json`; no bearer token
 is exported. Helper-only CPU/RSS samples are in the linked Task1 report and do not
 measure full kernel BPF cost. Retained native evidence is separate from migration
 fixtures; auditing it never migrates/deletes it.
@@ -73,7 +73,9 @@ tests were run. Executable installer transaction tests use real file operations 
 simulated file-capability commands; they are not a claim of interactive sudo/PAM
 acceptance. Native capability/attach behavior is separately tested on the real guest.
 
-Full checks and counts are recorded in `docs/progress.md` after final verification.
+Final counts: API/PostgreSQL288; agent288passed plus1native opt-in skip in ordinary
+host/VM suites, native pipeline separately passed; launcher166host/VM; Rust29.
+Full checks and counts are also recorded in `docs/progress.md`.
 Rust29tests, fmt/clippy; API/PostgreSQL, agent, launcher; Ruff format/check, configured
 strict mypy, Compose config, foundation and whitespace checks were executed.
 Alembic current/heads agree at0007_realtime_process_identity.
