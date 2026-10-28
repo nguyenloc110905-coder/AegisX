@@ -192,6 +192,27 @@ malware/VM fixture or policy/block action was performed. Foundation and staged
 whitespace checks passed for docs-only work; application suites were not rerun.
 That initial spec-review status was superseded by the user approval/plan entry above;
 no native/runtime capability claim follows from design approval.
+## Realtime constraint-name alignment — 2026-10-28
+
+Narrow fix branch adds migration0008_realtime_check_names; historical0007 remains
+unchanged. Existing double-prefixed names are renamed in place to model-canonical
+names, without replacing constraints, columns, Events or Detection evidence links.
+Already-canonical names are accepted; missing/ambiguous states abort transactionally.
+Both directions also reject wrong-type, unvalidated or nonstandard-predicate named
+constraints instead of silently accepting a schema without the required check.
+Lock waiting is bounded5seconds and statement execution30seconds.
+
+Dedicated PostgreSQL17 validation after independent review: full API264passed;
+17 migration cases verify
+linked evidence/identity preservation, both negative timestamp checks, reversible
+downgrade/reupgrade, canonical/ambiguous/missing states, incompatible named
+constraints in both directions, and bounded lock failure. A first overlapping
+test run shared a destructive test DB and is not acceptance evidence; the final
+264-case run used a new dedicated DB sequentially and passed.
+Ruff format/check, strict mypy, current/heads/check pass at0008. The earlier
+constraint-name drift is repaired on this branch, not ignored by comparison filters.
+No live database migration, daily-host helper or service change was performed.
+Separate real VM installer acceptance continues outside this narrow fix.
 
 ## Installed background/realtime safe acceptance — 2026-10-23
 
