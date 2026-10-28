@@ -3,6 +3,43 @@
 This is the operator manual for the current Linux development bundle. It runs AegisX from a source
 checkout; it is not yet a standalone signed endpoint package.
 
+## Đọc gọn các match chạy qua FD
+
+```bash
+aegisx fd-summary
+aegisx fd-summary --json
+aegisx fd-summary --scan-limit 1000 --limit 10
+```
+
+FD là đường dẫn tham chiếu tới file đang mở, không tự đồng nghĩa “mã độc chạy trong RAM”.
+Lệnh này chỉ đọc dữ liệu đã lưu, không cần sudo, không tự khởi động stack hay sửa rule.
+Mặc định xem 24 giờ gần nhất theo UTC; gom theo thiết bị, mức/điểm đã lưu, nhóm
+real UID và dạng đường dẫn. `real_uid_zero` chỉ là real UID0 tại lần exec, không
+chứng minh tăng quyền hay quyền effective UID. `unknown` nghĩa là thiếu/sai dữ liệu,
+không phải “an toàn”. Nhóm không xác định file thực sự phía sau FD.
+
+- `match_count`: số Detection đã đọc trong nhóm, không phải số vụ tấn công.
+- `process_incarnations`: số phiên process trong nhóm, phân biệt boot/PID/start time.
+  Một process có thể xuất hiện ở nhiều nhóm; không cộng các nhóm thành số process toàn máy.
+- `unknown_process_identity_count`: số match không đủ danh tính process đáng tin.
+- `scan_truncated=true`: vượt giới hạn quét; các số chỉ mô tả phần mới nhất đã đọc.
+- `groups_truncated=true`: còn nhóm chưa hiển thị; tăng `--limit` tối đa200.
+
+Giới hạn quét mặc định/tối đa20000 Detection, đọc từng lô500; xuất tối đa200nhóm.
+Nếu vượt quét, chia khoảng thời gian, không hiểu báo cáo là tổng toàn bộ lịch sử:
+
+```bash
+aegisx fd-summary --since 2026-10-28T00:00:00Z --until 2026-10-28T01:00:00Z
+```
+
+Khoảng `[since,until)` gồm đầu, không gồm cuối; tối đa7ngày. Có thể thêm `--device UUID`.
+Mỗi nhóm in sẵn `aegisx show detection UUID` và `aegisx show event UUID` để mở mẫu
+bằng chứng. Đây chỉ là mẫu mới nhất, không thay thế toàn bộ nhóm. Event/Detection
+gốc và điểm low/10 giữ nguyên; không có allowlist, xóa, giảm điểm hay block tự động.
+
+Lệnh này giảm lượng dòng cần đọc, **chưa giảm tỷ lệ match nhầm**. Muốn kết luận
+đáng nghi hơn cần bằng chứng về file thực sự/nguồn thực thi, không đoán theo tên FD.
+
 ## Theo dõi đổi quyền — nhánh thử nghiệm credential foundation
 
 Phần này chưa tự được cài lên máy đang dùng. `credentials-check` chỉ kiểm tra sơ bộ;

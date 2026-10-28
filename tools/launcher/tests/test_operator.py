@@ -13,6 +13,7 @@ from aegisx_launcher.cli import main
         ["events", "--limit", "5"],
         ["show", "event", "00000000-0000-0000-0000-000000000001"],
         ["watch", "--count", "2", "--json"],
+        ["fd-summary", "--scan-limit", "100", "--json"],
     ],
 )
 def test_reads_stream_directly_without_runtime_or_lock(

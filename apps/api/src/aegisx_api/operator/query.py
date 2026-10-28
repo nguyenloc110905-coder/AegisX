@@ -202,6 +202,27 @@ def json_value(value: Any) -> Any:
 
 
 class OperatorQueries(OperatorRepository):
+    async def fd_summary(
+        self,
+        *,
+        since: datetime | None = None,
+        until: datetime | None = None,
+        device: UUID | None = None,
+        limit: int = 50,
+        scan_limit: int = 20000,
+    ) -> dict[str, Any]:
+        from aegisx_api.operator.fd_summary import summarize_fd
+
+        return await summarize_fd(
+            self._session_factory,
+            now=self._now,
+            since=since,
+            until=until,
+            device=device,
+            limit=limit,
+            scan_limit=scan_limit,
+        )
+
     async def list_rows(self, kind: str, filters: Filters) -> dict[str, Any]:
         spec = _PROJECTIONS[kind]
         c = spec.table.c

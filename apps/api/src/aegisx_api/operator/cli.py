@@ -17,6 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from aegisx_api.config import Settings
+from aegisx_api.operator.fd_summary import summary_window
 from aegisx_api.operator.query import KINDS, Filters, OperatorQueries, json_value
 from aegisx_api.operator.runtime import runtime_summary
 from aegisx_api.operator.settings import LocalAgentSettings
@@ -27,7 +28,7 @@ _WARNING = (
     "AegisX does not block attacks."
 )
 _LISTS = tuple(KINDS.values())
-COMMANDS = ("status", *_LISTS, "show", "watch")
+COMMANDS = ("status", *_LISTS, "show", "watch", "fd-summary")
 
 
 def _integer(value: str, low: int, high: int) -> int:
@@ -59,6 +60,12 @@ def _parser() -> argparse.ArgumentParser:
     for command in COMMANDS:
         sub = subparsers.add_parser(command)
         sub.add_argument("--json", action="store_true", help="versioned JSON (NDJSON for watch)")
+        if command == "fd-summary":
+            sub.add_argument("--device", type=UUID)
+            sub.add_argument("--since", type=_timestamp)
+            sub.add_argument("--until", type=_timestamp)
+            sub.add_argument("--limit", type=lambda v: _integer(v, 1, 200), default=50)
+            sub.add_argument("--scan-limit", type=lambda v: _integer(v, 1, 20000), default=20000)
         if command in _LISTS:
             sub.add_argument("--limit", type=lambda v: _integer(v, 1, 200), default=50)
             sub.add_argument("--offset", type=lambda v: _integer(v, 0, 100000), default=0)
@@ -97,6 +104,37 @@ def _safe(value: object) -> str:
 def _emit(document: dict[str, Any], *, as_json: bool) -> None:
     if as_json:
         print(json.dumps(document, ensure_ascii=True, separators=(",", ":")), flush=True)
+        return
+    if document.get("kind") == "fd-summary":
+        print(f"FD context [{document['since']}, {document['until']})")
+        print(
+            f"examined={document['examined_detections']} scan_limit={document['scan_limit']} "
+            f"scan_truncated={str(document['scan_truncated']).lower()} "
+            f"groups={len(document['groups'])}/{document['distinct_group_count']} "
+            f"groups_truncated={str(document['groups_truncated']).lower()}"
+        )
+        for group in document["groups"]:
+            print(
+                " ".join(
+                    f"{key}={_safe(group[key])}"
+                    for key in (
+                        "device_id",
+                        "severity",
+                        "score_contribution",
+                        "uid_context",
+                        "fd_path_kind",
+                        "match_count",
+                        "process_incarnations",
+                        "unknown_process_identity_count",
+                    )
+                )
+            )
+            print(f"  first={group['first_match_at']} last={group['last_match_at']}")
+            print(f"  sample: aegisx show detection {group['sample_detection_id']}")
+            print(f"  event:  aegisx show event {group['sample_event_id']}")
+        if not document["groups"]:
+            print("No matching stored FD detections in this window.")
+        print(document["warning"], flush=True)
         return
     if "rows" in document:
         rows = document["rows"]
@@ -149,6 +187,16 @@ async def _run(arguments: argparse.Namespace) -> int:
                 if arguments.command in _LISTS:
                     document.update(await queries.list_rows(arguments.command, arguments.filters))
                     document["warning"] = _WARNING
+                elif arguments.command == "fd-summary":
+                    document.update(
+                        await queries.fd_summary(
+                            since=arguments.since,
+                            until=arguments.until,
+                            device=arguments.device,
+                            limit=arguments.limit,
+                            scan_limit=arguments.scan_limit,
+                        )
+                    )
                 elif arguments.command == "show":
                     item = await queries.show(arguments.kind, arguments.id)
                     document.update({"object_kind": arguments.kind, "item": item})
@@ -178,6 +226,13 @@ async def _run(arguments: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     arguments = parser.parse_args(argv)
+    if arguments.command == "fd-summary":
+        try:
+            arguments.since, arguments.until = summary_window(
+                arguments.since, arguments.until, datetime.now(UTC)
+            )
+        except ValueError as error:
+            parser.error(str(error))
     if arguments.command in _LISTS:
         try:
             arguments.filters = Filters(
