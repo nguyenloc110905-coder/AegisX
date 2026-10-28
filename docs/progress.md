@@ -1,5 +1,26 @@
 # Progress
 
+## Credential operational/portability follow-up — 2026-10-28
+
+Approved continuous verification advanced beyond the earlier review gate. Separate
+schema-alignment fix is published, independently reviewed/corrected and merged into
+credential foundation; combined API304passed plus separate native audit1passed,
+agent288, launcher166, Rust29; Ruff/mypy/Compose/foundation passed. Alembic0008
+repairs the prior name drift without modifying0007 or deleting evidence.
+
+Real Fedora sudo/PAM install, ordinary-user background/API/Podman-PostgreSQL startup,
+credential-active runtime, failed-upgrade receipt/env/helper rollback, feature-only
+disable, service/helper uninstall and evidence preservation passed. Temporary guest
+account rights were restored and VM powered off. Same helper passed native v1,
+credential support and normal/extended capture on Ubuntu24.04/kernel6.8 without
+changing AppArmor settings; Fedora kernel6.19 retains complete pipeline acceptance.
+These are bounded tests, not every-platform or malware efficacy certification.
+
+Details, exact checks and remaining limitations:
+`docs/validation/2026-10-28-operational-portability.md`. Main integration verification
+follows separately; daily-host helper/privileges/service/database have not changed.
+Older handoff sections below describe their historical checkpoints, not current gates.
+
 ## Credential foundation handoff — 2026-10-28
 
 Full API suite passes288tests, including real PostgreSQL17 integration and a separate

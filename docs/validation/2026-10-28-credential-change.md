@@ -4,6 +4,11 @@ Scope: `feature/credential-change-foundation`, not main/daily-host activation.
 This validates bounded credential observations, failure isolation and one low-risk
 rule. It is NOT malware certification, exploitation attribution or prevention.
 
+Follow-up: [operational and portability acceptance](2026-10-28-operational-portability.md)
+records the later0008 drift repair, real sudo/PAM/background/rollback/uninstall
+acceptance and second-distro native tests. Counts/gates below are the original
+handoff checkpoint, not a claim those later checks are still pending.
+
 ## Environment and authorization
 
 - Authorized disposable QEMU/KVM Fedora44 guest, kernel6.19.10-300.fc44.x86_64;
