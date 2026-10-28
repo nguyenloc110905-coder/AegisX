@@ -3,6 +3,49 @@
 This is the operator manual for the current Linux development bundle. It runs AegisX from a source
 checkout; it is not yet a standalone signed endpoint package.
 
+## Theo dõi đổi quyền — nhánh thử nghiệm credential foundation
+
+Phần này chưa tự được cài lên máy đang dùng. `credentials-check` chỉ kiểm tra sơ bộ;
+`credentials-status` chỉ xác nhận consent khớp helper, **không** khẳng định đang thu
+thập. `aegisx status`/`watch` đọc heartbeat mới để phân biệt lifecycle và credentials.
+
+```bash
+aegisx credentials-check
+aegisx credentials-status
+aegisx status
+```
+
+Chỉ sau khi đã review/tích hợp nhánh thử nghiệm và muốn cấp consent riêng:
+
+```bash
+aegisx stop
+aegisx credentials-enable --yes
+aegisx start
+aegisx status
+```
+
+Lệnh enable chạy kiểm tra native bằng một tiến trình con tạo user namespace riêng,
+không lấy root trên máy thật. Nếu kernel/chính sách từ chối, cài đặt thất bại và
+khôi phục cấu hình/helper/consent cũ, không xin quyền rộng hơn. Python không chạy root.
+Phải dừng dịch vụ trước; launcher lock từ chối thay đổi khi đang chạy. Không cần
+nhập mật khẩu vào file, lệnh hay gửi qua chat; sudo dùng cơ chế hỏi mật khẩu thông thường.
+
+```bash
+aegisx events --event-type process.credentials_changed --limit 20 --json
+aegisx detections --rule EFFECTIVE_UID_ZERO_TRANSITION --limit 20 --json
+aegisx show event EVENT_UUID --json
+# Tắt riêng credentials; giữ lifecycle và toàn bộ bằng chứng:
+aegisx stop
+aegisx credentials-disable --yes
+aegisx start
+```
+
+`credential_change` hiển thị UID/GID trước/sau, namespace, TGID/TID và thời điểm.
+EUID đổi từ người dùng thường sang0 chỉ là tín hiệu low/10: sudo hoặc công cụ hợp
+lệ cũng có thể tạo nó. Không đồng nghĩa phát hiện khai thác, không tự tạo Incident,
+không chặn tiến trình. Không tự chạy fixture đổi UID0 trên máy thật; validator chỉ
+dành cho VM đã ghi nhận cho phép. Xem báo cáo acceptance để biết phạm vi đã test.
+
 ## Install once
 
 Required on the machine:

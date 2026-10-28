@@ -27,7 +27,12 @@ from aegisx_agent.realtime.coordinator import (
     RealtimeMode,
     RealtimeSourceSession,
 )
-from aegisx_agent.realtime.install_state import load_consent_receipt, resolve_realtime_mode
+from aegisx_agent.realtime.install_state import (
+    load_consent_receipt,
+    load_credential_consent_receipt,
+    resolve_credential_capture,
+    resolve_realtime_mode,
+)
 from aegisx_agent.realtime.normalization import ClockAnchor
 from aegisx_agent.realtime.reconciliation import ProcessSnapshot
 from aegisx_agent.realtime.source import RealtimeProcessSource
@@ -178,6 +183,10 @@ async def run_agent_service(
     )
     receipt = load_consent_receipt(settings.state_directory / "realtime-consent.json")
     realtime_mode = resolve_realtime_mode(settings, receipt)
+    credential_receipt = load_credential_consent_receipt(
+        settings.state_directory / "credentials-consent.json"
+    )
+    credentials_enabled = resolve_credential_capture(settings, credential_receipt)
     if outbox.delivery_only:
         realtime_mode = RealtimeMode.OFF
 
@@ -290,6 +299,7 @@ async def run_agent_service(
                         settings.ebpf_helper_path,
                         ring_bytes=settings.ebpf_ring_bytes,
                         heartbeat_seconds=settings.ebpf_heartbeat_seconds,
+                        credentials=credentials_enabled,
                     ),
                     timeout=settings.ebpf_start_timeout_seconds,
                 )

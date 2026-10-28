@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use thiserror::Error;
 use uuid::Uuid;
@@ -16,6 +16,7 @@ pub const PROCESS_EXIT: u16 = 4;
 pub const HEALTH: u16 = 5;
 pub const FATAL: u16 = 6;
 pub const SHUTDOWN_ACK: u16 = 7;
+pub const CREDENTIAL_CHANGE: u16 = 8;
 pub const ACK: u16 = 100;
 pub const SHUTDOWN_REQUEST: u16 = 101;
 
@@ -72,6 +73,62 @@ struct ShutdownPayload {
     session_id: Uuid,
 }
 
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct CredentialStartup {
+    requested: bool,
+    state: String,
+    reason: Option<String>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct HelloV2 {
+    boot_id: Uuid,
+    session_id: Uuid,
+    helper_version: String,
+    protocol_version: u16,
+    supported_hooks: Vec<String>,
+    credentials: CredentialStartup,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct CredentialHealthV2 {
+    state: String,
+    reason: Option<String>,
+    produced: u64,
+    consumed: u64,
+    lost: u64,
+    last_credential_sequence: u64,
+    ring_size: u64,
+    capture_errors: u64,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct HealthV2 {
+    boot_id: Uuid,
+    session_id: Uuid,
+    sequence: u64,
+    produced: u64,
+    consumed: u64,
+    lost: u64,
+    last_lifecycle_sequence: u64,
+    heartbeat_boottime_ns: u64,
+    ring_size: u64,
+    credentials: CredentialHealthV2,
+}
+
+fn valid_coverage(state: &str, reason: Option<&str>, startup: bool) -> bool {
+    match (state, reason) {
+        ("active", None) => true,
+        ("unavailable", Some("unsupported" | "permission_denied" | "start_failure")) => true,
+        ("failed", Some("capture_failure" | "record_loss")) => !startup,
+        _ => false,
+    }
+}
+
 fn is_known(message_type: u16) -> bool {
     KNOWN_MESSAGE_TYPES.contains(&message_type)
 }
@@ -88,13 +145,25 @@ fn canonical_payload(payload: &Value) -> Result<Vec<u8>, ProtocolError> {
 }
 
 pub fn encode_packet(message_type: u16, payload: &Value) -> Result<Vec<u8>, ProtocolError> {
-    if !is_known(message_type) {
+    encode_packet_version(VERSION, message_type, payload)
+}
+
+pub fn encode_packet_version(
+    version: u16,
+    message_type: u16,
+    payload: &Value,
+) -> Result<Vec<u8>, ProtocolError> {
+    if ![1, 2].contains(&version) {
+        return Err(ProtocolError::InvalidHeader);
+    }
+    if !is_known(message_type) && !(version == 2 && message_type == CREDENTIAL_CHANGE) {
         return Err(ProtocolError::UnknownMessageType);
     }
+    validate_versioned_payload(version, message_type, payload)?;
     let payload = canonical_payload(payload)?;
     let mut packet = Vec::with_capacity(HEADER_BYTES + payload.len());
     packet.extend_from_slice(MAGIC);
-    packet.extend_from_slice(&VERSION.to_be_bytes());
+    packet.extend_from_slice(&version.to_be_bytes());
     packet.extend_from_slice(&message_type.to_be_bytes());
     packet.extend_from_slice(&(payload.len() as u32).to_be_bytes());
     packet.extend_from_slice(&payload);
@@ -102,15 +171,22 @@ pub fn encode_packet(message_type: u16, payload: &Value) -> Result<Vec<u8>, Prot
 }
 
 pub fn decode_packet(packet: &[u8]) -> Result<WirePacket, ProtocolError> {
+    decode_packet_version(VERSION, packet)
+}
+
+pub fn decode_packet_version(
+    expected_version: u16,
+    packet: &[u8],
+) -> Result<WirePacket, ProtocolError> {
     if packet.len() < HEADER_BYTES || &packet[..4] != MAGIC {
         return Err(ProtocolError::InvalidHeader);
     }
     let version = u16::from_be_bytes([packet[4], packet[5]]);
-    if version != VERSION {
+    if version != expected_version || ![1, 2].contains(&version) {
         return Err(ProtocolError::InvalidHeader);
     }
     let message_type = u16::from_be_bytes([packet[6], packet[7]]);
-    if !is_known(message_type) {
+    if !is_known(message_type) && !(version == 2 && message_type == CREDENTIAL_CHANGE) {
         return Err(ProtocolError::UnknownMessageType);
     }
     let payload_len = u32::from_be_bytes([packet[8], packet[9], packet[10], packet[11]]) as usize;
@@ -126,6 +202,7 @@ pub fn decode_packet(packet: &[u8]) -> Result<WirePacket, ProtocolError> {
     if canonical_payload(&payload)? != raw_payload {
         return Err(ProtocolError::InvalidPayload);
     }
+    validate_versioned_payload(version, message_type, &payload)?;
     Ok(WirePacket {
         message_type,
         payload,
@@ -133,7 +210,14 @@ pub fn decode_packet(packet: &[u8]) -> Result<WirePacket, ProtocolError> {
 }
 
 pub fn decode_control(packet: &[u8]) -> Result<ControlMessage, ProtocolError> {
-    let decoded = decode_packet(packet)?;
+    decode_control_version(VERSION, packet)
+}
+
+pub fn decode_control_version(
+    version: u16,
+    packet: &[u8],
+) -> Result<ControlMessage, ProtocolError> {
+    let decoded = decode_packet_version(version, packet)?;
     match decoded.message_type {
         ACK => {
             let payload: AckPayload = serde_json::from_value(decoded.payload)
@@ -155,4 +239,73 @@ pub fn decode_control(packet: &[u8]) -> Result<ControlMessage, ProtocolError> {
         }
         _ => Err(ProtocolError::InvalidControl),
     }
+}
+
+fn validate_versioned_payload(
+    version: u16,
+    message_type: u16,
+    payload: &Value,
+) -> Result<(), ProtocolError> {
+    if version == 2
+        && [HELLO, HEALTH].contains(&message_type)
+        && payload
+            .get("credentials")
+            .and_then(|credentials| credentials.get("reason"))
+            .is_none()
+    {
+        return Err(ProtocolError::InvalidPayload);
+    }
+    if version == 2 && message_type == HELLO {
+        let hello: HelloV2 =
+            serde_json::from_value(payload.clone()).map_err(|_| ProtocolError::InvalidPayload)?;
+        if hello.protocol_version != 2
+            || !hello.credentials.requested
+            || hello.helper_version.is_empty()
+            || hello.helper_version.len() > 64
+            || hello.supported_hooks
+                != [
+                    "sched_process_fork",
+                    "sched_process_exec",
+                    "sched_process_exit",
+                ]
+            || !valid_coverage(
+                &hello.credentials.state,
+                hello.credentials.reason.as_deref(),
+                true,
+            )
+        {
+            return Err(ProtocolError::InvalidPayload);
+        }
+    }
+    if version == 2 && message_type == HEALTH {
+        let health: HealthV2 =
+            serde_json::from_value(payload.clone()).map_err(|_| ProtocolError::InvalidPayload)?;
+        let credentials = &health.credentials;
+        if health.sequence == 0
+            || health.consumed > health.produced
+            || health.last_lifecycle_sequence >= health.sequence
+            || credentials.consumed > credentials.produced
+            || credentials.last_credential_sequence >= health.sequence
+            || credentials.ring_size != crate::bpf::CREDENTIAL_RING_BYTES
+            || !valid_coverage(&credentials.state, credentials.reason.as_deref(), false)
+            || (credentials.state == "active"
+                && (credentials.lost > 0 || credentials.capture_errors > 0))
+            || (credentials.state == "unavailable"
+                && (credentials.produced != 0
+                    || credentials.consumed != 0
+                    || credentials.lost != 0
+                    || credentials.capture_errors != 0
+                    || credentials.last_credential_sequence != 0))
+        {
+            return Err(ProtocolError::InvalidPayload);
+        }
+    }
+    if version == 2 && message_type == CREDENTIAL_CHANGE {
+        let record: crate::credentials::CredentialPayload =
+            serde_json::from_value(payload.clone()).map_err(|_| ProtocolError::InvalidPayload)?;
+        record
+            .validate()
+            .map_err(|_| ProtocolError::InvalidPayload)?;
+    }
+    Ok(())
 }

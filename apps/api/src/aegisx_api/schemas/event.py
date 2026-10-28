@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, IPvAnyAddress, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, IPvAnyAddress, field_validator, model_validator
 
 MAX_SIGNED_BIGINT = 2**63 - 1
 
@@ -77,6 +77,50 @@ class ProcessResourceUsageData(BaseModel):
     memory_bytes: int = Field(ge=0)
 
 
+class CredentialSnapshotData(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    ruid: int = Field(ge=0, le=2**32 - 1)
+    euid: int = Field(ge=0, le=2**32 - 1)
+    suid: int = Field(ge=0, le=2**32 - 1)
+    fsuid: int = Field(ge=0, le=2**32 - 1)
+    rgid: int = Field(ge=0, le=2**32 - 1)
+    egid: int = Field(ge=0, le=2**32 - 1)
+    sgid: int = Field(ge=0, le=2**32 - 1)
+    fsgid: int = Field(ge=0, le=2**32 - 1)
+    user_namespace_inum: int = Field(gt=0, le=2**32 - 1)
+    user_namespace_level: int = Field(ge=0, le=2**31 - 1)
+
+
+class ProcessCredentialsChangedData(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    boot_id: UUID = Field(strict=False)
+    pid: int = Field(gt=0, le=2**31 - 1)
+    tid: int = Field(gt=0, le=2**31 - 1)
+    process_start_time_ns: int = Field(ge=0, le=MAX_SIGNED_BIGINT)
+    task_start_time_ns: int = Field(ge=0, le=MAX_SIGNED_BIGINT)
+    kernel_entry_time_ns: int = Field(ge=0, le=MAX_SIGNED_BIGINT)
+    kernel_event_time_ns: int = Field(ge=0, le=MAX_SIGNED_BIGINT)
+    before: CredentialSnapshotData
+    after: CredentialSnapshotData
+    observed_fields_version: int = Field(ge=1, le=1)
+    subject_scope: Literal["task"]
+    capture_method: Literal["commit_creds_fexit"]
+
+    @model_validator(mode="after")
+    def validate_transition(self) -> Self:
+        if (
+            not max(self.process_start_time_ns, self.task_start_time_ns)
+            <= self.kernel_entry_time_ns
+            <= self.kernel_event_time_ns
+        ):
+            raise ValueError("credential identity/time ordering is invalid")
+        if self.before == self.after:
+            raise ValueError("unchanged tracked fields are not a credential transition")
+        return self
+
+
 class SystemStatusData(BaseModel):
     hostname: str = Field(min_length=1, max_length=255)
     os: str = Field(min_length=1, max_length=64)
@@ -143,6 +187,12 @@ class ProcessExitedEvent(EventEnvelope):
         return self
 
 
+class ProcessCredentialsChangedEvent(EventEnvelope):
+    event_type: Literal["process.credentials_changed"]
+    source: Literal["process_ebpf_credentials"]
+    data: ProcessCredentialsChangedData
+
+
 CoverageGapCategory = Literal[
     "STORAGE_LIMIT",
     "STORAGE_WRITE_FAILURE",
@@ -156,12 +206,17 @@ CoverageGapCategory = Literal[
     "REALTIME_START_FAILURE",
     "CLOCK_DISCONTINUITY",
     "REALTIME_RECONCILIATION_MISMATCH",
+    "CREDENTIAL_UNSUPPORTED",
+    "CREDENTIAL_PERMISSION_DENIED",
+    "CREDENTIAL_START_FAILURE",
+    "CREDENTIAL_CAPTURE_FAILURE",
+    "CREDENTIAL_RECORD_LOSS",
 ]
 
 
 class TelemetryCoverageGapData(BaseModel):
     gap_id: UUID
-    component: Literal["realtime_process", "local_store", "clock"]
+    component: Literal["realtime_process", "realtime_credentials", "local_store", "clock"]
     category: CoverageGapCategory
     started_at: datetime
     ended_at: datetime
@@ -180,6 +235,11 @@ class TelemetryCoverageGapData(BaseModel):
     def validate_time_range(self) -> Self:
         if self.ended_at < self.started_at:
             raise ValueError("coverage gap end must not precede start")
+        credential_category = self.category.startswith("CREDENTIAL_")
+        if credential_category != (self.component == "realtime_credentials"):
+            raise ValueError("credential gap category and component must agree")
+        if credential_category and self.recovery_mode == "polling":
+            raise ValueError("polling cannot recover credential transition coverage")
         return self
 
 
@@ -222,6 +282,7 @@ TelemetryEvent = Annotated[
     ProcessStartedEvent
     | ProcessExecObservedEvent
     | ProcessExitedEvent
+    | ProcessCredentialsChangedEvent
     | ProcessResourceUsageEvent
     | SystemStatusEvent
     | NetworkListenerEvent

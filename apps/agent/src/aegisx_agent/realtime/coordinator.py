@@ -1,7 +1,7 @@
 import asyncio
 import time
 from collections.abc import Callable, Coroutine
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any, Protocol
 from uuid import UUID
@@ -11,8 +11,10 @@ import structlog
 from aegisx_agent.events import NormalizedEvent, normalize_observation
 from aegisx_agent.local_store import LocalStoreError
 from aegisx_agent.local_types import CoverageGapCategory, RecoveryMode
+from aegisx_agent.realtime.credentials import CredentialCoverageStatus, normalize_credential_record
 from aegisx_agent.realtime.normalization import ClockAnchor, normalize_kernel_record
 from aegisx_agent.realtime.protocol import (
+    CredentialMessage,
     FatalMessage,
     HealthMessage,
     HelloMessage,
@@ -28,6 +30,14 @@ from aegisx_agent.realtime.reconciliation import (
 )
 
 logger = structlog.get_logger(__name__)
+
+CREDENTIAL_GAPS = {
+    "unsupported": CoverageGapCategory.CREDENTIAL_UNSUPPORTED,
+    "permission_denied": CoverageGapCategory.CREDENTIAL_PERMISSION_DENIED,
+    "start_failure": CoverageGapCategory.CREDENTIAL_START_FAILURE,
+    "capture_failure": CoverageGapCategory.CREDENTIAL_CAPTURE_FAILURE,
+    "record_loss": CoverageGapCategory.CREDENTIAL_RECORD_LOSS,
+}
 
 
 class RealtimeMode(StrEnum):
@@ -58,6 +68,7 @@ class CoordinatorStatus:
     produced: int = 0
     consumed: int = 0
     lost: int = 0
+    credentials: CredentialCoverageStatus | None = None
 
 
 class RestartBackoff:
@@ -148,10 +159,13 @@ class ProcessTelemetryCoordinator:
         self._reconciler = PollingReconciler()
         self._realtime_reconciler = RealtimeSnapshotReconciler()
         self._status = CoordinatorStatus(RealtimeState.DISABLED)
+        self._credential_status: CredentialCoverageStatus | None = None
+        self._credential_recovered = False
+        self._pending_credential: NormalizedEvent | None = None
 
     @property
     def status(self) -> CoordinatorStatus:
-        return self._status
+        return replace(self._status, credentials=self._credential_status)
 
     async def run(self, stop_event: asyncio.Event) -> None:
         if self._mode is RealtimeMode.OFF:
@@ -161,6 +175,7 @@ class ProcessTelemetryCoordinator:
         try:
             while not stop_event.is_set():
                 try:
+                    await self._flush_pending_credential()
                     self._status = CoordinatorStatus(RealtimeState.STARTING)
                     source = await self._source_factory()
                     await self._run_session(source, stop_event)
@@ -248,6 +263,14 @@ class ProcessTelemetryCoordinator:
             self._status = CoordinatorStatus(RealtimeState.STOPPING)
             if source is not None:
                 await self._stop_source(source)
+            if self._credential_status is not None:
+                # End an explicit coordinator/service shutdown as unavailable,
+                # not each failed helper attempt. Retry time belongs to the gap.
+                try:
+                    for category in CREDENTIAL_GAPS.values():
+                        await self._store.close_gap(category, RecoveryMode.UNAVAILABLE)
+                except LocalStoreError:
+                    pass
 
     async def _run_session(
         self,
@@ -258,6 +281,23 @@ class ProcessTelemetryCoordinator:
         self._realtime_reconciler = RealtimeSnapshotReconciler()
         self._health_since_reconciliation = 0
         self._last_heartbeat_boottime_ns = 0
+        self._credential_status = None
+        self._credential_recovered = False
+        startup = source.hello.credentials
+        if startup is not None:
+            await self._apply_credential_coverage(
+                CredentialCoverageStatus(
+                    state=startup.state,
+                    reason=startup.reason,
+                    produced=0,
+                    consumed=0,
+                    lost=0,
+                    capture_errors=0,
+                    last_credential_sequence=0,
+                    ring_size=1024 * 1024,
+                ),
+                recover=False,
+            )
         snapshot_task = asyncio.create_task(self._snapshot_provider())
         receive_task: asyncio.Task[HelperMessage] | None = None
         stop_task = asyncio.create_task(stop_event.wait())
@@ -338,6 +378,19 @@ class ProcessTelemetryCoordinator:
                 return_exceptions=True,
             )
             self._reconciliation_task = None
+            if (
+                startup is not None
+                and not stop_event.is_set()
+                and self._credential_status is not None
+                and self._credential_status.state == "active"
+            ):
+                # Keep the outage open across fallback, backoff and failed starts.
+                # Counter values remain last observed, not invented loss totals.
+                self._credential_status = self._credential_status.model_copy(
+                    update={"state": "failed", "reason": "capture_failure"}
+                )
+                self._credential_recovered = False
+                await self._safe_open_gap(CoverageGapCategory.CREDENTIAL_CAPTURE_FAILURE, None)
 
     async def _collect_reconciliation_snapshot(self) -> tuple[ProcessSnapshot, int]:
         snapshot = await self._snapshot_provider()
@@ -348,6 +401,27 @@ class ProcessTelemetryCoordinator:
         source: RealtimeSourceSession,
         message: HelperMessage,
     ) -> bool:
+        if isinstance(message, CredentialMessage):
+            if (
+                source.hello.credentials is None
+                or source.hello.credentials.state != "active"
+                or (
+                    self._credential_status is not None
+                    and self._credential_status.state != "active"
+                )
+            ):
+                raise HelperProtocolError("credential evidence outside active coverage")
+            if self._pending_credential is not None:
+                raise LocalStoreError("previous credential evidence is not committed")
+            self._pending_credential = normalize_credential_record(
+                self._external_device_id, message.record, self._clock_anchor
+            )
+            await self._flush_pending_credential()
+            await source.acknowledge(message.sequence)
+            self._status = replace(
+                self._status, session_id=source.hello.session_id, last_sequence=message.sequence
+            )
+            return False
         if isinstance(message, LifecycleMessage):
             await self._store.enqueue_batch(
                 [
@@ -370,6 +444,12 @@ class ProcessTelemetryCoordinator:
             )
             return False
         if isinstance(message, HealthMessage):
+            if self._pending_credential is not None:
+                raise LocalStoreError("health cannot overtake uncommitted credential evidence")
+            if source.hello.protocol_version == 2 and message.credentials is None:
+                raise HelperProtocolError("v2 health is missing credential coverage")
+            if message.credentials is not None:
+                await self._apply_credential_coverage(message.credentials)
             was_healthy = self._status.state is RealtimeState.REALTIME_HEALTHY
             previous_heartbeat_boottime_ns = self._last_heartbeat_boottime_ns
             if message.boot_id != source.hello.boot_id:
@@ -453,6 +533,37 @@ class ProcessTelemetryCoordinator:
         if isinstance(message, ShutdownAckMessage):
             return False
         raise HelperProtocolError("unexpected helper message")
+
+    async def _flush_pending_credential(self) -> None:
+        pending = self._pending_credential
+        if pending is not None:
+            await self._store.enqueue_batch([pending])
+            self._pending_credential = None
+
+    async def _apply_credential_coverage(
+        self, status: CredentialCoverageStatus, *, recover: bool = True
+    ) -> None:
+        previous = self._credential_status
+        if status.state == "active":
+            if recover and not self._credential_recovered:
+                for category in CREDENTIAL_GAPS.values():
+                    await self._store.close_gap(category, RecoveryMode.REALTIME)
+                self._credential_recovered = True
+        else:
+            if status.reason is None:
+                raise HelperProtocolError("credential failure has no reason")
+            changed = (
+                previous is None
+                or previous.state != status.state
+                or previous.reason != status.reason
+            )
+            lost_delta = status.lost - (previous.lost if previous else 0)
+            if changed or (status.reason == "record_loss" and lost_delta > 0):
+                # Capture errors are observations, not exact missing transition counts.
+                dropped = lost_delta if status.reason == "record_loss" else None
+                await self._store.open_gap(CREDENTIAL_GAPS[status.reason], dropped)
+            self._credential_recovered = False
+        self._credential_status = status
 
     async def _run_fallback_until_retry(self, stop_event: asyncio.Event) -> None:
         self._status = CoordinatorStatus(RealtimeState.POLLING_BASELINE)

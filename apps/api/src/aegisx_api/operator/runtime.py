@@ -18,6 +18,55 @@ _STATES = {
 }
 
 
+def _credential_summary(raw: object) -> str | None:
+    if not isinstance(raw, dict) or set(raw) != {
+        "state",
+        "reason",
+        "produced",
+        "consumed",
+        "lost",
+        "capture_errors",
+        "last_credential_sequence",
+        "ring_size",
+    }:
+        return None
+    for key in (
+        "produced",
+        "consumed",
+        "lost",
+        "capture_errors",
+        "last_credential_sequence",
+        "ring_size",
+    ):
+        if type(raw[key]) is not int or not 0 <= raw[key] <= 2**64 - 1:
+            return None
+    if raw["ring_size"] != 1024 * 1024 or raw["consumed"] > raw["produced"]:
+        return None
+    state, reason = raw["state"], raw["reason"]
+    if state == "active":
+        if reason is not None or raw["lost"] or raw["capture_errors"]:
+            return None
+        return "credentials active"
+    if state == "unavailable":
+        if reason not in {"unsupported", "permission_denied", "start_failure"} or any(
+            raw[key]
+            for key in (
+                "produced",
+                "consumed",
+                "lost",
+                "capture_errors",
+                "last_credential_sequence",
+            )
+        ):
+            return None
+    elif state != "failed" or reason not in {"capture_failure", "record_loss"}:
+        return None
+    return (
+        f"credentials {state}: {reason} · reported lost={raw['lost']} "
+        f"errors={raw['capture_errors']}"
+    )
+
+
 def runtime_summary(path: Path | None, *, now: datetime | None = None) -> str:
     unavailable = "Local agent status unavailable or stale"
     if path is None:
@@ -34,7 +83,7 @@ def runtime_summary(path: Path | None, *, now: datetime | None = None) -> str:
         if (
             not isinstance(payload, dict)
             or type(payload.get("schema_version")) is not int
-            or payload.get("schema_version") != 1
+            or payload.get("schema_version") not in {1, 2}
         ):
             return unavailable
         pid = payload["pid"]
@@ -68,6 +117,12 @@ def runtime_summary(path: Path | None, *, now: datetime | None = None) -> str:
         )
         if delivery_label is None:
             return unavailable
-        return f"{_STATES[state]} · reported lost={lost} · {delivery_label}"
+        credentials = "credentials unknown (legacy runtime)"
+        if payload["schema_version"] == 2:
+            credential_status = _credential_summary(payload.get("credentials"))
+            if credential_status is None:
+                return unavailable
+            credentials = credential_status
+        return f"{_STATES[state]} · reported lost={lost} · {delivery_label} · {credentials}"
     except (OSError, ValueError, TypeError, KeyError):
         return unavailable

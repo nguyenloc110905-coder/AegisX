@@ -52,7 +52,16 @@ def _detection(device_id: object, event: Event, rule_id: str) -> Detection:
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_status_and_dry_run_are_read_only_and_protect_higher_order_evidence() -> None:
+@pytest.mark.parametrize(
+    "family,source",
+    [
+        ("process.started", "process_collector"),
+        ("process.credentials_changed", "process_ebpf_credentials"),
+    ],
+)
+async def test_status_and_dry_run_are_read_only_and_protect_higher_order_evidence(
+    family: str, source: str
+) -> None:
     database_url = os.getenv("AEGISX_TEST_POSTGRES_URL")
     if database_url is None:
         pytest.skip("AEGISX_TEST_POSTGRES_URL is not configured")
@@ -81,15 +90,11 @@ async def test_status_and_dry_run_are_read_only_and_protect_higher_order_evidenc
             standalone_detection = _detection(device.id, deletable, "OLD_STANDALONE")
             recent = _event(device.id, "process.resource_usage", recent_metric)
             unknown = _event(device.id, "future.unknown", old)
-            candidate_direct = _event(device.id, "process.started", old, source="process_collector")
-            candidate_indirect = _event(
-                device.id, "process.started", old, source="process_collector"
-            )
+            candidate_direct = _event(device.id, family, old, source=source)
+            candidate_indirect = _event(device.id, family, old, source=source)
             candidate_detection = _detection(device.id, candidate_indirect, "CANDIDATE_LINKED")
-            incident_direct = _event(device.id, "process.started", old, source="process_collector")
-            incident_indirect = _event(
-                device.id, "process.started", old, source="process_collector"
-            )
+            incident_direct = _event(device.id, family, old, source=source)
+            incident_indirect = _event(device.id, family, old, source=source)
             incident_detection = _detection(device.id, incident_indirect, "INCIDENT_LINKED")
             session.add_all(
                 [
@@ -150,9 +155,7 @@ async def test_status_and_dry_run_are_read_only_and_protect_higher_order_evidenc
 
         metric = next(rule for rule in report.rules if rule.event_type == "process.resource_usage")
         process = next(
-            rule
-            for rule in report.rules
-            if rule.event_type == "process.started" and rule.source == "process_collector"
+            rule for rule in report.rules if rule.event_type == family and rule.source == source
         )
         assert metric.deletable_events == 1
         assert metric.deletable_detections == 1

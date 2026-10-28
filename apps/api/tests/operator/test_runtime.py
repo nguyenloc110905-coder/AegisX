@@ -7,6 +7,63 @@ import pytest
 from aegisx_api.operator.runtime import runtime_summary
 
 
+@pytest.mark.parametrize(
+    "state,reason,lost,errors,label",
+    [
+        ("active", None, 0, 0, "credentials active"),
+        ("unavailable", "unsupported", 0, 0, "credentials unavailable: unsupported"),
+        ("unavailable", "permission_denied", 0, 0, "credentials unavailable: permission_denied"),
+        ("failed", "record_loss", 2, 0, "credentials failed: record_loss"),
+        ("failed", "capture_failure", 0, 1, "credentials failed: capture_failure"),
+    ],
+)
+def test_runtime_v2_reports_credentials_independently(
+    tmp_path, state, reason, lost, errors, label
+) -> None:
+    path = tmp_path / "runtime.json"
+    now = datetime.now(UTC)
+    payload = {
+        "schema_version": 2,
+        "pid": os.getpid(),
+        "updated_at": now.isoformat(),
+        "state": "REALTIME_HEALTHY",
+        "lost": 0,
+        "delivery": "delivered",
+        "credentials": {
+            "state": state,
+            "reason": reason,
+            "produced": 0,
+            "consumed": 0,
+            "lost": lost,
+            "capture_errors": errors,
+            "last_credential_sequence": 0,
+            "ring_size": 1024 * 1024,
+        },
+    }
+    path.write_text(json.dumps(payload))
+    summary = runtime_summary(path, now=now)
+    assert "Enhanced realtime healthy" in summary
+    assert label in summary
+    assert "unavailable or stale" in runtime_summary(path, now=now + timedelta(seconds=16))
+
+
+def test_runtime_v1_cannot_claim_credential_health(tmp_path) -> None:
+    path = tmp_path / "runtime.json"
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "pid": os.getpid(),
+                "updated_at": datetime.now(UTC).isoformat(),
+                "state": "REALTIME_HEALTHY",
+                "lost": 0,
+                "delivery": "delivered",
+            }
+        )
+    )
+    assert "credentials unknown" in runtime_summary(path)
+
+
 def test_runtime_requires_fresh_live_process_and_rejects_invalid_state(tmp_path) -> None:
     path = tmp_path / "runtime.json"
     now = datetime.now(UTC)

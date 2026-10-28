@@ -2,6 +2,7 @@ import argparse
 import sys
 from collections.abc import Sequence
 
+from aegisx_launcher.credentials import CredentialManager
 from aegisx_launcher.operator import COMMANDS, run_operator
 from aegisx_launcher.project import ProjectDiscoveryError, find_project_root, select_env_file
 from aegisx_launcher.realtime import RealtimeManager
@@ -39,6 +40,10 @@ def _parser() -> argparse.ArgumentParser:
             "realtime-status",
             "realtime-enable",
             "realtime-disable",
+            "credentials-check",
+            "credentials-status",
+            "credentials-enable",
+            "credentials-disable",
             *COMMANDS,
         ),
         default="run",
@@ -88,6 +93,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--foreground applies only to run")
     if arguments.follow and arguments.command != "logs":
         parser.error("--follow applies only to logs")
+    if arguments.command.startswith("credentials-") and (
+        arguments.apply
+        or arguments.dry_run
+        or (arguments.yes and arguments.command.endswith(("-check", "-status")))
+    ):
+        parser.error("credential commands accept only --yes for explicit enable/disable")
     service_commands = {
         "start",
         "restart",
@@ -142,15 +153,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"[failed] {error}", file=sys.stderr)
         return 1
 
-    if arguments.command.startswith("realtime-"):
-        realtime = RealtimeManager(root)
-        if arguments.command == "realtime-check":
+    if arguments.command.startswith(("realtime-", "credentials-")):
+        realtime = (
+            CredentialManager(root)
+            if arguments.command.startswith("credentials-")
+            else RealtimeManager(root)
+        )
+        if arguments.command.endswith("-check"):
             return realtime.check()
-        if arguments.command == "realtime-status":
+        if arguments.command.endswith("-status"):
             return realtime.status()
         try:
             with LauncherState.default():
-                if arguments.command == "realtime-enable":
+                if arguments.command.endswith("-enable"):
                     return realtime.enable(
                         confirmed=arguments.yes,
                         interactive=sys.stdin.isatty(),

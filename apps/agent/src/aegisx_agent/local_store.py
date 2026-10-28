@@ -34,6 +34,11 @@ SCHEMA_VERSION = 3
 MAX_COVERAGE_GAPS = 1000
 
 _GAP_REASONS = {
+    CoverageGapCategory.CREDENTIAL_UNSUPPORTED: "credential telemetry is unsupported",
+    CoverageGapCategory.CREDENTIAL_PERMISSION_DENIED: "credential telemetry permission was denied",
+    CoverageGapCategory.CREDENTIAL_START_FAILURE: "credential collector failed to start",
+    CoverageGapCategory.CREDENTIAL_CAPTURE_FAILURE: "credential capture coverage failed",
+    CoverageGapCategory.CREDENTIAL_RECORD_LOSS: "credential ring buffer lost records",
     CoverageGapCategory.STORAGE_LIMIT: "local telemetry storage limit reached",
     CoverageGapCategory.STORAGE_WRITE_FAILURE: "local telemetry storage write failed",
     CoverageGapCategory.CLOCK_REGRESSION: "local clock moved backwards",

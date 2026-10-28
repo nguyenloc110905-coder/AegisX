@@ -13,7 +13,11 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 - PostgreSQL 17 development service through Compose.
 - FastAPI liveness/readiness, Linux device registration, bearer-token authentication, and typed idempotent telemetry ingestion.
-- Async SQLAlchemy Device/Event/Detection/CorrelationCandidate/Incident persistence and seven Alembic migrations.
+- Async SQLAlchemy Device/Event/Detection/CorrelationCandidate/Incident persistence and eight Alembic migrations.
+- Migration0008 aligns the historical doubled realtime check names with the Event
+  model by reversible metadata-only renames; existing evidence/check semantics stay
+  intact, with bounded locks and transactional refusal of ambiguous/missing,
+  wrong-type, unvalidated or nonstandard-predicate named checks.
 - Linux system snapshots plus process and network transition collectors; high-volume process
   resource and network observation Events are opt-in and disabled by default.
 - Agent normalization, registration, local identity/credential persistence, async-adapted schema-v3
@@ -52,6 +56,21 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 - CLI `watch` samples bounded summaries every5seconds after each completed read; lists/details
   remain ordinary independent reads. A private agent runtime heartbeat
   reports actual local realtime/polling/fallback state, with bounded validation and freshness checks.
+
+- Credential-change experimental foundation (verified on feature branch only): separate checked task-scoped CO-RE
+  collector and explicit AGXR2 framing have passed Task1's native Fedora VM gate,
+  including PID reuse, namespace/thread cases and injected failures. Agent strict v2
+  parsing/normalization, independent coverage, durable journal-before-ACK, pending-write
+  retry and fail-closed consent consumer now exist on the feature branch. A real VM
+  ordinary-user agent/source/SQLite reopen-and-replay test passes. Typed API ingestion,
+  low/10 `EFFECTIVE_UID_ZERO_TRANSITION`, exact Event evidence projection and source-aware
+  policy-v3 SECURITY30day retention are implemented/tested on the branch, including
+  dedicated PostgreSQL replay/failure isolation. Separate credential consent commands,
+  both-receipt/config rollback and runtime2 component visibility are implemented.
+  Native offline/reopen/replay/backend acceptance and a read-only PostgreSQL audit
+  passed; fresh review's outage-accounting defect is fixed with six real-SQLite
+  regressions and full host/VM agent verification. Feature branch published; no main/host
+  rollout. See [pipeline acceptance](validation/2026-10-28-credential-change.md).
 
 ### Partially implemented
 

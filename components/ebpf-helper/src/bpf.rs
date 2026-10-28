@@ -6,9 +6,149 @@ use std::sync::{Arc, Mutex};
 use libbpf_rs::{Link, MapCore, MapFlags, Object, ObjectBuilder, RingBuffer, RingBufferBuilder};
 use thiserror::Error;
 
+use crate::credentials::BpfCredentialRecord;
 use crate::probe::{BpfLifecycleRecord, validate_ring_size};
 
 const BPF_OBJECT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/process_lifecycle.bpf.o"));
+const CREDENTIAL_OBJECT: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/credential_changes.bpf.o"));
+pub const CREDENTIAL_RING_BYTES: u64 = 1024 * 1024;
+
+#[derive(Debug, Default, Clone, Copy)]
+pub struct CredentialCounters {
+    pub produced: u64,
+    pub consumed: u64,
+    pub lost: u64,
+    pub capture_errors: u64,
+}
+
+/// None means malformed kernel evidence: the entire transport must fail closed.
+pub fn credential_failure_category(error: &CollectorError) -> Option<&'static str> {
+    match error {
+        CollectorError::MalformedRecord => None,
+        _ => Some("capture_failure"),
+    }
+}
+
+pub struct CredentialCollector {
+    object: Object,
+    _links: Vec<Link>,
+    ring_buffer: RingBuffer<'static>,
+    records: Arc<Mutex<VecDeque<BpfCredentialRecord>>>,
+    malformed: Arc<AtomicBool>,
+    consumed: u64,
+}
+
+impl CredentialCollector {
+    pub fn load_and_attach(ring_bytes: u64) -> Result<Self, CollectorError> {
+        if ring_bytes != CREDENTIAL_RING_BYTES {
+            return Err(CollectorError::InvalidRingSize);
+        }
+        let mut builder = ObjectBuilder::default();
+        let open = builder
+            .open_memory(CREDENTIAL_OBJECT)
+            .map_err(CollectorError::Open)?;
+        let object = open.load().map_err(CollectorError::Load)?;
+        let mut links = Vec::new();
+        // Return attaches before entry: no entry is accepted without its return hook.
+        for name in [
+            "aegisx_credential_cleanup",
+            "aegisx_credential_return",
+            "aegisx_credential_entry",
+        ] {
+            let program = object
+                .progs_mut()
+                .find(|program| program.name() == OsStr::new(name))
+                .ok_or(CollectorError::MissingMap)?;
+            links.push(program.attach().map_err(CollectorError::Attach)?);
+        }
+        let records = Arc::new(Mutex::new(VecDeque::new()));
+        let malformed = Arc::new(AtomicBool::new(false));
+        let callback_records = Arc::clone(&records);
+        let callback_malformed = Arc::clone(&malformed);
+        let events = object
+            .maps()
+            .find(|map| map.name() == OsStr::new("events"))
+            .ok_or(CollectorError::MissingMap)?;
+        let mut ring_builder = RingBufferBuilder::new();
+        ring_builder
+            .add(&events, move |data| {
+                let Ok(record) = BpfCredentialRecord::from_ne_bytes(data) else {
+                    callback_malformed.store(true, Ordering::Release);
+                    return -libc::EINVAL;
+                };
+                let Ok(mut queue) = callback_records.lock() else {
+                    return -libc::EOWNERDEAD;
+                };
+                queue.push_back(record);
+                0
+            })
+            .map_err(CollectorError::RingBuffer)?;
+        let ring_buffer = ring_builder.build().map_err(CollectorError::RingBuffer)?;
+        Ok(Self {
+            object,
+            _links: links,
+            ring_buffer,
+            records,
+            malformed,
+            consumed: 0,
+        })
+    }
+
+    pub fn epoll_fd(&self) -> i32 {
+        self.ring_buffer.epoll_fd()
+    }
+
+    pub fn consume(&mut self, maximum: usize) -> Result<Vec<BpfCredentialRecord>, CollectorError> {
+        if maximum == 0 {
+            return Ok(Vec::new());
+        }
+        let result = self.ring_buffer.consume_raw_n(maximum);
+        if self.malformed.swap(false, Ordering::AcqRel) {
+            return Err(CollectorError::MalformedRecord);
+        }
+        if result < 0 {
+            return Err(CollectorError::RingBuffer(
+                libbpf_rs::Error::from_raw_os_error(-result),
+            ));
+        }
+        let mut queue = self
+            .records
+            .lock()
+            .map_err(|_| CollectorError::Synchronization)?;
+        let records: Vec<_> = queue.drain(..).collect();
+        self.consumed = self
+            .consumed
+            .checked_add(records.len() as u64)
+            .ok_or(CollectorError::Synchronization)?;
+        Ok(records)
+    }
+
+    pub fn counters(&self) -> Result<CredentialCounters, CollectorError> {
+        Ok(CredentialCounters {
+            produced: read_object_counter(&self.object, "produced_records")?,
+            consumed: self.consumed,
+            lost: read_object_counter(&self.object, "lost_records")?,
+            capture_errors: read_object_counter(&self.object, "capture_errors")?,
+        })
+    }
+}
+
+fn read_object_counter(object: &Object, name: &str) -> Result<u64, CollectorError> {
+    let map = object
+        .maps()
+        .find(|map| map.name() == OsStr::new(name))
+        .ok_or(CollectorError::MissingMap)?;
+    let value = map
+        .lookup(&0_u32.to_ne_bytes(), MapFlags::ANY)
+        .map_err(CollectorError::Counter)?
+        .ok_or(CollectorError::MissingMap)?;
+    let bytes = value
+        .as_slice()
+        .try_into()
+        .map_err(|_| CollectorError::MissingMap)?;
+    Ok(u64::from_ne_bytes(bytes))
+}
 
 #[derive(Debug, Error)]
 pub enum CollectorError {

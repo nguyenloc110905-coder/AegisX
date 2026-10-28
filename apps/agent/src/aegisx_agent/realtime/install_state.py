@@ -1,9 +1,11 @@
 import hashlib
 import json
+import os
 import stat
+import struct
 from datetime import datetime
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -45,6 +47,65 @@ class ConsentReceipt(BaseModel):
 class RealtimeConfiguration(Protocol):
     realtime_mode: RealtimeMode
     ebpf_helper_path: Path
+
+
+class CredentialConfiguration(RealtimeConfiguration, Protocol):
+    credential_telemetry: bool
+
+
+class CredentialConsentReceipt(ConsentReceipt):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    feature: Literal["credential_changes"]
+
+
+def load_credential_consent_receipt(path: Path) -> CredentialConsentReceipt | None:
+    try:
+        return CredentialConsentReceipt.model_validate_json(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def _exact_credential_capabilities(raw: bytes) -> bool:
+    if len(raw) not in {20, 24}:
+        return False
+    magic, low, inherit_low, high, inherit_high = struct.unpack("<IIIII", raw[:20])
+    revision = magic & 0xFF000000
+    if (magic & 0xFFFFFF) != 1 or (low, inherit_low, high, inherit_high) != (0, 0, 0xC0, 0):
+        return False
+    if revision == 0x02000000:
+        return len(raw) == 20
+    if revision == 0x03000000:
+        return len(raw) == 24 and struct.unpack("<I", raw[20:])[0] == 0
+    return False
+
+
+def resolve_credential_capture(
+    settings: CredentialConfiguration, receipt: CredentialConsentReceipt | None
+) -> bool:
+    if not settings.credential_telemetry or settings.realtime_mode is RealtimeMode.OFF:
+        return False
+    if receipt is None or receipt.helper_path != settings.ebpf_helper_path:
+        return False
+    try:
+        for parent in settings.ebpf_helper_path.parents:
+            details = parent.lstat()
+            if not stat.S_ISDIR(details.st_mode) or details.st_uid != 0 or details.st_mode & 0o022:
+                return False
+        descriptor = os.open(settings.ebpf_helper_path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        with os.fdopen(descriptor, "rb") as stream:
+            details = os.fstat(stream.fileno())
+            if not stat.S_ISREG(details.st_mode) or details.st_uid != 0 or details.st_mode & 0o022:
+                return False
+            if not _exact_credential_capabilities(
+                os.getxattr(stream.fileno(), "security.capability")
+            ):
+                return False
+            digest = hashlib.sha256()
+            while chunk := stream.read(1024 * 1024):
+                digest.update(chunk)
+            return digest.hexdigest() == receipt.helper_sha256
+    except OSError:
+        return False
 
 
 def load_consent_receipt(path: Path) -> ConsentReceipt | None:

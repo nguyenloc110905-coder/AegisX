@@ -47,6 +47,9 @@ class AgentSettings(BaseSettings):
         default=RealtimeMode.OFF,
         validation_alias="AEGISX_REALTIME_MODE",
     )
+    credential_telemetry: bool = Field(
+        default=False, validation_alias="AEGISX_CREDENTIAL_TELEMETRY"
+    )
     ebpf_helper_path: Path = Field(
         default=Path("/usr/libexec/aegisx/aegisx-ebpf-helper"),
         validation_alias="AEGISX_EBPF_HELPER_PATH",

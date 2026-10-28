@@ -20,6 +20,14 @@ _REALTIME_CATEGORIES = frozenset(
 
 
 def _component(category: CoverageGapCategory) -> str:
+    if category in {
+        CoverageGapCategory.CREDENTIAL_UNSUPPORTED,
+        CoverageGapCategory.CREDENTIAL_PERMISSION_DENIED,
+        CoverageGapCategory.CREDENTIAL_START_FAILURE,
+        CoverageGapCategory.CREDENTIAL_CAPTURE_FAILURE,
+        CoverageGapCategory.CREDENTIAL_RECORD_LOSS,
+    }:
+        return "realtime_credentials"
     if category in _REALTIME_CATEGORIES:
         return "realtime_process"
     if category in {

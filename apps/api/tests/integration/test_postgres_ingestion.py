@@ -41,10 +41,10 @@ def test_realtime_identity_migration_round_trip_on_postgresql() -> None:
         assert result.returncode == 0, result.stdout + result.stderr
         return result.stdout + result.stderr
 
-    alembic("upgrade", "0007_realtime_process_identity")
+    alembic("upgrade", "head")
     alembic("downgrade", "0006_event_retention_index")
-    alembic("upgrade", "0007_realtime_process_identity")
-    assert "0007_realtime_process_identity" in alembic("current")
+    alembic("upgrade", "head")
+    assert "0008_realtime_check_names" in alembic("current")
 
 
 @pytest.mark.integration

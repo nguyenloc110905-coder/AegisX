@@ -1,5 +1,15 @@
 # Execution Behavior Pack — bounded first slice
 
+## Separate optional credential signal
+
+The experimental credential branch adds `EFFECTIVE_UID_ZERO_TRANSITION` (low/10)
+from complete `process.credentials_changed`/`process_ebpf_credentials` facts only.
+This is not inferred from an exec path, executable name or a failed setuid syscall.
+It requires nonzero→zero EUID in the same initial user namespace, with complete task
+identity and matched commit timestamps. Authorized tools are not automatically
+allowlisted by name and legitimate matches remain low. No Incident/block policy.
+Existing execution-path rules and lifecycle-only opt-in behavior are unchanged.
+
 ## What it detects
 
 These are deterministic context signals, not malware verdicts. They only evaluate

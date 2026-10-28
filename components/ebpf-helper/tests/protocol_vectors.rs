@@ -5,6 +5,39 @@ use serde::Deserialize;
 use serde_json::Value;
 use serde_json::json;
 
+#[test]
+fn v2_framing_is_explicit_and_v1_rejects_credentials_and_mixed_versions() {
+    use aegisx_ebpf_helper::protocol::{
+        CREDENTIAL_CHANGE, decode_packet_version, encode_packet_version,
+    };
+    let snapshot = json!({"ruid":1000,"euid":1000,"suid":1000,"fsuid":1000,
+        "rgid":1000,"egid":1000,"sgid":1000,"fsgid":1000,
+        "user_namespace_inum":4026531837_u32,"user_namespace_level":0});
+    let mut after = snapshot.clone();
+    after["euid"] = json!(0);
+    let payload = json!({"session_id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        "sequence":1,"boot_id":"11111111-2222-3333-4444-555555555555",
+        "tgid":42,"tid":43,"process_start_time_ns":100,"task_start_time_ns":200,
+        "kernel_entry_time_ns":300,"kernel_event_time_ns":400,
+        "before":snapshot,"after":after,"observed_fields_version":1,
+        "subject_scope":"task","capture_method":"commit_creds_fexit"});
+    assert!(encode_packet(CREDENTIAL_CHANGE, &payload).is_err());
+    let encoded = encode_packet_version(2, CREDENTIAL_CHANGE, &payload).unwrap();
+    assert_eq!(&encoded[..8], b"AGXR\0\x02\0\x08");
+    assert!(decode_packet(&encoded).is_err());
+    assert_eq!(decode_packet_version(2, &encoded).unwrap().payload, payload);
+    assert!(decode_packet_version(1, &encoded).is_err());
+    let mut invalid = payload.clone();
+    invalid["before"].as_object_mut().unwrap().remove("euid");
+    assert!(encode_packet_version(2, CREDENTIAL_CHANGE, &invalid).is_err());
+    invalid = payload.clone();
+    invalid["after"] = invalid["before"].clone();
+    assert!(encode_packet_version(2, CREDENTIAL_CHANGE, &invalid).is_err());
+    invalid = payload.clone();
+    invalid["argv"] = json!("do not accept extra evidence");
+    assert!(encode_packet_version(2, CREDENTIAL_CHANGE, &invalid).is_err());
+}
+
 #[derive(Deserialize)]
 struct GoldenFile {
     protocol_version: u16,
@@ -17,6 +50,64 @@ struct GoldenVector {
     message_type: u16,
     payload: Value,
     packet_hex: String,
+}
+
+#[test]
+fn v2_vectors_roundtrip_without_changing_v1_golden_contract() {
+    use aegisx_ebpf_helper::protocol::{decode_packet_version, encode_packet_version};
+    let golden: GoldenFile =
+        serde_json::from_str(include_str!("../protocol/golden-v2.json")).unwrap();
+    assert_eq!(golden.protocol_version, 2);
+    for vector in golden.vectors {
+        let packet = hex::decode(vector.packet_hex).unwrap();
+        let decoded = decode_packet_version(2, &packet).unwrap();
+        assert_eq!(decoded.message_type, vector.message_type, "{}", vector.name);
+        assert_eq!(decoded.payload, vector.payload, "{}", vector.name);
+        assert_eq!(
+            encode_packet_version(2, vector.message_type, &vector.payload).unwrap(),
+            packet,
+            "{}",
+            vector.name
+        );
+        assert!(decode_packet(&packet).is_err(), "{}", vector.name);
+    }
+}
+
+#[test]
+fn v2_hello_and_health_reject_unknown_fields_and_inconsistent_coverage() {
+    use aegisx_ebpf_helper::protocol::encode_packet_version;
+    let golden: GoldenFile =
+        serde_json::from_str(include_str!("../protocol/golden-v2.json")).unwrap();
+    let hello = golden
+        .vectors
+        .iter()
+        .find(|v| v.name == "hello_credentials_active")
+        .unwrap();
+    let health = golden
+        .vectors
+        .iter()
+        .find(|v| v.name == "health_components_separate")
+        .unwrap();
+    for vector in [hello, health] {
+        let mut extra = vector.payload.clone();
+        extra["untrusted"] = json!(true);
+        assert!(encode_packet_version(2, vector.message_type, &extra).is_err());
+        let mut inconsistent = vector.payload.clone();
+        inconsistent["credentials"]["reason"] = json!("unsupported");
+        assert!(encode_packet_version(2, vector.message_type, &inconsistent).is_err());
+        let mut missing_reason = vector.payload.clone();
+        missing_reason["credentials"]
+            .as_object_mut()
+            .unwrap()
+            .remove("reason");
+        assert!(encode_packet_version(2, vector.message_type, &missing_reason).is_err());
+    }
+    let mut bad = health.payload.clone();
+    bad["credentials"]["consumed"] = json!(2);
+    assert!(encode_packet_version(2, 5, &bad).is_err());
+    bad = health.payload.clone();
+    bad["credentials"]["last_credential_sequence"] = json!(3);
+    assert!(encode_packet_version(2, 5, &bad).is_err());
 }
 
 #[test]

@@ -284,7 +284,7 @@ def test_data_status_contains_counts_and_no_raw_payload(tmp_path: Path) -> None:
 
     status = store.data_status()
 
-    assert status.policy_version == 2
+    assert status.policy_version == 3
     assert status.schema_version == 3
     assert status.event_count == 2
     assert status.pending_count == 0
@@ -399,6 +399,37 @@ def test_journal_persists_source_aware_process_priority(tmp_path: Path) -> None:
     assert store._connection.execute(
         "SELECT event_id, priority FROM local_events ORDER BY sequence"
     ).fetchall() == [(FIRST_ID, "BULK"), (SECOND_ID, "SECURITY")]
+    store.close()
+
+
+def test_credentials_security_retention_requires_ack_and_inclusive_thirty_days(
+    tmp_path: Path,
+) -> None:
+    store = make_store(tmp_path / "credentials.sqlite3")
+    ids = [f"00000000-0000-0000-0000-{index:012d}" for index in range(1, 5)]
+    for id_ in ids:
+        store.enqueue(
+            [
+                event(id_, "process.credentials_changed").model_copy(
+                    update={"source": "process_ebpf_credentials"}
+                )
+            ]
+        )
+    store.acknowledge(ids[:2])
+    cutoff = FIXED_TIME + timedelta(days=30)
+    # A later recorded time is not eligible at the exact 30-day boundary.
+    store._connection.execute(
+        "UPDATE local_events SET recorded_at = ? WHERE event_id = ?",
+        ((FIXED_TIME + timedelta(microseconds=1)).isoformat(), ids[1]),
+    )
+    store._connection.commit()
+    store.quarantine([ids[3]], "http_422")
+    assert store.prune(cutoff).deleted_events == 1
+    assert store.delivery_state(ids[0]) is None
+    assert store.delivery_state(ids[1]) is DeliveryState.ACKED
+    assert store.delivery_state(ids[2]) is DeliveryState.PENDING
+    assert store.delivery_state(ids[3]) is DeliveryState.QUARANTINED
+    assert store.prune(cutoff).deleted_events == 0
     store.close()
 
 

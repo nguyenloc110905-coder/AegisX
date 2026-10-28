@@ -1,0 +1,5 @@
+--- a/bpf/credential_changes.bpf.c
++++ b/bpf/credential_changes.bpf.c
+@@ -100,1 +100,1 @@
+-SEC("fentry/commit_creds")
++SEC("fentry/aegisx_deliberately_missing_credential_hook")

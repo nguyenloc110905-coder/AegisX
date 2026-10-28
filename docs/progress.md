@@ -1,5 +1,240 @@
 # Progress
 
+## Credential operational/portability follow-up — 2026-10-28
+
+Approved continuous verification advanced beyond the earlier review gate. Separate
+schema-alignment fix is published, independently reviewed/corrected and merged into
+credential foundation; combined API304passed plus separate native audit1passed,
+agent288, launcher166, Rust29; Ruff/mypy/Compose/foundation passed. Alembic0008
+repairs the prior name drift without modifying0007 or deleting evidence.
+
+Real Fedora sudo/PAM install, ordinary-user background/API/Podman-PostgreSQL startup,
+credential-active runtime, failed-upgrade receipt/env/helper rollback, feature-only
+disable, service/helper uninstall and evidence preservation passed. Temporary guest
+account rights were restored and VM powered off. Same helper passed native v1,
+credential support and normal/extended capture on Ubuntu24.04/kernel6.8 without
+changing AppArmor settings; Fedora kernel6.19 retains complete pipeline acceptance.
+These are bounded tests, not every-platform or malware efficacy certification.
+
+Details, exact checks and remaining limitations:
+`docs/validation/2026-10-28-operational-portability.md`. Main integration verification
+follows separately; daily-host helper/privileges/service/database have not changed.
+Older handoff sections below describe their historical checkpoints, not current gates.
+
+## Credential foundation handoff — 2026-10-28
+
+Full API suite passes288tests, including real PostgreSQL17 integration and a separate
+read-only audit of native VM evidence. Agent288passed/1native opt-in skipped in the
+ordinary suite; the native VM case passed separately. Launcher166passed on host/VM;
+Rust29passed, fmt/clippy, all three project Ruff/strict mypy checks, Compose config,
+foundation and whitespace checks pass. Alembic current/heads match0007; **alembic
+check fails known pre-existing double-prefix constraint-name drift**, not counted pass.
+
+Final isolated native pipeline:5credential/12total Events, exact durable reopen,
+refused-network buffering, idempotent local/backend replay,2low/10 Detections,
+zero Candidate/Incident. Native report and remaining limits:
+`docs/validation/2026-10-28-credential-change.md`. First attempts exposed test staging/
+database isolation issues; they were fixed/rerun, not hidden with looser assertions.
+One fresh whole-branch review found an Important credential-outage duration bug;
+the single fix pass added six real-SQLite RED→GREEN regressions spanning retry/start
+failures and explicit shutdown. Full host and VM agent suites now each pass288tests;
+API288, launcher166 and Rust29 pass again. No further Critical/Important finding
+was reported in that review. Feature branch published and remote SHA checked at
+4784063fe73ff821df368cc97b76572236cba134 before this documentation follow-up;
+the final documentation head is pushed/checked separately. No daily-host helper replacement,
+main merge, broad privilege, malware execution or new blocking policy.
+
+All five approved tasks are implemented and their bounded verification is recorded.
+The whole repository is NOT declared universally green: old Alembic name drift,
+second-distro/kernel acceptance and interactive sudo/PAM installation remain limits.
+Raw private logs/reports are retained under
+`~/.local/state/aegisx-lab/credential-vm-20261028/credential-foundation-evidence/`.
+Worktree stays for review; next authority gate is user review before main/host activation.
+
+## Credential plan Task4 consent and visibility — 2026-10-28
+
+The experimental branch adds `credentials-check/status/enable/disable`, separate
+hash-bound consent, launcher-lock exclusion, config rollback and both-receipt/helper
+rollback on failed upgrade. Default lifecycle-only installation never renews
+credential consent. Disable preserves lifecycle, journal, identity and backend data.
+Read-only check/status do not invoke sudo/start/migrate. Preliminary check is NOT
+native support proof. Status/watch now distinguish legacy credential-unknown from
+v2 active/unavailable/failed and preserve independent lifecycle health.
+
+Native support proof passed in the authorized guest: ordinary Python creates one
+owned user-namespace child and verifies an actual credential frame/healthy counters,
+post-initialization capability drop and graceful shutdown. No host-root gain; hosts
+denying this proof fail closed rather than widening privileges. Launcher166tests
+pass on host and VM, including executable filesystem rollback tests; full privileged
+interactive installer UX is not claimed by these simulated-capability transaction tests.
+Daily host helper/config/service remain unchanged. Final full pipeline, documentation
+and fresh review remain Task5; this branch is not yet a completed feature release.
+
+## Credential plan Task3 backend/evidence boundary — 2026-10-28
+
+Strict `process.credentials_changed` ingestion and a pure default rule
+`EFFECTIVE_UID_ZERO_TRANSITION` now exist on the experimental feature branch.
+Only nonzero→zero EUID with complete task identities/times in the same initial
+user namespace matches; low severity/score10, authorization unknown. Drops,
+namespace changes/root, already-zero and malformed evidence do not match.
+No automatic Candidate, Incident or response policy was added. Existing promoted
+process columns are reused; no database migration is needed.
+
+Read-only filtered Event lists and `show event` expose a bounded typed
+`credential_change` projection, never arbitrary data/metadata. Local/server
+retention policies are version3: exact source/type SECURITY30days, existing ACK,
+age and higher-order evidence protection unchanged. Credential gaps cannot claim
+polling recovery. Full API suite with a separate migrated PostgreSQL17 container:
+274passed; agent282passed/1native opt-in skip; Ruff/strict mypy verified separately.
+The dedicated integration test verifies replay, low-only interpretation, exact
+Event links, CLI JSON, and authoritative evidence surviving correlation failure.
+This is not a release: opt-in installation/status and final native pipeline remain.
+
+## Credential plan Task2 agent boundary — 2026-10-28
+
+The experimental feature branch now has strict AGXR2 credential parsing, task-scoped
+deterministic normalization, a separate coverage component, and SQLite commit-before-ACK.
+Credential evidence never mutates process membership or lifecycle reconciliation fences.
+Failed writes retain one bounded pending Event and retry it before another helper session;
+HEALTH cannot acknowledge past that failed write. This pending slot is memory-only:
+process death while storage is unavailable cannot be promised lossless. Durable journal
+rows survive reopen/replay and preserve quarantine behavior.
+
+Native VM acceptance passed through the real ordinary-user Python source and SQLite
+journal: expected main/nonleader UID changes, zero reported loss/errors, exact reopen,
+and replay idempotency. Final host and guest agent suites each passed281tests with
+the native opt-in case skipped separately; the dedicated native case passed1test.
+Ruff format/check, strict mypy and whitespace checks pass.
+Capture defaults OFF and requires separate hash-bound feature consent plus exact
+root-owned helper capability validation. Receipt consumer was pulled forward from Task4;
+no credential enable CLI, backend rule, deployment or host helper update exists yet.
+
+## Credential plan Task1 native gate passed — 2026-10-28
+
+The complete normal/extended/PID-reuse/pending-overflow/reentry/read-fault/
+unsupported-hook/ring-loss matrix passes in the authorized Fedora guest, including
+separate counts/watermarks, post-attach capability drop and graceful shutdown.
+Legacy v1 proof also passes. Rust29tests, fmt/clippy, strict C/shell syntax, release,
+foundation and whitespace checks pass. Future ACK regression was mutation-checked:
+removing the transmitted-sequence guard fails, restoring it passes.
+
+Task1 is a standalone native helper acceptance, NOT completed agent/API credential
+functionality or malware efficacy. Evidence and limitations are recorded in
+`docs/validation/2026-10-28-credential-helper-acceptance.md`. The daily host's helper,
+service and user changes remain untouched. Proceed to the approved Task2 durable
+agent protocol/journal boundary; capture remains off until matching explicit consent.
+
+## VM campaign: high-load transport defect repaired — 2026-10-28
+
+Sequential VM validation continued on the isolated credential feature branch.
+Namespace/thread/exec/leader-exit cases, pending collision cleanup, native read-fault,
+missing-hook isolation and ring overflow have now passed individual scenarios.
+These are capture/failure proofs, not malware classification or whole-feature release.
+
+Actual PID reuse under a temporarily reduced guest-only PID limit exposed a real
+duplex deadlock: a blocking helper send could wait on the receiver while that
+receiver waited to send its ACK. A small-socket Rust regression reproduced failure;
+bounded nonblocking sends now drain/validate controls without advancing ACK state
+out of order. Future/unsent ACKs are rejected and stalled sends time out visibly.
+The same native PID-reuse workload passes after the fix, with complete separated
+incarnations and no reported ring loss. Guest PID limit restored; host unchanged.
+Rust28tests, clippy and release build pass. The complete Task1 matrix is being rerun;
+Task2 remains gated. No agent/API rollout, rules expansion or host helper update.
+
+## Credential helper native slice — 2026-10-28 (Task 1 still incomplete)
+
+User installed the disclosed build/VM packages; the earlier preflight blocker is
+resolved. An ordinary-user QEMU/KVM disposable Fedora44 guest is prepared, with
+private overlay/dedicated SSH key and loopback-only inbound SSH. No host directory
+or application identity/token is shared. Daily-host helper and service unchanged.
+
+Implemented an isolated optional credential BPF object, checked scalar snapshots,
+task identity/pending bound/exit cleanup,128byte decoder, explicit v2 framing and
+credential metadata, separate counters, shared bounded ACK and opt-in environment.
+Credential-off v1 golden vectors remain unchanged. Backend/agent/consent integration
+is NOT implemented and this branch must not be deployed as a finished feature.
+
+Rust27tests pass; fmt/clippy/release build pass. In guest6.19.10-300.fc44.x86_64,
+the installed candidate with exactly CAP_BPF,CAP_PERFMON passed the unchanged v1
+128process proof and captured five expected native UID transitions, including a
+non-leader task. No-op/denied gain generated no false transition. Effective/permitted/
+inheritable/ambient capabilities were zero after initialization. A separate native
+8192entry pending-map overflow test marked credentials failed without inventing
+evidence; lifecycle remained active. This is capture proof, NOT malware detection
+or efficacy certification. Details/remaining gates:
+`docs/validation/2026-10-28-credential-native-slice.md`.
+
+Task1 is not complete: native reentry/read-fault/namespace/de-thread/ring-saturation,
+unsupported-component isolation and fuller mixed-stream acceptance remain. Task2
+has NOT started; do not infer the full native feasibility gate from the smoke tests.
+
+## Credential execution preflight — 2026-10-28
+
+User approved the implementation plan; isolated branch
+`feature/credential-change-foundation` created fromaaecf7e. Task1 preflight found
+Rust/BTF/KVM device, but Clang/bpftool and qemu-kvm/libvirt tooling are not installed
+and no disposable VM is identified. No source implementation, build/test claim,
+new privilege, helper replacement or VM fixture was made. Task1 remains incomplete;
+Task2 is not started. Toolchain/authorized VM setup needs user direction. Details:
+`docs/validation/2026-10-28-credential-preflight.md`. Execution-parser heading
+format corrected mechanically; approved task scope unchanged.
+
+## Credential-change implementation plan — 2026-10-27
+
+User approved the design in chat. Saved/self-reviewed
+`docs/superpowers/plans/2026-10-27-credential-change-foundation.md`: five task-level
+deliverables, inline execution with one final independent review, preserving the
+current method. Native optional-helper feasibility in an identified disposable VM
+is Task1's hard gate before agent/backend work. No authorized VM is assumed from
+mere tool availability. Same CAP_BPF,CAP_PERFMON ceiling; no daily-host activation.
+
+Plan fixes AGXR2 framing/payload/counter/ACK boundaries,128byte credential ABI,
+8192pending/1MiB credential ring, separate coverage and explicit hash-bound opt-in,
+low10 rule and30day evidence policy. These are planned contracts, not implemented
+capabilities or measured results. Spec status updated to accepted; implementation
+plan awaits user review. Foundation/staged whitespace checks passed; no dependency
+installation, product-source edit or application/native test was run for this
+docs-only task. Existing main worktree/user changes remain untouched.
+
+## Credential-change foundation design — 2026-10-27
+
+Design-only branch `design/credential-change-foundation`, based on main3e665f5.
+Proposed spec: `docs/superpowers/specs/2026-10-27-credential-change-foundation-design.md`.
+Current helper/agent/API/retention contracts and primary Linux credential/CO-RE
+sources were inspected. Proposed matched commit_creds fentry/fexit evidence is
+task-scoped, namespace-aware and separate from process-leader lifecycle membership.
+New protocol2, independent credential coverage and explicit opt-in are review
+gates; cap ceiling remains CAP_BPF,CAP_PERFMON, not a proven attach result.
+
+One independent read-only builder check reported nothing important left unanswered
+for planning. Native hook availability/privilege/portability remain explicit proof
+gates, not completed tests. No source, helper install, service restart, new rights,
+malware/VM fixture or policy/block action was performed. Foundation and staged
+whitespace checks passed for docs-only work; application suites were not rerun.
+That initial spec-review status was superseded by the user approval/plan entry above;
+no native/runtime capability claim follows from design approval.
+## Realtime constraint-name alignment — 2026-10-28
+
+Narrow fix branch adds migration0008_realtime_check_names; historical0007 remains
+unchanged. Existing double-prefixed names are renamed in place to model-canonical
+names, without replacing constraints, columns, Events or Detection evidence links.
+Already-canonical names are accepted; missing/ambiguous states abort transactionally.
+Both directions also reject wrong-type, unvalidated or nonstandard-predicate named
+constraints instead of silently accepting a schema without the required check.
+Lock waiting is bounded5seconds and statement execution30seconds.
+
+Dedicated PostgreSQL17 validation after independent review: full API264passed;
+17 migration cases verify
+linked evidence/identity preservation, both negative timestamp checks, reversible
+downgrade/reupgrade, canonical/ambiguous/missing states, incompatible named
+constraints in both directions, and bounded lock failure. A first overlapping
+test run shared a destructive test DB and is not acceptance evidence; the final
+264-case run used a new dedicated DB sequentially and passed.
+Ruff format/check, strict mypy, current/heads/check pass at0008. The earlier
+constraint-name drift is repaired on this branch, not ignored by comparison filters.
+No live database migration, daily-host helper or service change was performed.
+Separate real VM installer acceptance continues outside this narrow fix.
+
 ## Installed background/realtime safe acceptance — 2026-10-23
 
 On installed main926511c, all11 harmless host capture groups passed:127 process

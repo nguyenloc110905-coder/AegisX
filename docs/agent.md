@@ -2,6 +2,37 @@
 
 Status: realtime process telemetry foundation implemented and verified on supported Linux.
 
+## Optional credential component (feature branch, default OFF)
+
+`AEGISX_CREDENTIAL_TELEMETRY=false` remains the default. Enabling it additionally
+requires `credentials-consent.json` with feature `credential_changes`, version1,
+aware consent time, exact installed helper path/hash. Lifecycle consent does not
+authorize the new component. The agent checks a regular root-owned nonwritable
+helper, safe root-owned parent chain, exact file capabilities CAP_BPF,CAP_PERFMON
+and receipt hash before passing the sole credential opt-in environment variable.
+Python stays unprivileged; no root/CAP_SYS_ADMIN fallback exists.
+
+Canonical credential Events are committed to the existing FULL/WAL SQLite journal
+before ACK. A failed write retains one bounded pending Event in memory and retries
+it before starting another helper session; no HEALTH ACK skips it. This slot is
+not crash-durable when storage itself is unavailable. Already committed evidence
+survives journal reopen/replay, offline delivery and quarantine behavior. Credential
+failure/status is independent of lifecycle; no polling reconstruction is invented.
+An unexpected credential session loss keeps its gap open across fallback/backoff
+and repeated helper-start failures. Only active credential HEALTH closes it as
+realtime recovery; deliberate coordinator/service shutdown finalizes unavailable.
+
+Runtime heartbeat schema2 adds strict credential state/reason/counters. Readers
+accept schema1 as credential-unknown, not active. Missing/stale/malformed heartbeat
+cannot prove health; failure to write this advisory file must not lose evidence.
+
+Installation adds a bounded ordinary-user native proof using one owned private
+user-namespace child, not host-root acquisition. Hosts denying user namespaces fail
+the proof conservatively, even if other credential capture could work. Actual
+root-gain/drop/regain fixtures run only in the explicitly authorized disposable VM.
+Install/config/both-receipt rollback is tested, but automatic recovery after power
+loss mid-install and interactive sudo/PAM compatibility are not claimed verified.
+
 ## Two collection modes
 
 Standard polling is the safe default. Every complete process snapshot is compared with the prior

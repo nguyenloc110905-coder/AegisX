@@ -7,6 +7,8 @@ fn main() {
     println!("cargo:rerun-if-changed=protocol/golden-v1.json");
     println!("cargo:rerun-if-changed=bpf/process_lifecycle.bpf.c");
     println!("cargo:rerun-if-changed=bpf/process_lifecycle.h");
+    println!("cargo:rerun-if-changed=bpf/credential_changes.bpf.c");
+    println!("cargo:rerun-if-changed=bpf/credential_changes.h");
     println!("cargo:rerun-if-changed=/sys/kernel/btf/vmlinux");
     println!("cargo:rerun-if-env-changed=AEGISX_BPFTOOL");
     println!("cargo:rerun-if-env-changed=AEGISX_CLANG");
@@ -42,4 +44,17 @@ fn main() {
         builder.clang(clang);
     }
     builder.build().expect("could not compile CO-RE BPF object");
+
+    let object = output_dir.join("credential_changes.bpf.o");
+    let mut builder = libbpf_cargo::SkeletonBuilder::new();
+    builder
+        .source("bpf/credential_changes.bpf.c")
+        .obj(&object)
+        .clang_args([format!("-I{}", output_dir.display()), "-Ibpf".to_owned()]);
+    if let Some(clang) = env::var_os("AEGISX_CLANG") {
+        builder.clang(clang);
+    }
+    builder
+        .build()
+        .expect("could not compile credential CO-RE BPF object");
 }
