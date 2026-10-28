@@ -454,5 +454,6 @@ The most complete implemented flow is one agent collection cycle through Postgre
 7. `apps/api/src/aegisx_api/schemas/event.py` — authoritative ingest validation.
 8. `apps/api/src/aegisx_api/api/telemetry.py` — request-to-database mapping.
 9. `apps/api/src/aegisx_api/models/device.py` and `models/event.py`.
-10. The four revisions under `apps/api/alembic/versions/`, ending at `0004_correlation_foundation.py`.
+10. The eight revisions under `apps/api/alembic/versions/`, ending at
+    `0008_realtime_check_names.py`; this last revision repairs names without replacing evidence.
 11. Corresponding tests under `apps/agent/tests/` and `apps/api/tests/` to see guaranteed behavior.

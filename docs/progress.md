@@ -25,6 +25,14 @@ zero reported loss/errors), separately from the original worktree-built artifact
 No helper activation on the daily host. Remaining release limits are explicit in
 `docs/validation/2026-10-28-operational-portability.md`.
 
+Final post-merge rerun: API305passed, agent288passed/one native opt-in skip,
+launcher166passed, Rust29passed; all lint/type/format, release, foundation/Compose
+and Alembic0008 checks pass. Read-only daily-host status remains realtime healthy.
+Concrete next detection-quality debt: trailing24h EXEC_FD_PATH produced14014low
+matches in one status snapshot; sampled FD paths alone cannot establish malicious
+execution. Preserve evidence and add trustworthy context before escalating or
+considering blocking. No blind allowlist or new response policy was introduced.
+
 ## Credential operational/portability follow-up — 2026-10-28
 
 Approved continuous verification advanced beyond the earlier review gate. Separate

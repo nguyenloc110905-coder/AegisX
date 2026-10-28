@@ -93,8 +93,8 @@ loopback-only SSH, no host share. AppArmor unprivileged-userns restriction remai
 Private evidence: `~/.local/state/aegisx-lab/ubuntu-2404-20261028/extended-native.json`.
 Fedora prior complete native matrix/pipeline remains in the linked original report.
 
-The final main checkout release build has a different artifact hash (build paths
-are not reproducible here):
+The separate main-checkout release build produced a different artifact hash;
+reproducible builds are not claimed:
 `5df806636d69b602cc80bfd8c1b30ec6e7fbb51262d2b6ebb0adf1b411c3ebb5`.
 That exact binary was installed only in Ubuntu VM and independently passed v1
 128process proof, ordinary-user credential support and the extended10record case,
@@ -130,3 +130,12 @@ coverage gaps rather than claim losslessness. Capturing a credential change does
 not prove authorization, exploit identity or malware. No automatic blocking,
 response actions, AI, notifications or UI were added. Daily-host helper privileges,
 consent, active service and database remain unchanged by these VM checks.
+
+Read-only daily-host status after integration still reported enhanced realtime
+healthy/lost0/successful delivery, with credentials unknown from the unchanged
+legacy helper. Its trailing24h summary had14014low EXEC_FD_PATH matches at the
+08:49UTC snapshot. Ten sampled matches include /dev/fd and /proc/self/fd paths,
+both UID0 and1000; this sample does not establish authorization or real executable
+provenance. Signal quality/context is therefore a concrete next priority, not an
+excuse to block all FD execution or silently delete evidence. No allowlist,
+suppression, attribution or response-policy change was made during this acceptance.
