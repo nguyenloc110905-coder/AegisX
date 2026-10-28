@@ -2,6 +2,43 @@
 
 Status: schema version 1 supports truthful polling transitions and realtime Linux process evidence.
 
+## Optional task credential evidence (experimental feature branch)
+
+`process.credentials_changed`, source `process_ebpf_credentials`, is a matched
+`commit_creds` entry/return with complete scalar reads and changed tracked fields.
+It describes the actual task/TID, including nonleaders, not every thread in the
+process. Identity contains device, boot ID, TGID/leader start and TID/task start;
+entry/return boottime ordering is validated. `subject_scope=task`,
+`observed_fields_version=1`, `capture_method=commit_creds_fexit` are mandatory.
+
+Before/after each contain raw kernel `ruid/euid/suid/fsuid/rgid/egid/sgid/fsgid`,
+user-namespace inode and level. Level0 is the initial namespace on the validated
+kernel; raw IDs are not container display IDs/account names. No kernel pointers,
+authorization verdict, command line or invented executable are added. Failed
+reads, missing/reentered pairs, no-op and denied gain cannot manufacture a change.
+Capability-only, supplementary-group/LSM changes, temporary override credentials
+and direct memory corruption bypassing the hook are outside this collector.
+
+UUIDv5 uses device/type/boot, both task identities, entry/return times and ordered
+before/after scalars; helper session, transport sequence and UTC anchor are excluded.
+Protocol2 is opt-in; lifecycle-only protocol1 bytes/semantics remain unchanged.
+Both components share ordered ACKs, but keep independent counters/watermarks.
+Credentials never alter lifecycle membership or its reconciliation fence.
+
+`realtime_credentials` gaps use `CREDENTIAL_UNSUPPORTED`,
+`CREDENTIAL_PERMISSION_DENIED`, `CREDENTIAL_START_FAILURE`,
+`CREDENTIAL_CAPTURE_FAILURE`, `CREDENTIAL_RECORD_LOSS`. Capture failure has unknown
+loss count; native ring loss has measured counters. Polling cannot recover these
+transitions and is rejected as their recovery mode. A credential failure alone
+does not claim lifecycle failure. Transport/session corruption is source-fatal.
+
+Only complete nonzero→0 EUID changes within the same initial user namespace match
+`EFFECTIVE_UID_ZERO_TRANSITION`, low/10. Legitimate privileged tools also match:
+authorization is unknown, not proof of exploitation. No automatic correlation,
+Incident or blocking policy was introduced. Source identity is not attestation
+against a compromised endpoint. Exact source/type retention is SECURITY30days
+under policy3; existing evidence-protection/ACK gates remain intact.
+
 Every normalized Event contains `id`, `schema_version`, `timestamp`, `event_type`, `source`,
 `severity_hint`, typed `data`, and bounded `metadata`; authenticated device identity supplies
 `device_id`. Before delivery the endpoint stores the exact canonical Event in its private SQLite

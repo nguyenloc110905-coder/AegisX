@@ -63,8 +63,11 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   ordinary-user agent/source/SQLite reopen-and-replay test passes. Typed API ingestion,
   low/10 `EFFECTIVE_UID_ZERO_TRANSITION`, exact Event evidence projection and source-aware
   policy-v3 SECURITY30day retention are implemented/tested on the branch, including
-  dedicated PostgreSQL replay/failure isolation. Consent producer, rollout and final
-  native backend acceptance are not complete. See [native acceptance](validation/2026-10-28-credential-helper-acceptance.md).
+  dedicated PostgreSQL replay/failure isolation. Separate credential consent commands,
+  both-receipt/config rollback and runtime2 component visibility are implemented.
+  Native offline/reopen/replay/backend acceptance and a read-only PostgreSQL audit
+  passed; final fresh review/publication remain before feature handoff. No main/host
+  rollout. See [pipeline acceptance](validation/2026-10-28-credential-change.md).
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or

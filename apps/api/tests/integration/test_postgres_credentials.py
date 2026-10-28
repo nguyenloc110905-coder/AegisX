@@ -167,3 +167,69 @@ async def test_postgres_credentials_evidence_replay_and_failure_isolation(
                 async with app.state.session_factory() as session:
                     await session.execute(delete(Device).where(Device.id == device_id))
                     await session.commit()
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_native_vm_report_matches_authoritative_postgres_evidence_read_only() -> None:
+    report_path = os.getenv("AEGISX_NATIVE_CREDENTIAL_REPORT")
+    url = os.getenv("AEGISX_NATIVE_CREDENTIAL_POSTGRES_URL")
+    if not report_path or not url:
+        pytest.skip("requires the private native VM acceptance report and dedicated PostgreSQL")
+    assert_dedicated_test_database(url)
+    # Reading this generated artifact is the only filesystem action; never use
+    # the daily host journal or migrate/delete records in this audit.
+    report = await asyncio.to_thread(lambda: json.loads(Path(report_path).read_text()))
+    device_id = UUID(report["backend_device_id"])
+    events = report["credential_events"]
+    expected_matches = {
+        event["id"]
+        for event in events
+        if event["data"]["before"]["euid"] != 0
+        and event["data"]["after"]["euid"] == 0
+        and event["data"]["before"]["user_namespace_level"]
+        == event["data"]["after"]["user_namespace_level"]
+        == 0
+        and event["data"]["before"]["user_namespace_inum"]
+        == event["data"]["after"]["user_namespace_inum"]
+    }
+    assert len(expected_matches) >= 2  # main and nonleader, both legitimate fixture activity
+    app = create_app(Settings(_env_file=None, environment="test", database_url=url))
+    async with app.router.lifespan_context(app):
+        async with app.state.session_factory() as session:
+            for item in events:
+                row = await session.get(Event, UUID(item["id"]))
+                assert row is not None and row.device_id == device_id
+                assert row.data == item["data"]
+                assert row.source == "process_ebpf_credentials"
+                assert row.process_id == item["data"]["pid"]
+                assert row.process_boot_id == UUID(item["data"]["boot_id"])
+                assert row.process_start_time_ns == item["data"]["process_start_time_ns"]
+                assert row.ingested_at >= row.timestamp
+            matches = list(
+                await session.scalars(select(Detection).where(Detection.device_id == device_id))
+            )
+            assert {str(row.source_event_id) for row in matches} == expected_matches
+            for row in matches:
+                assert (row.rule_id, row.severity, row.score_contribution) == (
+                    "EFFECTIVE_UID_ZERO_TRANSITION",
+                    "low",
+                    10,
+                )
+                assert row.evidence_event_ids == [str(row.source_event_id)]
+            assert (
+                await session.scalar(
+                    select(func.count()).select_from(Event).where(Event.device_id == device_id)
+                )
+                == report["backend_accepted_events"]
+            )
+            for model in (CorrelationCandidate, Incident):
+                assert (
+                    await session.scalar(
+                        select(func.count()).select_from(model).where(model.device_id == device_id)
+                    )
+                    == 0
+                )
+        query = OperatorQueries(app.state.session_factory)
+        detail = await query.show("event", UUID(events[0]["id"]))
+        assert detail is not None and detail["credential_change"] == events[0]["data"]

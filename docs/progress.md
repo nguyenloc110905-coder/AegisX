@@ -1,5 +1,22 @@
 # Progress
 
+## Credential plan Task5 acceptance — 2026-10-28, review pending
+
+Full API suite passes288tests, including real PostgreSQL17 integration and a separate
+read-only audit of native VM evidence. Agent282passed/1native opt-in skipped in the
+ordinary suite; the native VM case passed separately. Launcher166passed on host/VM;
+Rust29passed, fmt/clippy, all three project Ruff/strict mypy checks, Compose config,
+foundation and whitespace checks pass. Alembic current/heads match0007; **alembic
+check fails known pre-existing double-prefix constraint-name drift**, not counted pass.
+
+Final isolated native pipeline:5credential/12total Events, exact durable reopen,
+refused-network buffering, idempotent local/backend replay,2low/10 Detections,
+zero Candidate/Incident. Native report and remaining limits:
+`docs/validation/2026-10-28-credential-change.md`. First attempts exposed test staging/
+database isolation issues; they were fixed/rerun, not hidden with looser assertions.
+Final fresh whole-branch review/publication remain. No daily-host helper replacement,
+main merge, broad privilege, malware execution or new blocking policy.
+
 ## Credential plan Task4 consent and visibility — 2026-10-28
 
 The experimental branch adds `credentials-check/status/enable/disable`, separate
