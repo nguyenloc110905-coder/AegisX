@@ -25,21 +25,21 @@ output; failed/cancelled queries must dispose engine without starting services.
 Files: create operator/fd_summary.py; modify operator/query.py; create
 tests/operator/test_fd_summary.py. Interface: OperatorQueries.fd_summary(*,
 since=None, until=None, device=None, limit=50, scan_limit=20000) -> dict[str,Any].
-- [ ] RED real SQLite tests call missing facade method, literal expected counts.
-- [ ] Implement bounded streaming/classification/identity aggregation in focused module.
-- [ ] Verify repeated matches, identity/UID/path/source edge cases, windows/ties/caps,
+- [x] RED real SQLite tests call missing facade method, literal expected counts.
+- [x] Implement bounded streaming/classification/identity aggregation in focused module.
+- [x] Verify repeated matches, identity/UID/path/source edge cases, windows/ties/caps,
   unchanged tables and low10 benign FD matches on SQLite and real PostgreSQL.
-- [ ] Full API suite, Ruff/strict mypy; commit query and tests.
+- [x] Full API suite, Ruff/strict mypy; commit query and tests.
 
 ### Task 2: runnable CLI and handoff
 
 Files: operator/cli.py; launcher/operator.py; CLI/delegation tests; manual,
 execution-behavior.md, implementation-map.md, progress.md and validation report.
 Consumes Task1 facade; produces fd-summary command with JSON/text/argument handling.
-- [ ] RED executable CLI empty/filled JSON/text, invalid bounds/ranges, sanitized error;
+- [x] RED executable CLI empty/filled JSON/text, invalid bounds/ranges, sanitized error;
   launcher must delegate without start/sync/migrate.
-- [ ] Add command/parser/validation/emission and update actual CLI docs (no old TUI).
-- [ ] Run full API/PostgreSQL, agent, launcher, Rust, Ruff/type/format, Alembic/Compose.
-- [ ] Live read-only smoke and count/scope report, no actual malware or privilege change.
-- [ ] Commit, final fresh review; one verified fix pass if needed; publish/merge only
+- [x] Add command/parser/validation/emission and update actual CLI docs (no old TUI).
+- [x] Run full API/PostgreSQL, agent, launcher, Rust, Ruff/type/format, Alembic/Compose.
+- [x] Live read-only smoke and count/scope report, no actual malware or privilege change.
+- [x] Commit, final fresh review; one verified fix pass if needed; publish/merge only
   after verification under user's existing continuous handoff authorization.
