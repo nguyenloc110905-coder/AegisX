@@ -11,6 +11,10 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Implemented
 
+- Read-only `fd-summary` command: bounded latest-window grouping of existing FD
+  Detections, lexical path/real-UID context, full-incarnation counts and sample
+  Event links; explicit partial-report flags, no classification/score/evidence change.
+
 - PostgreSQL 17 development service through Compose.
 - FastAPI liveness/readiness, Linux device registration, bearer-token authentication, and typed idempotent telemetry ingestion.
 - Async SQLAlchemy Device/Event/Detection/CorrelationCandidate/Incident persistence and eight Alembic migrations.

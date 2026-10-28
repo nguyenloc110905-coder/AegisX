@@ -70,10 +70,21 @@ After restarting the backend/agent on the updated checkout:
 aegisx run
 ```
 
-In the console, Overview groups security signals. Focus the lower signal table, select
-`EXEC_TEMP_PATH` or `EXEC_FD_PATH`, and press Enter to see detections. Enter again opens
-the source Event. `c` clears the filter; `r` refreshes held details; `q` exits. Overview
-refreshes automatically, but detail rows do not move while you investigate.
+The project is CLI-first (no TUI). Read stored matches without starting services:
+
+```bash
+aegisx detections --rule EXEC_FD_PATH --limit 20
+aegisx fd-summary
+aegisx fd-summary --json
+```
+
+The FD summary groups by device/persisted severity/score, real-UID context and lexical
+FD family, with exact incarnation counts within each group and sample evidence links.
+Default24h/max7day half-open UTC window; scans latest20000max/batches500; output200max.
+Scan/group truncation is explicit. Groups do not identify an executable or prove
+benign/malicious behavior. They do not rescore, suppress, sum risk, or modify evidence.
+Missing/malformed/cross-device source evidence remains unclassified/unknown.
+See `aegisx-cli-manual.md` for limits and reading each count.
 
 In a second terminal at the repository root, as your regular user:
 

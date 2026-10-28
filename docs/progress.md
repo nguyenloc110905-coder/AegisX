@@ -1,5 +1,20 @@
 # Progress
 
+## FD context summary — implementation in verification, 2026-10-28
+
+Separate feature/fd-context-summary adds read-only context grouping, not a detection
+or blocking policy. Query tests21passed on real SQLite/PostgreSQL. An actual SQLite
+JSON scalar bool→int conversion was caught; source JSON type is now preserved in
+bounded streaming batches and no raw payload is emitted. CLI RED→GREEN covers
+empty/filled/text/JSON/caps/errors and actual existing FD rule low/10 evidence.
+
+First read-only live smoke examined10284FD Detections into3groups, no truncation:
+5204nonzero-UID proc_self_fd,4968nonzero-UID dev_fd,112UID0 proc_self_fd. Every group
+had one distinct process incarnation per match; these are not delivery duplicates.
+This does not establish file provenance, authorization or malware. Existing
+severity/score/evidence and active daily-host helper/service remain unchanged.
+Full verification/final review remain pending; not yet handed off as complete.
+
 ## Final main integration verification — 2026-10-28
 
 Credential foundation and the separate schema fix are integrated locally. Main

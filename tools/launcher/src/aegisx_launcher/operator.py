@@ -6,7 +6,17 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-COMMANDS = ("status", "devices", "events", "detections", "candidates", "incidents", "show", "watch")
+COMMANDS = (
+    "status",
+    "devices",
+    "events",
+    "detections",
+    "candidates",
+    "incidents",
+    "show",
+    "watch",
+    "fd-summary",
+)
 
 
 def run_operator(root: Path, env_file: Path, argv: Sequence[str]) -> int:
