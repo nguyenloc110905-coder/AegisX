@@ -78,6 +78,13 @@ process incarnations. Counts alone do not establish legitimacy or compromise.
 No token, raw JSON, command arguments, device name or full path is exposed by the
 summary. The unmodified active daily-host service keeps its installed helper.
 
+Post-merge public launcher smoke also passed: `aegisx fd-summary` with a10row cap
+reported scan_truncated=true, and `show detection`/`show event` opened the exact
+linked sample. A later full cap window examined10355matches into3groups without
+truncation. API327/agent288(+one native opt-in skip)/launcher167 were rerun on main;
+lint/type/format/Compose/foundation and Alembic0008 checks passed. Existing unrelated
+main edits, active daily-host service and root helper hash/capabilities are preserved.
+
 ## Remaining work
 
 The actual underlying false-positive rate is NOT fixed by grouping. Reliable file

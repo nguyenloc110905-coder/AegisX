@@ -20,6 +20,13 @@ Important issue. One minor remains: explicit until year0001 with implicit since
 underflows datetime and prints traceback; ordinary present-day windows unaffected.
 Scope/rulings/limits: `docs/validation/2026-10-28-fd-context-summary.md`.
 
+Post-merge main verification repeats API327/agent288(+one native opt-in skip)/
+launcher167, lint/type/format/Compose/foundation and Alembic0008current/heads.
+Installed `aegisx fd-summary` works without reinstall/restart; sample Detection→
+Event drilldown validated through the public CLI. New frozen live window examined
+10355matches into3groups with no truncation. No underlying false-positive reduction
+or malware attribution claim. Main user's four unrelated dirty files are preserved.
+
 ## Final main integration verification — 2026-10-28
 
 Credential foundation and the separate schema fix are integrated locally. Main
