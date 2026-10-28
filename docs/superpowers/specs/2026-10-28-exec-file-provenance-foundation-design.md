@@ -1,10 +1,11 @@
 # Exec File Provenance Foundation
 
-Date: 2026-10-28. Status: proposed for review; not approved for implementation.
+Date: 2026-10-28. Status: design approved in chat; implementation not yet verified.
 Repository baseline: `79ec2de`. This document does not authorize installation,
 helper replacement, privilege changes, new detection rules, or response actions.
 Fresh read-only builder check: no material unanswered planning questions found.
-This is design review, not native runtime verification or implementation approval.
+This is design review, not native runtime verification. The user approved the
+document with "ok l;àm đi" after its review handoff.
 
 ## 1. Purpose and chosen approach
 
