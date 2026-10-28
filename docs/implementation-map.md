@@ -16,7 +16,8 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 - Async SQLAlchemy Device/Event/Detection/CorrelationCandidate/Incident persistence and eight Alembic migrations.
 - Migration0008 aligns the historical doubled realtime check names with the Event
   model by reversible metadata-only renames; existing evidence/check semantics stay
-  intact, with bounded locks and transactional refusal of ambiguous/missing checks.
+  intact, with bounded locks and transactional refusal of ambiguous/missing,
+  wrong-type, unvalidated or nonstandard-predicate named checks.
 - Linux system snapshots plus process and network transition collectors; high-volume process
   resource and network observation Events are opt-in and disabled by default.
 - Agent normalization, registration, local identity/credential persistence, async-adapted schema-v3

@@ -30,7 +30,15 @@ Tech stack: Alembic, PostgreSQL17, SQLAlchemy2, Python3.12.
 
 - [x] Update migration head expectations and integration round trips to end at head.
 - [x] Full API/PostgreSQL, Ruff format/check, strict mypy, current/heads/check.
-- [ ] Update progress/map with actual results; commit and publish only this fix.
+- [x] Update progress/map with actual results; commit and publish only this fix.
+
+Final independent review found one Important issue: name-only checks could accept
+an unrelated constraint. Verified RED against actual UNIQUE and repaired in one
+pass. Both migration directions now require a validated CHECK with the historical
+predicate; custom schema is refused for operator review. Twelve additional real-PG
+cases cover old/canonical names and UNIQUE/wrong predicate/NOT VALID. Final full
+API/PostgreSQL264passed, Ruff/mypy and Alembic check/current/heads clean. No second
+review loop. User's approved integration sequence determines the next action.
 
 Then continue separately to actual VM installer acceptance and credential integration.
 No daily-host helper or privilege changes. User explicitly approved continuous

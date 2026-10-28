@@ -235,6 +235,84 @@ def test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema(sta
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize("direction", ["upgrade", "downgrade"])
+@pytest.mark.parametrize("canonical", [False, True])
+@pytest.mark.parametrize("invalid", ["unique", "predicate", "unvalidated"])
+def test_alignment_rejects_incompatible_named_constraints(
+    direction: str, canonical: bool, invalid: str
+) -> None:
+    url = os.getenv("AEGISX_TEST_POSTGRES_URL")
+    if not url:
+        pytest.skip("requires dedicated PostgreSQL")
+    assert_dedicated_test_database(url)
+    assert migrate(url, "upgrade", "head").returncode == 0
+    if direction == "upgrade":
+        assert migrate(url, "downgrade", "0007_realtime_process_identity").returncode == 0
+    prefix = "ck_events_" if canonical else "ck_events_ck_events_"
+    bad_name = prefix + "non_negative_kernel_event_time_ns"
+    existing = (
+        "ck_events_ck_events_" if direction == "upgrade" else "ck_events_"
+    ) + "non_negative_kernel_event_time_ns"
+
+    async def execute(*statements: str):
+        engine = create_async_engine(url)
+        try:
+            async with engine.begin() as connection:
+                for statement in statements:
+                    await connection.execute(text(statement))
+                return (
+                    await connection.execute(
+                        text(
+                            "SELECT conname, contype, convalidated, pg_get_constraintdef(oid) "
+                            "FROM pg_constraint WHERE conrelid = 'events'::regclass "
+                            "ORDER BY conname"
+                        )
+                    )
+                ).all()
+        finally:
+            await engine.dispose()
+
+    definition = {
+        "unique": "UNIQUE (kernel_event_time_ns)",
+        "predicate": "CHECK (kernel_event_time_ns < 0)",
+        "unvalidated": (
+            "CHECK (kernel_event_time_ns IS NULL OR kernel_event_time_ns >= 0) NOT VALID"
+        ),
+    }[invalid]
+    asyncio.run(
+        execute(
+            f'ALTER TABLE events DROP CONSTRAINT "{existing}"',
+            f'ALTER TABLE events ADD CONSTRAINT "{bad_name}" {definition}',
+        )
+    )
+    before = asyncio.run(execute())
+    try:
+        target = "head" if direction == "upgrade" else "0007_realtime_process_identity"
+        result = migrate(url, direction, target)
+        assert result.returncode != 0
+        assert "migration aborted" in result.stderr
+        expected = (
+            "0007_realtime_process_identity"
+            if direction == "upgrade"
+            else "0008_realtime_check_names"
+        )
+        assert expected in migrate(url, "current").stdout
+        assert asyncio.run(execute()) == before
+    finally:
+        asyncio.run(
+            execute(
+                "ALTER TABLE events DROP CONSTRAINT IF EXISTS "
+                '"ck_events_ck_events_non_negative_kernel_event_time_ns"',
+                "ALTER TABLE events DROP CONSTRAINT IF EXISTS "
+                '"ck_events_non_negative_kernel_event_time_ns"',
+                f'ALTER TABLE events ADD CONSTRAINT "{existing}" '
+                "CHECK (kernel_event_time_ns IS NULL OR kernel_event_time_ns >= 0)",
+            )
+        )
+        assert migrate(url, "upgrade", "head").returncode == 0
+
+
+@pytest.mark.integration
 def test_alignment_lock_wait_is_bounded_and_rolls_back() -> None:
     url = os.getenv("AEGISX_TEST_POSTGRES_URL")
     if not url:
