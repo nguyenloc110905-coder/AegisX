@@ -1,5 +1,24 @@
 # Progress
 
+## Exec File Provenance Task1 — API slice, 2026-10-29
+
+On `feature/exec-file-provenance`, the API strictly validates and preserves
+optional final-bprm-file metadata inside existing exec Event JSON. Unknown is not
+zero/null scalars; legacy absent/null remains omitted; inode unsigned64 survives
+SQLite and PostgreSQL. Replays retain original metadata and Detection count;
+invalid metadata rejects the entire batch. No rule/score/Incident/service changes.
+
+TDD caught silent field loss and default-serialization null insertion before the
+fix. Focused82passed; full API/PostgreSQL408passed/1private-native-report skip;
+Ruff check/format, strict mypy62source files, Alembic0008current/heads/check,
+foundation/Compose/whitespace passed. Fresh review found no Critical/Important/
+Minor issue and independently ran78schema tests. Dedicated PostgreSQL only;
+daily-host helper, consent, service and database remain unchanged.
+
+This is API readiness, NOT live exec provenance or improved malware detection.
+Tasks2..6 (collector, AGXR3/agent, consent, CLI and native VM acceptance) are pending.
+Details: [API acceptance](validation/2026-10-29-exec-provenance-api.md).
+
 ## FD context summary — verified, 2026-10-28
 
 Separate feature/fd-context-summary adds read-only context grouping, not a detection

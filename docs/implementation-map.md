@@ -78,6 +78,14 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Partially implemented
 
+- Exec File Provenance Foundation: the API Task1 slice validates and preserves
+  optional `exec_file_provenance` inside the existing exec Event JSON, including
+  unsigned64 inode values and explicit unknown/unavailable metadata. Legacy
+  Events retain their old shape and replay does not replace first evidence.
+  Collector, AGXR3, agent transport, consent commands and native acceptance are
+  still pending; this is not live file provenance or improved malware accuracy.
+  Plan: [exec provenance](superpowers/plans/2026-10-28-exec-file-provenance-foundation.md).
+
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is
   repaired; its historical failed report is retained. Same-PID reuse within a `/proc` tick or

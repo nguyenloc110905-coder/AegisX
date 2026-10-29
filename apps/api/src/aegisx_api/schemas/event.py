@@ -2,7 +2,18 @@ from datetime import datetime
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, IPvAnyAddress, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    IPvAnyAddress,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
+
+from aegisx_api.schemas.provenance import ExecFileProvenanceData
 
 MAX_SIGNED_BIGINT = 2**63 - 1
 
@@ -67,8 +78,18 @@ class ProcessExecObservedData(KernelIdentityData):
     executable: str = Field(min_length=1, max_length=4096)
     executed_at: datetime
     uid: int = Field(ge=0, le=2**32 - 1)
+    exec_file_provenance: ExecFileProvenanceData | None = None
 
     _aware_executed_at = field_validator("executed_at")(_require_aware)
+
+    @model_serializer(mode="wrap")
+    def serialize_optional_provenance(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, object]:
+        data: dict[str, object] = handler(self)
+        if self.exec_file_provenance is None:
+            data.pop("exec_file_provenance", None)
+        return data
 
 
 class ProcessResourceUsageData(BaseModel):
@@ -153,6 +174,19 @@ class EventEnvelope(BaseModel):
 
     _aware_timestamp = field_validator("timestamp")(_require_aware)
 
+    @model_validator(mode="before")
+    @classmethod
+    def reject_misplaced_provenance(cls, value: object) -> object:
+        if isinstance(value, dict):
+            data = value.get("data")
+            if (
+                isinstance(data, dict)
+                and "exec_file_provenance" in data
+                and value.get("event_type") != "process.exec_observed"
+            ):
+                raise ValueError("exec file provenance is reserved for process.exec_observed")
+        return value
+
 
 class ProcessStartedEvent(EventEnvelope):
     event_type: Literal["process.started"]
@@ -173,6 +207,8 @@ class ProcessExecObservedEvent(EventEnvelope):
     def require_kernel_identity(self) -> Self:
         if not self.data.has_kernel_identity:
             raise ValueError("process exec evidence requires canonical kernel identity")
+        if self.data.exec_file_provenance is not None and self.source != "process_ebpf":
+            raise ValueError("exec file provenance requires source process_ebpf")
         return self
 
 

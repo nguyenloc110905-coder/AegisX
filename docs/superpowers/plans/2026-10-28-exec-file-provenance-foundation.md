@@ -10,7 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-10-28-exec-file-provenance-foundation-design.md` (approved in chat).
 
-**Status:** Plan written and self-reviewed; awaiting plan review before source changes.
+**Status:** Task1 API slice verified on2026-10-29; see `docs/validation/2026-10-29-exec-provenance-api.md`.
+Tasks2..6 remain pending, with no helper activation or whole-foundation completion claim.
 
 ## Global Constraints
 
@@ -80,25 +81,25 @@ legacy absence. Envelope validation requires source `process_ebpf` when present;
 the reserved field on any non-exec Event data is rejected, not silently discarded.
 Preserve existing exec identity requirements and all legacy payload behavior.
 
-- [ ] Write failing tests `test_available_round_trip_preserves_u64_inode`,
+- [x] Write failing tests `test_available_round_trip_preserves_u64_inode`,
   `test_unavailable_states_have_no_file_scalars`,
   `test_reject_invalid_provenance_contract`,
   `test_provenance_requires_exec_source_and_identity`,
   `test_non_exec_event_rejects_provenance`, and
   `test_legacy_exec_remains_valid`. Assert all states/reasons, absent/null,
   boolean version/scalars, extra keys, permission bits, bounds, and missing fields.
-- [ ] Run `uv run --project apps/api pytest apps/api/tests/test_exec_provenance.py -q`;
+- [x] Run `uv run --project apps/api pytest apps/api/tests/test_exec_provenance.py -q`;
   expect RED because metadata is currently discarded / no strict model exists.
-- [ ] Implement the model and envelope boundary checks; do not forbid unrelated
+- [x] Implement the model and envelope boundary checks; do not forbid unrelated
   historical extra keys globally. Validate only this reserved evidence field.
-- [ ] Add SQLite ASGI ingestion read-back and dedicated PostgreSQL tests: exact
+- [x] Add SQLite ASGI ingestion read-back and dedicated PostgreSQL tests: exact
   nested JSON with inode `2**64-1`, available/unknown/unavailable/legacy, repeated
   UUID with changed valid metadata retains first payload and Detection count;
   malformed metadata rejects ingestion without persisting a partial batch.
-- [ ] Run focused tests on SQLite and a dedicated PostgreSQL database via
+- [x] Run focused tests on SQLite and a dedicated PostgreSQL database via
   `AEGISX_TEST_POSTGRES_URL`, then API Ruff/format and strict mypy; require real
   PostgreSQL PASS, not an integration skip. No development database writes.
-- [ ] Update `docs/progress.md` with verified scope; commit `feat: preserve strict exec file provenance evidence`.
+- [x] Update `docs/progress.md` with verified scope; commit `feat: preserve strict exec file provenance evidence`.
 
 ### Task 2: Optional native capture and ABI feasibility gate
 
