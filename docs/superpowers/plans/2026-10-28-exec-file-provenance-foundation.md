@@ -12,14 +12,40 @@
 
 **Status:** Task1 API slice verified on2026-10-29; see `docs/validation/2026-10-29-exec-provenance-api.md`.
 Tasks2..6 remain pending, with no helper activation or whole-foundation completion claim.
-Task2 prototype reached a failed native design gate on2026-10-29: Btrfs superblock
-device does not equal retained-fstat subvolume device. Stop for evidence-contract
-review; see `docs/validation/2026-10-29-exec-provenance-native-gate.md`.
+Task2 prototype reached a failed native design gate on2026-10-29. User delegated
+the preferred repair: spec revision R2 separates kernel context from fstat identity;
+the amendment below supersedes the R1 device-equality oracle. Native revalidation
+is required before calling Task2 complete. Historical failure report is retained.
+
+### R2 repair amendment (before resuming Task2)
+
+- [ ] Add failing API tests for strict metadata v2 `identity_scope=kernel_inode_superblock`
+  (all states) and available-only unsigned64 `filesystem_magic`. Preserve every
+  v1 test and reject adding v2 fields to v1, even null. JSON must round-trip without
+  fabricated scalars. Add real PostgreSQL v2 read-back and first-write-wins tests.
+- [ ] Implement API compatibility in `schemas/provenance.py`; no Event schema
+  change, migration, backfill or detection change. Native emits v2 only; API keeps
+  v1 as historical unspecified-scope evidence, never auto-upgraded.
+- [ ] Write failing Rust v2 ABI tests: version2, magic offset360..368 absolute,
+  reserved368..384 zero; unknown/unavailable magic zero; enriched-v1 rejected;
+  legacy320 unchanged. Add `filesystem_magic:Option<u64>` and fixed identity scope
+  to new metadata. Check s_magic alongside other scalars before publishing.
+- [ ] Replace the invalid native oracle explicitly: pre-exec held FD -> fdinfo
+  mount ID -> unique mountinfo device for controlled Btrfs/ext4 fixtures, fstatfs
+  magic, and retained fstat inode/type/links. Test parser missing/ambiguous/malformed
+  entries with literals; fail rather than fallback. Record userspace fstat device
+  separately, including expected Btrfs mismatch; assert all captured fields and
+  script vs interpreter / legacy filename. No per-filesystem assertion skip.
+- [ ] Prove the corrected gate on owned Fedora/Btrfs and Ubuntu/ext4 guests with
+  identical test bytes, exact caps, no host changes, then full API/Rust/static checks.
+  Preserve failed R1 logs and report that fstat identity is NOT implemented.
+- [ ] Commit spec/plan adjustment separately from repair code. Resume Task2..6
+  using R2 metadata across API, native, AGXR3, agent, consent and CLI interfaces.
 
 ## Global Constraints
 
 - Existing `process.exec_observed`, `process_ebpf`, executable path, UUID inputs, process identity, durable-before-ACK, first-write-wins and SECURITY retention remain unchanged.
-- New nested `exec_file_provenance` is version 1, capture method `sched_process_exec_bprm_file`, scope `final_bprm_file`. Absence is legacy/off, never numeric zero or available metadata.
+- New captured `exec_file_provenance` is version2 with identity_scope `kernel_inode_superblock`, capture method `sched_process_exec_bprm_file`, scope `final_bprm_file`. Legacy v1 ingestion stays unchanged; absence is legacy/off, never numeric zero or available metadata.
 - Available requires every scalar; unknown/unavailable forbid scalars. No boolean-as-integer coercion, arbitrary keys or raw telemetry logging.
 - Legacy ABI remains 320 bytes; enriched ABI is 384 bytes with the spec's 64-byte extension. Select one lifecycle hook set before attach.
 - Provenance defaults off. Exact capability ceiling CAP_BPF,CAP_PERFMON; no root Python, new privileges, content reads, arguments, environment, security-disable workaround or daily-host activation.
@@ -38,14 +64,16 @@ review; see `docs/validation/2026-10-29-exec-provenance-native-gate.md`.
 
 ## Fixed wire and validation decisions (builder choices within approved spec)
 
-The 384-byte extension uses native-endian integers at the spec offsets. Version=1
+The 384-byte extension uses native-endian integers at the spec offsets. Version=2
 on EXEC. State codes: 1=available, 2=unknown, 3=unavailable; reasons 0=none,
 1=read_failure, 2=missing_file, 3=feature_unavailable. Invalid combinations fail
-closed. Non-available scalars and all reserved bytes are zero on the native wire
+closed. R2 places u64 filesystem_magic at extension offset40 and reserves48..63.
+Non-available scalars and all reserved bytes are zero on the native wire
 and absent from the JSON object. FORK/EXIT have an entirely zero extension.
 `file_type` accepts only POSIX file-type tags (0x1000,0x2000,0x4000,0x6000,
 0x8000,0xa000,0xc000), never permission bits. Inode is u64; link count is u32;
-device major/minor are 12/20-bit unsigned. Zero inode is not fabricated as unknown.
+device major/minor are 12/20-bit unsigned; filesystem magic is u64. Zero inode is
+not fabricated as unknown. R2 values are kernel context, never portable fstat identity.
 
 Protocol choice: provenance off + credentials off => v1; provenance off +
 credentials on => v2; provenance requested => v3 whether enriched capture works
