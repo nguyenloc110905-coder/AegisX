@@ -1,5 +1,22 @@
 # Progress
 
+## Exec File Provenance Task2 — native design gate, 2026-10-29
+
+Continuous execution reached a real design gate, not completion. Prototype adds
+a separate checked384byte collector/decoder, retaining legacy320byte ABI via a
+Rust wrapper and pre-attach-only fallback. Rust37passed/1native opt-in ignored;
+BPF build, fmt and clippy pass. Native test explicitly ran twice as UID1000 in
+an isolated Fedora/Btrfs VM with exact CAP_BPF,CAP_PERFMON: both FAILED because
+collector `i_sb.s_dev` minor32 differed from retained-FD `fstat` minor34, despite
+matching inode. Shebang/other-distro/full-pipeline acceptance was not reached.
+
+This contradicts the approved fstat-device equality oracle. No assertion was
+weakened, no field reinterpreted, and Task2 is not marked complete. A design
+revision must distinguish superblock context from userspace/subvolume file
+identity before Tasks3..6 continue. No new rules, activation or host changes.
+VM test caps removed and guest powered off; backing image and daily service intact.
+See [failed native gate](validation/2026-10-29-exec-provenance-native-gate.md).
+
 ## Exec File Provenance Task1 — API slice, 2026-10-29
 
 On `feature/exec-file-provenance`, the API strictly validates and preserves

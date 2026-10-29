@@ -12,6 +12,9 @@
 
 **Status:** Task1 API slice verified on2026-10-29; see `docs/validation/2026-10-29-exec-provenance-api.md`.
 Tasks2..6 remain pending, with no helper activation or whole-foundation completion claim.
+Task2 prototype reached a failed native design gate on2026-10-29: Btrfs superblock
+device does not equal retained-fstat subvolume device. Stop for evidence-contract
+review; see `docs/validation/2026-10-29-exec-provenance-native-gate.md`.
 
 ## Global Constraints
 

@@ -8,8 +8,13 @@ use thiserror::Error;
 
 use crate::credentials::BpfCredentialRecord;
 use crate::probe::{BpfLifecycleRecord, validate_ring_size};
+use crate::provenance::{
+    ObservedLifecycleRecord, ProvenanceStartupStatus, decode_provenance_record,
+};
 
 const BPF_OBJECT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/process_lifecycle.bpf.o"));
+const PROVENANCE_OBJECT: &[u8] =
+    include_bytes!(concat!(env!("OUT_DIR"), "/process_exec_provenance.bpf.o"));
 const CREDENTIAL_OBJECT: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/credential_changes.bpf.o"));
 pub const CREDENTIAL_RING_BYTES: u64 = 1024 * 1024;
@@ -203,18 +208,81 @@ pub struct ProcessCollector {
     object: Object,
     _links: Vec<Link>,
     ring_buffer: RingBuffer<'static>,
-    records: Arc<Mutex<VecDeque<BpfLifecycleRecord>>>,
+    records: Arc<Mutex<VecDeque<ObservedLifecycleRecord>>>,
     malformed: Arc<AtomicBool>,
     consumed: u64,
     ring_size: u64,
+    enriched: bool,
+}
+
+// Loading can fall back, attachment cannot: partially attached hooks must be
+// destroyed, never mixed with another lifecycle collector in the same session.
+fn initialize_lifecycle<T, U>(
+    requested: bool,
+    mut load: impl FnMut(bool) -> Result<T, CollectorError>,
+    attach: impl FnOnce(T, bool) -> Result<U, CollectorError>,
+) -> Result<(U, Option<ProvenanceStartupStatus>), CollectorError> {
+    let (object, enriched, status) = if requested {
+        match load(true) {
+            Ok(object) => (
+                object,
+                true,
+                Some(ProvenanceStartupStatus {
+                    requested: true,
+                    state: "active",
+                    capture_mode: "enriched",
+                    reason: None,
+                }),
+            ),
+            Err(error) => {
+                let reason = if error.fatal_category() == "PERMISSION_DENIED" {
+                    "permission_denied"
+                } else {
+                    "unsupported"
+                };
+                (
+                    load(false)?,
+                    false,
+                    Some(ProvenanceStartupStatus {
+                        requested: true,
+                        state: "unavailable",
+                        capture_mode: "legacy",
+                        reason: Some(reason),
+                    }),
+                )
+            }
+        }
+    } else {
+        (load(false)?, false, None)
+    };
+    Ok((attach(object, enriched)?, status))
 }
 
 impl ProcessCollector {
     pub fn load_and_attach(ring_size: u64) -> Result<Self, CollectorError> {
+        Self::load_with_provenance(ring_size, false).map(|(collector, _)| collector)
+    }
+
+    pub fn load_with_provenance(
+        ring_size: u64,
+        requested: bool,
+    ) -> Result<(Self, Option<ProvenanceStartupStatus>), CollectorError> {
         validate_ring_size(ring_size).map_err(|_| CollectorError::InvalidRingSize)?;
+        initialize_lifecycle(
+            requested,
+            |enriched| Self::load_object(ring_size, enriched),
+            |object, enriched| Self::attach_object(object, ring_size, enriched),
+        )
+    }
+
+    fn load_object(ring_size: u64, enriched: bool) -> Result<Object, CollectorError> {
         let mut builder = ObjectBuilder::default();
         let mut open = builder
-            .open_memory(BPF_OBJECT)
+            .open_memory(if enriched {
+                PROVENANCE_OBJECT
+            } else {
+                BPF_OBJECT
+            })
             .map_err(CollectorError::Open)?;
         let mut found_events = false;
         for mut map in open.maps_mut() {
@@ -227,7 +295,14 @@ impl ProcessCollector {
         if !found_events {
             return Err(CollectorError::MissingMap);
         }
-        let object = open.load().map_err(CollectorError::Load)?;
+        open.load().map_err(CollectorError::Load)
+    }
+
+    fn attach_object(
+        object: Object,
+        ring_size: u64,
+        enriched: bool,
+    ) -> Result<Self, CollectorError> {
         let mut links = Vec::new();
         for program in object.progs_mut() {
             links.push(program.attach().map_err(CollectorError::Attach)?);
@@ -244,7 +319,17 @@ impl ProcessCollector {
         let mut ring_builder = RingBufferBuilder::new();
         ring_builder
             .add(&events, move |data| {
-                let Ok(record) = BpfLifecycleRecord::from_ne_bytes(data) else {
+                let decoded = if enriched {
+                    decode_provenance_record(data)
+                } else {
+                    BpfLifecycleRecord::from_ne_bytes(data).map(|lifecycle| {
+                        ObservedLifecycleRecord {
+                            lifecycle,
+                            exec_file_provenance: None,
+                        }
+                    })
+                };
+                let Ok(record) = decoded else {
                     callback_malformed.store(true, Ordering::Release);
                     return -libc::EINVAL;
                 };
@@ -265,6 +350,7 @@ impl ProcessCollector {
             malformed,
             consumed: 0,
             ring_size,
+            enriched,
         })
     }
 
@@ -273,6 +359,18 @@ impl ProcessCollector {
     }
 
     pub fn consume(&mut self, maximum: usize) -> Result<Vec<BpfLifecycleRecord>, CollectorError> {
+        // Prevent a legacy consumer silently dropping new authoritative evidence.
+        if self.enriched {
+            return Err(CollectorError::MalformedRecord);
+        }
+        self.consume_observed(maximum)
+            .map(|records| records.into_iter().map(|record| record.lifecycle).collect())
+    }
+
+    pub fn consume_observed(
+        &mut self,
+        maximum: usize,
+    ) -> Result<Vec<ObservedLifecycleRecord>, CollectorError> {
         if maximum == 0 {
             return Ok(Vec::new());
         }
@@ -324,5 +422,88 @@ impl ProcessCollector {
             .try_into()
             .map_err(|_| CollectorError::MissingMap)?;
         Ok(u64::from_ne_bytes(bytes))
+    }
+}
+
+#[cfg(test)]
+mod provenance_selection_tests {
+    use super::*;
+    use std::cell::RefCell;
+
+    #[test]
+    fn unsupported_enrichment_load_falls_back_before_one_legacy_attach() {
+        let calls = RefCell::new(Vec::new());
+        let (value, status) = initialize_lifecycle(
+            true,
+            |enriched| {
+                calls.borrow_mut().push(if enriched {
+                    "load_enriched"
+                } else {
+                    "load_legacy"
+                });
+                if enriched {
+                    Err(CollectorError::Load(libbpf_rs::Error::from_raw_os_error(
+                        libc::EINVAL,
+                    )))
+                } else {
+                    Ok(42)
+                }
+            },
+            |object, enriched| {
+                assert!(!enriched);
+                calls.borrow_mut().push("attach_legacy");
+                Ok(object)
+            },
+        )
+        .unwrap();
+        assert_eq!(value, 42);
+        assert_eq!(
+            *calls.borrow(),
+            ["load_enriched", "load_legacy", "attach_legacy"]
+        );
+        let status = status.unwrap();
+        assert_eq!(
+            (status.state, status.capture_mode, status.reason),
+            ("unavailable", "legacy", Some("unsupported"))
+        );
+    }
+
+    #[test]
+    fn attach_failure_never_retries_legacy_hooks() {
+        let calls = RefCell::new(Vec::new());
+        let result: Result<((), _), _> = initialize_lifecycle(
+            true,
+            |enriched| {
+                assert!(enriched);
+                calls.borrow_mut().push("load_enriched");
+                Ok(())
+            },
+            |_, enriched| {
+                assert!(enriched);
+                calls.borrow_mut().push("attach_enriched");
+                Err(CollectorError::Attach(libbpf_rs::Error::from_raw_os_error(
+                    libc::EINVAL,
+                )))
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(*calls.borrow(), ["load_enriched", "attach_enriched"]);
+    }
+
+    #[test]
+    fn opted_out_loads_only_legacy_and_emits_no_provenance_status() {
+        let (_, status) = initialize_lifecycle(
+            false,
+            |enriched| {
+                assert!(!enriched);
+                Ok(())
+            },
+            |_, enriched| {
+                assert!(!enriched);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(status.is_none());
     }
 }
