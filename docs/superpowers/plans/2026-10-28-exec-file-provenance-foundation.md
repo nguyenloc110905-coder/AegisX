@@ -179,19 +179,19 @@ version matrix above. HELLO/HEALTH and coordinator status expose optional typed
 provenance status. Runtime heartbeat schema=3 only when provenance is present;
 retain schema1/2 meaning. Preserve `kernel_event_uuid` signature and algorithm.
 
-- [ ] Add failing cross-language golden tests: exact v1/v2 bytes, v3 with/without
+- [x] Add failing cross-language golden tests: exact v1/v2 bytes, v3 with/without
   credentials, invalid/null combinations, mixed versions, malformed native data
   and v3 control packets. Preserve 12-byte header and 16KiB payload bound.
-- [ ] Run Rust and agent focused tests; verify RED for v3/new typed fields.
-- [ ] Implement typed serialization/validation and explicitly allowlisted
+- [x] Run Rust and agent focused tests; verify RED for v3/new typed fields.
+- [x] Implement typed serialization/validation and explicitly allowlisted
   `AEGISX_EBPF_EXEC_PROVENANCE=1` (absence off, any other supplied value rejected).
   No v3 field on legacy frames. Unknown metadata cannot prevent valid normalization.
-- [ ] Add failing source/coordinator/journal tests: repeated exec/PID reuse UUIDs,
+- [x] Add failing source/coordinator/journal tests: repeated exec/PID reuse UUIDs,
   same UUID with/without metadata, first-journal-payload wins, offline replay,
   failed journal write no ACK, mixed credential/exec global sequence, 10000 shared
   pending limit, read failures and counter monotonicity. Keep reconciliation
   membership/HEALTH fence unchanged. Pin omitted legacy metadata, not a null field.
-- [ ] Implement delivery/status and validate exact nested JSON through Task1 API;
+- [x] Implement delivery/status and validate exact nested JSON through Task1 API;
   run full agent and Rust suites, Ruff, mypy, fmt/clippy. Commit `feat: transport exec provenance through opt-in AGXR3` after progress update.
 
 ### Task 4: Explicit opt-in and transactional installer

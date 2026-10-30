@@ -82,13 +82,18 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   optional `exec_file_provenance` inside the existing exec Event JSON, including
   unsigned64 inode values and explicit unknown/unavailable metadata. Legacy
   Events retain their old shape and replay does not replace first evidence.
-  Collector, AGXR3, agent transport, consent commands and native acceptance are
-  still pending; this is not live file provenance or improved malware accuracy.
+  This is not live file provenance or improved malware accuracy.
   R2 resolved Task2's basic native gate using explicit metadata2 kernel scope and
   filesystem magic, with identical-byte ELF/shebang proof on Fedora/Btrfs and
   Ubuntu/ext4. The earlier fstat-device mismatch is retained, not normalized away.
-  AGXR3/agent/consent/CLI/release acceptance remain pending, no active provenance:
+  AGXR3/agent transport and schema3 runtime reporting passed Task3 verification
+  (API457/agent366/launcher167/Rust43, explicit native/report skips). Metadata is
+  journaled before ACK; conflicting replay
+  preserves the original row and existing integrity error, not silent enrichment.
+  Independent consent/service activation, CLI and full release acceptance remain
+  pending, with no active daily-host provenance:
   [R2 proof](validation/2026-10-30-exec-context-r2.md).
+  [Task3 transport](validation/2026-10-30-exec-context-transport.md).
   Plan: [exec provenance](superpowers/plans/2026-10-28-exec-file-provenance-foundation.md).
 
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the

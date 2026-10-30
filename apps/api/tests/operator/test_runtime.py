@@ -8,6 +8,80 @@ from aegisx_api.operator.runtime import runtime_summary
 
 
 @pytest.mark.parametrize(
+    "state,reason,mode,available,unknown",
+    [("active", None, "enriched", 2, 1), ("unavailable", "unsupported", "legacy", 0, 0)],
+)
+def test_runtime_v3_separates_provenance_from_lifecycle_and_credentials(
+    tmp_path, state, reason, mode, available, unknown
+) -> None:
+    path = tmp_path / "runtime.json"
+    payload = {
+        "schema_version": 3,
+        "pid": os.getpid(),
+        "updated_at": datetime.now(UTC).isoformat(),
+        "state": "REALTIME_HEALTHY",
+        "lost": 0,
+        "delivery": "delivered",
+        "provenance": {
+            "requested": True,
+            "state": state,
+            "capture_mode": mode,
+            "reason": reason,
+            "attempted": available + unknown,
+            "available": available,
+            "unknown": unknown,
+        },
+    }
+    path.write_text(json.dumps(payload))
+    summary = runtime_summary(path)
+    assert "Enhanced realtime healthy" in summary
+    assert f"exec context {state}" in summary
+    assert "credentials not requested" in summary
+    if state == "active":
+        assert "available=2 unknown=1" in summary
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"attempted": 1},
+        {"available": True},
+        {"requested": False},
+        {"state": "active", "capture_mode": "legacy"},
+        {"reason": "secret"},
+        {"inode": 1},
+    ],
+)
+def test_runtime_v3_rejects_unproven_provenance_status_without_leaking(tmp_path, change) -> None:
+    path = tmp_path / "runtime.json"
+    status = {
+        "requested": True,
+        "state": "active",
+        "capture_mode": "enriched",
+        "reason": None,
+        "attempted": 0,
+        "available": 0,
+        "unknown": 0,
+        **change,
+    }
+    path.write_text(
+        json.dumps(
+            {
+                "schema_version": 3,
+                "pid": os.getpid(),
+                "updated_at": datetime.now(UTC).isoformat(),
+                "state": "REALTIME_HEALTHY",
+                "lost": 0,
+                "delivery": "delivered",
+                "provenance": status,
+            }
+        )
+    )
+    assert "unavailable or stale" in runtime_summary(path)
+    assert "secret" not in runtime_summary(path)
+
+
+@pytest.mark.parametrize(
     "state,reason,lost,errors,label",
     [
         ("active", None, 0, 0, "credentials active"),

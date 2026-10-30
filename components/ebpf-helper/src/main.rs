@@ -11,14 +11,18 @@ use aegisx_ebpf_helper::bpf::{
     credential_failure_category,
 };
 use aegisx_ebpf_helper::credentials::{BpfCredentialRecord, CredentialPayload};
-use aegisx_ebpf_helper::probe::{BpfLifecycleRecord, DEFAULT_RING_BYTES, current_static_support};
+use aegisx_ebpf_helper::probe::{DEFAULT_RING_BYTES, current_static_support};
 use aegisx_ebpf_helper::protocol::{
     CREDENTIAL_CHANGE, ControlMessage, FATAL, HEALTH, HELLO, MAX_PACKET_BYTES, PROCESS_EXEC,
     PROCESS_EXIT, PROCESS_FORK, SHUTDOWN_ACK, decode_control_version, encode_packet_version,
 };
+use aegisx_ebpf_helper::provenance::{
+    ExecFileProvenance, ObservedLifecycleRecord, ProvenanceStartupStatus,
+};
 use aegisx_ebpf_helper::security::{
     configured_heartbeat_seconds, configured_ring_bytes, credentials_requested,
     drop_process_capabilities, harden_after_initialization, inherited_socket_fd,
+    provenance_requested,
 };
 use aegisx_ebpf_helper::session::{MAX_UNACKNOWLEDGED, Session};
 use serde_json::json;
@@ -290,8 +294,9 @@ fn send_lifecycle(
     session: &mut Session,
     session_id: Uuid,
     boot_id: Uuid,
-    record: &BpfLifecycleRecord,
+    observed: &ObservedLifecycleRecord,
 ) -> Result<(), ()> {
+    let record = &observed.lifecycle;
     let message_type = match record.kind {
         1 => PROCESS_FORK,
         2 => PROCESS_EXEC,
@@ -318,6 +323,18 @@ fn send_lifecycle(
             return Err(());
         }
         fields.insert("executable".to_owned(), executable.into());
+        if transport.version == 3 {
+            fields.insert(
+                "exec_file_provenance".to_owned(),
+                serde_json::to_value(
+                    observed
+                        .exec_file_provenance
+                        .clone()
+                        .unwrap_or_else(ExecFileProvenance::unavailable),
+                )
+                .map_err(|_| ())?,
+            );
+        }
     }
     if message_type == PROCESS_EXIT {
         fields.insert("exit_code".to_owned(), record.exit_code.into());
@@ -402,7 +419,17 @@ fn refresh_credentials(
 fn run() -> Result<(), ()> {
     let raw_fd = inherited_socket_fd().map_err(|_| ())?;
     let requested = credentials_requested().map_err(|_| ())?;
-    let transport = Transport::new(raw_fd, if requested { 2 } else { 1 });
+    let provenance_requested = provenance_requested().map_err(|_| ())?;
+    let transport = Transport::new(
+        raw_fd,
+        if provenance_requested {
+            3
+        } else if requested {
+            2
+        } else {
+            1
+        },
+    );
     let ring_size = configured_ring_bytes(DEFAULT_RING_BYTES)
         .ok()
         .and_then(|value| aegisx_ebpf_helper::probe::validate_ring_size(value).ok())
@@ -435,6 +462,30 @@ fn run() -> Result<(), ()> {
             }
         }
     }
+    // AGXR3 must advertise the actual selected capture mode, not an intention.
+    // Legacy sessions retain their original HELLO-before-load ordering.
+    let provenance_load =
+        provenance_requested.then(|| ProcessCollector::load_with_provenance(ring_size, true));
+    let provenance_status = provenance_load.as_ref().map(|loaded| match loaded {
+        Ok((_, Some(status))) => status.clone(),
+        Err(error) => ProvenanceStartupStatus {
+            requested: true,
+            state: "unavailable",
+            capture_mode: "legacy",
+            reason: Some(match error.fatal_category() {
+                "PERMISSION_DENIED" => "permission_denied",
+                "BPF_LOAD_FAILED" | "BPF_ATTACH_FAILED" | "UNSUPPORTED" => "unsupported",
+                _ => "start_failure",
+            }),
+        },
+        // A requested collector without a status is an internal contract failure.
+        Ok((_, None)) => ProvenanceStartupStatus {
+            requested: true,
+            state: "unavailable",
+            capture_mode: "legacy",
+            reason: Some("start_failure"),
+        },
+    });
     let mut hello = json!({
         "boot_id": boot_id,
         "helper_version": env!("CARGO_PKG_VERSION"),
@@ -450,6 +501,12 @@ fn run() -> Result<(), ()> {
         hello["credentials"] =
             json!({"requested":true,"state":credential_state,"reason":credential_reason});
     }
+    if let Some(status) = provenance_status.as_ref() {
+        hello["provenance"] = serde_json::to_value(status).map_err(|_| ())?;
+        if !requested {
+            hello["credentials"] = serde_json::Value::Null;
+        }
+    }
     transport.send(HELLO, &hello)?;
 
     if current_static_support().is_err() {
@@ -457,7 +514,16 @@ fn run() -> Result<(), ()> {
         return Err(());
     }
 
-    let mut collector = match ProcessCollector::load_and_attach(ring_size) {
+    let loaded = match provenance_load {
+        Some(Ok((collector, Some(_)))) => Ok(collector),
+        Some(Ok((_, None))) => {
+            send_fatal(&transport, &mut session, session_id, "INTERNAL_ERROR");
+            return Err(());
+        }
+        Some(Err(error)) => Err(error),
+        None => ProcessCollector::load_and_attach(ring_size),
+    };
+    let mut collector = match loaded {
         Ok(collector) => collector,
         Err(error) => {
             send_fatal(&transport, &mut session, session_id, error.fatal_category());
@@ -470,6 +536,8 @@ fn run() -> Result<(), ()> {
     }
 
     let mut credential_counters = CredentialCounters::default();
+    let mut provenance_available = 0_u64;
+    let mut provenance_unknown = 0_u64;
     let mut next_heartbeat = Instant::now() + heartbeat_interval;
     loop {
         if handle_control_packets(&transport, &mut session, session_id)? {
@@ -492,7 +560,7 @@ fn run() -> Result<(), ()> {
             return Ok(());
         }
         if ring_ready {
-            let records = match collector.consume(capacity.min(MAX_LIFECYCLE_SEND_BATCH)) {
+            let records = match collector.consume_observed(capacity.min(MAX_LIFECYCLE_SEND_BATCH)) {
                 Ok(records) => records,
                 Err(_) => {
                     send_fatal(&transport, &mut session, session_id, "INTERNAL_ERROR");
@@ -500,6 +568,14 @@ fn run() -> Result<(), ()> {
                 }
             };
             for record in records {
+                if let Some(context) = &record.exec_file_provenance {
+                    let counter = match context.state {
+                        "available" => &mut provenance_available,
+                        "unknown" => &mut provenance_unknown,
+                        _ => return Err(()),
+                    };
+                    *counter = counter.checked_add(1).ok_or(())?;
+                }
                 if send_lifecycle(&transport, &mut session, session_id, boot_id, &record).is_err() {
                     send_fatal(&transport, &mut session, session_id, "INTERNAL_ERROR");
                     return Err(());
@@ -569,6 +645,19 @@ fn run() -> Result<(), ()> {
                     "ring_size":CREDENTIAL_RING_BYTES,
                 });
             }
+            if let Some(status) = provenance_status.as_ref() {
+                let mut coverage = serde_json::to_value(status).map_err(|_| ())?;
+                coverage["attempted"] = provenance_available
+                    .checked_add(provenance_unknown)
+                    .ok_or(())?
+                    .into();
+                coverage["available"] = provenance_available.into();
+                coverage["unknown"] = provenance_unknown.into();
+                payload["provenance"] = coverage;
+                if !requested {
+                    payload["credentials"] = serde_json::Value::Null;
+                }
+            }
             transport.send(HEALTH, &payload)?;
             next_heartbeat = Instant::now() + heartbeat_interval;
         }
@@ -587,6 +676,81 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
     use aegisx_ebpf_helper::protocol::{ACK, encode_packet};
+
+    #[test]
+    fn v3_sender_keeps_context_on_one_exec_packet_and_one_ack_slot() {
+        use aegisx_ebpf_helper::protocol::decode_packet_version;
+        use aegisx_ebpf_helper::provenance::decode_provenance_record;
+        let mut descriptors = [-1, -1];
+        // SAFETY: writable storage for the two newly owned descriptors.
+        assert_eq!(
+            unsafe {
+                libc::socketpair(
+                    libc::AF_UNIX,
+                    libc::SOCK_SEQPACKET,
+                    0,
+                    descriptors.as_mut_ptr(),
+                )
+            },
+            0
+        );
+        // SAFETY: socketpair succeeded and returned sole ownership of both descriptors.
+        let (helper, agent) = unsafe {
+            (
+                OwnedFd::from_raw_fd(descriptors[0]),
+                OwnedFd::from_raw_fd(descriptors[1]),
+            )
+        };
+        let transport = Transport::new(helper.as_raw_fd(), 3);
+        let session_id = Uuid::new_v4();
+        let mut session = Session::new(session_id);
+        let mut bytes = [0_u8; 384];
+        bytes[..8].copy_from_slice(&200_u64.to_ne_bytes());
+        bytes[8..16].copy_from_slice(&100_u64.to_ne_bytes());
+        bytes[16..20].copy_from_slice(&2_u32.to_ne_bytes());
+        bytes[20..24].copy_from_slice(&42_u32.to_ne_bytes());
+        bytes[24..28].copy_from_slice(&42_u32.to_ne_bytes());
+        bytes[48..52].copy_from_slice(b"test");
+        bytes[64..73].copy_from_slice(b"/bin/true");
+        bytes[320..324].copy_from_slice(&2_u32.to_ne_bytes());
+        bytes[324..328].copy_from_slice(&2_u32.to_ne_bytes());
+        bytes[328..332].copy_from_slice(&1_u32.to_ne_bytes());
+        let mut observed = decode_provenance_record(&bytes).unwrap();
+        for unavailable in [false, true] {
+            if unavailable {
+                observed.exec_file_provenance = None;
+            }
+            send_lifecycle(&transport, &mut session, session_id, Uuid::nil(), &observed).unwrap();
+            let mut packet = [0_u8; MAX_PACKET_BYTES];
+            // SAFETY: recv writes at most the supplied packet capacity to a valid socket.
+            let size = unsafe {
+                libc::recv(
+                    agent.as_raw_fd(),
+                    packet.as_mut_ptr().cast(),
+                    packet.len(),
+                    libc::MSG_DONTWAIT,
+                )
+            };
+            assert!(size > 0);
+            let decoded = decode_packet_version(3, &packet[..size as usize]).unwrap();
+            assert_eq!(decoded.message_type, PROCESS_EXEC);
+            assert_eq!(
+                decoded.payload["exec_file_provenance"]["state"],
+                if unavailable {
+                    "unavailable"
+                } else {
+                    "unknown"
+                }
+            );
+            assert!(
+                decoded.payload["exec_file_provenance"]
+                    .get("inode")
+                    .is_none()
+            );
+            assert_eq!(decoded.payload["sequence"], if unavailable { 2 } else { 1 });
+        }
+        assert_eq!(session.unacknowledged(), 2);
+    }
 
     #[test]
     fn ack_for_allocated_but_unsent_evidence_is_rejected() {

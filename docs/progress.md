@@ -1,5 +1,23 @@
 # Progress
 
+## Exec kernel context — Task3 transport verified, 2026-10-30
+
+AGXR3 helper/agent serialization and strict typed metadata are implemented on the
+feature worktree. Global sequence, shared ACK bound, legacy v1/v2 frames, UUIDs,
+durable journal and existing collision rejection are preserved. Actual helper
+startup mode and metadata counters are separate from credentials; runtime schema3
+has a compatible read-only consumer. Real SQLite reopen/retry/capacity tests pass.
+Controlled agent-wire-to-HTTP/PostgreSQL/SQLite exact-JSON proof passes. Full
+API457passed/1private-report skip; agent366passed/1native opt-in skip; launcher167;
+Rust43passed/1native opt-in ignored. Ruff/format, strict mypy, Rustfmt/clippy,
+Alembic0008current/heads/drift, foundation, Compose and whitespace pass.
+
+The ordinary service still cannot enable provenance from configuration alone:
+independent consent/service wiring belongs to Task4. Tasks4..6 remain pending,
+including CLI and complete native/pressure acceptance. Daily-host collection,
+rules/scores/Incidents and unrelated main documentation remain untouched.
+Details: [transport validation](validation/2026-10-30-exec-context-transport.md).
+
 ## Exec kernel context R2 — Task2 gate resolved, 2026-10-30
 
 Metadata2 explicitly labels kernel_inode_superblock and checked filesystem magic;

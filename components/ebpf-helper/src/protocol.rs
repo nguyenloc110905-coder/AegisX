@@ -83,13 +83,13 @@ struct CredentialStartup {
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct HelloV2 {
+struct HelloV2<C = CredentialStartup> {
     boot_id: Uuid,
     session_id: Uuid,
     helper_version: String,
     protocol_version: u16,
     supported_hooks: Vec<String>,
-    credentials: CredentialStartup,
+    credentials: C,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -107,7 +107,7 @@ struct CredentialHealthV2 {
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
-struct HealthV2 {
+struct HealthV2<C = CredentialHealthV2> {
     boot_id: Uuid,
     session_id: Uuid,
     sequence: u64,
@@ -117,7 +117,183 @@ struct HealthV2 {
     last_lifecycle_sequence: u64,
     heartbeat_boottime_ns: u64,
     ring_size: u64,
-    credentials: CredentialHealthV2,
+    credentials: C,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProvenanceStatus {
+    requested: bool,
+    state: String,
+    capture_mode: String,
+    reason: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProvenanceHealth {
+    requested: bool,
+    state: String,
+    capture_mode: String,
+    reason: Option<String>,
+    attempted: u64,
+    available: u64,
+    unknown: u64,
+}
+
+fn valid_provenance_status(requested: bool, state: &str, mode: &str, reason: Option<&str>) -> bool {
+    requested
+        && matches!(
+            (state, mode, reason),
+            ("active", "enriched", None)
+                | (
+                    "unavailable",
+                    "legacy",
+                    Some("unsupported" | "permission_denied" | "start_failure")
+                )
+        )
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileContext {
+    version: u32,
+    state: String,
+    capture_method: String,
+    scope: String,
+    identity_scope: String,
+    reason: String,
+    dev_major: Option<u32>,
+    dev_minor: Option<u32>,
+    inode: Option<u64>,
+    file_type: Option<u32>,
+    link_count: Option<u32>,
+    filesystem_magic: Option<u64>,
+}
+
+fn validate_file_context(payload: &Value) -> Result<(), ProtocolError> {
+    let context: FileContext =
+        serde_json::from_value(payload.clone()).map_err(|_| ProtocolError::InvalidPayload)?;
+    if context.version != 2
+        || context.capture_method != "sched_process_exec_bprm_file"
+        || context.scope != "final_bprm_file"
+        || context.identity_scope != "kernel_inode_superblock"
+    {
+        return Err(ProtocolError::InvalidPayload);
+    }
+    let valid = match (context.state.as_str(), context.reason.as_str()) {
+        ("available", "none") => {
+            context.dev_major.is_some_and(|v| v <= 4095)
+                && context.dev_minor.is_some_and(|v| v <= 1048575)
+                && context.inode.is_some()
+                && context.link_count.is_some()
+                && context.filesystem_magic.is_some()
+                && context.file_type.is_some_and(|v| {
+                    matches!(
+                        v,
+                        0x1000 | 0x2000 | 0x4000 | 0x6000 | 0x8000 | 0xa000 | 0xc000
+                    )
+                })
+        }
+        ("unknown", "read_failure" | "missing_file") | ("unavailable", "feature_unavailable") => [
+            "dev_major",
+            "dev_minor",
+            "inode",
+            "file_type",
+            "link_count",
+            "filesystem_magic",
+        ]
+        .iter()
+        .all(|key| payload.get(key).is_none()),
+        _ => false,
+    };
+    if valid {
+        Ok(())
+    } else {
+        Err(ProtocolError::InvalidPayload)
+    }
+}
+
+fn validate_v3_payload(message_type: u16, payload: &Value) -> Result<(), ProtocolError> {
+    if message_type == PROCESS_EXEC {
+        return validate_file_context(
+            payload
+                .get("exec_file_provenance")
+                .ok_or(ProtocolError::InvalidPayload)?,
+        );
+    }
+    if [PROCESS_FORK, PROCESS_EXIT].contains(&message_type)
+        && payload.get("exec_file_provenance").is_some()
+    {
+        return Err(ProtocolError::InvalidPayload);
+    }
+    if ![HELLO, HEALTH].contains(&message_type) {
+        return validate_versioned_payload(2, message_type, payload);
+    }
+    let status = payload
+        .get("provenance")
+        .ok_or(ProtocolError::InvalidPayload)?;
+    if status.get("reason").is_none() || payload.get("credentials").is_none() {
+        return Err(ProtocolError::InvalidPayload);
+    }
+    let mut base = payload.clone();
+    base.as_object_mut()
+        .ok_or(ProtocolError::InvalidPayload)?
+        .remove("provenance");
+    if message_type == HELLO {
+        let status: ProvenanceStatus =
+            serde_json::from_value(status.clone()).map_err(|_| ProtocolError::InvalidPayload)?;
+        let hello: HelloV2<Option<CredentialStartup>> =
+            serde_json::from_value(base.clone()).map_err(|_| ProtocolError::InvalidPayload)?;
+        if !valid_provenance_status(
+            status.requested,
+            &status.state,
+            &status.capture_mode,
+            status.reason.as_deref(),
+        ) || hello.protocol_version != 3
+            || hello.helper_version.is_empty()
+            || hello.helper_version.len() > 32
+            || hello.supported_hooks.len() != 3
+            || [
+                "sched_process_fork",
+                "sched_process_exec",
+                "sched_process_exit",
+            ]
+            .iter()
+            .any(|hook| !hello.supported_hooks.iter().any(|v| v == hook))
+        {
+            return Err(ProtocolError::InvalidPayload);
+        }
+        base["protocol_version"] = serde_json::json!(2);
+        if hello.credentials.is_some() {
+            validate_versioned_payload(2, HELLO, &base)?;
+        }
+    } else {
+        let status: ProvenanceHealth =
+            serde_json::from_value(status.clone()).map_err(|_| ProtocolError::InvalidPayload)?;
+        let health: HealthV2<Option<CredentialHealthV2>> =
+            serde_json::from_value(base.clone()).map_err(|_| ProtocolError::InvalidPayload)?;
+        if !valid_provenance_status(
+            status.requested,
+            &status.state,
+            &status.capture_mode,
+            status.reason.as_deref(),
+        ) || status.available.checked_add(status.unknown) != Some(status.attempted)
+            || (status.capture_mode == "legacy" && status.attempted != 0)
+            || status.attempted > health.consumed
+            || health.sequence == 0
+            || health.consumed > health.produced
+            || health.last_lifecycle_sequence >= health.sequence
+            || !(1024 * 1024..=64 * 1024 * 1024).contains(&health.ring_size)
+            || !health.ring_size.is_power_of_two()
+        {
+            return Err(ProtocolError::InvalidPayload);
+        }
+        if health.credentials.is_some() {
+            validate_versioned_payload(2, HEALTH, &base)?;
+        }
+    }
+    Ok(())
 }
 
 fn valid_coverage(state: &str, reason: Option<&str>, startup: bool) -> bool {
@@ -153,10 +329,10 @@ pub fn encode_packet_version(
     message_type: u16,
     payload: &Value,
 ) -> Result<Vec<u8>, ProtocolError> {
-    if ![1, 2].contains(&version) {
+    if ![1, 2, 3].contains(&version) {
         return Err(ProtocolError::InvalidHeader);
     }
-    if !is_known(message_type) && !(version == 2 && message_type == CREDENTIAL_CHANGE) {
+    if !is_known(message_type) && !(version >= 2 && message_type == CREDENTIAL_CHANGE) {
         return Err(ProtocolError::UnknownMessageType);
     }
     validate_versioned_payload(version, message_type, payload)?;
@@ -182,11 +358,11 @@ pub fn decode_packet_version(
         return Err(ProtocolError::InvalidHeader);
     }
     let version = u16::from_be_bytes([packet[4], packet[5]]);
-    if version != expected_version || ![1, 2].contains(&version) {
+    if version != expected_version || ![1, 2, 3].contains(&version) {
         return Err(ProtocolError::InvalidHeader);
     }
     let message_type = u16::from_be_bytes([packet[6], packet[7]]);
-    if !is_known(message_type) && !(version == 2 && message_type == CREDENTIAL_CHANGE) {
+    if !is_known(message_type) && !(version >= 2 && message_type == CREDENTIAL_CHANGE) {
         return Err(ProtocolError::UnknownMessageType);
     }
     let payload_len = u32::from_be_bytes([packet[8], packet[9], packet[10], packet[11]]) as usize;
@@ -246,6 +422,9 @@ fn validate_versioned_payload(
     message_type: u16,
     payload: &Value,
 ) -> Result<(), ProtocolError> {
+    if version == 3 {
+        return validate_v3_payload(message_type, payload);
+    }
     if version == 2
         && [HELLO, HEALTH].contains(&message_type)
         && payload

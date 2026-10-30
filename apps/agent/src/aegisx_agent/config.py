@@ -50,6 +50,7 @@ class AgentSettings(BaseSettings):
     credential_telemetry: bool = Field(
         default=False, validation_alias="AEGISX_CREDENTIAL_TELEMETRY"
     )
+    exec_provenance: bool = Field(default=False, validation_alias="AEGISX_EXEC_PROVENANCE")
     ebpf_helper_path: Path = Field(
         default=Path("/usr/libexec/aegisx/aegisx-ebpf-helper"),
         validation_alias="AEGISX_EBPF_HELPER_PATH",

@@ -18,6 +18,38 @@ _STATES = {
 }
 
 
+def _provenance_summary(raw: object) -> str | None:
+    if not isinstance(raw, dict) or set(raw) != {
+        "requested",
+        "state",
+        "capture_mode",
+        "reason",
+        "attempted",
+        "available",
+        "unknown",
+    }:
+        return None
+    if (
+        raw["requested"] is not True
+        or any(
+            type(raw[key]) is not int or not 0 <= raw[key] <= 2**64 - 1
+            for key in ("attempted", "available", "unknown")
+        )
+        or raw["attempted"] != raw["available"] + raw["unknown"]
+    ):
+        return None
+    if (raw["state"], raw["capture_mode"], raw["reason"]) == ("active", "enriched", None):
+        return f"exec context active: available={raw['available']} unknown={raw['unknown']}"
+    if (
+        raw["state"] == "unavailable"
+        and raw["capture_mode"] == "legacy"
+        and raw["reason"] in {"unsupported", "permission_denied", "start_failure"}
+        and raw["attempted"] == 0
+    ):
+        return f"exec context unavailable: {raw['reason']}"
+    return None
+
+
 def _credential_summary(raw: object) -> str | None:
     if not isinstance(raw, dict) or set(raw) != {
         "state",
@@ -83,7 +115,7 @@ def runtime_summary(path: Path | None, *, now: datetime | None = None) -> str:
         if (
             not isinstance(payload, dict)
             or type(payload.get("schema_version")) is not int
-            or payload.get("schema_version") not in {1, 2}
+            or payload.get("schema_version") not in {1, 2, 3}
         ):
             return unavailable
         pid = payload["pid"]
@@ -118,11 +150,23 @@ def runtime_summary(path: Path | None, *, now: datetime | None = None) -> str:
         if delivery_label is None:
             return unavailable
         credentials = "credentials unknown (legacy runtime)"
-        if payload["schema_version"] == 2:
+        if payload["schema_version"] == 2 or (
+            payload["schema_version"] == 3 and "credentials" in payload
+        ):
             credential_status = _credential_summary(payload.get("credentials"))
             if credential_status is None:
                 return unavailable
             credentials = credential_status
+        if payload["schema_version"] == 3:
+            provenance = _provenance_summary(payload.get("provenance"))
+            if provenance is None:
+                return unavailable
+            if "credentials" not in payload:
+                credentials = "credentials not requested"
+            return (
+                f"{_STATES[state]} · reported lost={lost} · {delivery_label} · "
+                f"{credentials} · {provenance}"
+            )
         return f"{_STATES[state]} · reported lost={lost} · {delivery_label} · {credentials}"
     except (OSError, ValueError, TypeError, KeyError):
         return unavailable

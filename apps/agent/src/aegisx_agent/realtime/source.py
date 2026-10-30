@@ -63,7 +63,7 @@ class SocketPacketTransport:
         self._connection.close()
 
 
-ProcessLauncher = Callable[[Path, int, int, float, bool], Awaitable[_HelperProcess]]
+ProcessLauncher = Callable[[Path, int, int, float, bool, bool], Awaitable[_HelperProcess]]
 
 
 async def _launch_process(
@@ -72,6 +72,7 @@ async def _launch_process(
     ring_bytes: int,
     heartbeat_seconds: float,
     credentials: bool = False,
+    provenance_requested: bool = False,
 ) -> _HelperProcess:
     environment = {
         "AEGISX_EBPF_HEARTBEAT_SECONDS": str(heartbeat_seconds),
@@ -80,6 +81,8 @@ async def _launch_process(
     }
     if credentials:
         environment["AEGISX_EBPF_CREDENTIALS"] = "1"
+    if provenance_requested:
+        environment["AEGISX_EBPF_EXEC_PROVENANCE"] = "1"
     return await asyncio.create_subprocess_exec(
         str(helper_path),
         env=environment,
@@ -97,6 +100,7 @@ class RealtimeProcessSource:
         process: _HelperProcess | None = None,
         *,
         credentials: bool = False,
+        provenance_requested: bool = False,
     ) -> None:
         self._transport = transport
         self._process = process
@@ -104,7 +108,9 @@ class RealtimeProcessSource:
         self._last_sequence = 0
         self._last_acknowledged = 0
         self._closed = False
-        self._protocol_version = 2 if credentials else 1
+        self._protocol_version = 3 if provenance_requested else (2 if credentials else 1)
+        self._credentials_requested = credentials
+        self._provenance_counts = {"available": 0, "unknown": 0}
         self._credential_state: str | None = None
         self._credential_count = 0
         self._last_credential_sequence = 0
@@ -119,6 +125,7 @@ class RealtimeProcessSource:
         heartbeat_seconds: float = 5.0,
         launcher: ProcessLauncher = _launch_process,
         credentials: bool = False,
+        provenance_requested: bool = False,
     ) -> "RealtimeProcessSource":
         if not helper_path.is_absolute():
             raise ValueError("helper path must be absolute")
@@ -138,13 +145,19 @@ class RealtimeProcessSource:
                 ring_bytes,
                 heartbeat_seconds,
                 credentials,
+                provenance_requested,
             )
         except Exception:
             parent.close()
             raise
         finally:
             child.close()
-        source = cls(SocketPacketTransport(parent), process, credentials=credentials)
+        source = cls(
+            SocketPacketTransport(parent),
+            process,
+            credentials=credentials,
+            provenance_requested=provenance_requested,
+        )
         try:
             await source.start()
         except Exception:
@@ -167,6 +180,8 @@ class RealtimeProcessSource:
             )
             if not isinstance(message, HelloMessage):
                 raise HelperProtocolError("first helper message must be HELLO")
+            if (message.credentials is not None) != self._credentials_requested:
+                raise HelperProtocolError("HELLO credentials do not match requested features")
         except Exception:
             await self.close()
             raise
@@ -194,6 +209,8 @@ class RealtimeProcessSource:
                 raise HelperProtocolError(
                     f"helper sequence was {message.sequence}, expected {expected}"
                 )
+            if self._protocol_version == 3:
+                self._validate_provenance(message)
             if isinstance(message, CredentialMessage):
                 if self._credential_state != "active":
                     raise HelperProtocolError("credential record outside active coverage")
@@ -235,6 +252,35 @@ class RealtimeProcessSource:
         except Exception:
             await self.close()
             raise
+
+    def _validate_provenance(self, message: HelperMessage) -> None:
+        startup = self.hello.provenance
+        if startup is None:
+            raise HelperProtocolError("provenance session is missing startup status")
+        if (
+            isinstance(message, LifecycleMessage)
+            and message.record.exec_file_provenance is not None
+        ):
+            state = message.record.exec_file_provenance.state
+            if (startup.capture_mode == "legacy") != (state == "unavailable"):
+                raise HelperProtocolError("exec provenance contradicts capture mode")
+            if state in self._provenance_counts:
+                self._provenance_counts[state] += 1
+        if isinstance(message, HealthMessage):
+            if (message.credentials is not None) != self._credentials_requested:
+                raise HelperProtocolError("HEALTH credentials do not match requested features")
+            coverage = message.provenance
+            if (
+                coverage is None
+                or coverage.model_dump(exclude={"attempted", "available", "unknown"})
+                != startup.model_dump()
+            ):
+                raise HelperProtocolError("provenance capture mode changed during session")
+            if (coverage.available, coverage.unknown) != (
+                self._provenance_counts["available"],
+                self._provenance_counts["unknown"],
+            ):
+                raise HelperProtocolError("provenance counters do not match consumed exec evidence")
 
     async def acknowledge(self, sequence: int) -> None:
         hello = self._hello

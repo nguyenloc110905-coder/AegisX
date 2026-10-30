@@ -23,6 +23,7 @@ from aegisx_agent.realtime.protocol import (
     LifecycleMessage,
     ShutdownAckMessage,
 )
+from aegisx_agent.realtime.provenance import ProvenanceCoverageStatus
 from aegisx_agent.realtime.reconciliation import (
     PollingReconciler,
     ProcessSnapshot,
@@ -69,6 +70,7 @@ class CoordinatorStatus:
     consumed: int = 0
     lost: int = 0
     credentials: CredentialCoverageStatus | None = None
+    provenance: ProvenanceCoverageStatus | None = None
 
 
 class RestartBackoff:
@@ -160,12 +162,15 @@ class ProcessTelemetryCoordinator:
         self._realtime_reconciler = RealtimeSnapshotReconciler()
         self._status = CoordinatorStatus(RealtimeState.DISABLED)
         self._credential_status: CredentialCoverageStatus | None = None
+        self._provenance_status: ProvenanceCoverageStatus | None = None
         self._credential_recovered = False
         self._pending_credential: NormalizedEvent | None = None
 
     @property
     def status(self) -> CoordinatorStatus:
-        return replace(self._status, credentials=self._credential_status)
+        return replace(
+            self._status, credentials=self._credential_status, provenance=self._provenance_status
+        )
 
     async def run(self, stop_event: asyncio.Event) -> None:
         if self._mode is RealtimeMode.OFF:
@@ -282,6 +287,12 @@ class ProcessTelemetryCoordinator:
         self._health_since_reconciliation = 0
         self._last_heartbeat_boottime_ns = 0
         self._credential_status = None
+        provenance = source.hello.provenance
+        self._provenance_status = (
+            ProvenanceCoverageStatus(**provenance.model_dump(), attempted=0, available=0, unknown=0)
+            if provenance is not None
+            else None
+        )
         self._credential_recovered = False
         startup = source.hello.credentials
         if startup is not None:
@@ -444,6 +455,10 @@ class ProcessTelemetryCoordinator:
             )
             return False
         if isinstance(message, HealthMessage):
+            if source.hello.provenance is not None:
+                if message.provenance is None:
+                    raise HelperProtocolError("v3 health is missing provenance coverage")
+                self._provenance_status = message.provenance
             if self._pending_credential is not None:
                 raise LocalStoreError("health cannot overtake uncommitted credential evidence")
             if source.hello.protocol_version == 2 and message.credentials is None:

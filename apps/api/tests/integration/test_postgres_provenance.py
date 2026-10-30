@@ -1,8 +1,10 @@
 """Real HTTP/DB evidence round trips; PostgreSQL is never substituted with SQLite."""
 
+import json
 import os
 from copy import deepcopy
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import httpx
@@ -208,3 +210,62 @@ async def test_invalid_metadata_rejects_whole_batch_without_partial_writes(datab
                 )
                 == 0
             )
+
+
+@pytest.mark.parametrize("state", ["available", "unknown", "unavailable", "legacy"])
+async def test_agent_wire_normalization_survives_http_and_exact_database_json(
+    database_client, monkeypatch, state
+) -> None:
+    # Cross-project integration only: production API never imports the agent.
+    root = Path(__file__).parents[4]
+    monkeypatch.syspath_prepend(str(root / "apps/agent/src"))
+    from aegisx_agent.realtime.normalization import ClockAnchor, normalize_kernel_record
+    from aegisx_agent.realtime.protocol import HelperMessageType, decode_packet, encode_message
+
+    app, client, headers, device_id = database_client
+    document = json.loads((root / "components/ebpf-helper/protocol/golden-v3.json").read_text())
+    payload = deepcopy(next(v["payload"] for v in document["vectors"] if v["name"] == "exec"))
+    if state == "legacy":
+        del payload["exec_file_provenance"]
+    elif state != "available":
+        payload["exec_file_provenance"] = {
+            "version": 2,
+            "identity_scope": "kernel_inode_superblock",
+            "capture_method": "sched_process_exec_bprm_file",
+            "scope": "final_bprm_file",
+            "state": state,
+            "reason": "read_failure" if state == "unknown" else "feature_unavailable",
+        }
+    version = 1 if state == "legacy" else 3
+    message = decode_packet(
+        encode_message(HelperMessageType.PROCESS_EXEC, payload, version=version),
+        expected_version=version,
+    )
+    event = normalize_kernel_record(
+        str(device_id),
+        message.record,
+        ClockAnchor(message.record.event_boottime_ns, datetime.now(UTC)),
+    )
+    body = {"events": [event.model_dump(mode="json")]}
+    response = await client.post("/api/v1/telemetry/events", headers=headers, json=body)
+    assert response.status_code == 202, response.text
+    assert response.json() == {"accepted": 1, "duplicates": 0}
+    async with app.state.session_factory() as session:
+        stored = await session.get(Event, UUID(event.id))
+        assert stored is not None
+        if state == "legacy":
+            assert "exec_file_provenance" not in stored.data
+        else:
+            assert stored.data["exec_file_provenance"] == payload["exec_file_provenance"]
+        count = await session.scalar(
+            select(func.count()).select_from(Detection).where(Detection.device_id == device_id)
+        )
+    replay = await client.post("/api/v1/telemetry/events", headers=headers, json=body)
+    assert replay.json() == {"accepted": 0, "duplicates": 1}
+    async with app.state.session_factory() as session:
+        assert (
+            await session.scalar(
+                select(func.count()).select_from(Detection).where(Detection.device_id == device_id)
+            )
+            == count
+        )

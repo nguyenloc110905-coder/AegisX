@@ -12,6 +12,48 @@ use uuid::Uuid;
 static PROCESS_FIXTURE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[test]
+fn provenance_opt_in_requires_one_and_reports_actual_v3_start_failure() {
+    let _guard = PROCESS_FIXTURE.lock().unwrap();
+    use aegisx_ebpf_helper::protocol::decode_packet_version;
+    for value in ["0", "true", "", "2"] {
+        let (agent, helper) = seqpacket_pair().unwrap();
+        set_close_on_exec(agent.as_raw_fd()).unwrap();
+        assert!(
+            !helper_command()
+                .env("AEGISX_HELPER_FD", helper.as_raw_fd().to_string())
+                .env("AEGISX_EBPF_EXEC_PROVENANCE", value)
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+    for credentials in [false, true] {
+        let (agent, helper) = seqpacket_pair().unwrap();
+        set_close_on_exec(agent.as_raw_fd()).unwrap();
+        set_receive_timeout(agent.as_raw_fd(), Duration::from_secs(8)).unwrap();
+        let mut command = helper_command();
+        command
+            .env("AEGISX_HELPER_FD", helper.as_raw_fd().to_string())
+            .env("AEGISX_EBPF_EXEC_PROVENANCE", "1");
+        if credentials {
+            command.env("AEGISX_EBPF_CREDENTIALS", "1");
+        }
+        let mut child = command.spawn().unwrap();
+        drop(helper);
+        let hello = decode_packet_version(3, &receive(agent.as_raw_fd()).unwrap()).unwrap();
+        assert_eq!(hello.message_type, HELLO);
+        assert_eq!(hello.payload["protocol_version"], 3);
+        assert_eq!(hello.payload["provenance"]["state"], "unavailable");
+        assert_eq!(hello.payload["provenance"]["capture_mode"], "legacy");
+        assert_eq!(hello.payload["provenance"]["reason"], "permission_denied");
+        assert_eq!(hello.payload["credentials"].is_null(), !credentials);
+        let fatal = decode_packet_version(3, &receive(agent.as_raw_fd()).unwrap()).unwrap();
+        assert_eq!(fatal.message_type, FATAL);
+        assert!(!child.wait().unwrap().success());
+    }
+}
+
+#[test]
 fn credential_opt_in_uses_v2_but_rejects_other_supplied_values() {
     let _guard = PROCESS_FIXTURE.lock().unwrap();
     use aegisx_ebpf_helper::protocol::decode_packet_version;

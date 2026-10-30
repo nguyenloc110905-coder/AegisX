@@ -27,6 +27,9 @@ def publish_runtime_status(
     if status is not None and status.credentials is not None:
         payload["schema_version"] = 2
         payload["credentials"] = status.credentials.model_dump(mode="json")
+    if status is not None and status.provenance is not None:
+        payload["schema_version"] = 3
+        payload["provenance"] = status.provenance.model_dump(mode="json")
     # This is advisory operational state, never authoritative telemetry evidence.
     # A failed write must not interrupt collection or delivery.
     temporary: str | None = None
