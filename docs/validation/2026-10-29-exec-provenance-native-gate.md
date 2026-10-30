@@ -3,6 +3,10 @@
 Date: 2026-10-29. Branch: `feature/exec-file-provenance`. Task1 API acceptance
 remains valid. Task2 is a prototype, NOT complete or approved for release.
 
+Historical checkpoint: R2 subsequently corrected the contract and passed the
+basic two-VM gate on2026-10-30; see [R2 proof](2026-10-30-exec-context-r2.md).
+The failed assertions/results below are deliberately retained unchanged.
+
 ## Implemented prototype
 
 - Separate CO-RE object with checked `linux_binprm.file` / inode / superblock

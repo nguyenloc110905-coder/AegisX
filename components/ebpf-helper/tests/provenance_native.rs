@@ -7,9 +7,12 @@ use std::time::{Duration, Instant};
 use aegisx_ebpf_helper::bpf::ProcessCollector;
 use aegisx_ebpf_helper::security::harden_after_initialization;
 
+#[path = "support/provenance_oracle.rs"]
+mod oracle;
+
 #[test]
 #[ignore = "requires explicitly authorized disposable VM and exact-cap test binary"]
-fn native_file_object_matches_retained_fstat_for_elf_and_shebang() {
+fn native_kernel_context_matches_preexec_oracles_for_elf_and_shebang() {
     assert_ne!(
         unsafe { libc::getuid() },
         0,
@@ -48,6 +51,8 @@ fn native_file_object_matches_retained_fstat_for_elf_and_shebang() {
 
     let held = File::open("/usr/bin/true").unwrap();
     let ground = held.metadata().unwrap();
+    let kernel_device = oracle::kernel_device_for_fd(&held).unwrap();
+    let filesystem_magic = oracle::magic_for_fd(&held).unwrap();
     let script = std::env::temp_dir().join(format!("aegisx-provenance-{}", uuid::Uuid::new_v4()));
     let mut output = File::options()
         .write(true)
@@ -60,7 +65,11 @@ fn native_file_object_matches_retained_fstat_for_elf_and_shebang() {
         .unwrap();
     drop(output);
     let held_script = File::open(&script).unwrap();
-    assert_ne!(held_script.metadata().unwrap().ino(), ground.ino());
+    let script_ground = held_script.metadata().unwrap();
+    assert_ne!(
+        (script_ground.dev(), script_ground.ino()),
+        (ground.dev(), ground.ino())
+    );
 
     let (mut collector, status) =
         ProcessCollector::load_with_provenance(8 * 1024 * 1024, true).unwrap();
@@ -73,27 +82,46 @@ fn native_file_object_matches_retained_fstat_for_elf_and_shebang() {
     let mut targets = Vec::new();
     for executable in [std::path::Path::new("/usr/bin/true"), script.as_path()] {
         let mut child = Command::new(executable).spawn().unwrap();
-        targets.push(child.id());
+        targets.push((child.id(), executable.to_str().unwrap().to_owned()));
         assert!(child.wait().unwrap().success());
     }
     let deadline = Instant::now() + Duration::from_secs(10);
     let mut matched = std::collections::HashSet::new();
     while matched.len() < 2 && Instant::now() < deadline {
         for observed in collector.consume_observed(64).unwrap() {
-            if observed.lifecycle.kind != 2 || !targets.contains(&observed.lifecycle.pid) {
+            if observed.lifecycle.kind != 2 {
                 continue;
             }
+            let Some((_, expected_path)) = targets
+                .iter()
+                .find(|(pid, _)| *pid == observed.lifecycle.pid)
+            else {
+                continue;
+            };
             assert!(
                 matched.insert(observed.lifecycle.pid),
                 "duplicate exec hook"
             );
             let metadata = observed.exec_file_provenance.unwrap();
+            assert_eq!(metadata.version, 2);
+            assert_eq!(metadata.identity_scope, "kernel_inode_superblock");
             assert_eq!(metadata.state, "available");
             assert_eq!(metadata.inode, Some(ground.ino()));
-            assert_eq!(metadata.dev_major, Some(libc::major(ground.dev()) as u32));
-            assert_eq!(metadata.dev_minor, Some(libc::minor(ground.dev()) as u32));
+            assert_eq!(metadata.dev_major, Some(kernel_device.0));
+            assert_eq!(metadata.dev_minor, Some(kernel_device.1));
+            assert_eq!(metadata.filesystem_magic, Some(filesystem_magic));
             assert_eq!(metadata.link_count, Some(ground.nlink() as u32));
             assert_eq!(metadata.file_type, Some(32768));
+            let end = observed
+                .lifecycle
+                .executable
+                .iter()
+                .position(|byte| *byte == 0)
+                .unwrap_or(256);
+            assert_eq!(
+                std::str::from_utf8(&observed.lifecycle.executable[..end]).unwrap(),
+                expected_path
+            );
         }
         std::thread::sleep(Duration::from_millis(10));
     }
@@ -103,6 +131,16 @@ fn native_file_object_matches_retained_fstat_for_elf_and_shebang() {
     assert_eq!(
         matched.len(),
         2,
-        "both retained-FD ground truths must match"
+        "both pre-exec kernel-context oracles must match"
+    );
+    println!(
+        "{}",
+        serde_json::json!({
+            "native_context_verified": true, "matches": matched.len(), "reported_lost": lost,
+            "identity_scope":"kernel_inode_superblock", "filesystem_magic":filesystem_magic,
+            "kernel_device":[kernel_device.0,kernel_device.1],
+            "userspace_device":[libc::major(ground.dev()),libc::minor(ground.dev())],
+            "inode":ground.ino(), "script_is_not_captured_file":true
+        })
     );
 }

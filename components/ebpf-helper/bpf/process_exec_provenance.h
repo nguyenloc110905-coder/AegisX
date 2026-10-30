@@ -11,7 +11,8 @@ struct aegisx_exec_provenance {
     __u32 file_type;
     __u64 inode;
     __u64 link_count;
-    __u64 reserved[3];
+    __u64 filesystem_magic;
+    __u64 reserved[2];
 };
 struct aegisx_observed_lifecycle {
     struct aegisx_lifecycle_record lifecycle;

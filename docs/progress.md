@@ -1,5 +1,25 @@
 # Progress
 
+## Exec kernel context R2 — Task2 gate resolved, 2026-10-30
+
+Metadata2 explicitly labels kernel_inode_superblock and checked filesystem magic;
+it is not userspace fstat identity, a unique file key or trust. API v1 evidence
+stays unchanged; v2 fields cannot silently enrich it. Legacy320ABI preserved,
+enriched384v2 decoded with checked reserved/state/scalar bounds. No extra caps.
+
+Same native test bytes passed ELF/shebang on Fedora/Btrfs6.19 and Ubuntu/ext4
+6.8, validating all scalars and original filename. Btrfs kernel0:32 versus
+fstat0:34 remains explicitly reported; ext4 both253:1. Independent pre-exec held-FD
+mountinfo/fstatfs oracle replaces the invalid universal-fstat assertion.
+Full API/PostgreSQL441passed/1private-report skip; focused115; Rust39passed/1host
+native opt-in ignore, separately proven in both VMs; Ruff/mypy/fmt/clippy pass.
+Fresh review found no Critical/Important/Minor issue. Guests stopped/test caps
+removed; daily-host helper/service/DB/receipts and rules unchanged.
+
+Task2 basic feasibility is verified, not whole feature readiness. Tasks3..6
+(AGXR3, agent, consent, CLI, full pipeline/overload acceptance) remain pending.
+Details: [R2 proof](validation/2026-10-30-exec-context-r2.md).
+
 ## Exec File Provenance Task2 — native design gate, 2026-10-29
 
 Continuous execution reached a real design gate, not completion. Prototype adds

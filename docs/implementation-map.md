@@ -84,10 +84,11 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   Events retain their old shape and replay does not replace first evidence.
   Collector, AGXR3, agent transport, consent commands and native acceptance are
   still pending; this is not live file provenance or improved malware accuracy.
-  Task2 now has an unactivated collector/decoder prototype, but Fedora/Btrfs
-  native acceptance fails the approved device identity oracle (superblock32 vs
-  fstat subvolume34). It is not release-ready; see the
-  [native gate report](validation/2026-10-29-exec-provenance-native-gate.md).
+  R2 resolved Task2's basic native gate using explicit metadata2 kernel scope and
+  filesystem magic, with identical-byte ELF/shebang proof on Fedora/Btrfs and
+  Ubuntu/ext4. The earlier fstat-device mismatch is retained, not normalized away.
+  AGXR3/agent/consent/CLI/release acceptance remain pending, no active provenance:
+  [R2 proof](validation/2026-10-30-exec-context-r2.md).
   Plan: [exec provenance](superpowers/plans/2026-10-28-exec-file-provenance-foundation.md).
 
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the

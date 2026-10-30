@@ -160,6 +160,36 @@ async def test_persist_exact_metadata_and_keep_original_evidence_on_replay(datab
             )
 
 
+async def test_v2_context_roundtrip_and_replay_never_upgrade_v1(database_client) -> None:
+    app, client, headers, _ = database_client
+    legacy = envelope()
+    legacy["data"]["exec_file_provenance"] = metadata()
+    scoped = envelope()
+    scoped["data"]["exec_file_provenance"] = {
+        **metadata(),
+        "version": 2,
+        "identity_scope": "kernel_inode_superblock",
+        "filesystem_magic": 18446744073709551615,
+    }
+    response = await client.post(
+        "/api/v1/telemetry/events", headers=headers, json={"events": [legacy, scoped]}
+    )
+    assert response.status_code == 202, response.text
+    assert response.json() == {"accepted": 2, "duplicates": 0}
+    changed = deepcopy(legacy)
+    changed["data"]["exec_file_provenance"] = deepcopy(scoped["data"]["exec_file_provenance"])
+    replay = await client.post(
+        "/api/v1/telemetry/events", headers=headers, json={"events": [changed]}
+    )
+    assert replay.json() == {"accepted": 0, "duplicates": 1}
+    async with app.state.session_factory() as session:
+        old = await session.get(Event, UUID(legacy["id"]))
+        new = await session.get(Event, UUID(scoped["id"]))
+        assert old is not None and new is not None
+        assert old.data["exec_file_provenance"] == metadata()
+        assert new.data["exec_file_provenance"] == scoped["data"]["exec_file_provenance"]
+
+
 async def test_invalid_metadata_rejects_whole_batch_without_partial_writes(database_client) -> None:
     app, client, headers, device_id = database_client
     valid = envelope()

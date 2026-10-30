@@ -10,7 +10,7 @@ fn record(kind: u32) -> [u8; 384] {
     data[24..28].copy_from_slice(&42_u32.to_ne_bytes());
     if kind == 2 {
         for (offset, value) in [
-            (320, 1_u32),
+            (320, 2_u32),
             (324, 1),
             (332, 4095),
             (336, 1048575),
@@ -20,6 +20,7 @@ fn record(kind: u32) -> [u8; 384] {
         }
         data[344..352].copy_from_slice(&u64::MAX.to_ne_bytes());
         data[352..360].copy_from_slice(&(u32::MAX as u64).to_ne_bytes());
+        data[360..368].copy_from_slice(&0x9123683E_u64.to_ne_bytes());
     }
     data
 }
@@ -33,7 +34,8 @@ fn enriched_decoder_preserves_exact_u64_metadata_and_legacy_layout() {
     assert_eq!(
         metadata,
         serde_json::json!({
-            "version":1,"state":"available","reason":"none",
+            "version":2,"state":"available","reason":"none",
+            "identity_scope":"kernel_inode_superblock","filesystem_magic":2435016766_u64,
             "capture_method":"sched_process_exec_bprm_file","scope":"final_bprm_file",
             "dev_major":4095,"dev_minor":1048575,"file_type":32768,
             "inode":18446744073709551615_u64,"link_count":4294967295_u64
@@ -84,7 +86,7 @@ fn fork_exit_require_zero_extension_not_fake_provenance() {
 fn malformed_extensions_fail_closed_at_every_bounded_field() {
     for (offset, value) in [
         (320, 0_u32),
-        (320, 2),
+        (320, 1),
         (324, 0),
         (324, 4),
         (328, 1),
@@ -92,7 +94,7 @@ fn malformed_extensions_fail_closed_at_every_bounded_field() {
         (336, 1048576),
         (340, 33261),
         (340, 0),
-        (360, 1),
+        (368, 1),
         (380, 1),
     ] {
         let mut data = record(2);
@@ -128,7 +130,7 @@ fn unknown_and_unavailable_never_accept_zero_filled_success_or_extra_scalars() {
         )
         .unwrap();
         assert_eq!(metadata["state"], expected);
-        for offset in [332, 336, 340, 344, 352] {
+        for offset in [332, 336, 340, 344, 352, 360] {
             data[offset] = 1;
             assert!(decode_provenance_record(&data).is_err());
             data[offset] = 0;

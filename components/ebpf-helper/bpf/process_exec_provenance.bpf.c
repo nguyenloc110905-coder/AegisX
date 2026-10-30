@@ -38,8 +38,8 @@ static __always_inline void capture_file(
     struct super_block *super = NULL;
     __u32 device = 0, links = 0;
     __u16 mode = 0;
-    unsigned long number = 0;
-    result->version = 1;
+    unsigned long number = 0, magic = 0;
+    result->version = 2;
     result->state = 2;
     result->reason = 1;
     if (BPF_CORE_READ_INTO(&file, binary, file))
@@ -63,7 +63,8 @@ static __always_inline void capture_file(
     if (BPF_CORE_READ_INTO(&device, super, s_dev) ||
         BPF_CORE_READ_INTO(&number, inode, i_ino) ||
         BPF_CORE_READ_INTO(&mode, inode, i_mode) ||
-        BPF_CORE_READ_INTO(&links, inode, i_nlink))
+        BPF_CORE_READ_INTO(&links, inode, i_nlink) ||
+        BPF_CORE_READ_INTO(&magic, super, s_magic))
         return;
     /* Publish only after every checked read succeeded. No partial scalar data. */
     result->dev_major = device >> 20;
@@ -71,6 +72,7 @@ static __always_inline void capture_file(
     result->inode = number;
     result->file_type = mode & 0170000;
     result->link_count = links;
+    result->filesystem_magic = magic;
     result->reason = 0;
     result->state = 1;
 }

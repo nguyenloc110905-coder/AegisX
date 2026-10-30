@@ -11,7 +11,8 @@
 **Spec:** `docs/superpowers/specs/2026-10-28-exec-file-provenance-foundation-design.md` (approved in chat).
 
 **Status:** Task1 API slice verified on2026-10-29; see `docs/validation/2026-10-29-exec-provenance-api.md`.
-Tasks2..6 remain pending, with no helper activation or whole-foundation completion claim.
+Task2 R2 basic collector feasibility verified2026-10-30; Tasks3..6 remain pending,
+with no helper activation or whole-foundation completion claim.
 Task2 prototype reached a failed native design gate on2026-10-29. User delegated
 the preferred repair: spec revision R2 separates kernel context from fstat identity;
 the amendment below supersedes the R1 device-equality oracle. Native revalidation
@@ -19,27 +20,27 @@ is required before calling Task2 complete. Historical failure report is retained
 
 ### R2 repair amendment (before resuming Task2)
 
-- [ ] Add failing API tests for strict metadata v2 `identity_scope=kernel_inode_superblock`
+- [x] Add failing API tests for strict metadata v2 `identity_scope=kernel_inode_superblock`
   (all states) and available-only unsigned64 `filesystem_magic`. Preserve every
   v1 test and reject adding v2 fields to v1, even null. JSON must round-trip without
   fabricated scalars. Add real PostgreSQL v2 read-back and first-write-wins tests.
-- [ ] Implement API compatibility in `schemas/provenance.py`; no Event schema
+- [x] Implement API compatibility in `schemas/provenance.py`; no Event schema
   change, migration, backfill or detection change. Native emits v2 only; API keeps
   v1 as historical unspecified-scope evidence, never auto-upgraded.
-- [ ] Write failing Rust v2 ABI tests: version2, magic offset360..368 absolute,
+- [x] Write failing Rust v2 ABI tests: version2, magic offset360..368 absolute,
   reserved368..384 zero; unknown/unavailable magic zero; enriched-v1 rejected;
   legacy320 unchanged. Add `filesystem_magic:Option<u64>` and fixed identity scope
   to new metadata. Check s_magic alongside other scalars before publishing.
-- [ ] Replace the invalid native oracle explicitly: pre-exec held FD -> fdinfo
+- [x] Replace the invalid native oracle explicitly: pre-exec held FD -> fdinfo
   mount ID -> unique mountinfo device for controlled Btrfs/ext4 fixtures, fstatfs
   magic, and retained fstat inode/type/links. Test parser missing/ambiguous/malformed
   entries with literals; fail rather than fallback. Record userspace fstat device
   separately, including expected Btrfs mismatch; assert all captured fields and
   script vs interpreter / legacy filename. No per-filesystem assertion skip.
-- [ ] Prove the corrected gate on owned Fedora/Btrfs and Ubuntu/ext4 guests with
+- [x] Prove the corrected gate on owned Fedora/Btrfs and Ubuntu/ext4 guests with
   identical test bytes, exact caps, no host changes, then full API/Rust/static checks.
   Preserve failed R1 logs and report that fstat identity is NOT implemented.
-- [ ] Commit spec/plan adjustment separately from repair code. Resume Task2..6
+- [x] Commit spec/plan adjustment separately from repair code. Resume Task2..6
   using R2 metadata across API, native, AGXR3, agent, consent and CLI interfaces.
 
 ## Global Constraints
@@ -141,26 +142,28 @@ Preserve existing exec identity requirements and all legacy payload behavior.
 be clearly distinguished from acceptance of the actual shipped helper in Task6.
 
 **Interfaces:** Rust `ExecFileProvenance` represents the validated JSON fields;
-`decode_provenance_record(bytes:&[u8])->Result<BpfLifecycleRecord,InvalidRecord>`
-validates the 384-byte record. Add optional metadata to `BpfLifecycleRecord`.
+`decode_provenance_record(bytes:&[u8])->Result<ObservedLifecycleRecord,InvalidRecord>`
+validates the 384-byte record. The wrapper holds unchanged `BpfLifecycleRecord`
+plus optional metadata; the legacy repr(C) stays320bytes. Use `consume_observed`
+for enriched records; legacy `consume` refuses to silently discard enrichment.
 `ProcessCollector::load_with_provenance(ring_size:u64,requested:bool)` returns
 the single collector plus startup status; existing `load_and_attach` stays legacy.
 
-- [ ] Write failing ABI tests for exact offsets/length/enums/reserved, zero
+- [x] Write failing ABI tests for exact offsets/length/enums/reserved, zero
   FORK/EXIT extension, u64 inode, read_failure/missing_file states and malformed
   combinations; verify all legacy 320-byte decoder tests remain unchanged.
-- [ ] Run `make helper-test`; confirm RED for missing contracts, not toolchain absence.
-- [ ] Implement checked bprm file/inode/superblock reads in a separate object;
+- [x] Run `make helper-test`; confirm RED for missing contracts, not toolchain absence.
+- [x] Implement checked bprm file/inode/superblock reads in a separate object;
   retain failed metadata as unknown. Read inode mode's type bits only. No pathname
   resolution. Preserve lifecycle counter/ring configuration and hook semantics.
-- [ ] Separate open/load selection from attachment: enriched load failure selects
+- [x] Separate open/load selection from attachment: enriched load failure selects
   legacy before any attachment. Attach failure is fatal after releasing partial
   links; do not retry another object after attaching hooks. Test no duplicate set.
-- [ ] Run ABI tests, BPF build, fmt/clippy and simulated unsupported/read-failure
+- [x] Run ABI tests, BPF build, fmt/clippy and simulated unsupported/read-failure
   tests. Add a bounded native fixture runner with retained-FD fstat ground truth
   for ordinary ELF and shebang interpreter on an owned VM before proceeding to
   installer work. If final-file semantics or exact caps fail, stop and report.
-- [ ] Update progress with native proof versus unverified support; commit `feat: capture optional exec file metadata in lifecycle records`.
+- [x] Update progress with native proof versus unverified support; commit `feat: capture optional exec file metadata in lifecycle records`.
 
 ### Task 3: AGXR3 and durable agent delivery
 
