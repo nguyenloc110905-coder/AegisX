@@ -209,20 +209,27 @@ receipt and helper hash. Add layout `provenance_receipt` named
 `exec-provenance-consent.json` and `provenance_proof`; installer accepts explicit
 `provenance_consent:bool=False`, never infers consent from a prior receipt.
 
-- [ ] Write failing tests for all four feature combinations, absent/stale/unsafe
+- [x] Write failing tests for all four feature combinations, absent/stale/unsafe
   receipts, path/hash/cap mismatch, invalid env override, read-only check/status,
   noninteractive explicit confirmation and stop/lock preconditions.
-- [ ] Run focused agent/launcher tests and verify RED.
-- [ ] Implement narrowly scoped root-owned hash-bound receipt, config and commands;
+- [x] Run focused agent/launcher tests and verify RED.
+- [x] Implement narrowly scoped root-owned hash-bound receipt, config and commands;
   run harmless native proof as invoking user with the installed exact-cap helper,
   compare retained-FD fstat, require available metadata. No user namespace or
   host-root transition is needed for this proof. Readiness is not backend proof.
-- [ ] Inject failure at proof/config/binary/each receipt/fsync/rename/restart
+- [x] Inject failure at proof/config/binary/each receipt/fsync/rename/restart
   boundaries. Assert exact old bytes/modes restored and no unrelated consent
   renewed; upgrading a helper can invalidate, never silently re-consent, the other
   feature. Preserve unavailable diagnostics when rollback itself fails.
-- [ ] Run launcher/agent suites and static checks; update CLI manual on the
+- [x] Run launcher/agent suites and static checks; update CLI manual on the
   feature branch without overwriting main's unrelated manual edit. Commit `feat: require independent consent for exec provenance`.
+
+Task4 scope note: no automatic service restart was introduced; stop/lock/install/
+prove/manual-start preserves existing behavior. Native proof passed both guests;
+real root-owned receipt consumption passed Fedora. Full CLI→sudo/PAM installation
+is a separate unverified release gate because the lab account has no existing
+sudo authorization. No sudoers/group/security workaround is permitted merely to
+pass that gate. See the Task4 validation report and ledger rulings.
 
 ### Task 5: Read-only inspection and operational documentation
 

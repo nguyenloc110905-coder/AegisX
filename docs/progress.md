@@ -1,5 +1,22 @@
 # Progress
 
+## Exec provenance — Task4 installer foundation, 2026-10-31
+
+Independent consent CLI, protected root-owned receipt transaction, service guard,
+configuration rollback and ordinary-user native proof are implemented. New feature
+enable/disable does not renew unrelated consent or alter rules/evidence. All4
+credential/provenance combinations and injected commit/restore failures are tested.
+Launcher216passed; agent401passed/1native opt-in skip; Rust43passed/1native opt-in
+ignored; lint/format/strict mypy and foundation/Compose/whitespace pass.
+
+Same release helper passed AGXR3 proof on Fedora/Btrfs and Ubuntu/ext4; Fedora
+also passed actual root-owned receipt consumption with real OS metadata. Test
+receipt/caps removed and both guests powered off; no daily-host activation.
+Lab user lacks sudo authorization, so CLI→sudo/PAM install is explicitly not
+claimed as native acceptance; no authorization workaround was added. Task5 CLI
+Event inspection and Task6 pipeline/pressure/review/release gates remain.
+[Exact scope and limitations](validation/2026-10-31-provenance-consent-installer.md).
+
 ## Exec provenance — Task4 consent consumer, 2026-10-31
 
 Independent root-owned/hash-bound consent validation is implemented as a bounded

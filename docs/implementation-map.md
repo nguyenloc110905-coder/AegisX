@@ -94,10 +94,14 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   pending, with no active daily-host provenance:
   [R2 proof](validation/2026-10-30-exec-context-r2.md).
   [Task3 transport](validation/2026-10-30-exec-context-transport.md).
-  Task4's independent consent consumer now validates a root-controlled per-UID
-  receipt and exact helper hash/capabilities; installer, consent CLI, native proof,
-  rollback remain pending. The service now consumes this guard; it is not
-  release/activation readiness. [Consumer scope](validation/2026-10-31-provenance-consent-consumer.md).
+  Task4 now has independent consent CLI, protected per-UID receipt installation,
+  safe configuration/receipt/helper rollback and a service guard. Native AGXR3
+  proof passed on Fedora/Btrfs and Ubuntu/ext4; actual protected receipt consumption
+  passed on Fedora. Launcher216/agent401/Rust43 passed with explicit native skips.
+  CLI→sudo/PAM installer acceptance remains unverified because lab user lacks
+  existing OS authorization; no sudoers workaround was made. Task5 Event evidence
+  presentation and Task6 pipeline/pressure/review remain pending; no host activation.
+  [Installer scope](validation/2026-10-31-provenance-consent-installer.md).
   Plan: [exec provenance](superpowers/plans/2026-10-28-exec-file-provenance-foundation.md).
 
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the

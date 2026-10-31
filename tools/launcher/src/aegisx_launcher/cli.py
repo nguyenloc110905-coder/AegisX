@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from aegisx_launcher.credentials import CredentialManager
 from aegisx_launcher.operator import COMMANDS, run_operator
 from aegisx_launcher.project import ProjectDiscoveryError, find_project_root, select_env_file
+from aegisx_launcher.provenance import ProvenanceManager
 from aegisx_launcher.realtime import RealtimeManager
 from aegisx_launcher.runtime import AegisXRuntime
 from aegisx_launcher.service import ServiceError, ServiceManager
@@ -44,6 +45,10 @@ def _parser() -> argparse.ArgumentParser:
             "credentials-status",
             "credentials-enable",
             "credentials-disable",
+            "provenance-check",
+            "provenance-status",
+            "provenance-enable",
+            "provenance-disable",
             *COMMANDS,
         ),
         default="run",
@@ -93,12 +98,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--foreground applies only to run")
     if arguments.follow and arguments.command != "logs":
         parser.error("--follow applies only to logs")
-    if arguments.command.startswith("credentials-") and (
+    if arguments.command.startswith(("credentials-", "provenance-")) and (
         arguments.apply
         or arguments.dry_run
         or (arguments.yes and arguments.command.endswith(("-check", "-status")))
     ):
-        parser.error("credential commands accept only --yes for explicit enable/disable")
+        parser.error("feature consent commands accept only --yes for explicit enable/disable")
     service_commands = {
         "start",
         "restart",
@@ -153,10 +158,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"[failed] {error}", file=sys.stderr)
         return 1
 
-    if arguments.command.startswith(("realtime-", "credentials-")):
+    if arguments.command.startswith(("realtime-", "credentials-", "provenance-")):
         realtime = (
             CredentialManager(root)
             if arguments.command.startswith("credentials-")
+            else ProvenanceManager(root)
+            if arguments.command.startswith("provenance-")
             else RealtimeManager(root)
         )
         if arguments.command.endswith("-check"):
