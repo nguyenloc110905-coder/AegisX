@@ -241,12 +241,12 @@ pass that gate. See the Task4 validation report and ledger rulings.
 the validated bounded metadata object. Existing `show event ID --json` exposes
 that field; no new summary grouping or arbitrary Event.data dump.
 
-- [ ] Write failing CLI/read-back tests: maximum u64 exact JSON, legacy absence,
+- [x] Write failing CLI/read-back tests: maximum u64 exact JSON, legacy absence,
   unknown vs unavailable, invalid old stored object rendered as unknown/omitted
   rather than trusted scalars, and no args/environment/content/raw paths added.
-- [ ] Run focused operator tests, verify RED, then implement typed projection
+- [x] Run focused operator tests, verify RED, then implement typed projection
   without SQLite scalar integer coercion; preserve pagination and existing fields.
-- [ ] Document server-first sequence, separate consent/native/live/backend states,
+- [x] Document server-first sequence, separate consent/native/live/backend states,
   interpreter limitation, command usage and disable/rollback; run operator and
   launcher tests plus static checks. Commit `feat: expose bounded exec provenance in CLI evidence`.
 

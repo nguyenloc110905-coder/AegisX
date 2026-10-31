@@ -102,6 +102,12 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   existing OS authorization; no sudoers workaround was made. Task5 Event evidence
   presentation and Task6 pipeline/pressure/review remain pending; no host activation.
   [Installer scope](validation/2026-10-31-provenance-consent-installer.md).
+  Task5 bounded Event detail inspection now preserves exact validated v1/v2
+  metadata and displays its identity limitation; absent/malformed context is not
+  invented. API/PostgreSQL486passed/1private credential-report skip, launcher216,
+  Ruff/mypy/foundation/Compose pass. Task6 native pipeline/pressure/final review
+  remains pending; no rule, score, Incident or daily-host activation change.
+  [CLI evidence](validation/2026-10-31-exec-provenance-cli.md).
   Plan: [exec provenance](superpowers/plans/2026-10-28-exec-file-provenance-foundation.md).
 
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the

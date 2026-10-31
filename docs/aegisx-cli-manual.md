@@ -613,3 +613,24 @@ failures restore prior configuration and receipts/helper as applicable. If rollb
 also fails, the command explicitly requires manual recovery; do not restart and
 assume the install succeeded. This remains an experimental checkout workflow,
 not a signed standalone endpoint package or universal distro acceptance.
+
+### Inspect one stored exec Event
+
+```bash
+uv run --project tools/launcher aegisx show event EVENT_UUID --json
+uv run --project tools/launcher aegisx show event EVENT_UUID
+```
+
+Use a real Event UUID, for example the Event linked from an existing Detection.
+The detail includes `exec_file_provenance` only when its stored typed object is
+valid for a realtime exec Event. JSON preserves unsigned64 inode/magic exactly.
+The adjacent `exec_file_provenance_note` explains kernel scope or legacy-v1
+unspecified scope; it is display context, not an alteration of stored evidence.
+
+Available means the collector read the fields, not that the executable is safe or
+malicious. Unknown means a metadata read was not proven; unavailable means capture
+was unsupported for that session. Both omit numeric placeholders. No object can
+mean legacy/off or invalid historical metadata: absence must not be interpreted
+as a clean bill of health. No arbitrary raw Event.data is dumped. Existing lists,
+pagination, grouping, rules and scores are unchanged; inspect individual evidence
+instead of treating every kernel observation as an alert.

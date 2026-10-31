@@ -16,6 +16,120 @@ from aegisx_api.models.device import Device
 
 
 @pytest.mark.asyncio
+async def test_real_cli_exec_context_is_exact_bounded_and_explicit_about_legacy(tmp_path):
+    from aegisx_api.models.event import Event
+
+    url = f"sqlite+aiosqlite:///{tmp_path / 'provenance-cli.sqlite3'}"
+    engine = create_async_engine(url)
+    now, device, boot = datetime.now(UTC), uuid4(), uuid4()
+    identifiers = [uuid4(), uuid4(), uuid4()]
+    context = {
+        "version": 2,
+        "state": "available",
+        "reason": "none",
+        "capture_method": "sched_process_exec_bprm_file",
+        "scope": "final_bprm_file",
+        "identity_scope": "kernel_inode_superblock",
+        "dev_major": 0,
+        "dev_minor": 32,
+        "inode": 2**64 - 1,
+        "file_type": 32768,
+        "link_count": 0,
+        "filesystem_magic": 2**64 - 1,
+    }
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    async with async_sessionmaker(engine).begin() as session:
+        session.add(
+            Device(
+                id=device,
+                external_id=str(device),
+                name="test",
+                os="Linux",
+                os_version="test",
+                kernel="test",
+                architecture="x86_64",
+                token_digest=device.hex * 2,
+            )
+        )
+        await session.flush()
+        for index, identifier in enumerate(identifiers):
+            data = {
+                "pid": 42,
+                "ppid": 1,
+                "name": "true",
+                "uid": 1000,
+                "executable": "/usr/bin/true",
+                "executed_at": now.isoformat(),
+                "boot_id": str(boot),
+                "process_start_time_ns": 100,
+                "kernel_event_time_ns": 200,
+                "argv": "NEVER_OUTPUT_ARGV",
+                "environment": "NEVER_OUTPUT_ENV",
+                "file_path": "NEVER_OUTPUT_PATH",
+            }
+            if index == 0:
+                data["exec_file_provenance"] = context
+            elif index == 1:
+                data["exec_file_provenance"] = {
+                    key: value
+                    for key, value in context.items()
+                    if key not in {"identity_scope", "filesystem_magic"}
+                }
+                data["exec_file_provenance"]["version"] = 1
+            session.add(
+                Event(
+                    id=identifier,
+                    device_id=device,
+                    schema_version=1,
+                    timestamp=now,
+                    event_type="process.exec_observed",
+                    source="process_ebpf",
+                    severity_hint="normal",
+                    data=data,
+                    metadata_={"secret": "NEVER_OUTPUT_SECRET"},
+                    process_id=42,
+                    process_boot_id=boot,
+                    process_start_time_ns=100,
+                    kernel_event_time_ns=200,
+                    executable="/usr/bin/true",
+                )
+            )
+    await engine.dispose()
+    for index, identifier in enumerate(identifiers):
+        for as_json in [True, False]:
+            process = await asyncio.create_subprocess_exec(
+                sys.executable,
+                "-m",
+                "aegisx_api.operator.cli",
+                "show",
+                "event",
+                str(identifier),
+                *(["--json"] if as_json else []),
+                cwd=tmp_path,
+                env={**os.environ, "DATABASE_URL": url},
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+            )
+            output, error = await asyncio.wait_for(process.communicate(), 15)
+            assert process.returncode == 0 and error == b""
+            text = output.decode()
+            assert "NEVER_OUTPUT" not in text
+            if as_json:
+                item = json.loads(text)["item"]
+                assert "data" not in item and "metadata" not in item
+                if index == 0:
+                    assert item["exec_file_provenance"] == context
+                elif index == 1:
+                    assert "identity_scope" not in item["exec_file_provenance"]
+                    assert "unspecified" in item["exec_file_provenance_note"]
+                else:
+                    assert "exec_file_provenance" not in item
+            elif index == 0:
+                assert str(2**64 - 1) in text and "not portable" in text
+
+
+@pytest.mark.asyncio
 async def test_real_cli_json_text_watch_and_not_found(tmp_path: Path) -> None:
     url = f"sqlite+aiosqlite:///{tmp_path / 'read.sqlite3'}"
     engine = create_async_engine(url)

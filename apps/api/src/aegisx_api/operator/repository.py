@@ -21,6 +21,7 @@ from aegisx_api.models.incident import (
     incident_detections,
     incident_events,
 )
+from aegisx_api.operator.provenance import project_provenance
 from aegisx_api.operator.types import (
     AttentionIncidentRow,
     CandidateRow,
@@ -479,11 +480,21 @@ class OperatorRepository:
                         Event.remote_ip,
                         Event.remote_port,
                         Event.severity_hint,
+                        Event.source,
                     )
                     .where(Event.id == event_id)
                     .limit(1)
                 )
             ).one_or_none()
+            context = None
+            if (
+                row is not None
+                and row.event_type == "process.exec_observed"
+                and row.source == "process_ebpf"
+            ):
+                context = project_provenance(
+                    await session.scalar(select(Event.data).where(Event.id == event_id).limit(1))
+                )
         if row is None:
             return None
         return EventRow(
@@ -497,6 +508,7 @@ class OperatorRepository:
             remote_ip=row.remote_ip,
             remote_port=row.remote_port,
             severity=row.severity_hint,
+            exec_file_provenance=context,
         )
 
     async def load_incident_evidence(

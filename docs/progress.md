@@ -1,5 +1,17 @@
 # Progress
 
+## Exec provenance — Task5 evidence inspection, 2026-10-31
+
+Bounded read-only CLI Event detail now shows strict existing provenance, exact
+u64 values and an explicit identity-scope warning. Legacy absence stays absent;
+invalid stored context is omitted, never fabricated. No raw args/environment/
+content dump, list/grouping change, history enrichment, rule or score change.
+Full API/PostgreSQL486passed/1private credential-native-report skip; launcher216;
+Ruff format/check, strict mypy63API/14launcher, foundation, Podman Compose and
+whitespace pass. An existing no-raw-payload regression was found and fixed without
+weakening its test. Task6 native pipeline/pressure/release review remains pending;
+no daily-host activation. [Evidence](validation/2026-10-31-exec-provenance-cli.md).
+
 ## Exec provenance — Task4 installer foundation, 2026-10-31
 
 Independent consent CLI, protected root-owned receipt transaction, service guard,

@@ -150,3 +150,32 @@ AegisX is observation, not prevention. eBPF process capture can still have expli
 network and system state still poll; arbitrary file contents, packets, DNS, Wi-Fi, and authentication
 logs are not captured. The checksum is not a signature. Selective sync, local Detection, automatic
 Response, a signed package, and systemd lifecycle remain future work.
+
+## Independent exec-context opt-in (feature foundation)
+
+`AEGISX_EXEC_PROVENANCE=false` is independent of lifecycle and credential consent.
+The guard validates an exact-helper-hash-bound root-owned receipt at
+`/var/lib/aegisx/consent/<uid>/exec-provenance-consent.json`, protected ancestors,
+safe executable mode and exactly CAP_BPF,CAP_PERFMON. Configuration alone and
+old receipts cannot authorize this feature. Python remains unprivileged.
+
+Provenance off selects unchanged AGXR1, or AGXR2 with credentials. Explicitly
+requested provenance selects AGXR3 even if native enrichment is unavailable.
+The helper selects one lifecycle object before attach; it must not attach both
+or downgrade a session. EXEC carries metadata; FORK/EXIT do not. Per-exec read
+failure remains unknown on valid lifecycle evidence; fallback is explicitly
+unavailable. HEALTH attempted/available/unknown count consumed enriched execs,
+not all kernel executions or backend deliveries. Existing lifecycle loss remains
+separate. Runtime schema3 reports independent provenance/credential states.
+
+Normalization retains deterministic UUID inputs. Exact JSON is committed locally
+before ACK and survives offline reopen/retry. Changed payload under an existing
+local UUID is an integrity error, never an enrichment. Backend duplicate handling
+separately retains its first Event and does not rescore changed evidence.
+
+The new consent installer proves one harmless ELF using a pre-exec held FD and
+filesystem-aware oracle; ext4/Btrfs were tested separately. It does not prove
+malware detection or backend compatibility. Consent commands require the worker
+stopped/exclusive lock and explicit confirmation; start remains a separate user
+action after success. See the CLI manual and
+[exact installer acceptance limits](validation/2026-10-31-provenance-consent-installer.md).
