@@ -53,6 +53,79 @@ class CredentialConfiguration(RealtimeConfiguration, Protocol):
     credential_telemetry: bool
 
 
+class ProvenanceConfiguration(RealtimeConfiguration, Protocol):
+    exec_provenance: bool
+
+
+class ProvenanceConsentReceipt(ConsentReceipt):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    feature: Literal["exec_file_provenance"]
+
+
+def provenance_receipt_path() -> Path:
+    # Unlike the older user-owned lifecycle/credential receipts, this new
+    # consent is root-owned in a root-controlled, per-invoking-user directory.
+    return Path("/var/lib/aegisx/consent") / str(os.getuid()) / "exec-provenance-consent.json"
+
+
+def _open_root_controlled(path: Path) -> int:
+    if not path.is_absolute():
+        raise ValueError("trusted artifact path must be absolute")
+    for parent in path.parents:
+        info = parent.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+            raise ValueError("trusted artifact parent is unsafe")
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(descriptor)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o6022:
+            raise ValueError("trusted artifact owner/mode is unsafe")
+        return descriptor
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
+def _unique_receipt_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("ambiguous duplicate receipt field")
+        result[key] = value
+    return result
+
+
+def resolve_provenance_capture(settings: ProvenanceConfiguration) -> bool:
+    if not settings.exec_provenance or settings.realtime_mode is RealtimeMode.OFF:
+        return False
+    try:
+        descriptor = _open_root_controlled(provenance_receipt_path())
+        with os.fdopen(descriptor, "rb") as stream:
+            raw = stream.read(4097)
+        if len(raw) > 4096:
+            return False
+        # Pydantic's JSON decoder uses last-value-wins for duplicate keys.
+        # Refuse ambiguous authorization before its typed JSON conversions.
+        json.loads(raw, object_pairs_hook=_unique_receipt_fields)
+        receipt = ProvenanceConsentReceipt.model_validate_json(raw)
+        if receipt.helper_path != settings.ebpf_helper_path:
+            return False
+        descriptor = _open_root_controlled(settings.ebpf_helper_path)
+        with os.fdopen(descriptor, "rb") as stream:
+            if not os.access(settings.ebpf_helper_path, os.X_OK):
+                return False
+            if not _exact_credential_capabilities(
+                os.getxattr(stream.fileno(), "security.capability")
+            ):
+                return False
+            digest = hashlib.sha256()
+            while chunk := stream.read(1024 * 1024):
+                digest.update(chunk)
+        return digest.hexdigest() == receipt.helper_sha256
+    except (OSError, ValueError, TypeError):
+        return False
+
+
 class CredentialConsentReceipt(ConsentReceipt):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     feature: Literal["credential_changes"]

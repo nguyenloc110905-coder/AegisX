@@ -1,5 +1,21 @@
 # Progress
 
+## Exec provenance — Task4 consent consumer, 2026-10-31
+
+Independent root-owned/hash-bound consent validation is implemented as a bounded
+Task4 slice. It checks protected per-UID receipt placement, exact helper hash/
+capabilities, safe file/parent ownership/modes, no symlinks/set-ID, bounded
+nonblocking receipt reads and unambiguous JSON. Credential consent is independent.
+35focused tests pass; full agent401passed/1authorized-native-VM skip; Ruff check/
+format, strict mypy31source files and whitespace pass. Service forwards the flag
+only when real receipt/hash/cap validation succeeds (OS trust metadata attested
+in disposable tests; no privileged helper is executed).
+
+Task4 remains incomplete: installer/CLI/native proof/rollback are pending.
+Configuration alone still cannot enable provenance. No daily-host install,
+receipt/config/service/helper or DB mutation was performed.
+Details: [consent consumer](validation/2026-10-31-provenance-consent-consumer.md).
+
 ## Exec kernel context — Task3 transport verified, 2026-10-30
 
 AGXR3 helper/agent serialization and strict typed metadata are implemented on the
