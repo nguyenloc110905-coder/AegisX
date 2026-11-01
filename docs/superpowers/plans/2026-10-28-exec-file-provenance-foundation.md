@@ -256,25 +256,25 @@ that field; no new summary grouping or arbitrary Event.data dump.
 `docs/validation/2026-10-28-exec-file-provenance.md`; modify focused native tests
 and progress/map with exact evidence. Reuse owned-VM authorization checks.
 
-- [ ] Add red/green validator tests that reject wrong VM identity, root Python,
+- [x] Add red/green validator tests that reject wrong VM identity, root Python,
   unbounded workload, wrong caps, missing proof, incomplete pipeline and stale
   output. Do not download malware or execute privilege-escalation exploits.
-- [ ] In separately authorized Fedora and Ubuntu guests test ELF, repeated exec,
+- [x] In separately authorized Fedora and Ubuntu guests test ELF, repeated exec,
   FD/execveat, unlinked FD, shebang/explicit interpreter, fast exit, PID reuse,
   symlink/hardlink and failed exec. Record expected fstat object and actual event.
   Empty filename remains an explicitly reported legacy limitation, not fake data.
-- [ ] Test fallback with credentials off/on, partial reads, bounded saturation /
+- [x] Test fallback with credentials off/on, partial reads, bounded saturation /
   ring loss, journal/retry, restart and per-record uncertainty. Compare the same
   build with provenance off/on; report measured overhead and loss, not universal
   malware coverage or throughput claims. Isolate artifacts and stop guests afterward.
 - [ ] Use dedicated PostgreSQL17 database(s), never development evidence, and run
   all API, agent, launcher and helper tests. Confirm no unexpected skips except
   declared native opt-in cases separately proven by recorded native runs.
-- [ ] Run `make api-lint api-type agent-lint agent-type launcher-lint launcher-type
+- [x] Run `make api-lint api-type agent-lint agent-type launcher-lint launcher-type
   helper-lint`; run Ruff format checks for all three Python trees. Run Alembic
   upgrade/current/heads/check and downgrade/upgrade on a separate disposable
   migration database, plus Compose config validation with available provider.
-- [ ] Run foundation and scoped git whitespace/status checks; distinguish main's
+- [x] Run foundation and scoped git whitespace/status checks; distinguish main's
   pre-existing dirty whitespace from branch regressions. Inspect final diff for
   unchanged rules, scores, Incident semantics, capability ceiling and no host activation.
 - [ ] Obtain fresh whole-branch review, fix material findings and rerun affected
