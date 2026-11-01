@@ -108,6 +108,12 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   Ruff/mypy/foundation/Compose pass. Task6 native pipeline/pressure/final review
   remains pending; no rule, score, Incident or daily-host activation change.
   [CLI evidence](validation/2026-10-31-exec-provenance-cli.md).
+  Task6 now has guarded native pipeline, actual PID-reuse, partial-read/load-fault
+  and finite ring-pressure tests. Same release bytes passed both guests,60 selected
+  exact metadata/CLI readbacks and unchanged FD rule outcomes; unit/static/migration
+  checks pass. Whole-branch review and OS-authenticated CLI install acceptance remain
+  release gates; Task6 is not complete or daily-host enabled.
+  [Native checkpoint](validation/2026-10-28-exec-file-provenance.md).
   Plan: [exec provenance](superpowers/plans/2026-10-28-exec-file-provenance-foundation.md).
 
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the

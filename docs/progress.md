@@ -1,5 +1,26 @@
 # Progress
 
+## Exec provenance — Task6 native verification checkpoint, 2026-11-01
+
+Same release helper passed Fedora/Btrfs and Ubuntu/ext4 full source→journal→HTTP
+pipeline with credentials independently off/on;60 selected exec Events matched
+pre-exec oracles and read-only PostgreSQL/CLI exact metadata audits. Native actual
+PID reuse,8 fault/credential combinations, visible ring loss and bounded off/on
+overhead samples passed. Both guest PID limits restored, test capabilities removed,
+guests powered off; daily helper/service/config/receipts unchanged.
+
+API486passed/1private credential-report skip on a separate clean PostgreSQL suite
+DB; agent401passed/5explicit native opt-in skips (provenance cases separately run);
+launcher255; Rust43/1native ignore. Lint/format/strict types, migration round trip,
+foundation/Compose/whitespace pass. Failed test-harness invocations and corrections
+are preserved in the [native report](validation/2026-10-28-exec-file-provenance.md).
+
+**Task6 is not complete and branch is not release-ready:** fresh whole-branch
+review is pending; CLI→sudo/PAM installation still needs a suitable independently
+authorized environment. Native root-admin fixture staging is not that acceptance.
+No sudoers workaround, daily-host activation, new rules/scoring/Incident semantics,
+Response, AI or UI was added. No merge/push in this checkpoint.
+
 ## Exec provenance — Task5 evidence inspection, 2026-10-31
 
 Bounded read-only CLI Event detail now shows strict existing provenance, exact
