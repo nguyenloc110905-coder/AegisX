@@ -1,5 +1,22 @@
 # Progress
 
+## Exec File Provenance Foundation — verified feature branch, 2026-11-03
+
+User-approved separate administrator on a new disposable Fedora overlay closed
+the real sudo/PAM installer gate. Actual CLI native test passed all4 consent
+combinations, unchanged unrelated receipt bytes, exact pre-activation proof-failure
+rollback, live worker-lock refusal, actual agent guards and installed-path AGXR3
+proof. Administrator privileges/SSH access were revoked, credentials unlinked,
+test capabilities removed and VM powered off. Daily host and original VM untouched.
+
+Final API486pass/1private credential-report skip; agent407pass/5native opt-ins;
+launcher255pass/1installer-native opt-in, separately passed on VM; Rust43pass/
+1native ignore. Lint/format/strict types, migrations/foundation/Compose/whitespace
+pass. Fresh review's one material stale-status defect is fixed with6 regressions.
+Defined foundation complete on feature branch, **not** whole AegisX completion,
+universal malware coverage, standalone packaging or daily-host activation.
+No merge/push yet. [Installer acceptance](validation/2026-11-03-provenance-installer-acceptance.md).
+
 ## Exec provenance — review defect repaired, 2026-11-03
 
 Fresh whole-branch review found one material defect: a stopped helper's cached

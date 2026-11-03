@@ -10,9 +10,11 @@
 
 **Spec:** `docs/superpowers/specs/2026-10-28-exec-file-provenance-foundation-design.md` (approved in chat).
 
-**Status:** Task1 API slice verified on2026-10-29; see `docs/validation/2026-10-29-exec-provenance-api.md`.
-Task2 R2 basic collector feasibility verified2026-10-30; Tasks3..6 remain pending,
-with no helper activation or whole-foundation completion claim.
+**Status:** Tasks1..6 verified on the feature branch by2026-11-03. Actual CLI/
+sudo/PAM installation passed after explicit user approval of a separate VM-only
+administrator fixture; that temporary privilege was revoked after testing.
+See `docs/validation/2026-11-03-provenance-installer-acceptance.md`. No daily-host
+activation or automatic main/remote integration is authorized by verification.
 Task2 prototype reached a failed native design gate on2026-10-29. User delegated
 the preferred repair: spec revision R2 separates kernel context from fstat identity;
 the amendment below supersedes the R1 device-equality oracle. Native revalidation
@@ -267,7 +269,7 @@ and progress/map with exact evidence. Reuse owned-VM authorization checks.
   ring loss, journal/retry, restart and per-record uncertainty. Compare the same
   build with provenance off/on; report measured overhead and loss, not universal
   malware coverage or throughput claims. Isolate artifacts and stop guests afterward.
-- [ ] Use dedicated PostgreSQL17 database(s), never development evidence, and run
+- [x] Use dedicated PostgreSQL17 database(s), never development evidence, and run
   all API, agent, launcher and helper tests. Confirm no unexpected skips except
   declared native opt-in cases separately proven by recorded native runs.
 - [x] Run `make api-lint api-type agent-lint agent-type launcher-lint launcher-type
@@ -277,10 +279,16 @@ and progress/map with exact evidence. Reuse owned-VM authorization checks.
 - [x] Run foundation and scoped git whitespace/status checks; distinguish main's
   pre-existing dirty whitespace from branch regressions. Inspect final diff for
   unchanged rules, scores, Incident semantics, capability ceiling and no host activation.
-- [ ] Obtain fresh whole-branch review, fix material findings and rerun affected
+- [x] Obtain fresh whole-branch review, fix material findings and rerun affected
   checks. Commit acceptance report only with observed results. Merge/push only
   after verification and report the actual remote SHA, remaining limits, exact
   user commands and that the daily-host helper was not silently activated.
+
+Integration is deliberately not performed by these verification checkboxes:
+the branch is ready for the user's merge/PR/keep decision; no remote SHA is
+claimed because nothing was pushed. Native/report opt-in skips and the older
+credential pack's private-report skip are explicitly documented, not counted as
+freshly executed privileged tests of that separate pack.
 
 ## Handoff and completion rule
 

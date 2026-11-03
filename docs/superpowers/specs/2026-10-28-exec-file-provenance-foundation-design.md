@@ -1,6 +1,8 @@
 # Exec File Provenance Foundation
 
-Date: 2026-10-28. Status: design approved in chat; implementation not yet verified.
+Date: 2026-10-28. Status: approved design; bounded foundation verified on feature
+branch2026-11-03, not daily-host activation. See
+`docs/validation/2026-11-03-provenance-installer-acceptance.md`.
 Repository baseline: `79ec2de`. This document does not authorize installation,
 helper replacement, privilege changes, new detection rules, or response actions.
 Fresh read-only builder check: no material unanswered planning questions found.

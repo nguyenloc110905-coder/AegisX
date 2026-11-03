@@ -634,3 +634,19 @@ mean legacy/off or invalid historical metadata: absence must not be interpreted
 as a clean bill of health. No arbitrary raw Event.data is dumped. Existing lists,
 pagination, grouping, rules and scores are unchanged; inspect individual evidence
 instead of treating every kernel observation as an alert.
+
+### Installer verification status (2026-11-03)
+
+The feature branch passed real CLI installation through password-authenticated
+sudo on a disposable Fedora VM, including all4 independent consent combinations,
+rollback and worker locking. Native capture/persistence was separately verified
+on Fedora/Btrfs and Ubuntu/ext4. This does not mean your current installation was
+updated or enabled, or that every Linux filesystem/distro is supported.
+
+Use an ordinary user with existing administrator authorization. You may run
+`sudo -v` first to authenticate before the consent command. Never run the Python
+launcher or agent as root. The installer does not create administrator accounts,
+change sudoers or install a background service as part of provenance enablement.
+The temporary VM administrator was a separately approved test fixture and its
+privileges/credentials were revoked afterward. See
+[installer acceptance and limits](validation/2026-11-03-provenance-installer-acceptance.md).

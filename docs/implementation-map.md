@@ -76,50 +76,28 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   regressions and full host/VM agent verification. Feature branch published; no main/host
   rollout. See [pipeline acceptance](validation/2026-10-28-credential-change.md).
 
-### Partially implemented
-
-- Exec File Provenance Foundation: the API Task1 slice validates and preserves
-  optional `exec_file_provenance` inside the existing exec Event JSON, including
-  unsigned64 inode values and explicit unknown/unavailable metadata. Legacy
-  Events retain their old shape and replay does not replace first evidence.
-  This is not live file provenance or improved malware accuracy.
-  R2 resolved Task2's basic native gate using explicit metadata2 kernel scope and
-  filesystem magic, with identical-byte ELF/shebang proof on Fedora/Btrfs and
-  Ubuntu/ext4. The earlier fstat-device mismatch is retained, not normalized away.
-  AGXR3/agent transport and schema3 runtime reporting passed Task3 verification
-  (API457/agent366/launcher167/Rust43, explicit native/report skips). Metadata is
-  journaled before ACK; conflicting replay
-  preserves the original row and existing integrity error, not silent enrichment.
-  Independent consent/service activation, CLI and full release acceptance remain
-  pending, with no active daily-host provenance:
-  [R2 proof](validation/2026-10-30-exec-context-r2.md).
-  [Task3 transport](validation/2026-10-30-exec-context-transport.md).
-  Task4 now has independent consent CLI, protected per-UID receipt installation,
-  safe configuration/receipt/helper rollback and a service guard. Native AGXR3
-  proof passed on Fedora/Btrfs and Ubuntu/ext4; actual protected receipt consumption
-  passed on Fedora. Launcher216/agent401/Rust43 passed with explicit native skips.
-  CLI→sudo/PAM installer acceptance remains unverified because lab user lacks
-  existing OS authorization; no sudoers workaround was made. Task5 Event evidence
-  presentation and Task6 pipeline/pressure/review remain pending; no host activation.
-  [Installer scope](validation/2026-10-31-provenance-consent-installer.md).
-  Task5 bounded Event detail inspection now preserves exact validated v1/v2
-  metadata and displays its identity limitation; absent/malformed context is not
-  invented. API/PostgreSQL486passed/1private credential-report skip, launcher216,
-  Ruff/mypy/foundation/Compose pass. Task6 native pipeline/pressure/final review
-  remains pending; no rule, score, Incident or daily-host activation change.
-  [CLI evidence](validation/2026-10-31-exec-provenance-cli.md).
-  Task6 now has guarded native pipeline, actual PID-reuse, partial-read/load-fault
-  and finite ring-pressure tests. Same release bytes passed both guests,60 selected
-  exact metadata/CLI readbacks and unchanged FD rule outcomes; unit/static/migration
-  checks pass. Whole-branch review and OS-authenticated CLI install acceptance remain
-  release gates; Task6 is not complete or daily-host enabled.
-  [Native checkpoint](validation/2026-10-28-exec-file-provenance.md).
-  Fresh whole-branch review found a stale active-status defect; session/source
-  cleanup now clears provenance runtime status after failure/stop, with6 RED→GREEN
-  regressions and407agent/255launcher tests. Existing Event/wire/rule semantics
-  remain unchanged. Code finding is fixed; OS-authenticated install acceptance
-  remains a separate unverified release gate, not inferred from native staging.
+- Exec File Provenance Foundation (verified feature branch,2026-11-03): optional
+  metadata2 kernel inode/superblock context on existing successful exec Events,
+  checked384byte enriched collector with pre-attach legacy fallback, AGXR3 and
+  independent hash-bound root-owned consent. Legacy ABI/frames/metadata1 remain
+  unchanged; UUID, journal-before-ACK, first-write-wins and strict u64 persistence
+  are preserved. Kernel device is explicitly not portable fstat identity/trust.
+  Same bytes passed Fedora/Btrfs and Ubuntu/ext4 native pipeline, actual PID reuse,
+  partial-read/load faults, bounded loss/overhead and60 exact PostgreSQL/CLI
+  metadata readbacks. Actual product CLI/sudo/PAM install, all4 consent combinations,
+  rollback, locking and agent guard passed on an explicitly authorized separate
+  Fedora administrator fixture; its privileges/credentials were revoked afterward.
+  Bounded CLI detail shows validated metadata and scope notes, not arbitrary raw
+  payload. Fresh review's stale active-status defect is fixed with6 regressions.
+  API486/agent407/launcher255/Rust43pass, declared native/report skips documented;
+  relevant native cases separately executed. No new rules, scores, Incidents,
+  Response, packaging guarantee, main/remote integration or daily-host activation.
+  [Native proof](validation/2026-10-28-exec-file-provenance.md),
+  [CLI evidence](validation/2026-10-31-exec-provenance-cli.md),
+  [Installer acceptance](validation/2026-11-03-provenance-installer-acceptance.md).
   Plan: [exec provenance](superpowers/plans/2026-10-28-exec-file-provenance-foundation.md).
+
+### Partially implemented
 
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the
   tick-precision kernel-to-polling cross-check. The October 6 queued-FORK ordering failure is

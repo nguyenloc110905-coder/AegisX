@@ -1,5 +1,10 @@
 # Exec file provenance: native pipeline and release gates
 
+**Update2026-11-03:** the formerly pending authorized installer gate is now passed;
+see [actual CLI/sudo/PAM acceptance](2026-11-03-provenance-installer-acceptance.md).
+Statements below about an unverified installation gate describe the earlier
+checkpoint, not the current bounded-foundation result. No daily-host activation.
+
 Observed: **2026-11-01**. Filename follows the approved 2026-10-28 plan.
 Status: native foundation verification implemented; **release acceptance remains
 gated**, not whole-feature completion or permission to activate the daily host.
