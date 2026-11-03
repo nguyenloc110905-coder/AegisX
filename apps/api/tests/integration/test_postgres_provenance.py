@@ -162,6 +162,54 @@ async def test_persist_exact_metadata_and_keep_original_evidence_on_replay(datab
             )
 
 
+async def test_zero_link_detection_persists_once_without_promoting_benign_fixture(database_client):
+    app, client, headers, device_id = database_client
+    unlinked = envelope()
+    unlinked["data"]["executable"] = "/usr/bin/true"
+    unlinked["data"]["exec_file_provenance"] = {
+        **metadata(),
+        "version": 2,
+        "identity_scope": "kernel_inode_superblock",
+        "filesystem_magic": 0xEF53,
+    }
+    linked = deepcopy(unlinked)
+    linked["id"] = str(uuid4())
+    linked["data"]["exec_file_provenance"]["link_count"] = 1
+    response = await client.post(
+        "/api/v1/telemetry/events", headers=headers, json={"events": [unlinked, linked]}
+    )
+    assert response.status_code == 202, response.text
+    assert response.json() == {"accepted": 2, "duplicates": 0}
+    changed = deepcopy(unlinked)
+    changed["data"]["exec_file_provenance"]["link_count"] = 1
+    replay = await client.post(
+        "/api/v1/telemetry/events", headers=headers, json={"events": [changed, linked]}
+    )
+    assert replay.json() == {"accepted": 0, "duplicates": 2}
+    async with app.state.session_factory() as session:
+        rows = list(
+            await session.scalars(select(Detection).where(Detection.device_id == device_id))
+        )
+        assert len(rows) == 1
+        result = rows[0]
+        assert (result.rule_id, result.severity, result.score_contribution) == (
+            "EXEC_ZERO_LINK_FILE",
+            "low",
+            10,
+        )
+        assert result.source_event_id == UUID(unlinked["id"])
+        assert result.evidence_event_ids == [unlinked["id"]]
+        stored = await session.get(Event, result.source_event_id)
+        assert stored.data["exec_file_provenance"]["link_count"] == 0
+        for model in (CorrelationCandidate, Incident):
+            assert (
+                await session.scalar(
+                    select(func.count()).select_from(model).where(model.device_id == device_id)
+                )
+                == 0
+            )
+
+
 async def test_v2_context_roundtrip_and_replay_never_upgrade_v1(database_client) -> None:
     app, client, headers, _ = database_client
     legacy = envelope()
