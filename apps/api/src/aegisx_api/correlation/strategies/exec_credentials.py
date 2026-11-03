@@ -58,7 +58,7 @@ class ExecCredentialSequenceStrategy:
             elif detection.rule_id == "EFFECTIVE_UID_ZERO_TRANSITION":
                 if member := self._member(detection, credential=True):
                     credentials.append(member)
-        chosen = {}
+        chosen: dict[str, CorrelationResult] = {}
         for first in sorted(executions, key=lambda item: (item.time_ns, item.detection.id)):
             for last in sorted(credentials, key=lambda item: (item.time_ns, item.detection.id)):
                 if (

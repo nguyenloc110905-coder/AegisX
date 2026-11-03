@@ -48,7 +48,7 @@ under apps/api; modify services/correlation.py; docs/correlation-engine.md,
 docs/progress.md, docs/implementation-map.md, docs/aegisx-cli-manual.md.
 
 **Interfaces:** async `load_exec_credential_detections(session, device_id, new_detections, window)`
-returns tuple[Detection,...] with eager source Events; raises CorrelationEvidenceLimitExceeded.
+returns tuple[Detection,...] with eager source Events; raises CorrelationEvidenceLimitExceededError.
 
 - [ ] Write real HTTP/database tests for both arrival orders, duplicate-only replay,
   exact pair links/reason, no Incident and failure isolation; observe absence before wiring.

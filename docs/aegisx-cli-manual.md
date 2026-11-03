@@ -549,6 +549,25 @@ verify signed artifacts. This development bundle still requires the source check
 server commands additionally require a working Docker/Podman Compose provider, while `local-*`
 commands do not.
 
+## Chuỗi hành vi exec và thay đổi quyền (candidate riêng)
+
+Trên nhánh `feature/exec-credential-sequence`, `EXEC_CONTEXT_THEN_EUID_ZERO`
+ghép hai bằng chứng: thực thi qua đường dẫn tạm/FD và chuyển EUID về0 của đúng
+process leader trong cùng phiên tiến trình. Điểm20, confidence thấp; không phải
+kết luận khai thác, không tự tạo Incident hay chặn. Không ghép chỉ vì trùng PID.
+Xem [điều kiện và giới hạn](correlation-engine.md).
+
+```bash
+aegisx candidates --limit 20 --json
+aegisx show candidate CANDIDATE_UUID --json
+aegisx show event EVENT_UUID --json
+```
+
+Chỉ dùng UUID thực từ kết quả; lần ngược cả hai Event/Detection. Cần bật collector
+credential riêng để có bằng chứng thực tế; consent không chứng minh capture đã
+hoạt động. Native VM của gói này chưa nghiệm thu. Không tự tạo setuid helper,
+thay sudo policy hoặc chạy exploit để ép ra kết quả dương tính.
+
 ## Experimental exec-file context (feature checkout)
 
 This feature adds bounded kernel inode/superblock context to existing exec

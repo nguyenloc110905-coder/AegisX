@@ -7,13 +7,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from aegisx_api.correlation.engine import CorrelationEngine
+from aegisx_api.correlation.strategies.exec_credentials import (
+    EXEC_CONTEXT_RULE_IDS,
+    SEQUENCE_RULE_IDS,
+)
 from aegisx_api.correlation.types import CorrelationEvidence, CorrelationResult
 from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
 from aegisx_api.models.event import Event
-
-_PROCESS_LISTENER_REASON = (
-    "A listener-open transition was associated with the recently started process identity."
+from aegisx_api.services.exec_credential_evidence import (
+    load_exec_credential_detections,
 )
 
 
@@ -34,32 +37,30 @@ class CorrelationService:
         listeners = tuple(
             detection for detection in new_detections if detection.rule_id == "LISTENER_OPENED"
         )
-        if not listeners:
-            return ()
         listener_pids = {
             pid
             for detection in listeners
             if (pid := self._positive_pid(detection.source_event.process_id)) is not None
         }
-        if not listener_pids:
-            return ()
-        earliest = min(detection.timestamp for detection in listeners) - window
-        latest = max(detection.timestamp for detection in listeners)
-        process_events = tuple(
-            (
-                await session.scalars(
-                    select(Event)
-                    .where(
-                        Event.device_id == device_id,
-                        Event.event_type == "process.started",
-                        Event.process_id.in_(listener_pids),
-                        Event.timestamp >= earliest,
-                        Event.timestamp <= latest,
+        process_events: tuple[Event, ...] = ()
+        if listener_pids:
+            earliest = min(detection.timestamp for detection in listeners) - window
+            latest = max(detection.timestamp for detection in listeners)
+            process_events = tuple(
+                (
+                    await session.scalars(
+                        select(Event)
+                        .where(
+                            Event.device_id == device_id,
+                            Event.event_type == "process.started",
+                            Event.process_id.in_(listener_pids),
+                            Event.timestamp >= earliest,
+                            Event.timestamp <= latest,
+                        )
+                        .order_by(Event.timestamp, Event.id)
                     )
-                    .order_by(Event.timestamp, Event.id)
-                )
-            ).all()
-        )
+                ).all()
+            )
         self._restore_utc_timezone(listeners, process_events)
 
         results_by_key: dict[str, CorrelationResult] = {}
@@ -68,6 +69,45 @@ class CorrelationService:
             for result in self._engine.evaluate((anchor,), evidence, window):
                 if anchor.id in result.detection_ids:
                     results_by_key.setdefault(result.correlation_key, result)
+        sequence_detections = await load_exec_credential_detections(
+            session, device_id, new_detections, window
+        )
+        self._restore_utc_timezone(sequence_detections, ())
+        sequence_events = {item.source_event_id: item.source_event for item in sequence_detections}
+        sequence_results: list[CorrelationResult] = []
+        for anchor in new_detections:
+            if anchor.rule_id not in SEQUENCE_RULE_IDS:
+                continue
+            event = anchor.source_event
+            # Include only opposite-kind peers for this anchor, never an old
+            # same-kind pair that could turn unrelated input into reconciliation.
+            peers = tuple(
+                peer
+                for peer in sequence_detections
+                if (peer.rule_id in EXEC_CONTEXT_RULE_IDS)
+                != (anchor.rule_id in EXEC_CONTEXT_RULE_IDS)
+                and (
+                    peer.source_event.process_boot_id,
+                    peer.source_event.process_id,
+                    peer.source_event.process_start_time_ns,
+                )
+                == (event.process_boot_id, event.process_id, event.process_start_time_ns)
+            )
+            evidence = CorrelationEvidence((anchor, *peers), ())
+            sequence_results.extend(
+                result
+                for result in self._engine.evaluate((anchor,), evidence, window)
+                if anchor.id in result.detection_ids
+            )
+        for result in sorted(
+            sequence_results,
+            key=lambda item: (
+                sequence_events[item.event_ids[0]].kernel_event_time_ns or 0,
+                int(sequence_events[item.event_ids[1]].data["kernel_entry_time_ns"]),
+                item.detection_ids,
+            ),
+        ):
+            results_by_key.setdefault(result.correlation_key, result)
         results = tuple(results_by_key.values())
         if not results:
             return ()
@@ -83,11 +123,14 @@ class CorrelationService:
                 )
             ).all()
         )
-        detections_by_id = {detection.id: detection for detection in listeners}
+        detections_by_id = {
+            detection.id: detection for detection in (*listeners, *sequence_detections)
+        }
         events_by_id = {event.id: event for event in process_events}
         events_by_id.update(
             {detection.source_event.id: detection.source_event for detection in listeners}
         )
+        events_by_id.update(sequence_events)
         added_candidates: list[CorrelationCandidate] = []
         for result in results:
             if result.correlation_key in existing_keys:
@@ -100,7 +143,7 @@ class CorrelationService:
                 end_timestamp=result.end_timestamp,
                 confidence=result.confidence,
                 aggregate_score=result.aggregate_score,
-                reason=_PROCESS_LISTENER_REASON,
+                reason=result.reason,
                 detections=[detections_by_id[item_id] for item_id in result.detection_ids],
                 events=[events_by_id[item_id] for item_id in result.event_ids],
             )

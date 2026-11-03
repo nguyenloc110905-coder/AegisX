@@ -48,7 +48,7 @@ Either member arriving last triggers lookup, including separate batches and
 reverse/offline delivery. Candidate must include a newly accepted Detection; do
 not generate historical-only Candidates on unrelated input. Look up by promoted
 canonical identity and kernel time. Bound to32anchor identities per call and128
-eligible Detections per identity; excess raises CorrelationEvidenceLimitExceeded
+eligible Detections per identity; excess raises CorrelationEvidenceLimitExceededError
 inside the existing savepoint. Authoritative Events/Detections still commit and
 existing bounded failure logs expose the refusal; no unbounded scan or silent
 partial PASS. A transient failure is not repaired by duplicate-only replay;
