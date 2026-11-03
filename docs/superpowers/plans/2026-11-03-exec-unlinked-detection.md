@@ -35,17 +35,17 @@
 **Interfaces:** `ZeroLinkFileExecutionRule.evaluate(event: Event) -> RuleMatch | None`;
 existing `create_default_engine().evaluate(event)` produces linked DetectionResults.
 
-- [ ] Write a default-engine positive test asserting ID/low/10/exact Event reference;
+- [x] Write a default-engine positive test asserting ID/low/10/exact Event reference;
   run `uv run --project apps/api pytest apps/api/tests/detection/test_exec_file.py -q`.
   Expected: failing assertion because the new result is absent.
-- [ ] Add source/type/identity/v1/state/link/type/coercion/benign/path-independent cases.
-- [ ] Implement and register the minimal pure rule; rerun the above command.
+- [x] Add source/type/identity/v1/state/link/type/coercion/benign/path-independent cases.
+- [x] Implement and register the minimal pure rule; rerun the above command.
   Expected: all pass.
-- [ ] Add HTTP/database positive+linked control+same-UUID changed replay assertions,
+- [x] Add HTTP/database positive+linked control+same-UUID changed replay assertions,
   verify failure before implementation, then run the complete API suite with
   `AEGISX_TEST_POSTGRES_URL` pointing only to a dedicated test database.
   Expected: all pass; private native report may be explicitly skipped.
-- [ ] Commit `feat(detection): recognize zero-link executed file evidence`.
+- [x] Commit `feat(detection): recognize zero-link executed file evidence`.
 
 ### Task 2: VM handoff and verification
 
@@ -55,15 +55,18 @@ existing `create_default_engine().evaluate(event)` produces linked DetectionResu
 **Interfaces:** actual CLI Event/Detection inspection; Task1 stable rule ID and
 scope. No automation of guest privilege or insecure SSH setup.
 
-- [ ] Document exact linked/unlinked harmless fixture, expected raw data and rule,
+- [x] Document exact linked/unlinked harmless fixture, expected raw data and rule,
   explicit provenance prerequisite, cleanup and inconclusive/missing evidence.
-- [ ] Run full API/PostgreSQL tests, agent tests, launcher tests, Ruff format/check,
+- [x] Run full API/PostgreSQL tests, agent tests, launcher tests, Ruff format/check,
   strict mypy and whitespace checks. Expected: green, declared native skips retained.
-- [ ] Request one fresh whole-branch review; fix material findings through TDD.
-- [ ] Record exact commands/results and native-pending status; commit
+- [x] Request one fresh whole-branch review; fix material findings through TDD.
+- [x] Record exact commands/results and native-pending status; commit
   `docs: hand off zero-link detection for isolated VM validation`.
 
 ## Scope after this plan
+
+Code/review/automated verification complete at42b07b5. Native VM acceptance,
+integration and publication remain pending; checked tasks do not imply them.
 
 Follow `docs/detection-v1-roadmap.md`; do not mark behavior sequences, Persistence,
 authentication, Incident promotion or response complete from this small rule.
