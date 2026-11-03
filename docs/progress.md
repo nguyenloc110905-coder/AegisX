@@ -16,8 +16,12 @@ evaluation. SQL bounds limit returned rows, not all database scanning work.
 
 Before implementation5pure positives failed; after pure work36correlation tests
 passed. Persistence tests first failed7cases; SQLite11passed/11PGskips after wiring.
-Full dedicated API/PostgreSQL532passed/1private native-report skip; source typing/
-lint pass. Fresh review and final regressions are recorded at finalization.
+Final fresh-worktree API/PostgreSQL538passed/1private native-report skip;
+agent407passed/5native skips; launcher255passed/1native skip. Ruff/format,
+strict mypy65API/31agent/14launcher files, foundation/Compose, Alembic0008current/
+heads and whitespace pass. Fresh review: Critical0/Important0/Minor1 (stronger
+historical-only anchoring regression deferred; no confirmed runtime defect).
+[Full evidence/limits](validation/2026-11-03-exec-credential-sequence.md).
 Native new-VM acceptance is still pending. Main/installed host state is untouched.
 
 See [design](superpowers/specs/2026-11-03-exec-credential-sequence-design.md) and

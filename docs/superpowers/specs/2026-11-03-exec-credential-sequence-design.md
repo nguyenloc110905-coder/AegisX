@@ -38,7 +38,7 @@ Unknown coverage is not a claim of a complete timeline. Failed execs cannot matc
 ## Selection, persistence and failure
 
 At most one immutable Candidate per strategy/canonical process incarnation. Choose
-the earliest ordered eligible pair among currently visible evidence, with UUID
+the earliest ordered eligible pair containing new evidence, with UUID
 tie breakers; deduplicate Detection IDs. Later repeats do not append or inflate.
 Across differing arrival histories the retained pair can differ; the first
 persisted evidence stays authoritative. This deliberately loses later timeline
@@ -50,8 +50,9 @@ not generate historical-only Candidates on unrelated input. Look up by promoted
 canonical identity and kernel time. Bound to32anchor identities per call and128
 eligible Detections per identity; excess raises CorrelationEvidenceLimitExceededError
 inside the existing savepoint. Authoritative Events/Detections still commit and
-existing bounded failure logs expose the refusal; no unbounded scan or silent
-partial PASS. A transient failure is not repaired by duplicate-only replay;
+existing bounded failure logs expose the refusal; no unbounded materialization or
+silent partial PASS. This is not a query CPU/latency guarantee. A transient
+failure is not repaired by duplicate-only replay;
 there is still no reconciliation worker.
 
 Result: low confidence, score20 from the two existing low/10 Detections, not a
