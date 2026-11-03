@@ -185,8 +185,13 @@ async def test_cancelled_graceful_shutdown_force_closes_and_terminates_helper() 
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "credentials,provenance", [(False, False), (False, True), (True, False), (True, True)]
+)
 async def test_launcher_passes_only_fixed_helper_configuration(
     monkeypatch: pytest.MonkeyPatch,
+    credentials: bool,
+    provenance: bool,
 ) -> None:
     captured: dict[str, object] = {}
 
@@ -196,16 +201,23 @@ async def test_launcher_passes_only_fixed_helper_configuration(
         return object()
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_create_subprocess_exec)
-    await source_module._launch_process(Path("/fixed/helper"), 7, 4 * 1024 * 1024, 2.5)
+    await source_module._launch_process(
+        Path("/fixed/helper"), 7, 4 * 1024 * 1024, 2.5, credentials, provenance
+    )
 
     assert captured["args"] == ("/fixed/helper",)
     kwargs = captured["kwargs"]
     assert isinstance(kwargs, dict)
-    assert kwargs["env"] == {
+    expected = {
         "AEGISX_EBPF_HEARTBEAT_SECONDS": "2.5",
         "AEGISX_EBPF_RING_BYTES": str(4 * 1024 * 1024),
         "AEGISX_HELPER_FD": "7",
     }
+    if credentials:
+        expected["AEGISX_EBPF_CREDENTIALS"] = "1"
+    if provenance:
+        expected["AEGISX_EBPF_EXEC_PROVENANCE"] = "1"
+    assert kwargs["env"] == expected
     assert kwargs["pass_fds"] == (7,)
 
 

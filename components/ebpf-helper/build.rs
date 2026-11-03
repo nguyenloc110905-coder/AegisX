@@ -7,6 +7,8 @@ fn main() {
     println!("cargo:rerun-if-changed=protocol/golden-v1.json");
     println!("cargo:rerun-if-changed=bpf/process_lifecycle.bpf.c");
     println!("cargo:rerun-if-changed=bpf/process_lifecycle.h");
+    println!("cargo:rerun-if-changed=bpf/process_exec_provenance.bpf.c");
+    println!("cargo:rerun-if-changed=bpf/process_exec_provenance.h");
     println!("cargo:rerun-if-changed=bpf/credential_changes.bpf.c");
     println!("cargo:rerun-if-changed=bpf/credential_changes.h");
     println!("cargo:rerun-if-changed=/sys/kernel/btf/vmlinux");
@@ -44,6 +46,18 @@ fn main() {
         builder.clang(clang);
     }
     builder.build().expect("could not compile CO-RE BPF object");
+
+    let mut provenance = libbpf_cargo::SkeletonBuilder::new();
+    provenance
+        .source("bpf/process_exec_provenance.bpf.c")
+        .obj(output_dir.join("process_exec_provenance.bpf.o"))
+        .clang_args([format!("-I{}", output_dir.display()), "-Ibpf".to_owned()]);
+    if let Some(clang) = env::var_os("AEGISX_CLANG") {
+        provenance.clang(clang);
+    }
+    provenance
+        .build()
+        .expect("could not compile enriched lifecycle object");
 
     let object = output_dir.join("credential_changes.bpf.o");
     let mut builder = libbpf_cargo::SkeletonBuilder::new();

@@ -1,5 +1,184 @@
 # Progress
 
+## Exec File Provenance Foundation — verified feature branch, 2026-11-03
+
+User-approved separate administrator on a new disposable Fedora overlay closed
+the real sudo/PAM installer gate. Actual CLI native test passed all4 consent
+combinations, unchanged unrelated receipt bytes, exact pre-activation proof-failure
+rollback, live worker-lock refusal, actual agent guards and installed-path AGXR3
+proof. Administrator privileges/SSH access were revoked, credentials unlinked,
+test capabilities removed and VM powered off. Daily host and original VM untouched.
+
+Final API486pass/1private credential-report skip; agent407pass/5native opt-ins;
+launcher255pass/1installer-native opt-in, separately passed on VM; Rust43pass/
+1native ignore. Lint/format/strict types, migrations/foundation/Compose/whitespace
+pass. Fresh review's one material stale-status defect is fixed with6 regressions.
+Defined foundation complete on feature branch, **not** whole AegisX completion,
+universal malware coverage, standalone packaging or daily-host activation.
+No merge/push yet. [Installer acceptance](validation/2026-11-03-provenance-installer-acceptance.md).
+
+## Exec provenance — review defect repaired, 2026-11-03
+
+Fresh whole-branch review found one material defect: a stopped helper's cached
+provenance could remain advertised as active through polling fallback/retries.
+Session cleanup and source shutdown now invalidate that session-only advisory
+status; startup failure before the receive loop is covered too. No wire/metadata
+enum, authoritative Event, UUID, ACK, rule or scoring contract changed.
+
+Six regressions were observed RED then GREEN: protocol/disconnect/journal failure,
+repeated failed starts, fresh-session recovery, startup-gap failure, normal shutdown
+and cancellation; real SQLite evidence remains exact after reopen. Current agent
+407passed/5declared native skips, launcher255passed; Ruff/format/strict mypy pass.
+Full API486passed/1private credential-report skip and Rust43/1native ignore were
+also verified after the fix in the preceding verification run. Native guest
+results remain those recorded on November1, not invented fresh kernel reruns.
+
+No remaining Critical/Important code finding from this review; no second review
+was substituted for the RED→GREEN fix proof. **Release acceptance still blocked**
+on the ordinary-user CLI→sudo/PAM install workflow, not bypassed through root
+Python or a sudoers change. Task6 is not marked complete, merged, pushed or activated.
+[Full native/review report](validation/2026-10-28-exec-file-provenance.md).
+
+## Exec provenance — Task6 native verification checkpoint, 2026-11-01
+
+Same release helper passed Fedora/Btrfs and Ubuntu/ext4 full source→journal→HTTP
+pipeline with credentials independently off/on;60 selected exec Events matched
+pre-exec oracles and read-only PostgreSQL/CLI exact metadata audits. Native actual
+PID reuse,8 fault/credential combinations, visible ring loss and bounded off/on
+overhead samples passed. Both guest PID limits restored, test capabilities removed,
+guests powered off; daily helper/service/config/receipts unchanged.
+
+API486passed/1private credential-report skip on a separate clean PostgreSQL suite
+DB; agent401passed/5explicit native opt-in skips (provenance cases separately run);
+launcher255; Rust43/1native ignore. Lint/format/strict types, migration round trip,
+foundation/Compose/whitespace pass. Failed test-harness invocations and corrections
+are preserved in the [native report](validation/2026-10-28-exec-file-provenance.md).
+
+**Task6 is not complete and branch is not release-ready:** fresh whole-branch
+review is pending; CLI→sudo/PAM installation still needs a suitable independently
+authorized environment. Native root-admin fixture staging is not that acceptance.
+No sudoers workaround, daily-host activation, new rules/scoring/Incident semantics,
+Response, AI or UI was added. No merge/push in this checkpoint.
+
+## Exec provenance — Task5 evidence inspection, 2026-10-31
+
+Bounded read-only CLI Event detail now shows strict existing provenance, exact
+u64 values and an explicit identity-scope warning. Legacy absence stays absent;
+invalid stored context is omitted, never fabricated. No raw args/environment/
+content dump, list/grouping change, history enrichment, rule or score change.
+Full API/PostgreSQL486passed/1private credential-native-report skip; launcher216;
+Ruff format/check, strict mypy63API/14launcher, foundation, Podman Compose and
+whitespace pass. An existing no-raw-payload regression was found and fixed without
+weakening its test. Task6 native pipeline/pressure/release review remains pending;
+no daily-host activation. [Evidence](validation/2026-10-31-exec-provenance-cli.md).
+
+## Exec provenance — Task4 installer foundation, 2026-10-31
+
+Independent consent CLI, protected root-owned receipt transaction, service guard,
+configuration rollback and ordinary-user native proof are implemented. New feature
+enable/disable does not renew unrelated consent or alter rules/evidence. All4
+credential/provenance combinations and injected commit/restore failures are tested.
+Launcher216passed; agent401passed/1native opt-in skip; Rust43passed/1native opt-in
+ignored; lint/format/strict mypy and foundation/Compose/whitespace pass.
+
+Same release helper passed AGXR3 proof on Fedora/Btrfs and Ubuntu/ext4; Fedora
+also passed actual root-owned receipt consumption with real OS metadata. Test
+receipt/caps removed and both guests powered off; no daily-host activation.
+Lab user lacks sudo authorization, so CLI→sudo/PAM install is explicitly not
+claimed as native acceptance; no authorization workaround was added. Task5 CLI
+Event inspection and Task6 pipeline/pressure/review/release gates remain.
+[Exact scope and limitations](validation/2026-10-31-provenance-consent-installer.md).
+
+## Exec provenance — Task4 consent consumer, 2026-10-31
+
+Independent root-owned/hash-bound consent validation is implemented as a bounded
+Task4 slice. It checks protected per-UID receipt placement, exact helper hash/
+capabilities, safe file/parent ownership/modes, no symlinks/set-ID, bounded
+nonblocking receipt reads and unambiguous JSON. Credential consent is independent.
+35focused tests pass; full agent401passed/1authorized-native-VM skip; Ruff check/
+format, strict mypy31source files and whitespace pass. Service forwards the flag
+only when real receipt/hash/cap validation succeeds (OS trust metadata attested
+in disposable tests; no privileged helper is executed).
+
+Task4 remains incomplete: installer/CLI/native proof/rollback are pending.
+Configuration alone still cannot enable provenance. No daily-host install,
+receipt/config/service/helper or DB mutation was performed.
+Details: [consent consumer](validation/2026-10-31-provenance-consent-consumer.md).
+
+## Exec kernel context — Task3 transport verified, 2026-10-30
+
+AGXR3 helper/agent serialization and strict typed metadata are implemented on the
+feature worktree. Global sequence, shared ACK bound, legacy v1/v2 frames, UUIDs,
+durable journal and existing collision rejection are preserved. Actual helper
+startup mode and metadata counters are separate from credentials; runtime schema3
+has a compatible read-only consumer. Real SQLite reopen/retry/capacity tests pass.
+Controlled agent-wire-to-HTTP/PostgreSQL/SQLite exact-JSON proof passes. Full
+API457passed/1private-report skip; agent366passed/1native opt-in skip; launcher167;
+Rust43passed/1native opt-in ignored. Ruff/format, strict mypy, Rustfmt/clippy,
+Alembic0008current/heads/drift, foundation, Compose and whitespace pass.
+
+The ordinary service still cannot enable provenance from configuration alone:
+independent consent/service wiring belongs to Task4. Tasks4..6 remain pending,
+including CLI and complete native/pressure acceptance. Daily-host collection,
+rules/scores/Incidents and unrelated main documentation remain untouched.
+Details: [transport validation](validation/2026-10-30-exec-context-transport.md).
+
+## Exec kernel context R2 — Task2 gate resolved, 2026-10-30
+
+Metadata2 explicitly labels kernel_inode_superblock and checked filesystem magic;
+it is not userspace fstat identity, a unique file key or trust. API v1 evidence
+stays unchanged; v2 fields cannot silently enrich it. Legacy320ABI preserved,
+enriched384v2 decoded with checked reserved/state/scalar bounds. No extra caps.
+
+Same native test bytes passed ELF/shebang on Fedora/Btrfs6.19 and Ubuntu/ext4
+6.8, validating all scalars and original filename. Btrfs kernel0:32 versus
+fstat0:34 remains explicitly reported; ext4 both253:1. Independent pre-exec held-FD
+mountinfo/fstatfs oracle replaces the invalid universal-fstat assertion.
+Full API/PostgreSQL441passed/1private-report skip; focused115; Rust39passed/1host
+native opt-in ignore, separately proven in both VMs; Ruff/mypy/fmt/clippy pass.
+Fresh review found no Critical/Important/Minor issue. Guests stopped/test caps
+removed; daily-host helper/service/DB/receipts and rules unchanged.
+
+Task2 basic feasibility is verified, not whole feature readiness. Tasks3..6
+(AGXR3, agent, consent, CLI, full pipeline/overload acceptance) remain pending.
+Details: [R2 proof](validation/2026-10-30-exec-context-r2.md).
+
+## Exec File Provenance Task2 — native design gate, 2026-10-29
+
+Continuous execution reached a real design gate, not completion. Prototype adds
+a separate checked384byte collector/decoder, retaining legacy320byte ABI via a
+Rust wrapper and pre-attach-only fallback. Rust37passed/1native opt-in ignored;
+BPF build, fmt and clippy pass. Native test explicitly ran twice as UID1000 in
+an isolated Fedora/Btrfs VM with exact CAP_BPF,CAP_PERFMON: both FAILED because
+collector `i_sb.s_dev` minor32 differed from retained-FD `fstat` minor34, despite
+matching inode. Shebang/other-distro/full-pipeline acceptance was not reached.
+
+This contradicts the approved fstat-device equality oracle. No assertion was
+weakened, no field reinterpreted, and Task2 is not marked complete. A design
+revision must distinguish superblock context from userspace/subvolume file
+identity before Tasks3..6 continue. No new rules, activation or host changes.
+VM test caps removed and guest powered off; backing image and daily service intact.
+See [failed native gate](validation/2026-10-29-exec-provenance-native-gate.md).
+
+## Exec File Provenance Task1 — API slice, 2026-10-29
+
+On `feature/exec-file-provenance`, the API strictly validates and preserves
+optional final-bprm-file metadata inside existing exec Event JSON. Unknown is not
+zero/null scalars; legacy absent/null remains omitted; inode unsigned64 survives
+SQLite and PostgreSQL. Replays retain original metadata and Detection count;
+invalid metadata rejects the entire batch. No rule/score/Incident/service changes.
+
+TDD caught silent field loss and default-serialization null insertion before the
+fix. Focused82passed; full API/PostgreSQL408passed/1private-native-report skip;
+Ruff check/format, strict mypy62source files, Alembic0008current/heads/check,
+foundation/Compose/whitespace passed. Fresh review found no Critical/Important/
+Minor issue and independently ran78schema tests. Dedicated PostgreSQL only;
+daily-host helper, consent, service and database remain unchanged.
+
+This is API readiness, NOT live exec provenance or improved malware detection.
+Tasks2..6 (collector, AGXR3/agent, consent, CLI and native VM acceptance) are pending.
+Details: [API acceptance](validation/2026-10-29-exec-provenance-api.md).
+
 ## FD context summary — verified, 2026-10-28
 
 Separate feature/fd-context-summary adds read-only context grouping, not a detection

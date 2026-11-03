@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
+from aegisx_agent.realtime.provenance import ExecFileProvenance
+
 
 class KernelEventKind(StrEnum):
     FORK = "fork"
@@ -34,6 +36,7 @@ class KernelLifecycleRecord:
     executable: str | None = None
     exit_code: int | None = None
     signal: int | None = None
+    exec_file_provenance: ExecFileProvenance | None = None
 
     def __post_init__(self) -> None:
         if self.pid <= 0 or self.pid != self.identity.tgid:
@@ -50,5 +53,7 @@ class KernelLifecycleRecord:
             raise ValueError("executable must not exceed 4096 characters")
         if self.kind is KernelEventKind.EXEC and not self.executable:
             raise ValueError("exec evidence requires a non-empty executable")
+        if self.exec_file_provenance is not None and self.kind is not KernelEventKind.EXEC:
+            raise ValueError("file context belongs only to exec evidence")
         if self.signal is not None and self.signal < 0:
             raise ValueError("signal must be non-negative")

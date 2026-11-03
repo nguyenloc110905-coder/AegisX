@@ -6,7 +6,7 @@ import stat
 import sys
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -38,6 +38,15 @@ class InstallLayout:
     target: Path
     receipt: Path
     proof: Path
+    provenance_receipt: Path = field(
+        default_factory=lambda: (
+            Path("/var/lib/aegisx/consent") / str(os.getuid()) / "exec-provenance-consent.json"
+        )
+    )
+
+    @property
+    def provenance_proof(self) -> Path:
+        return self.proof.with_name("test-provenance-support.py")
 
     @property
     def credential_receipt(self) -> Path:
@@ -115,6 +124,15 @@ def _valid_receipt(payload: object) -> bool:
     except (TypeError, ValueError):
         return False
     return consented_at.tzinfo is not None and consented_at.utcoffset() is not None
+
+
+def _unique_provenance_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("ambiguous provenance consent")
+        result[key] = value
+    return result
 
 
 class RealtimeInstaller:
@@ -260,6 +278,150 @@ class RealtimeInstaller:
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
             raise InstallError("credential support proof must be a safe invoking-user-owned file")
 
+    def _validate_provenance_proof(self) -> None:
+        try:
+            info = self.layout.provenance_proof.lstat()
+        except OSError as error:
+            raise InstallError("provenance support proof is unavailable") from error
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+            raise InstallError("provenance proof must be a safe invoking-user-owned file")
+
+    def _validate_provenance_path(self) -> None:
+        path = self.layout.provenance_receipt
+        if not path.is_absolute():
+            raise InstallError("provenance receipt path must be absolute")
+        expected_owner = 0 if self._elevated_prefix else os.getuid()
+        ancestor = path.parent
+        while True:
+            try:
+                info = ancestor.lstat()
+            except FileNotFoundError:
+                ancestor = ancestor.parent
+                continue
+            if (
+                not stat.S_ISDIR(info.st_mode)
+                or info.st_uid != expected_owner
+                or info.st_mode & 0o022
+            ):
+                raise InstallError("provenance receipt parent is unsafe")
+            # An unprivileged custom prefix makes no root-trust assertion.
+            if not self._elevated_prefix or ancestor == ancestor.parent:
+                break
+            ancestor = ancestor.parent
+        if path.is_symlink():
+            raise InstallError("provenance receipt must not be a symlink")
+
+    def _snapshot_provenance(self) -> tuple[bytes, int] | None:
+        self._validate_provenance_path()
+        try:
+            descriptor = os.open(
+                self.layout.provenance_receipt,
+                os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC,
+            )
+        except FileNotFoundError:
+            return None
+        with os.fdopen(descriptor, "rb") as stream:
+            info = os.fstat(stream.fileno())
+            owner = 0 if self._elevated_prefix else os.getuid()
+            if not stat.S_ISREG(info.st_mode) or info.st_uid != owner or info.st_mode & 0o6022:
+                raise InstallError("provenance receipt ownership/mode is unsafe")
+            payload = stream.read(4097)
+            if len(payload) > 4096:
+                raise InstallError("provenance receipt exceeds size bound")
+            return payload, info.st_mode & 0o777
+
+    def _replace_provenance(self, payload: bytes, mode: int = 0o644) -> None:
+        self._validate_provenance_path()
+        owner = 0 if self._elevated_prefix else os.getuid()
+        group = 0 if self._elevated_prefix else os.getgid()
+        destination = self.layout.provenance_receipt
+        staging = destination.with_name(".exec-provenance.consent-staging")
+        # The source is never executed with privilege. Verify the copied bytes
+        # in the protected directory before making them authoritative.
+        descriptor, name = tempfile.mkstemp(
+            prefix=".provenance-payload-", dir=self.layout.receipt.parent
+        )
+        temporary = Path(name)
+        try:
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(payload)
+                stream.flush()
+                os.fsync(stream.fileno())
+            self._run(
+                (
+                    "install",
+                    "-d",
+                    f"--owner={owner}",
+                    f"--group={group}",
+                    "--mode=0755",
+                    str(destination.parent),
+                ),
+                elevated=True,
+                category="provenance directory creation",
+            )
+            self._validate_provenance_path()
+            if staging.is_symlink() or (
+                staging.exists() and (not staging.is_file() or staging.stat().st_uid != owner)
+            ):
+                raise InstallError("provenance staging path is unsafe")
+            self._run(
+                (
+                    "install",
+                    f"--owner={owner}",
+                    f"--group={group}",
+                    f"--mode={mode:04o}",
+                    str(temporary),
+                    str(staging),
+                ),
+                elevated=True,
+                category="provenance receipt staging",
+            )
+            if self._privileged_hash(staging) != hashlib.sha256(payload).hexdigest():
+                raise InstallError("provenance receipt changed across privilege boundary")
+            self._run(
+                ("sync", "-f", str(staging)), elevated=True, category="provenance receipt sync"
+            )
+            self._run(
+                ("mv", "-T", str(staging), str(destination)),
+                elevated=True,
+                category="provenance receipt activation",
+            )
+            self._run(
+                ("sync", "-f", str(destination.parent)),
+                elevated=True,
+                category="provenance directory sync",
+            )
+            if self._snapshot_provenance() != (payload, mode):
+                raise InstallError("provenance receipt activation verification failed")
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    def disable_provenance(self) -> None:
+        previous = self._snapshot_provenance()
+        if previous is None:
+            return
+        if not self._runner.executable_exists("sync"):
+            raise InstallError("sync is required before provenance receipt removal")
+        try:
+            self._run(
+                ("rm", "-f", str(self.layout.provenance_receipt)),
+                elevated=True,
+                category="provenance consent removal",
+            )
+            self._run(
+                ("sync", "-f", str(self.layout.provenance_receipt.parent)),
+                elevated=True,
+                category="provenance directory sync",
+            )
+        except Exception as error:
+            try:
+                self._replace_provenance(*previous)
+            except (InstallError, OSError) as restore_error:
+                raise InstallError(
+                    f"provenance disable failed; rollback needs manual recovery: {restore_error}"
+                ) from error
+            raise
+
     def check_credentials(self) -> tuple[bool, tuple[str, ...]]:
         supported, messages = self.check()
         try:
@@ -269,6 +431,48 @@ class RealtimeInstaller:
         return supported, (
             *messages,
             "Preliminary checks only; explicit install runs native credential proof.",
+        )
+
+    def check_provenance(self) -> tuple[bool, tuple[str, ...]]:
+        supported, messages = self.check()
+        try:
+            self._validate_provenance_proof()
+            self._validate_provenance_path()
+            if not self._runner.executable_exists("sync"):
+                raise InstallError("sync is required for provenance consent durability")
+        except (InstallError, OSError) as error:
+            return False, (*messages, str(error))
+        return supported, (
+            *messages,
+            "Preliminary checks only; native and backend persistence proof are separate.",
+        )
+
+    def provenance_status(self) -> tuple[bool, tuple[str, ...]]:
+        try:
+            snapshot = self._snapshot_provenance()
+            if snapshot is None:
+                return False, ("No provenance-specific consent receipt",)
+            raw = json.loads(snapshot[0], object_pairs_hook=_unique_provenance_fields)
+            if (
+                not isinstance(raw, dict)
+                or raw.pop("feature", None) != "exec_file_provenance"
+                or type(raw.get("version")) is not int
+                or not _valid_receipt(raw)
+            ):
+                return False, ("No valid provenance-specific consent receipt",)
+            if raw["helper_path"] != str(self.layout.target) or raw["helper_sha256"] != _sha256(
+                self.layout.target
+            ):
+                return False, ("Provenance consent does not match installed helper",)
+            details = self.layout.target.lstat()
+            if details.st_mode & 0o6000:
+                return False, ("Provenance helper has forbidden set-ID bits",)
+        except (InstallError, OSError, ValueError, TypeError):
+            return False, ("No safe matching provenance-specific consent receipt",)
+        installed, messages = self.status()
+        return installed, (
+            *messages,
+            "Provenance consent installed; this is not runtime or backend persistence proof.",
         )
 
     def credential_status(self) -> tuple[bool, tuple[str, ...]]:
@@ -382,11 +586,19 @@ class RealtimeInstaller:
             )
         return capabilities
 
-    def install(self, *, credential_consent: bool = False) -> None:
+    def install(
+        self, *, credential_consent: bool = False, provenance_consent: bool = False
+    ) -> None:
         self._validate_source()
         self._validate_tools()
         if credential_consent:
             self._validate_credential_proof()
+        previous_provenance = None
+        if provenance_consent:
+            self._validate_provenance_proof()
+            if not self._runner.executable_exists("sync"):
+                raise InstallError("sync is required for provenance consent durability")
+            previous_provenance = self._snapshot_provenance()
         digest = _sha256(self.layout.source)
         receipt_temporary = self._prepare_receipt(digest)
         try:
@@ -412,6 +624,7 @@ class RealtimeInstaller:
         receipt_replaced = False
         credential_replaced = False
         credential_temporary: Path | None = None
+        provenance_attempted = False
         try:
             self._run(
                 ("mkdir", "-p", str(self.layout.target.parent)),
@@ -461,6 +674,18 @@ class RealtimeInstaller:
                     category="credential self-test",
                 )
                 credential_temporary = self._prepare_receipt(digest, credential=True)
+            if provenance_consent:
+                self._run(
+                    (
+                        sys.executable,
+                        "-I",
+                        "-B",
+                        str(self.layout.provenance_proof),
+                        str(self.layout.staging),
+                    ),
+                    timeout=30,
+                    category="provenance self-test",
+                )
             if previous_exists:
                 self._run(
                     ("mv", str(self.layout.target), str(self.layout.backup)),
@@ -484,10 +709,24 @@ class RealtimeInstaller:
                 os.replace(credential_temporary, self.layout.credential_receipt)
                 credential_temporary = None
                 credential_replaced = True
-            elif previous_credential is not None:
+            elif previous_credential is not None and not provenance_consent:
                 # A lifecycle-only reinstall never silently renews credential consent.
                 self.layout.credential_receipt.unlink()
                 credential_replaced = True
+            if provenance_consent:
+                payload = json.dumps(
+                    {
+                        "version": 1,
+                        "feature": "exec_file_provenance",
+                        "consented_at": datetime.now(UTC).isoformat(),
+                        "helper_path": str(self.layout.target),
+                        "helper_sha256": digest,
+                    },
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode()
+                provenance_attempted = True
+                self._replace_provenance(payload)
             if previous_exists:
                 self._run(
                     ("rm", "-f", str(self.layout.backup)),
@@ -541,6 +780,14 @@ class RealtimeInstaller:
             except OSError as rollback_error:
                 rollback_failures.append(f"receipt restore: {rollback_error}")
             finally:
+                if provenance_attempted:
+                    try:
+                        if previous_provenance is None:
+                            self.disable_provenance()
+                        else:
+                            self._replace_provenance(*previous_provenance)
+                    except (InstallError, OSError) as restore_error:
+                        rollback_failures.append(f"provenance receipt restore: {restore_error}")
                 if receipt_temporary != Path():
                     receipt_temporary.unlink(missing_ok=True)
                 if credential_temporary is not None:

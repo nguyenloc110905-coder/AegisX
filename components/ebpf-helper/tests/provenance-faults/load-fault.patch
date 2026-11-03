@@ -1,0 +1,12 @@
+diff --git a/src/bpf.rs b/src/bpf.rs
+--- a/src/bpf.rs
++++ b/src/bpf.rs
+@@ -15,6 +15,6 @@ use crate::provenance::{
+ const BPF_OBJECT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/process_lifecycle.bpf.o"));
+-const PROVENANCE_OBJECT: &[u8] =
+-    include_bytes!(concat!(env!("OUT_DIR"), "/process_exec_provenance.bpf.o"));
++// Native fault artifact only: invalid optional ELF must fall back before attach.
++const PROVENANCE_OBJECT: &[u8] = b"not-an-ELF";
+ const CREDENTIAL_OBJECT: &[u8] =
+     include_bytes!(concat!(env!("OUT_DIR"), "/credential_changes.bpf.o"));
+ pub const CREDENTIAL_RING_BYTES: u64 = 1024 * 1024;

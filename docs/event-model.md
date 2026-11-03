@@ -101,3 +101,29 @@ avoid filling operator views with score-zero rows.
 `process.started` Event. Realtime identities use the promoted boot ID/start-boottime tuple; polling
 identities retain the legacy aware `started_at` form. The Candidate remains low confidence because
 the polling listener Event does not itself prove process create time or maliciousness.
+
+## Optional exec-file kernel context
+
+Existing `process.exec_observed` / `process_ebpf` Events can carry optional
+`data.exec_file_provenance`; Event schema and UUID inputs remain unchanged.
+Metadata2 names `identity_scope=kernel_inode_superblock`, capture method
+`sched_process_exec_bprm_file` and `scope=final_bprm_file`. Available requires
+all bounded numeric scalars: dev_major/minor, inode, POSIX file_type tag,
+link_count and filesystem_magic. Inode/magic are unsigned64 JSON integers, not
+signed database columns, probabilities or trusted file identities.
+
+Unknown (`read_failure`/`missing_file`) and unavailable (`feature_unavailable`)
+omit every scalar, including null placeholders. Legacy/off Events omit the
+object. Legacy metadata1 remains readable without inferred identity scope/magic;
+it is not upgraded on replay or operator read. A shebang can identify the final
+interpreter rather than original script. Kernel superblock device is not always
+userspace fstat device, notably on Btrfs.
+
+`show event ID --json` exposes only validated bounded metadata, with an explicit
+scope note outside the evidence object. Legacy1 is labeled identity unspecified.
+Invalid historical objects, wrong source/type and absent metadata are omitted,
+not repaired into fake collector observations. No arbitrary Event.data, argv,
+environment, file contents or extra resolved paths are exposed. Detail queries
+validate original JSON containers rather than SQL-extracted numeric scalars,
+avoiding SQLite boolean/integer coercion. No new grouping/rules/scoring follows
+from this display foundation.

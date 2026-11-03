@@ -548,3 +548,105 @@ A future packaged endpoint release must bundle or install its runtime and servic
 verify signed artifacts. This development bundle still requires the source checkout and `uv`;
 server commands additionally require a working Docker/Podman Compose provider, while `local-*`
 commands do not.
+
+## Experimental exec-file context (feature checkout)
+
+This feature adds bounded kernel inode/superblock context to existing exec
+evidence. It does not hash/read the executed file's contents, establish malware
+identity or enable blocking. With scripts, the final file can be the interpreter,
+not the original script. Kernel device numbers are not portable userspace file
+identity, particularly on Btrfs.
+
+Update and verify the matching API first: an older API may accept an Event but
+discard new fields. Confirm exact nested metadata read-back before treating the
+whole pipeline as working. Native support checks do not prove API compatibility.
+
+On this feature checkout, use the checkout's launcher (the globally installed
+`aegisx` can still point to main):
+
+```bash
+uv run --project tools/launcher aegisx provenance-check
+uv run --project tools/launcher aegisx provenance-status
+```
+
+These commands are read-only, do not start services, do not install anything and
+do not ask for sudo. Check is preliminary. Status validates consent and the
+installed helper hash/capabilities, not current collection or backend delivery.
+
+For an explicitly authorized installation, stop AegisX first. A running launcher/
+user service holds the same state lock and refuses installation. Build the
+matching release helper before enabling; no broad privileges go to Python.
+
+```bash
+aegisx stop
+make helper-build
+uv run --project tools/launcher aegisx provenance-enable
+# Type enable explicitly, then approve the narrow installer sudo operations.
+# For deliberate noninteractive consent, use provenance-enable --yes.
+uv run --project tools/launcher aegisx provenance-status
+aegisx start
+```
+
+The native proof runs as the ordinary user, executes one harmless local ELF and
+compares exact metadata with a pre-exec held-FD filesystem-aware oracle. Current
+proof acceptance is bounded to tested ext4/Btrfs behavior. Missing support, proof
+failure or unavailable OS authorization must fail closed without enabling capture.
+No sudoers/security-policy workaround is part of the installer.
+
+Consent is independent, default-off and bound to exact helper bytes. The new
+root-owned receipt is
+`/var/lib/aegisx/consent/<uid>/exec-provenance-consent.json`; changing user state
+directories cannot redirect it. Enabling provenance does not renew credential
+consent. A helper upgrade can make the other feature's old consent stale; its
+status must be checked rather than silently assuming authorization.
+
+To disable just this feature, stop AegisX and run:
+
+```bash
+uv run --project tools/launcher aegisx provenance-disable
+# Type disable explicitly; --yes is the deliberate noninteractive alternative.
+aegisx start
+```
+
+Lifecycle/credential settings, helper and stored evidence are preserved. Normal
+failures restore prior configuration and receipts/helper as applicable. If rollback
+also fails, the command explicitly requires manual recovery; do not restart and
+assume the install succeeded. This remains an experimental checkout workflow,
+not a signed standalone endpoint package or universal distro acceptance.
+
+### Inspect one stored exec Event
+
+```bash
+uv run --project tools/launcher aegisx show event EVENT_UUID --json
+uv run --project tools/launcher aegisx show event EVENT_UUID
+```
+
+Use a real Event UUID, for example the Event linked from an existing Detection.
+The detail includes `exec_file_provenance` only when its stored typed object is
+valid for a realtime exec Event. JSON preserves unsigned64 inode/magic exactly.
+The adjacent `exec_file_provenance_note` explains kernel scope or legacy-v1
+unspecified scope; it is display context, not an alteration of stored evidence.
+
+Available means the collector read the fields, not that the executable is safe or
+malicious. Unknown means a metadata read was not proven; unavailable means capture
+was unsupported for that session. Both omit numeric placeholders. No object can
+mean legacy/off or invalid historical metadata: absence must not be interpreted
+as a clean bill of health. No arbitrary raw Event.data is dumped. Existing lists,
+pagination, grouping, rules and scores are unchanged; inspect individual evidence
+instead of treating every kernel observation as an alert.
+
+### Installer verification status (2026-11-03)
+
+The feature branch passed real CLI installation through password-authenticated
+sudo on a disposable Fedora VM, including all4 independent consent combinations,
+rollback and worker locking. Native capture/persistence was separately verified
+on Fedora/Btrfs and Ubuntu/ext4. This does not mean your current installation was
+updated or enabled, or that every Linux filesystem/distro is supported.
+
+Use an ordinary user with existing administrator authorization. You may run
+`sudo -v` first to authenticate before the consent command. Never run the Python
+launcher or agent as root. The installer does not create administrator accounts,
+change sudoers or install a background service as part of provenance enablement.
+The temporary VM administrator was a separately approved test fixture and its
+privileges/credentials were revoked afterward. See
+[installer acceptance and limits](validation/2026-11-03-provenance-installer-acceptance.md).

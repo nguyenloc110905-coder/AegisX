@@ -53,6 +53,98 @@ struct GoldenVector {
 }
 
 #[test]
+fn v3_vectors_preserve_framing_and_independent_feature_status() {
+    use aegisx_ebpf_helper::protocol::{decode_packet_version, encode_packet_version};
+    let golden: GoldenFile =
+        serde_json::from_str(include_str!("../protocol/golden-v3.json")).unwrap();
+    assert_eq!(golden.protocol_version, 3);
+    for vector in golden.vectors {
+        let packet = hex::decode(vector.packet_hex).unwrap();
+        assert_eq!(
+            encode_packet_version(3, vector.message_type, &vector.payload).unwrap(),
+            packet,
+            "{}",
+            vector.name
+        );
+        assert_eq!(
+            decode_packet_version(3, &packet).unwrap().payload,
+            vector.payload
+        );
+        assert!(decode_packet_version(1, &packet).is_err());
+        assert!(decode_packet_version(2, &packet).is_err());
+    }
+}
+
+#[test]
+fn v3_rejects_false_metadata_and_inconsistent_feature_counters() {
+    use aegisx_ebpf_helper::protocol::encode_packet_version;
+    let golden: GoldenFile =
+        serde_json::from_str(include_str!("../protocol/golden-v3.json")).unwrap();
+    let exec = &golden
+        .vectors
+        .iter()
+        .find(|v| v.name == "exec")
+        .unwrap()
+        .payload;
+    for (field, value) in [
+        ("version", json!(1)),
+        ("inode", json!(true)),
+        ("file_type", json!(0o100755)),
+        ("filesystem_magic", Value::Null),
+        ("identity_scope", json!("userspace_stat")),
+        ("extra", json!(1)),
+    ] {
+        let mut bad = exec.clone();
+        bad["exec_file_provenance"][field] = value;
+        assert!(encode_packet_version(3, 3, &bad).is_err(), "{field}");
+    }
+    let mut missing = exec.clone();
+    missing
+        .as_object_mut()
+        .unwrap()
+        .remove("exec_file_provenance");
+    assert!(encode_packet_version(3, 3, &missing).is_err());
+    for vector in golden
+        .vectors
+        .iter()
+        .filter(|v| [1, 5].contains(&v.message_type))
+    {
+        for field in ["credentials", "provenance"] {
+            let mut bad = vector.payload.clone();
+            bad.as_object_mut().unwrap().remove(field);
+            assert!(encode_packet_version(3, vector.message_type, &bad).is_err());
+        }
+        let mut bad = vector.payload.clone();
+        bad["provenance"]["extra"] = json!(true);
+        assert!(encode_packet_version(3, vector.message_type, &bad).is_err());
+    }
+    let health = &golden
+        .vectors
+        .iter()
+        .find(|v| v.name == "health_active")
+        .unwrap()
+        .payload;
+    for (field, value) in [
+        ("attempted", json!(2)),
+        ("available", json!(true)),
+        ("unknown", json!(-1)),
+    ] {
+        let mut bad = health.clone();
+        bad["provenance"][field] = value;
+        assert!(encode_packet_version(3, 5, &bad).is_err());
+    }
+    for vector in golden
+        .vectors
+        .iter()
+        .filter(|v| [2, 4].contains(&v.message_type))
+    {
+        let mut bad = vector.payload.clone();
+        bad["exec_file_provenance"] = Value::Null;
+        assert!(encode_packet_version(3, vector.message_type, &bad).is_err());
+    }
+}
+
+#[test]
 fn v2_vectors_roundtrip_without_changing_v1_golden_contract() {
     use aegisx_ebpf_helper::protocol::{decode_packet_version, encode_packet_version};
     let golden: GoldenFile =

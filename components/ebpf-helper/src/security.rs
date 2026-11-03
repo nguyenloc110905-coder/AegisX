@@ -8,6 +8,7 @@ const HELPER_FD_ENV: &str = "AEGISX_HELPER_FD";
 const RING_BYTES_ENV: &str = "AEGISX_EBPF_RING_BYTES";
 const HEARTBEAT_SECONDS_ENV: &str = "AEGISX_EBPF_HEARTBEAT_SECONDS";
 const CREDENTIALS_ENV: &str = "AEGISX_EBPF_CREDENTIALS";
+const PROVENANCE_ENV: &str = "AEGISX_EBPF_EXEC_PROVENANCE";
 
 #[derive(Debug, Error)]
 pub enum SecurityError {
@@ -26,6 +27,7 @@ pub fn inherited_socket_fd() -> Result<RawFd, SecurityError> {
             && name != RING_BYTES_ENV
             && name != HEARTBEAT_SECONDS_ENV
             && name != CREDENTIALS_ENV
+            && name != PROVENANCE_ENV
     }) {
         return Err(SecurityError::InvalidEnvironment);
     }
@@ -43,6 +45,14 @@ pub fn inherited_socket_fd() -> Result<RawFd, SecurityError> {
 
 pub fn credentials_requested() -> Result<bool, SecurityError> {
     match env::var_os(CREDENTIALS_ENV) {
+        None => Ok(false),
+        Some(value) if value == "1" => Ok(true),
+        Some(_) => Err(SecurityError::InvalidEnvironment),
+    }
+}
+
+pub fn provenance_requested() -> Result<bool, SecurityError> {
+    match env::var_os(PROVENANCE_ENV) {
         None => Ok(false),
         Some(value) if value == "1" => Ok(true),
         Some(_) => Err(SecurityError::InvalidEnvironment),

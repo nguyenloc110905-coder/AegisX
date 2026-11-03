@@ -109,6 +109,15 @@ def _observation(record: KernelLifecycleRecord, anchor: ClockAnchor) -> Observat
                 "name": record.comm,
                 "executable": record.executable,
                 "executed_at": anchor.project(record.event_boottime_ns).isoformat(),
+                **(
+                    {
+                        "exec_file_provenance": record.exec_file_provenance.model_dump(
+                            mode="json", exclude_none=True
+                        )
+                    }
+                    if record.exec_file_provenance is not None
+                    else {}
+                ),
                 **identity_data,
                 "uid": record.uid,
             },

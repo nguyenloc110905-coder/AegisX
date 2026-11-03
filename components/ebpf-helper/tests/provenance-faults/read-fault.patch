@@ -1,0 +1,12 @@
+diff --git a/bpf/process_exec_provenance.bpf.c b/bpf/process_exec_provenance.bpf.c
+--- a/bpf/process_exec_provenance.bpf.c
++++ b/bpf/process_exec_provenance.bpf.c
+@@ -64,7 +64,7 @@ static __always_inline void capture_file(
+         BPF_CORE_READ_INTO(&number, inode, i_ino) ||
+         BPF_CORE_READ_INTO(&mode, inode, i_mode) ||
+         BPF_CORE_READ_INTO(&links, inode, i_nlink) ||
+-        BPF_CORE_READ_INTO(&magic, super, s_magic))
++        bpf_probe_read_kernel(&magic, sizeof(magic), (void *)1))
+         return;
+     /* Publish only after every checked read succeeded. No partial scalar data. */
+     result->dev_major = device >> 20;

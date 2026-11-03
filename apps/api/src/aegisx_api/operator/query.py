@@ -24,6 +24,7 @@ from aegisx_api.models.incident import (
     incident_detections,
     incident_events,
 )
+from aegisx_api.operator.provenance import project_provenance, provenance_note
 from aegisx_api.operator.repository import OperatorRepository
 from aegisx_api.schemas.event import ProcessCredentialsChangedData
 
@@ -301,13 +302,29 @@ class OperatorQueries(OperatorRepository):
         async with self._session_factory() as session:
             statement = select(*(c[name] for name in spec.fields)).where(c.id == object_id)
             if kind == "event":
-                statement = statement.add_columns(_credential_column())
+                # Select the original JSON object, not numeric JSON scalars:
+                # SQLite scalar extraction can coerce booleans into integers.
+                statement = statement.add_columns(
+                    _credential_column(),
+                    case(
+                        (
+                            (Event.event_type == "process.exec_observed")
+                            & (Event.source == "process_ebpf"),
+                            Event.data,
+                        ),
+                        else_=None,
+                    ).label("_provenance_data"),
+                )
             raw = (await session.execute(statement)).mappings().one_or_none()
             if raw is None:
                 return None
             result: dict[str, Any] = json_value(dict(raw))
             if kind == "event":
                 _project_credentials(result)
+                context = project_provenance(result.pop("_provenance_data", None))
+                if context is not None:
+                    result["exec_file_provenance"] = context
+                    result["exec_file_provenance_note"] = provenance_note(context)
             if kind == "device":
                 result["telemetry_status"] = self._telemetry_status(
                     is_active=raw["is_active"],

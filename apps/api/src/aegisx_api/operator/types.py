@@ -86,6 +86,7 @@ class EventRow:
     remote_ip: str | None
     remote_port: int | None
     severity: str
+    exec_file_provenance: dict[str, object] | None = None
 
 
 @dataclass(frozen=True)

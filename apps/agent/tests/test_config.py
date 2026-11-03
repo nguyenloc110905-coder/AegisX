@@ -21,6 +21,14 @@ def test_high_volume_observations_are_disabled_by_default() -> None:
     assert settings.emit_network_snapshot_observations is False
 
 
+def test_exec_provenance_defaults_off_and_parses_independent_setting(monkeypatch) -> None:
+    monkeypatch.delenv("AEGISX_EXEC_PROVENANCE", raising=False)
+    assert AgentSettings(_env_file=None).exec_provenance is False
+    monkeypatch.setenv("AEGISX_EXEC_PROVENANCE", "true")
+    assert AgentSettings(_env_file=None).exec_provenance is True
+    assert AgentSettings(_env_file=None).credential_telemetry is False
+
+
 def test_high_volume_observations_can_be_enabled_from_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

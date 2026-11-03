@@ -31,6 +31,7 @@ from aegisx_agent.realtime.install_state import (
     load_consent_receipt,
     load_credential_consent_receipt,
     resolve_credential_capture,
+    resolve_provenance_capture,
     resolve_realtime_mode,
 )
 from aegisx_agent.realtime.normalization import ClockAnchor
@@ -187,6 +188,7 @@ async def run_agent_service(
         settings.state_directory / "credentials-consent.json"
     )
     credentials_enabled = resolve_credential_capture(settings, credential_receipt)
+    provenance_enabled = resolve_provenance_capture(settings)
     if outbox.delivery_only:
         realtime_mode = RealtimeMode.OFF
 
@@ -300,6 +302,7 @@ async def run_agent_service(
                         ring_bytes=settings.ebpf_ring_bytes,
                         heartbeat_seconds=settings.ebpf_heartbeat_seconds,
                         credentials=credentials_enabled,
+                        provenance_requested=provenance_enabled,
                     ),
                     timeout=settings.ebpf_start_timeout_seconds,
                 )

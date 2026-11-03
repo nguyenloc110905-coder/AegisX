@@ -76,6 +76,27 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   regressions and full host/VM agent verification. Feature branch published; no main/host
   rollout. See [pipeline acceptance](validation/2026-10-28-credential-change.md).
 
+- Exec File Provenance Foundation (verified feature branch,2026-11-03): optional
+  metadata2 kernel inode/superblock context on existing successful exec Events,
+  checked384byte enriched collector with pre-attach legacy fallback, AGXR3 and
+  independent hash-bound root-owned consent. Legacy ABI/frames/metadata1 remain
+  unchanged; UUID, journal-before-ACK, first-write-wins and strict u64 persistence
+  are preserved. Kernel device is explicitly not portable fstat identity/trust.
+  Same bytes passed Fedora/Btrfs and Ubuntu/ext4 native pipeline, actual PID reuse,
+  partial-read/load faults, bounded loss/overhead and60 exact PostgreSQL/CLI
+  metadata readbacks. Actual product CLI/sudo/PAM install, all4 consent combinations,
+  rollback, locking and agent guard passed on an explicitly authorized separate
+  Fedora administrator fixture; its privileges/credentials were revoked afterward.
+  Bounded CLI detail shows validated metadata and scope notes, not arbitrary raw
+  payload. Fresh review's stale active-status defect is fixed with6 regressions.
+  API486/agent407/launcher255/Rust43pass, declared native/report skips documented;
+  relevant native cases separately executed. No new rules, scores, Incidents,
+  Response, packaging guarantee, main/remote integration or daily-host activation.
+  [Native proof](validation/2026-10-28-exec-file-provenance.md),
+  [CLI evidence](validation/2026-10-31-exec-provenance-cli.md),
+  [Installer acceptance](validation/2026-11-03-provenance-installer-acceptance.md).
+  Plan: [exec provenance](superpowers/plans/2026-10-28-exec-file-provenance-foundation.md).
+
 ### Partially implemented
 
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the

@@ -13,6 +13,11 @@ from aegisx_agent.realtime.credentials import (
     CredentialCoverageStatus,
     CredentialStartupStatus,
 )
+from aegisx_agent.realtime.provenance import (
+    ExecFileProvenance,
+    ProvenanceCoverageStatus,
+    ProvenanceStartupStatus,
+)
 from aegisx_agent.realtime.types import KernelEventKind, KernelLifecycleRecord, ProcessIdentity
 
 PROTOCOL_MAGIC = b"AGXR"
@@ -75,6 +80,19 @@ class _HelloV2Payload(_HelloFields):
     credentials: CredentialStartupStatus
 
 
+class _HelloV3Payload(_HelloFields):
+    protocol_version: Literal[3]
+    credentials: CredentialStartupStatus | None
+    provenance: ProvenanceStartupStatus
+
+    @field_validator("protocol_version", mode="before")
+    @classmethod
+    def integer_version(cls, value: object) -> object:
+        if type(value) is not int:
+            raise ValueError("protocol version must be an integer")
+        return value
+
+
 class _CredentialPayload(CredentialChangeRecord):
     session_id: UUID
     sequence: Annotated[int, Field(gt=0, le=MAX_SEQUENCE)]
@@ -130,6 +148,29 @@ class _HealthV2Payload(_HealthPayload):
         return self
 
 
+class _ExecV3Payload(_LifecyclePayload):
+    exec_file_provenance: ExecFileProvenance
+
+
+class _HealthV3Payload(_HealthPayload):
+    credentials: CredentialCoverageStatus | None
+    provenance: ProvenanceCoverageStatus
+
+    @model_validator(mode="after")
+    def valid_component_watermarks(self) -> Self:
+        if (
+            self.consumed > self.produced
+            or self.last_lifecycle_sequence >= self.sequence
+            or (
+                self.credentials is not None
+                and self.credentials.last_credential_sequence >= self.sequence
+            )
+            or self.provenance.attempted > self.consumed
+        ):
+            raise ValueError("component counters/watermarks are inconsistent")
+        return self
+
+
 FatalCategory = Literal[
     "BPF_LOAD_FAILED",
     "BPF_ATTACH_FAILED",
@@ -156,6 +197,7 @@ class HelloMessage:
     supported_hooks: tuple[str, ...]
     protocol_version: int = 1
     credentials: CredentialStartupStatus | None = None
+    provenance: ProvenanceStartupStatus | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,6 +234,7 @@ class HealthMessage:
     heartbeat_boottime_ns: int
     last_lifecycle_sequence: int
     credentials: CredentialCoverageStatus | None = None
+    provenance: ProvenanceCoverageStatus | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -241,7 +284,7 @@ def encode_message(
 ) -> bytes:
     if (
         type(version) is not int
-        or version not in {1, 2}
+        or version not in {1, 2, 3}
         or (version == 1 and message_type is HelperMessageType.CREDENTIAL_CHANGE)
     ):
         raise HelperProtocolError("unsupported protocol version for message")
@@ -280,8 +323,14 @@ def _validated_payload[Payload: BaseModel](model: type[Payload], raw_payload: by
         raise HelperProtocolError("message payload failed schema validation") from error
 
 
-def _lifecycle_message(message_type: HelperMessageType, raw_payload: bytes) -> LifecycleMessage:
-    payload = _validated_payload(_LifecyclePayload, raw_payload)
+def _lifecycle_message(
+    message_type: HelperMessageType, raw_payload: bytes, version: int
+) -> LifecycleMessage:
+    payload = (
+        _validated_payload(_ExecV3Payload, raw_payload)
+        if version == 3 and message_type is HelperMessageType.PROCESS_EXEC
+        else _validated_payload(_LifecyclePayload, raw_payload)
+    )
     kind = {
         HelperMessageType.PROCESS_FORK: KernelEventKind.FORK,
         HelperMessageType.PROCESS_EXEC: KernelEventKind.EXEC,
@@ -303,6 +352,9 @@ def _lifecycle_message(message_type: HelperMessageType, raw_payload: bytes) -> L
             executable=payload.executable,
             exit_code=payload.exit_code,
             signal=payload.signal,
+            exec_file_provenance=payload.exec_file_provenance
+            if isinstance(payload, _ExecV3Payload)
+            else None,
         )
     except ValueError as error:
         raise HelperProtocolError("lifecycle identity is invalid") from error
@@ -317,7 +369,7 @@ def decode_packet(packet: bytes, *, expected_version: int = PROTOCOL_VERSION) ->
         raise HelperProtocolError("invalid protocol magic")
     if (
         type(expected_version) is not int
-        or expected_version not in {1, 2}
+        or expected_version not in {1, 2, 3}
         or version != expected_version
     ):
         raise HelperProtocolError("unsupported protocol version")
@@ -325,8 +377,8 @@ def decode_packet(packet: bytes, *, expected_version: int = PROTOCOL_VERSION) ->
         message_type = HelperMessageType(raw_message_type)
     except ValueError as error:
         raise HelperProtocolError("unknown message type") from error
-    if message_type is HelperMessageType.CREDENTIAL_CHANGE and version != 2:
-        raise HelperProtocolError("credential message requires protocol version 2")
+    if message_type is HelperMessageType.CREDENTIAL_CHANGE and version not in {2, 3}:
+        raise HelperProtocolError("credential message requires protocol version 2 or 3")
     if message_type in {HelperMessageType.ACK, HelperMessageType.SHUTDOWN_REQUEST}:
         raise HelperProtocolError("agent control message received from helper")
     if payload_length > MAX_PAYLOAD_BYTES:
@@ -348,6 +400,13 @@ def decode_packet(packet: bytes, *, expected_version: int = PROTOCOL_VERSION) ->
         raise HelperProtocolError("payload JSON is not canonical")
 
     if message_type is HelperMessageType.HELLO:
+        if version == 3:
+            hello_v3 = _validated_payload(_HelloV3Payload, raw_payload)
+            return HelloMessage(
+                **hello_v3.model_dump(exclude={"credentials", "provenance"}),
+                credentials=hello_v3.credentials,
+                provenance=hello_v3.provenance,
+            )
         if version == 2:
             hello_v2 = _validated_payload(_HelloV2Payload, raw_payload)
             return HelloMessage(
@@ -371,8 +430,15 @@ def decode_packet(packet: bytes, *, expected_version: int = PROTOCOL_VERSION) ->
         HelperMessageType.PROCESS_EXEC,
         HelperMessageType.PROCESS_EXIT,
     }:
-        return _lifecycle_message(message_type, raw_payload)
+        return _lifecycle_message(message_type, raw_payload, version)
     if message_type is HelperMessageType.HEALTH:
+        if version == 3:
+            health_v3 = _validated_payload(_HealthV3Payload, raw_payload)
+            return HealthMessage(
+                **health_v3.model_dump(exclude={"credentials", "provenance"}),
+                credentials=health_v3.credentials,
+                provenance=health_v3.provenance,
+            )
         if version == 2:
             health_v2 = _validated_payload(_HealthV2Payload, raw_payload)
             return HealthMessage(
