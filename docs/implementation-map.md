@@ -11,6 +11,14 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Implemented
 
+- Candidate branch `feature/exec-unlinked-detection`: pure default rule
+  `EXEC_ZERO_LINK_FILE` in `detection/rules/exec_file.py`; strict v2 available
+  regular final-file metadata/link_count0, low/10, exact Event evidence. No
+  malware verdict, v1 rescore, correlation/Incident policy or response. Automated
+  HTTP/PostgreSQL replay/control coverage exists; new native acceptance remains
+  pending. See [VM trial](validation/2026-11-03-zero-link-exec.md) and
+  [bounded delivery order](detection-v1-roadmap.md).
+
 - Read-only `fd-summary` command: bounded latest-window grouping of existing FD
   Detections, lexical path/real-UID context, full-incarnation counts and sample
   Event links; explicit partial-report flags, no classification/score/evidence change.

@@ -1,5 +1,25 @@
 # Progress
 
+## Detection v1 — first kernel-backed rule, 2026-11-03
+
+Bounded objective/order: [roadmap](detection-v1-roadmap.md). On isolated
+`feature/exec-unlinked-detection`, `EXEC_ZERO_LINK_FILE` uses existing strict v2
+available regular final-file metadata with link_count0 and complete process
+identity. Low/10, exact source Event link; no new collector, privilege, migration,
+Candidate/Incident policy, backfill or response. Historical v1 is not rescored.
+
+Six positive/default-engine/HTTP regressions failed before implementation, then
+the focused suite passed51/8PostgreSQL skips. Full dedicated PostgreSQL/API suite
+passed531/1private native-report skip; Ruff/format and strict mypy64files passed.
+Other component regression results and fresh review are recorded at finalization.
+The [VM trial](validation/2026-11-03-zero-link-exec.md) supplies linked/unlinked
+owned `/usr/bin/true` controls. New native VM acceptance remains pending; no
+guest access, host install, merge or remote publication has been performed.
+
+Integration checkpoint: provenance foundation was merged and pushed to main as
+7e1d6b8 after its recorded checks; earlier chronological entries below describe
+their checkpoint state, not current branch/remote state.
+
 ## Exec File Provenance Foundation — verified feature branch, 2026-11-03
 
 User-approved separate administrator on a new disposable Fedora overlay closed
