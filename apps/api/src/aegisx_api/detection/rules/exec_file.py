@@ -1,7 +1,5 @@
 """A kernel file-state observation, not a deletion or malware verdict."""
 
-import json
-
 from pydantic import ValidationError
 
 from aegisx_api.detection.types import DetectionSeverity, RuleMatch
@@ -26,9 +24,10 @@ class ZeroLinkFileExecutionRule:
         ):
             return None
         try:
-            # Stored Event data is JSON-shaped. Strict JSON validation accepts the
-            # wire UUID/datetime strings but never coerces bool/string/float scalars.
-            data = ProcessExecObservedData.model_validate_json(json.dumps(event.data), strict=True)
+            # v2 scalar types are checked before normalization; the nested
+            # provenance model is independently strict. UUID/time wire strings
+            # still use the normal schema parsers, not scalar coercion.
+            data = ProcessExecObservedData.model_validate(event.data)
         except (ValidationError, TypeError, ValueError):
             return None
         context = data.exec_file_provenance

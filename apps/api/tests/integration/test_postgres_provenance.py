@@ -210,6 +210,46 @@ async def test_zero_link_detection_persists_once_without_promoting_benign_fixtur
             )
 
 
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("pid", True),
+        ("pid", 4242.0),
+        ("ppid", False),
+        ("uid", "1000"),
+        ("process_start_time_ns", False),
+        ("kernel_event_time_ns", "2000"),
+        ("executed_at", 1700000000),
+    ],
+)
+async def test_v2_exec_rejects_http_coercion_before_it_can_create_evidence(
+    database_client, field: str, value: object
+) -> None:
+    app, client, headers, device_id = database_client
+    valid = envelope()
+    valid["data"]["exec_file_provenance"] = {
+        **metadata(),
+        "version": 2,
+        "identity_scope": "kernel_inode_superblock",
+        "filesystem_magic": 0xEF53,
+    }
+    invalid = deepcopy(valid)
+    invalid["id"] = str(uuid4())
+    invalid["data"][field] = value
+    response = await client.post(
+        "/api/v1/telemetry/events", headers=headers, json={"events": [valid, invalid]}
+    )
+    assert response.status_code == 422
+    async with app.state.session_factory() as session:
+        for model in (Event, Detection):
+            assert (
+                await session.scalar(
+                    select(func.count()).select_from(model).where(model.device_id == device_id)
+                )
+                == 0
+            )
+
+
 async def test_v2_context_roundtrip_and_replay_never_upgrade_v1(database_client) -> None:
     app, client, headers, _ = database_client
     legacy = envelope()

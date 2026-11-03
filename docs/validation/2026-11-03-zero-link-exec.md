@@ -108,4 +108,33 @@ deletion intent, malicious content, original script identity or exploitation.
 Keep commit, OS/kernel, commands, raw metadata, Event/Detection IDs, misses, benign
 matches and capture gaps. Linked/unlinked native capture, persisted readback,
 restart and offline replay on the user's new VM remain unexecuted until access
-is supplied. Automated results are recorded separately after verification.
+is supplied. Automated results below do not replace that acceptance.
+
+## Automated verification and review, 2026-11-03
+
+- Before implementation:6new positive/default-registry/HTTP failures; after
+  implementation focused51passed/8dedicated-PostgreSQL skips.
+- Independent review: Critical0, Important1, Minor0. Actual HTTP normalization
+  erased bool/string/float evidence types before rule validation. Seven HTTP
+  regressions reproduced202 instead of422 before the fix; v2-only raw guards now
+  reject before normalization, preserving v1/no-provenance behavior. A strict
+  parent JSON validator interaction initially rejected valid timestamp strings;
+  the final rule uses normal UUID/time parsers and strict v2 raw/nested fields.
+- Final focused rule+HTTP/SQLite/PostgreSQL73passed. Complete API/PostgreSQL
+  `AEGISX_TEST_POSTGRES_URL=... uv run --project apps/api pytest apps/api/tests -q`:
+  **545passed,1private credential-native-report skip** on a dedicated temporary DB.
+- `make agent-test launcher-test`:407passed/5native opt-ins and255passed/1native
+  installer opt-in. Native skips are not counted as successful guest tests.
+- API/agent/launcher Ruff format/check and strict mypy64/31/14sourcefiles passed.
+  Foundation, Podman Compose config, Alembic0008current/heads and branch whitespace
+  passed. No migration or native helper source change; no new Rust/native proof.
+- Main, installed host helper/service/consent and development database untouched.
+  The isolated test container is stopped after verification; no main merge/push
+  is implied. This is a candidate for real VM testing, not native acceptance.
+
+Engineering decisions: use existing metadata rather than another collector;
+require v2 and preserve historical v1/no-provenance compatibility; reject v2 raw
+coercion before ingestion rather than trying to recover original types later.
+Costs: optional capture means reduced coverage when disabled/unsupported; low/10
+can include legitimate activity; malformed v2 batches now reject422; no measured
+performance or broad distro guarantee. No Minor review findings were deferred.

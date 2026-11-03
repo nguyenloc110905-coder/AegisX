@@ -23,6 +23,11 @@ Revalidate supplied data; reject bool/string/float scalar coercions. Historical
 v1 remains untouched and never gains this rule. Unknown, unavailable, omitted,
 null, malformed, nonregular and positive-link evidence yield no match.
 
+HTTP validation must reject malformed v2 raw identity/UID/PID/PPID integer types
+and nontext/untyped execution timestamps before normalization can erase them.
+This is v2-only input tightening, not a change to historical v1/no-provenance
+semantics. Normal UUID/time parsing and independently strict metadata remain.
+
 No path pattern is required: the name used for exec is not object identity.
 The inode can belong to an anonymous file or a formerly linked file; link_count0
 does not prove deletion, memfd, maliciousness or root compromise. With scripts,

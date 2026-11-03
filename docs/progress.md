@@ -11,7 +11,14 @@ Candidate/Incident policy, backfill or response. Historical v1 is not rescored.
 Six positive/default-engine/HTTP regressions failed before implementation, then
 the focused suite passed51/8PostgreSQL skips. Full dedicated PostgreSQL/API suite
 passed531/1private native-report skip; Ruff/format and strict mypy64files passed.
-Other component regression results and fresh review are recorded at finalization.
+Fresh review found one Important raw-type coercion defect: v2 HTTP exec scalars
+could normalize before rule validation. Seven real HTTP cases failed before
+repair. Scoped v2 pre-normalization guards now reject malformed batches422;
+v1/no-provenance behavior stays unchanged. Final focused73passed; complete
+API/PostgreSQL545passed/1private native-report skip; agent407passed/5native skips;
+launcher255passed/1native skip. Ruff check/format, strict mypy64API/31agent/
+14launcher files, Compose/foundation, Alembic0008current/heads and whitespace pass.
+No fresh Rust/native build is claimed because production helper is unchanged.
 The [VM trial](validation/2026-11-03-zero-link-exec.md) supplies linked/unlinked
 owned `/usr/bin/true` controls. New native VM acceptance remains pending; no
 guest access, host install, merge or remote publication has been performed.
