@@ -35,11 +35,11 @@ defaults.py, listener strategy and engine test fixture under apps/api.
 **Interfaces:** `ExecCredentialSequenceStrategy.evaluate(evidence, window)` returns
 tuple[CorrelationResult,...]; `CorrelationResult.reason: str` is required.
 
-- [ ] Write positive test through the default engine; run `uv run --project apps/api pytest apps/api/tests/correlation -q` and observe missing result failure.
-- [ ] Add identity/window/leader/source/ordering/benign/dedup boundary cases.
-- [ ] Implement strategy, register it, and supply neutral reason in both strategies;
+- [x] Write positive test through the default engine; run `uv run --project apps/api pytest apps/api/tests/correlation -q` and observe missing result failure.
+- [x] Add identity/window/leader/source/ordering/benign/dedup boundary cases.
+- [x] Implement strategy, register it, and supply neutral reason in both strategies;
   update test result factory for required reason. Expected: correlation suite green.
-- [ ] Commit `feat(correlation): evaluate exact exec and credential sequences`.
+- [x] Commit `feat(correlation): evaluate exact exec and credential sequences`.
 
 ### Task 2: Bounded persistence and handoff
 
@@ -50,13 +50,17 @@ docs/progress.md, docs/implementation-map.md, docs/aegisx-cli-manual.md.
 **Interfaces:** async `load_exec_credential_detections(session, device_id, new_detections, window)`
 returns tuple[Detection,...] with eager source Events; raises CorrelationEvidenceLimitExceededError.
 
-- [ ] Write real HTTP/database tests for both arrival orders, duplicate-only replay,
+- [x] Write real HTTP/database tests for both arrival orders, duplicate-only replay,
   exact pair links/reason, no Incident and failure isolation; observe absence before wiring.
-- [ ] Add identity32/33 and row128/129 refusal cases against real session/query behavior.
-- [ ] Implement bounded indexed lookup and shared Candidate persistence, keeping the
+- [x] Add identity32/33 and row128/129 refusal cases against real session/query behavior.
+- [x] Implement bounded indexed lookup and shared Candidate persistence, keeping the
   old listener path/wording unchanged and rejecting results without new evidence.
-- [ ] Run API/PostgreSQL, agent and launcher suites, Ruff/format/mypy, migrations,
+- [x] Run API/PostgreSQL, agent and launcher suites, Ruff/format/mypy, migrations,
   Compose/foundation and whitespace. Expected: green, native gates explicitly skipped.
-- [ ] One fresh whole-branch review; fix material findings through RED-to-GREEN tests.
-- [ ] Document counts, semantics/limitations, CLI inspection and pending new native VM;
+- [x] One fresh whole-branch review; fix material findings through RED-to-GREEN tests.
+- [x] Document counts, semantics/limitations, CLI inspection and pending new native VM;
   commit `feat(correlation): persist bounded exec credential evidence sequences`.
+
+Implementation/automated review complete; one Minor test gap is explicitly
+deferred in the validation report. Native VM acceptance, integration and remote
+publication remain pending; checked tasks do not certify them.
