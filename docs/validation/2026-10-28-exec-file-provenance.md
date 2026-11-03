@@ -170,3 +170,10 @@ merely because these native pipeline, review and unit checks pass. The full
 OS-authenticated product installation remains unverified. In particular `sudo -n`
 refusal alone proves noninteractive authentication is unavailable, not the exact
 sudo policy; no password, group or policy is changed to manufacture a pass.
+
+Read-only authorization inventory on November3 found no other `fedora`/`ubuntu`
+user in the two guests. Fedora's root-admin `sudo -l -U aegisxlab` explicitly
+reported that the lab user is not allowed to run sudo; wheel was empty. Ubuntu's
+sudo group was empty and ordinary-user `sudo -n -l` required a password (not an
+exact policy verdict). No account/password/group/policy was changed. Guests were
+powered off again after inventory; test helper capabilities remained absent.
