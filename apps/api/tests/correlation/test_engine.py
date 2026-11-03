@@ -43,6 +43,7 @@ def result(strategy_id: str = "FIRST") -> CorrelationResult:
         aggregate_score=5,
         detection_ids=(UUID("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),),
         event_ids=(UUID("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),),
+        reason="Test relationship",
     )
 
 

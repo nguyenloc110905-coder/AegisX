@@ -26,3 +26,4 @@ class CorrelationResult:
     aggregate_score: int
     detection_ids: tuple[UUID, ...]
     event_ids: tuple[UUID, ...]
+    reason: str
