@@ -380,6 +380,9 @@ class ProcessTelemetryCoordinator:
                         )
                     self._backoff.reset()
         finally:
+            # Coverage describes this live helper session, not historical evidence.
+            # Clear it before awaited cleanup can publish another runtime heartbeat.
+            self._provenance_status = None
             tasks = (receive_task, snapshot_task, stop_task, self._reconciliation_task)
             for task in tasks:
                 if task is not None and not task.done():
@@ -623,6 +626,8 @@ class ProcessTelemetryCoordinator:
             await self._store.close_gap(category, RecoveryMode.REALTIME)
 
     async def _stop_source(self, source: RealtimeSourceSession) -> None:
+        # Startup can fail before _run_session enters its cleanup block.
+        self._provenance_status = None
         try:
             await asyncio.wait_for(source.stop(), timeout=self._shutdown_timeout_seconds)
         except TimeoutError:

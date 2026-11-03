@@ -114,6 +114,11 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   checks pass. Whole-branch review and OS-authenticated CLI install acceptance remain
   release gates; Task6 is not complete or daily-host enabled.
   [Native checkpoint](validation/2026-10-28-exec-file-provenance.md).
+  Fresh whole-branch review found a stale active-status defect; session/source
+  cleanup now clears provenance runtime status after failure/stop, with6 RED→GREEN
+  regressions and407agent/255launcher tests. Existing Event/wire/rule semantics
+  remain unchanged. Code finding is fixed; OS-authenticated install acceptance
+  remains a separate unverified release gate, not inferred from native staging.
   Plan: [exec provenance](superpowers/plans/2026-10-28-exec-file-provenance-foundation.md).
 
 - Realtime coverage remains bounded by ring/ingest capacity, complete polling access, and the

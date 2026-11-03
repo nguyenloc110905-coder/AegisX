@@ -128,6 +128,45 @@ none substitutes for that OS-authenticated product workflow. No sudoers/group/
 security-policy workaround was made. A separately authorized suitable install
 environment is needed; daily-host activation still needs its own explicit consent.
 
-Fresh whole-branch review is recorded separately after this checkpoint. Task6
-must not be marked complete, merged or described as installed/activated merely
-because these native pipeline and unit checks pass.
+## Fresh review and repair, 2026-11-03
+
+Independent review of dcb7a79..0417221 found no Critical issue, one Important/P2
+issue and no deferred minor: coordinator cached active provenance after session
+failure while CLI could report polling fallback plus "exec context active".
+The reviewer independently ran352 focused tests, without privileged helpers or
+external/development database access. Documentation-only8a92ae8 did not alter
+reviewed code. Native measurements were inspected, not independently rerun by
+the reviewer; do not count that as a second native acceptance.
+
+One fix pass invalidates session-scoped provenance before awaited session cleanup
+and at source shutdown (also covers startup failure before the session loop).
+Ended-session counters are not presented as current capture. No new wire/status
+enum or fabricated unavailable reason is introduced; stored Event metadata remains
+unchanged. Fresh sessions initialize new counters from their own HELLO/HEALTH.
+
+Six correctly constructed regression cases were observed RED on the original
+code then GREEN: protocol/disconnect/storage failure through repeated failed
+restarts and fresh recovery; credential-gap startup failure; clean shutdown and
+cancellation. Tests check real SQLite authoritative evidence survives and runtime
+heartbeats omit the ended session's object. The first draft had an invalid fixture
+timestamp and asserted FakeSource cleanup on a raw OSError path; those test-only
+construction errors were corrected before the recorded RED→GREEN proof.
+
+Final full agent407passed/5declared native opt-ins; launcher255passed; API486passed/
+1private credential-report skip; Rust43passed/1native ignore. Ruff/format, strict
+types, Clippy/foundation/Compose/whitespace pass. November3 reran agent/launcher
+and touched-component static checks; native results above remain November1.
+
+Review boundaries retained: generic filesystem/absent-field compatibility is not
+claimed; script origin/content/full-chain trust and automatic backend negotiation
+stay out of scope. Exception rollback is not proof of whole-install power-loss
+atomicity or resistance to hostile root. No reachable new failure was established
+for malformed out-of-band stored identities or encoder callers outside validated
+boundaries. Unchanged legacy empty-filename/lifecycle/credential behavior is not
+redesigned here. These are limits, not silently accepted guarantees.
+
+Task6 must not be marked complete, merged or described as installed/activated
+merely because these native pipeline, review and unit checks pass. The full
+OS-authenticated product installation remains unverified. In particular `sudo -n`
+refusal alone proves noninteractive authentication is unavailable, not the exact
+sudo policy; no password, group or policy is changed to manufacture a pass.

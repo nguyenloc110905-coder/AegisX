@@ -1,5 +1,27 @@
 # Progress
 
+## Exec provenance — review defect repaired, 2026-11-03
+
+Fresh whole-branch review found one material defect: a stopped helper's cached
+provenance could remain advertised as active through polling fallback/retries.
+Session cleanup and source shutdown now invalidate that session-only advisory
+status; startup failure before the receive loop is covered too. No wire/metadata
+enum, authoritative Event, UUID, ACK, rule or scoring contract changed.
+
+Six regressions were observed RED then GREEN: protocol/disconnect/journal failure,
+repeated failed starts, fresh-session recovery, startup-gap failure, normal shutdown
+and cancellation; real SQLite evidence remains exact after reopen. Current agent
+407passed/5declared native skips, launcher255passed; Ruff/format/strict mypy pass.
+Full API486passed/1private credential-report skip and Rust43/1native ignore were
+also verified after the fix in the preceding verification run. Native guest
+results remain those recorded on November1, not invented fresh kernel reruns.
+
+No remaining Critical/Important code finding from this review; no second review
+was substituted for the RED→GREEN fix proof. **Release acceptance still blocked**
+on the ordinary-user CLI→sudo/PAM install workflow, not bypassed through root
+Python or a sudoers change. Task6 is not marked complete, merged, pushed or activated.
+[Full native/review report](validation/2026-10-28-exec-file-provenance.md).
+
 ## Exec provenance — Task6 native verification checkpoint, 2026-11-01
 
 Same release helper passed Fedora/Btrfs and Ubuntu/ext4 full source→journal→HTTP
