@@ -86,3 +86,11 @@ remote push, background service installation or automatic backend compatibility
 negotiation is implied. Full password-prompt UX, Ubuntu's product installer path,
 generic filesystems/kernel layouts, hostile-root and crash/power-loss guarantees
 remain unclaimed. No new malware detection pack or blocking was added.
+
+The final task-completion command reran all4 component suites after commit
+`bb849ed` and passed with the declared opt-ins above. Fresh release build retained
+the exact tested helper SHA; fresh Alembic current/heads/check and0008→0007→0008
+round trip passed on the separate migration DB. Recorded architectural decisions,
+review boundaries and their costs are available in the
+[complete decision record](2026-11-03-provenance-decisions.md); no minor finding
+was deferred. Integration remains the user's choice, not an automatic side effect.
