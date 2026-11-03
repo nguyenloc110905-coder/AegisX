@@ -1,9 +1,7 @@
 diff --git a/src/bpf.rs b/src/bpf.rs
 --- a/src/bpf.rs
 +++ b/src/bpf.rs
-@@ -13,8 +13,8 @@ use crate::provenance::{
- };
- 
+@@ -15,6 +15,6 @@ use crate::provenance::{
  const BPF_OBJECT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/process_lifecycle.bpf.o"));
 -const PROVENANCE_OBJECT: &[u8] =
 -    include_bytes!(concat!(env!("OUT_DIR"), "/process_exec_provenance.bpf.o"));
