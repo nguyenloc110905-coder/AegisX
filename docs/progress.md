@@ -1,5 +1,24 @@
 # Progress
 
+## Integrated VM candidate preflight — 2026-11-04
+
+`test/detection-v1-vm` combines zero-link and exec/credential sequence branches
+for the user's real VM trial; main remains7e1d6b8. Runtime code merged cleanly;
+three documentation conflicts retained both sections. New VM access not supplied,
+no running guest found, old images and daily host state untouched.
+
+Combined pure169passed. First empty-DB run583passed/1skip/14setup errors because
+the shared PG fixture requires migrations before sequence tests. A new dedicated
+DB explicitly upgraded to head then ran the unchanged suite:597passed/1private
+native-report skip. Agent407/5native skips, launcher255/1native skip; Ruff/format,
+strict mypy66/31/14, foundation/Compose/whitespace pass. No new native proof.
+
+Downloaded Ubuntu26.04.1 desktop ISO SHA256 matches official HTTPS manifest;
+this does not prove new-kernel compatibility. [Case matrix and exact boundaries](
+validation/2026-11-04-detection-v1-vm.md) distinguish all pending native cases from
+automated backend preflight. No attack fixture, new guest privilege, main merge,
+remote publication or production deployment occurred.
+
 ## Detection v1 — first kernel-backed rule, 2026-11-03
 
 Bounded objective/order: [roadmap](detection-v1-roadmap.md). On isolated

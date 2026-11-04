@@ -551,6 +551,11 @@ commands do not.
 
 ## Detection v1: kiểm chứng từng phần trong VM
 
+Bản ghép để kiểm thử chung nằm trên `test/detection-v1-vm`, không phải `main`.
+[Ma trận VM ngày2026-11-04](validation/2026-11-04-detection-v1-vm.md) ghi điều kiện
+cài đặt, đối chứng lành tính, kết quả mong đợi và các ca chưa thực hiện. Không coi
+kết quả HTTP/PostgreSQL là bằng chứng đã bắt được hành vi trên kernel của VM.
+
 Lộ trình: [Detection v1](detection-v1-roadmap.md). Gói mới trên nhánh
 `feature/exec-unlinked-detection` có rule `EXEC_ZERO_LINK_FILE`: file thường cuối
 cùng được kernel quan sát khi exec có số hard-link bằng0. Đây là tín hiệu thấp,
