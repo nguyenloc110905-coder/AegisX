@@ -19,6 +19,13 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   pending. See [VM trial](validation/2026-11-03-zero-link-exec.md) and
   [bounded delivery order](detection-v1-roadmap.md).
 
+- Candidate branch `feature/exec-credential-sequence`: exact-incarnation,
+  leader-scoped `EXEC_CONTEXT_THEN_EUID_ZERO` strategy, bounded SQL evidence loader,
+  required per-result reason and existing Candidate relational persistence.
+  Both offline arrival orders, replay and32/33identity,128/129row bounds have
+  automated HTTP/SQLite/PostgreSQL checks. Low confidence/score20; no Incident
+  policy, response, native acceptance or main integration is implied.
+
 - Read-only `fd-summary` command: bounded latest-window grouping of existing FD
   Detections, lexical path/real-UID context, full-incarnation counts and sample
   Event links; explicit partial-report flags, no classification/score/evidence change.

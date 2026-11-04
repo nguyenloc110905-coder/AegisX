@@ -27,6 +27,34 @@ Integration checkpoint: provenance foundation was merged and pushed to main as
 7e1d6b8 after its recorded checks; earlier chronological entries below describe
 their checkpoint state, not current branch/remote state.
 
+## Detection v1 — exec/credential sequence candidate, 2026-11-03
+
+Independent `feature/exec-credential-sequence` starts at main7e1d6b8, not the
+native-pending zero-link branch. New pure `EXEC_CONTEXT_THEN_EUID_ZERO` strategy
+relates existing exec context and leader EUID-zero Detections by exact canonical
+identity/integer kernel ordering; low confidence/score20, exact relational evidence,
+neutral per-strategy reason. Existing listener semantics and wording are retained.
+No collector, privilege, schema migration, Incident policy or response is added.
+
+Both forward/reverse separate batches and replay work. One immutable Candidate
+per process incarnation avoids repeated score/timeline inflation. Bounded identity/
+row refusal preserves authoritative evidence and logs failure instead of partial
+evaluation. SQL bounds limit returned rows, not all database scanning work.
+
+Before implementation5pure positives failed; after pure work36correlation tests
+passed. Persistence tests first failed7cases; SQLite11passed/11PGskips after wiring.
+Final fresh-worktree API/PostgreSQL538passed/1private native-report skip;
+agent407passed/5native skips; launcher255passed/1native skip. Ruff/format,
+strict mypy65API/31agent/14launcher files, foundation/Compose, Alembic0008current/
+heads and whitespace pass. Fresh review: Critical0/Important0/Minor1 (stronger
+historical-only anchoring regression deferred; no confirmed runtime defect).
+[Full evidence/limits](validation/2026-11-03-exec-credential-sequence.md).
+Native new-VM acceptance is still pending. Main/installed host state is untouched.
+
+See [design](superpowers/specs/2026-11-03-exec-credential-sequence-design.md) and
+[correlation semantics](correlation-engine.md). No confirmed attack or broad malware
+coverage is inferred from synthetic HTTP/database fixtures.
+
 ## Exec File Provenance Foundation — verified feature branch, 2026-11-03
 
 User-approved separate administrator on a new disposable Fedora overlay closed

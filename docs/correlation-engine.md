@@ -1,6 +1,9 @@
 # Correlation Engine
 
-Status: Milestone 5A implements one deterministic, evidence-first correlation strategy. It creates a `CorrelationCandidate`, not an incident or an attack conclusion.
+Status: the original Milestone5A listener strategy is unchanged. Candidate branch
+`feature/exec-credential-sequence` adds `EXEC_CONTEXT_THEN_EUID_ZERO` below. Both
+produce a `CorrelationCandidate`, not an Incident or an attack conclusion. The
+new strategy's real VM acceptance is pending.
 
 `PROCESS_LISTENER_ACTIVITY` consumes a `LISTENER_OPENED` Detection derived from
 `network.listener_opened` plus a recent raw `process.started` Event. Ordinary process lifecycle no
@@ -90,7 +93,51 @@ internal heuristic, not malware probability, attack confidence, or final device 
 Candidate scores 5 from its one `LISTENER_OPENED` Detection; the raw process Event adds context but
 no score. Repeated or duplicate Detection IDs count once.
 
-The first service persists one generic, hardcoded neutral reason for this strategy: `A listener-open transition was associated with the recently started process identity.` The strategy result type does not yet carry a reason, so future strategies require a reason contract before they can safely reuse this service path.
+`CorrelationResult.reason` is now required and persisted by the shared service.
+The listener's exact existing wording remains: `A listener-open transition was
+associated with the recently started process identity.` New strategies supply
+their own reasons; a credential sequence is never described as a listener.
+
+## Exec context followed by leader EUID zero (candidate branch)
+
+`EXEC_CONTEXT_THEN_EUID_ZERO` uses existing `EXEC_TEMP_PATH`/`EXEC_FD_PATH` and
+`EFFECTIVE_UID_ZERO_TRANSITION` Detections, revalidated against their source
+Events. Exact identity is device+boot+PID+process_start_time_ns. Credential events
+are task scoped: only tid==pid with matching task/process start time is eligible.
+Nonleader changes remain stored but are not assigned to the leader.
+
+Exec kernel time must precede or equal credential **entry** time by at most the
+existing inclusive correlation window (default300seconds). Integer ns arithmetic
+avoids rounding and wall-time lookup errors. Both Event wall timestamps must be
+aware/nondecreasing for a coherent stored interval. Real UID is not effective UID.
+Neither event alone, unrelated incarnations, namespaces or out-of-window evidence
+can create this Candidate. Querying is triggered by either newly accepted member,
+so reverse/offline delivery across batches works too.
+
+The Candidate references exactly the two Events and their two Detections, has
+confidence low and score20 (10+10), and states authorization/causality are unknown.
+An intervening exec, legitimate privileged tool or missing event is possible;
+this is not proof that the earlier file remained active or caused exploitation.
+There is no new Incident promotion policy, approval or response execution.
+
+One immutable Candidate per strategy/canonical incarnation avoids repeated
+snapshots/execs inflating scores. Earliest eligible kernel-ordered pair containing
+a new Detection wins among currently visible evidence, with UUID tie breakers.
+Later arrivals do not replace/append it; different arrival histories may retain
+different valid initial pairs. This intentionally loses later timeline detail.
+
+The loader materializes at most128matching Detections per identity and32anchor
+identities per call, using canonical identity plus kernel-time predicates. It
+requests one sentinel row beyond the limit and refuses rather than silently
+evaluating truncated evidence. SQL credential entry time is cast to BIGINT, not
+32-bit INTEGER. These are result/identity bounds, not a measured CPU/query-time
+guarantee; a hot identity can still require database scanning/sorting.
+
+Excess raises `CorrelationEvidenceLimitExceededError` in the existing correlation
+savepoint. That call's entire Candidate work, including listener work, rolls back;
+Event/Detection evidence still commits. Existing bounded logs expose failure and
+evidence_committed. Duplicate-only retry does not repair a missing Candidate; no
+background reconciliation worker was added. No schema migration is needed.
 
 ## Deliberate limits
 

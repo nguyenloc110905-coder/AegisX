@@ -142,4 +142,8 @@ class ProcessListenerActivityStrategy:
             aggregate_score=listener.detection.score_contribution,
             detection_ids=(listener.detection.id,),
             event_ids=(process.event.id, listener.event.id),
+            reason=(
+                "A listener-open transition was associated with the "
+                "recently started process identity."
+            ),
         )
