@@ -80,6 +80,23 @@ class ProcessExecObservedData(KernelIdentityData):
     uid: int = Field(ge=0, le=2**32 - 1)
     exec_file_provenance: ExecFileProvenanceData | None = None
 
+    @model_validator(mode="before")
+    @classmethod
+    def require_uncoerced_v2_exec_fields(cls, value: object) -> object:
+        if not isinstance(value, dict):
+            return value
+        context = value.get("exec_file_provenance")
+        if not isinstance(context, dict) or context.get("version") != 2:
+            return value
+        # Validate before inherited Pydantic coercion erases raw evidence types.
+        # Keep the historical no-provenance/v1 input contract unchanged.
+        for field in ("pid", "ppid", "uid", "process_start_time_ns", "kernel_event_time_ns"):
+            if type(value.get(field)) is not int:
+                raise ValueError(f"v2 exec evidence requires an integer {field}, without coercion")
+        if not isinstance(value.get("executed_at"), (str, datetime)):
+            raise ValueError("v2 exec evidence requires a textual or typed execution timestamp")
+        return value
+
     _aware_executed_at = field_validator("executed_at")(_require_aware)
 
     @model_serializer(mode="wrap")
