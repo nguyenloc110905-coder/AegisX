@@ -156,6 +156,7 @@ class ProcessTelemetryCoordinator:
         self._reconciliation_task: asyncio.Task[tuple[ProcessSnapshot, int]] | None = None
         self._reconciliation_deadline = 0.0
         self._reconciliation_required_produced: int | None = None
+        self._durable_lifecycle_records = 0
         self._last_heartbeat_boottime_ns = 0
         self._backoff = RestartBackoff(5, restart_max_seconds)
         self._reconciler = PollingReconciler()
@@ -284,6 +285,7 @@ class ProcessTelemetryCoordinator:
     ) -> None:
         # Evidence from a previous helper session must not excuse a missing start.
         self._realtime_reconciler = RealtimeSnapshotReconciler()
+        self._durable_lifecycle_records = 0
         self._health_since_reconciliation = 0
         self._last_heartbeat_boottime_ns = 0
         self._credential_status = None
@@ -327,6 +329,7 @@ class ProcessTelemetryCoordinator:
                         required_produced=self._reconciliation_required_produced,
                         produced=self._status.produced,
                         consumed=self._status.consumed,
+                        durable_lifecycle_records=self._durable_lifecycle_records,
                         evidence_remained_local=True,
                     )
                     raise _CoverageFailureError(CoverageGapCategory.REALTIME_START_FAILURE, None)
@@ -446,6 +449,19 @@ class ProcessTelemetryCoordinator:
                     )
                 ]
             )
+            self._durable_lifecycle_records += 1
+            required = self._reconciliation_required_produced
+            if (
+                self._reconciliation_task is not None
+                and required is not None
+                and self._durable_lifecycle_records <= required
+                and time.monotonic() < self._reconciliation_deadline
+            ):
+                # HEALTH is in-band and can trail records being durably written.
+                # Allow progress only through the already frozen finite prefix;
+                # later traffic cannot keep a missing drained HEALTH alive.
+                # A stalled write, scan or prefix still has the existing budget.
+                self._reconciliation_deadline = time.monotonic() + self._heartbeat_seconds * 4
             self._realtime_reconciler.note_record(message.record)
             await source.acknowledge(message.sequence)
             self._status = CoordinatorStatus(

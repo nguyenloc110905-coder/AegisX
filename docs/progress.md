@@ -1,5 +1,19 @@
 # Progress
 
+## Realtime reconciliation under backpressure — verified fix branch, 2026-11-04
+
+Fixed a premature reconciliation timeout while lifecycle Events were still being durably written.
+Only successful writes through the frozen finite watermark renew an unexpired progress deadline;
+the drained HEALTH requirement, gap behavior, journal-before-ACK and helper privileges are unchanged.
+
+Native Ubuntu/ext4 A/B used the same helper and 300 sequential harmless processes with deliberately
+slowed journal writes. Old agent failed with235 committed Events; fixed agent committed all900,
+all300 process lifecycles, lost0, no coverage gaps, exact journal reopen. Artificial backpressure
+completion time22.07s is not a production latency claim. Agent411passed/5native opt-in skips;
+Ruff/format/strict mypy pass. Unchanged Rust helper43passed/1native ignore. Independent code review
+reported no findings. VM powered off; daily host not activated, no merge/push or new detection rules.
+[Verification and limitations](validation/2026-11-04-reconciliation-progress-deadline.md).
+
 ## Exec File Provenance Foundation — verified feature branch, 2026-11-03
 
 User-approved separate administrator on a new disposable Fedora overlay closed
