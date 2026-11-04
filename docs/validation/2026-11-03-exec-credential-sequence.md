@@ -4,6 +4,12 @@ Date2026-11-03; branch `feature/exec-credential-sequence`, base main7e1d6b8.
 Implementation a4b7c46/9a4cd5a; independent of the native-pending zero-link branch.
 No main merge/push, installed-host or guest activation is implied.
 
+Update2026-11-04: the [combined-candidate VM run](2026-11-04-low-memory-vm-results.md)
+now has native FDexec→leader-regain proof, exact2Event/2Detection links and benign
+nonleader/namespace controls. This does not close sustained-load/PID-reuse gates;
+a constrained realtime reconciliation timeout remains open. The original
+automated-only checkpoint below is retained for chronology.
+
 ## Delivery
 
 Existing temp/FD exec Detection followed by leader EUID-zero Detection; exact

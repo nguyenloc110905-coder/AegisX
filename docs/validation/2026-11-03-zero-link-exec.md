@@ -1,13 +1,17 @@
 # Zero-link exec: isolated VM trial
 
 Candidate: `feature/exec-unlinked-detection`, based on main7e1d6b8.
-**New native acceptance: pending.** Synthetic database fixtures do not prove capture.
+Original checkpoint: native acceptance pending. Update2026-11-04: named linked,
+unlinked and benign memfd cases passed in the [combined-candidate VM trial](
+2026-11-04-low-memory-vm-results.md), with exact PG/rule readback. Runtime pressure
+and release gates remain open. Synthetic fixtures alone never prove capture.
 
 ## Prepare now
 
 Disposable x86_64 Linux with systemd and readable `/sys/kernel/btf/vmlinux`;
-proposed profiles: Ubuntu24.04 LTS or Fedora. About4GiB RAM/2vCPU/25GiB disk is a
-lab starting point, not a measured product requirement. Take a clean snapshot;
+proposed profiles: Ubuntu24.04 LTS or Fedora. For the user's8GB host, the measured
+split lab uses768MiB/1vCPU/20GiB thin disk with a1GiB host ceiling; do not allocate
+4GiB or run the full build/database stack in that guest. Take a clean snapshot;
 no personal data, shared folders or clipboard integration. Keep test traffic in
 an isolated lab network; temporary NAT for dependencies is a separate step.
 A virtual Ethernet NIC is not Wi-Fi/RF evidence. Supply OS/kernel and a normal

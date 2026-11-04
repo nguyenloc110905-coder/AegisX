@@ -7,6 +7,13 @@ backlogs, or README claims as implementation evidence.
 
 ## 1. Current status
 
+Native checkpoint2026-11-04: integrated lab candidate2084024 has real low-memory
+Ubuntu24.04 proof for exec/zero-link rules, exact-incarnation credential sequence,
+benign controls, offline/restart and boot. Main is unchanged. A constrained1s
+heartbeat reconciliation timeout remains an open operational gate; this is not
+whole-release certification. See [results](validation/2026-11-04-low-memory-vm-results.md)
+and [operator/install/update runbook](aegisx-vm-operations.md).
+
 The repository has working foundations, an async FastAPI ingestion backend, PostgreSQL migrations, a Linux telemetry agent, deterministic detection/correlation foundations, the Milestone 6A Incident Foundation, read-only operator CLI commands, and a one-command local developer launcher. The TUI was removed in favor of CLI-first operation. Web/desktop UI, notifications, and response actions are not implemented. AI Investigator has been removed from the roadmap.
 
 ### Implemented
@@ -15,8 +22,8 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   `EXEC_ZERO_LINK_FILE` in `detection/rules/exec_file.py`; strict v2 available
   regular final-file metadata/link_count0, low/10, exact Event evidence. No
   malware verdict, v1 rescore, correlation/Incident policy or response. Automated
-  HTTP/PostgreSQL replay/control coverage exists; new native acceptance remains
-  pending. See [VM trial](validation/2026-11-03-zero-link-exec.md) and
+  HTTP/PostgreSQL replay/control coverage exists; named native cases now have
+  combined-candidate proof, with release gates still open. See [VM trial](validation/2026-11-03-zero-link-exec.md) and
   [bounded delivery order](detection-v1-roadmap.md).
 
 - Candidate branch `feature/exec-credential-sequence`: exact-incarnation,
@@ -24,7 +31,8 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   required per-result reason and existing Candidate relational persistence.
   Both offline arrival orders, replay and32/33identity,128/129row bounds have
   automated HTTP/SQLite/PostgreSQL checks. Low confidence/score20; no Incident
-  policy, response, native acceptance or main integration is implied.
+  policy or response. Named native leader/nonleader cases passed on the combined
+  candidate; PID-reuse/stress and main integration are not implied.
 
 - Read-only `fd-summary` command: bounded latest-window grouping of existing FD
   Detections, lexical path/real-UID context, full-incarnation counts and sample

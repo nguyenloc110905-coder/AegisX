@@ -3,6 +3,25 @@
 This is the operator manual for the current Linux development bundle. It runs AegisX from a source
 checkout; it is not yet a standalone signed endpoint package.
 
+## Lab VM cho máy8GB RAM — 2026-11-04
+
+Đã cài và thử native agent/helper trên VM768MiB; không thay bản daily trên host.
+[Cách bật/tắt, xem evidence, cài, backup và cập nhật](aegisx-vm-operations.md).
+[Bài đã pass và lỗi timeout chưa sửa](validation/2026-11-04-low-memory-vm-results.md).
+
+```bash
+cd ~/.local/state/aegisx-lab/lowmem-20261104
+./start-stack
+./ssh cat .local/state/aegisx/agent-runtime.json
+./lab-query detections --limit 10
+./lab-query candidates --limit 10
+./stop-stack
+```
+
+`lab-query` chỉ là wrapper lab riêng, không phải public subcommand mới. Các lệnh
+`aegisx` thông thường vẫn trỏ tới bản/dữ liệu daily. Không được lấy kết quả fixture
+vô hại làm chứng nhận malware coverage hoặc tự động block.
+
 ## Đọc gọn các match chạy qua FD
 
 ```bash

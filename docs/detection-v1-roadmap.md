@@ -59,5 +59,7 @@ exploit or destructive sample on the development host.
 - **Native accepted:** only after real fixture Events and Detections are read
   back from that VM; record exact OS/kernel, commit and results.
 
-VM access has not been supplied for this new round. No guest has been modified
-and no new native result is implied by this roadmap.
+Checkpoint2026-11-04: a new768MiB Ubuntu24.04 guest was installed and named native
+cases were run against the combined lab candidate. [Results and remaining gates](
+validation/2026-11-04-low-memory-vm-results.md) include an unresolved constrained
+heartbeat reconciliation timeout; no full release or broad malware certification.

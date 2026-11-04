@@ -1,5 +1,40 @@
 # Progress
 
+## Low-memory native VM acceptance — 2026-11-04
+
+Provisioned a new disposable Ubuntu Server24.04.5/KVM guest,1vCPU/768MiB with
+host cgroup1GiB ceiling, isolated localhost SSH and restricted networking. Installed
+candidate2084024 agent/launcher wheels offline; ordinary-user CLI enabled the
+root-owned capability-bounded helper and separate feature consents. API/PG lab
+ran separately on host58039/55441, not daily8000/5432. User main edits preserved.
+
+Native12exec subcases passed; strict kernel-context readback and real detections
+verified in PG. Native FDexec→leader EUIDzero produced low/20 Candidate with exactly
+2Event/2Detection links; nonleader/namespace/denied-call controls passed. Daemon
+temp-user/root, benign memfd and loopback snapshot transitions passed without
+Incident/block. Native burst30 plus daemon-default burst30/90Events passed, with
+40healthy status samples in the latter. Five offline fixture UUIDs survived agent
+restart and became ACKED/exactly-once in PG. Guest boot autostart/linger and cold
+start/stop wrapper tested; private state/PG backup and separate restore performed.
+
+**Open operational gate:** heartbeat1s/required/CPU-constrained lab produced a
+reconciliation timeout (produced836,consumed708), then required exit1 and helper
+shutdown warning. No production patch is claimed. Default heartbeat5s passed a
+separate short run, not a long-term pressure guarantee. Report/harness preparation
+failures are distinguished from this actual runtime failure. No main merge, push,
+whole-milestone completion or broad malware/privilege-exploit certification.
+
+[Full results and evidence IDs](validation/2026-11-04-low-memory-vm-results.md) and
+[installation/operator/update runbook](aegisx-vm-operations.md). Earlier preflight
+entries below describe the state before provisioning, not the current VM gate.
+
+Fresh final regression: API/PG597passed/1private-report skip after removing an
+ambient DATABASE_URL alias conflict from the runner; unchanged test/source.
+Agent407/5native skips; launcher255/1native-matrix skip; Ruff/format, strict mypy
+66/31/14, Alembic0008current/heads, foundation/Compose/bash/whitespace pass.
+Separate restore readback recovered236selected Event UUIDs plus the native
+Candidate. Native proof is scoped to the named runs; unrun opt-ins stay pending.
+
 ## Integrated VM candidate preflight — 2026-11-04
 
 `test/detection-v1-vm` combines zero-link and exec/credential sequence branches

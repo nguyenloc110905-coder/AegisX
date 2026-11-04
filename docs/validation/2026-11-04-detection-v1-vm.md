@@ -2,6 +2,15 @@
 
 ## Current gate
 
+**Updated checkpoint:** a new768MiB Ubuntu24.04 disposable guest has now been
+provisioned and tested; see [actual results](2026-11-04-low-memory-vm-results.md).
+VM0–5,VM7–8 have named native evidence; VM6 has nonleader/namespace controls but not
+new PID-reuse proof; VM9 has bounded30-process trials, not sustained-load
+certification. A real reconciliation timeout under the1s-heartbeat constrained
+profile remains open. No full release-readiness or all-native-gates completion.
+
+## Initial preflight gate (historical)
+
 The user requested real VM tests and safe attack-behavior simulations today.
 No QEMU/VirtualBox/VMware guest is currently running in the inspected host process
 inventory; the new guest's address/user/SSH port has not been supplied. Existing
