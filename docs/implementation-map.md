@@ -16,6 +16,10 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   and no extension from newer traffic. Native old/fixed backpressure A/B and deterministic
   regression tests;900 native-journal Events also passed real HTTP/PostgreSQL replay/readback
   with900 duplicates on retry: [report](validation/2026-11-04-reconciliation-progress-deadline.md).
+- Daily integration: reconciliation and journal hotpath fixes are on local main. Known-valid
+  byte accounting survives metadata-only delivery commits; quota eviction streams eligible rows
+  instead of fetching the entire history. Retention/quota/evidence contracts unchanged.
+  [Native daily-host acceptance and limits](validation/2026-11-06-daily-realtime-integration.md).
 
 - Read-only `fd-summary` command: bounded latest-window grouping of existing FD
   Detections, lexical path/real-UID context, full-incarnation counts and sample

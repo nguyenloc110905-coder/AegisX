@@ -1,5 +1,28 @@
 # Progress
 
+## Daily realtime integration and retained-history hotpath — 2026-11-06
+
+Local main now contains reconciliation fix merge a6c73a5 and separately reviewed journal hotpath
+fix bc2c234/merge64f8810. The first daily-host acceptance exposed about80s capture lag near the
+256MiB logical journal quota: metadata ACKs invalidated byte cache and quota pruning fetched all
+expired rows. Three real SQLite regressions failed before the bounded fix, then passed; external
+writer and rollback safety remain covered. No quota/retention/schema/evidence semantics changed.
+
+Fresh merged agent418passed/5native skips, Ruff/format/strict mypy pass; preceding API486/1skip
+on dedicated PostgreSQL and launcher255/1skip remain unchanged source. Independent journal review
+found no actionable issues. Both task branches/worktrees cleaned after merge; other work untouched.
+
+Daily service restarted with existing consent/helper/capabilities, optional components still OFF.
+Two passing3-process benign fixtures yielded18/18 native Events in journal and daily PostgreSQL,
+checksums valid, all ACKED,0 Detection matches for selected IDs. Startup fixture journal delay
+10.9–11.1s; steady fixture1.6–125.6ms, with delivery completing later. No latency SLA claimed.
+66s observation:33distinct healthy heartbeats, lost0, repeated actual reconciliation completion.
+Initial failed acceptance is retained in report, not counted as pass. Existing evidence not reset;
+ordinary retention remains active. User's four dirty documents preserved byte-for-byte.
+
+**Local main and running daily agent updated; no remote push.** No new detection pack, block,
+AI/UI, helper privilege or packaging work. [Full integration evidence and limits](validation/2026-11-06-daily-realtime-integration.md).
+
 ## Reconciliation fix — backend replay and full verification, 2026-11-06
 
 Commit1512dcf's900 native VM journal Events passed actual loopback HTTP ingestion into a new

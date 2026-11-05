@@ -133,6 +133,10 @@ budget still applies. A blocked awaited write/ACK is not forcibly cancelled by t
 deadline. Such blocking and existing shutdown warning remain separate operational limitations.
 
 No rules, scores, Incident semantics, response, AI or UI added. The fixed agent wheel was installed
-only in the disposable VM. Main/daily installed agent is not updated. Helper unchanged means no
+only in the disposable VM at that checkpoint. Main/daily agent was not yet updated. Helper unchanged means no
 new helper capability grant or consent is needed for this coordinator-only fix; release integration
 and ordinary agent update/restart must occur before daily operation benefits.
+
+Later update: local main integration and actual daily-agent restart were performed on November6;
+the host also required a separately tested journal hotpath fix. See
+[daily integration results and remaining latency limitation](2026-11-06-daily-realtime-integration.md).

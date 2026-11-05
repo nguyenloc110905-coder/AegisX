@@ -120,6 +120,11 @@ all retained rows per lifecycle Event. The cache is checked inside `BEGIN IMMEDI
 against SQLite `data_version` (external commits) and `total_changes` (own mutations,
 including rollback). It is recomputed after invalidation/restart and updated only after
 successful commit, tagged with the version observed before releasing the write lock.
+Successful ACK/quarantine metadata-only commits preserve a cache that was already valid under
+the write lock; external writes and failed/rolled-back mutations still invalidate conservatively.
+Automatic space reclamation reads eligible rows incrementally and stops once enough bytes are
+found, retaining priority/oldest order and incoming duplicate protection. It no longer loads the
+entire eligible history to admit one Event. Quota, retention and durable-before-ACK are unchanged.
 SQLite rows remain authoritative; this is not a persistent counter or an integrity proof.
 Automatic quota pruning excludes incoming batch IDs so retrying expired ACKED evidence
 cannot delete/reinsert it, reset its delivery state, or undercount the admitted payload.
