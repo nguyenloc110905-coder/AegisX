@@ -1,5 +1,18 @@
 # Progress
 
+## Decision/Policy planning — local approval direction confirmed, 2026-11-06
+
+After a plain-language explanation, the user selected approval by the installer account on the
+protected machine, not remote approval. This selects direction only; it does not implement or
+authenticate approval and grants no extra privilege. The design records this resolved question.
+
+The [first-slice implementation plan](superpowers/plans/2026-11-06-decision-policy-foundation.md)
+has four independently testable tasks: pure policy engine, bounded snapshot/digest, idempotent
+PostgreSQL audit/service, dedicated CLI. Manual spec/plan coverage, interface and failure-mode
+self-review completed. No implementation task is checked off; no new runtime/test-pass claim.
+Plan review precedes source implementation. Approval authentication and executor remain later
+security gates; ordinary Decision evaluation must not authorize a response or alter accepted6A.
+
 ## Zero-link execution — final single-rule integration, 2026-11-06
 
 Closed one previously accepted detection slice before human-confirmed CLI response work.

@@ -1,7 +1,8 @@
 # Human-confirmed CLI response: Decision / Policy first
 
-Independent builder check: no material planning gaps beyond the explicit approver-model choice
-and the design-review proposals below. This is not a security or implementation approval.
+Independent builder check: no material planning gaps beyond the declared design-review choices.
+The user subsequently selected local approval after the plain-language explanation. This is not
+approval of a privileged executor or remote authorization.
 
 Status: **draft for review, not implementation approval**. User selected CLI explanations and
 recommendations with human confirmation before execution. This does not approve automatic
@@ -37,12 +38,13 @@ FALSE_POSITIVE/CONFIRMED_THREAT. Evaluation must not transition, reopen or other
 There is no approved production promotion policy for low-confidence context-only Candidates.
 Do not add one to manufacture Incidents for this milestone. Tests use explicit test-only cases.
 
-**Material unresolved6A boundary:** there is no authenticated operator/status API. Current operator
+**Existing6A boundary:** there is no authenticated operator/status API. Current operator
 CLI is read-only and uses local database access. Its free-form actor IDs or a typed `yes` cannot
-be treated as authenticated approval. A user question is pending: local installer account only
-(recommended) versus remote approvers. No approval/executor implementation until that is resolved
-and the resulting authorization boundary reviewed. Local OS ownership is not remote RBAC or
-protection against a compromised administrator.
+be treated as authenticated approval. The user selected local approval by the account that installed
+AegisX on the protected machine; remote approvers are excluded. This is the chosen direction,
+not an implemented identity verifier. No approval/executor implementation until the exact local
+authorization mechanism is reviewed. Local OS ownership is not remote RBAC or protection against
+a compromised administrator. Ordinary evaluation does not confer approval authority.
 
 ## First implementation slice proposed
 
@@ -146,8 +148,9 @@ required for this non-executing foundation. It must not be labeled working prote
 
 ## Decisions requiring review before code
 
-Approve this first-slice scope and the proposed local-only security direction; resolve the pending
-local-versus-remote approver choice. Policy/digest persistence, RESTRICT audit relationships and
+Local-only approval direction is confirmed. Review the first-slice implementation plan before
+source implementation; exact approval/privileged-executor mechanics stay a later gate.
+Policy/digest persistence, RESTRICT audit relationships and
 1000-reference cap are engineering proposals, not already-approved6A changes. Remote auth/RBAC,
 actual approval service, privileged executor, notification/UI, response policies, automated block,
 reopening/rescoring Incidents and additional detection packs remain outside the first slice.
