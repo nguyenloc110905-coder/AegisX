@@ -613,17 +613,19 @@ class LocalTelemetryStore:
                 "WHERE priority = ? AND delivery_state = 'ACKED' AND recorded_at <= ? "
                 "ORDER BY recorded_at, sequence",
                 (priority.value, cutoff.isoformat()),
-            ).fetchall()
+            )
             selected: list[int] = []
-            for sequence, payload_bytes, event_id in rows:
-                # Incoming duplicate IDs were already included in current usage.
-                # Deleting/reinserting them would change bytes and delivery state.
-                if event_id in protected_event_ids:
-                    continue
-                selected.append(int(sequence))
-                freed += int(payload_bytes)
-                if freed >= bytes_needed:
-                    break
+            try:
+                for sequence, payload_bytes, event_id in rows:
+                    # Incoming duplicates retain immutable payload/delivery state.
+                    if event_id in protected_event_ids:
+                        continue
+                    selected.append(int(sequence))
+                    freed += int(payload_bytes)
+                    if freed >= bytes_needed:
+                        break
+            finally:
+                rows.close()
             if selected:
                 placeholders = ",".join("?" for _ in selected)
                 self._connection.execute(
@@ -1055,12 +1057,19 @@ class LocalTelemetryStore:
         acknowledged_at = self._next_recorded_at().isoformat()
         try:
             self._connection.execute("BEGIN IMMEDIATE")
+            cached = self._payload_usage_cache
+            version = int(self._connection.execute("PRAGMA data_version").fetchone()[0])
+            changes = self._connection.total_changes
             self._connection.execute(
                 f"UPDATE local_events SET delivery_state = 'ACKED', acknowledged_at = ? "  # noqa: S608
                 f"WHERE delivery_state = 'PENDING' AND event_id IN ({placeholders})",
                 (acknowledged_at, *event_ids),
             )
             self._connection.commit()
+            # Only this metadata-only write may preserve a cache already valid
+            # under the write lock. Keep the pre-COMMIT external version fence.
+            if cached is not None and cached[:2] == (version, changes):
+                self._payload_usage_cache = (version, self._connection.total_changes, cached[2])
         except sqlite3.Error as error:
             self._connection.rollback()
             raise LocalStoreError("local acknowledgement update failed") from error
@@ -1073,6 +1082,9 @@ class LocalTelemetryStore:
         placeholders = ",".join("?" for _ in event_ids)
         try:
             self._connection.execute("BEGIN IMMEDIATE")
+            cached = self._payload_usage_cache
+            version = int(self._connection.execute("PRAGMA data_version").fetchone()[0])
+            changes = self._connection.total_changes
             self._connection.execute(
                 f"UPDATE local_events SET delivery_state = 'QUARANTINED', "  # noqa: S608
                 f"quarantine_reason = ? WHERE delivery_state = 'PENDING' "
@@ -1080,6 +1092,8 @@ class LocalTelemetryStore:
                 (reason, *event_ids),
             )
             self._connection.commit()
+            if cached is not None and cached[:2] == (version, changes):
+                self._payload_usage_cache = (version, self._connection.total_changes, cached[2])
         except sqlite3.Error as error:
             self._connection.rollback()
             raise LocalStoreError("local quarantine update failed") from error

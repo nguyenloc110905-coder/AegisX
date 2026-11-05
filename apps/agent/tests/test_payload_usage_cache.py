@@ -17,6 +17,119 @@ THIRD_ID = "00000000-0000-0000-0000-000000000003"
 FOURTH_ID = "00000000-0000-0000-0000-000000000004"
 
 
+@pytest.mark.parametrize("transition", ["acknowledge", "quarantine"])
+def test_delivery_metadata_does_not_rescan_immutable_payloads(
+    tmp_path: Path, transition: str
+) -> None:
+    store = make_store(tmp_path / "journal.sqlite3")
+    statements: list[str] = []
+    store._connection.set_trace_callback(statements.append)
+    try:
+        for event_id in (FIRST_ID, SECOND_ID, THIRD_ID):
+            store.enqueue([event(event_id)])
+            if transition == "acknowledge":
+                store.acknowledge([event_id])
+            else:
+                store.quarantine([event_id], "http_422")
+        store.enqueue([event(FOURTH_ID)])
+        assert len([s for s in statements if "SUM(payload_bytes)" in s]) == 1
+        assert store.data_status().event_count == 4
+        assert store.verify().valid
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("transition", ["acknowledge", "quarantine"])
+def test_delivery_update_cannot_bless_external_payload_changes(
+    tmp_path: Path, transition: str
+) -> None:
+    path = tmp_path / "journal.sqlite3"
+    store = make_store(path)
+    other = make_store(path)
+    try:
+        store.enqueue([event(FIRST_ID)])
+        size = store.data_status().logical_payload_bytes
+        store._max_payload_bytes = size * 2
+        other.enqueue([event(SECOND_ID)])
+        if transition == "acknowledge":
+            store.acknowledge([FIRST_ID])
+        else:
+            store.quarantine([FIRST_ID], "http_422")
+        with pytest.raises(LocalStoreCapacityError):
+            store.enqueue([event(THIRD_ID)])
+        assert store.data_status().logical_payload_bytes == size * 2
+    finally:
+        other.close()
+        store.close()
+
+
+@pytest.mark.parametrize("transition", ["acknowledge", "quarantine"])
+def test_external_commit_after_delivery_commit_invalidates_usage(
+    tmp_path: Path, transition: str
+) -> None:
+    path = tmp_path / "journal.sqlite3"
+    store = make_store(path)
+    other = make_store(path)
+    connection = store._connection
+
+    class CommitInterleave:
+        def __getattr__(self, name):
+            return getattr(connection, name)
+
+        def commit(self):
+            connection.commit()
+            other.enqueue([event(SECOND_ID)])
+
+    try:
+        store.enqueue([event(FIRST_ID)])
+        size = store.data_status().logical_payload_bytes
+        store._max_payload_bytes = size * 2
+        store._connection = CommitInterleave()
+        if transition == "acknowledge":
+            store.acknowledge([FIRST_ID])
+        else:
+            store.quarantine([FIRST_ID], "http_422")
+        store._connection = connection
+        with pytest.raises(LocalStoreCapacityError):
+            store.enqueue([event(THIRD_ID)])
+        assert store.data_status().logical_payload_bytes == size * 2
+    finally:
+        store._connection = connection
+        other.close()
+        store.close()
+
+
+def test_quota_pruning_stops_reading_after_enough_space_is_found(tmp_path: Path) -> None:
+    store = make_store(tmp_path / "journal.sqlite3")
+    # Plenty of expired rows, but the incoming Event only needs one row's space.
+    items = [event(f"10000000-0000-0000-0000-{number:012d}") for number in range(5000)]
+    store._max_events = 6000
+    store._max_payload_bytes = 10 * 1024 * 1024
+    steps = [0]
+
+    def progressed() -> int:
+        steps[0] += 1000
+        return 0
+
+    try:
+        store.enqueue(items)
+        store.acknowledge([item.id for item in items])
+        store._max_payload_bytes = store.data_status().logical_payload_bytes
+        store._clock = lambda: FIXED_TIME + timedelta(days=8)
+        store.enqueue([items[0]])  # Warm valid usage independently of ACK optimization.
+        store._connection.set_progress_handler(progressed, 1000)
+        store.enqueue([event(FIRST_ID)])
+        store._connection.set_progress_handler(None, 0)
+        assert steps[0] < 10000, "quota eviction must not enumerate all retained expired rows"
+        assert store.data_status().event_count == 5000
+        assert store.delivery_state(items[0].id) is None
+        assert store.delivery_state(items[1].id).value == "ACKED"
+        assert store.verify().valid
+    finally:
+        store._connection.set_progress_handler(None, 0)
+        store.close()
+
+
 def test_sequential_appends_do_not_rescan_retained_payloads(tmp_path: Path) -> None:
     store = make_store(tmp_path / "journal.sqlite3")
     statements: list[str] = []
