@@ -69,9 +69,61 @@ did not expand braces; explicit file copies succeeded before VM shutdown.
 - Ruff check and format:72files clean. Strict mypy:31source files clean.
 - Unchanged helper `cargo test --jobs1`:43passed,1native ignored, bounded768MiB build cgroup.
 - `git diff --check` clean. Independent review:0Critical/Important/Minor findings.
-- API, launcher, migrations and PostgreSQL were not rerun for this agent-only patch; no backend,
-  event schema, launcher, helper binary, or database changes. Native proof stops at journal, not
-  a newly claimed full HTTP/PostgreSQL run.
+- At the original November4 checkpoint, API/launcher/PostgreSQL were not rerun. The November6
+  follow-up below closes that verification gap; no backend, schema or helper changes were needed.
+
+## Follow-up: actual HTTP / PostgreSQL replay — 2026-11-06
+
+Same fix commit `1512dcf`, no additional production changes. The900 Events captured on November4
+were read from the copied VM journal in SQLite read-only mode, including payload SHA256 checks.
+This is a **native-journal replay**, not a claim that the guest network pipeline or native kernel
+capture was rerun on November6.
+
+A bounded220MiB loopback Uvicorn service imported this worktree's API source, using real HTTP
+on127.0.0.1:58040 and the existing160MiB PostgreSQL17 lab container on127.0.0.1:55441.
+Two new dedicated databases separate destructive migration/integration tests from journal replay;
+daily PostgreSQL5432, API8000, endpoint journal, helper and receipts were not modified.
+Registration uses an explicitly labeled replay device, not an additional actual machine.
+
+- Eighteen batch requests across two passes,100 Events per request: first pass accepted900,
+  duplicates0; second pass accepted0, duplicates900.
+- PostgreSQL readback:900 unique original UUIDs,300 starts,300 execs,300 exits. Event timestamps,
+  source, severity hint, metadata, schema and process data all matched the API's existing canonical
+  representation. All900 promoted PID/boot-ID/start-nanoseconds/event-nanoseconds matched originals.
+- Original journal timestamps inside `data` spell UTC as `+00:00`; existing API Pydantic serialization
+  spells UTC as `Z`. The first harness incorrectly required raw string equality and failed after
+  ingestion/replay had succeeded. Traced to `_map_event`'s existing `model_dump(mode="json")`,
+  not data loss. Corrected harness compares actual time values and exact canonical JSON, including
+  all other fields. First failed-attempt database retained; no production code changed to satisfy it.
+- Benign result:0 Detections,0 CorrelationCandidates,0 Incidents for these900 Events under this
+  branch's default engine. This is one benign fixture, not a broad false-positive-rate claim.
+- Copied journal SHA256 unchanged before/after:
+  `da42c65601c30bf49dee4e426fe90a14ab6754f63481d0060b7a58fa28259117`.
+
+Private reproducible harness/report:
+`~/.local/state/aegisx-lab/lowmem-20261104/artifacts/drain-http-readback-20261106.{py,json}`.
+The script refuses overwriting its report, requires a fresh dedicated replay DB and keeps tokens
+in memory only. Initial PostgreSQL readiness check ran before startup completed; second check
+confirmed readiness before database creation. No failure was hidden as a successful test.
+
+Fresh verification on November6:
+
+| Check | Result |
+| --- | --- |
+| API full suite, dedicated real PostgreSQL | 486 passed,1 private native-report opt-in skip |
+| Integration-marked subset included above | 52 passed,1 skip,53 collected |
+| Agent full suite | 411 passed,5 explicit native opt-in skips |
+| Launcher full suite | 255 passed,1 explicit installer-native opt-in skip |
+| Ruff check / format: API, agent, launcher | clean;117 /72 /32 formatted files |
+| Strict mypy: API, agent, launcher | clean;63 /31 /14 source files |
+| Alembic current / heads | 0008_realtime_check_names, single head |
+| Fresh replay database upgrade | all8 migrations applied |
+| Integration migration tests | included, dedicated disposable suite DB |
+| Podman Compose config / foundation / whitespace | passed |
+
+The unchanged Rust tests and native A/B remain the November4 evidence above, not fresh reruns.
+Lab API and PostgreSQL stopped after validation; VM never started for this follow-up. Dedicated
+lab databases and original artifacts retained. Daily installation unchanged; branch not merged/pushed.
 
 ## Limits and activation
 

@@ -1,5 +1,19 @@
 # Progress
 
+## Reconciliation fix — backend replay and full verification, 2026-11-06
+
+Commit1512dcf's900 native VM journal Events passed actual loopback HTTP ingestion into a new
+PostgreSQL17 lab database. First pass900accepted; second900duplicates; canonical Event readback
+and promoted kernel identity exact, journal hash unchanged. Existing UTC `+00:00`→`Z` serialization
+was identified as a harness string-comparison issue, not changed in product code. Benign fixture
+created0 Detections/Candidates/Incidents. Native capture itself remains November4 evidence.
+
+Fresh API486passed/1private native-report skip (including52 integration passes/1skip), agent411/5
+native skips, launcher255/1native skip. All three Ruff/format/strict mypy suites pass; Alembic0008
+current=head, migration tests, Compose and foundation pass. Lab services stopped, artifacts retained;
+daily host and unrelated main worktree edits untouched. No new rules/features, merge/push or activation.
+[Detailed verification](validation/2026-11-04-reconciliation-progress-deadline.md#follow-up-actual-http--postgresql-replay--2026-11-06).
+
 ## Realtime reconciliation under backpressure — verified fix branch, 2026-11-04
 
 Fixed a premature reconciliation timeout while lifecycle Events were still being durably written.

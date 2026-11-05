@@ -14,7 +14,8 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 - Reconciliation progress deadline: successful durable lifecycle writes through the frozen finite
   prefix renew only an unexpired timeout; session-local counter, unchanged drained HEALTH gate,
   and no extension from newer traffic. Native old/fixed backpressure A/B and deterministic
-  regression tests: [report](validation/2026-11-04-reconciliation-progress-deadline.md).
+  regression tests;900 native-journal Events also passed real HTTP/PostgreSQL replay/readback
+  with900 duplicates on retry: [report](validation/2026-11-04-reconciliation-progress-deadline.md).
 
 - Read-only `fd-summary` command: bounded latest-window grouping of existing FD
   Detections, lexical path/real-UID context, full-incarnation counts and sample
