@@ -62,6 +62,26 @@ The current user's manual edit must remain unstaged after integration; no unrela
 is part of this task. Runtime registry activation is a separate service restart, not something
 proved by unit tests or receipt state. Do not enable privileged optional capture automatically.
 
+## Main integration and runtime checkpoint
+
+Merge commit `8b3463c` is on local main. The complete API/PostgreSQL suite was rerun from main
+against another dedicated database `aegisx_zero_link_final_20261106`:545passed/1explicit private
+native-report skip in140.87s. This is the verified merged code, not a targeted-only replacement.
+Agent, launcher and helper trees have no diff against the previously checked main foundation.
+
+Daily `aegisx.service` was restarted to load the registry. New service PID63227, agent PID63493,
+API readiness200 and fresh REALTIME_HEALTHY/lost0/delivered heartbeat were observed; readiness
+confirmation took41.05s including startup wait. Registry includes exactly the new zero-link rule
+alongside the previous execution rules; no sequence rule. A restart interrupts capture, not a
+zero-downtime guarantee. Helper, capabilities, optional settings and evidence were not reset.
+
+Daily provenance is still OFF, therefore this host does **not** gain zero-link coverage merely
+because the rule is registered. Positive native acceptance remains the explicitly opted-in
+Ubuntu fixture proof above. No silent consent enablement or historical backfill was performed.
+The existing manual edit was temporarily stashed by exact commit, restored cleanly after merge,
+and remained the same one-line unstaged edit. Three other user documents retained their hashes.
+Dedicated lab PostgreSQL stopped; no VM started; no GitHub push.
+
 ## Completion boundary
 
 One rule only. No more detection packs are prerequisites for starting the human-confirmed CLI

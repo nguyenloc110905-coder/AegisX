@@ -14,6 +14,18 @@ Ubuntu linked/unlinked FD/execveat controls were re-read from PostgreSQL today: 
 linked0each; low/10/source references exact. No fresh kernel capture is claimed today.
 [Integration evidence, coverage conditions and limits](validation/2026-11-06-zero-link-integration.md).
 
+Final integration: local main8b3463c, merged API full suite545/1skip rerun on a second dedicated
+PostgreSQL DB. Daily service/registry restarted, API ready200 and fresh realtime healthy/lost0;
+helper and optional settings unchanged. Daily provenance remains OFF, so no zero-link coverage
+is claimed for this host. User's manual edit restored after scoped stash; unrelated docs retained.
+Lab services stopped and no remote push. No additional detection pack started.
+
+Next phase selected by user: human-confirmed CLI response. Proposed nonexecuting Decision/Policy
+design is on separate branch `design/human-confirmed-response`; builder check found no hidden
+planning blockers. No response source/migration/approval/executor exists yet. The6A boundary of
+unauthenticated operator IDs must be resolved before exposing approval; local versus remote
+approver choice and design approval remain pending, not assumed from a generic confirmation.
+
 ## Daily realtime integration and retained-history hotpath — 2026-11-06
 
 Local main now contains reconciliation fix merge a6c73a5 and separately reviewed journal hotpath
