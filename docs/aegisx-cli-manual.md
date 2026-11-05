@@ -549,6 +549,22 @@ verify signed artifacts. This development bundle still requires the source check
 server commands additionally require a working Docker/Podman Compose provider, while `local-*`
 commands do not.
 
+## Detection v1: kiểm chứng từng phần trong VM
+
+Lộ trình: [Detection v1](detection-v1-roadmap.md). Rule `EXEC_ZERO_LINK_FILE` trên
+main nhận diện file thường cuối
+cùng được kernel quan sát khi exec có số hard-link bằng0. Đây là tín hiệu thấp,
+không phải kết luận mã độc hoặc lệnh chặn. Cần provenance v2 thực sự hoạt động;
+chỉ có consent receipt chưa đủ chứng minh thu được dữ liệu.
+
+Bài thử có đối chứng lành tính, cách xem Event/Detection và dọn dữ liệu nằm ở
+[hướng dẫn VM](validation/2026-11-03-zero-link-exec.md). Không chạy mẫu nguy hiểm
+trên máy thật. Cập nhật API và restart stack để nạp rule; không backfill/rescore dữ
+liệu cũ. Native Ubuntu đã có đối chứng linked/zero-link; đây không phải chứng nhận
+malware. Máy thiếu provenance v2 đang hoạt động không có coverage của rule này;
+không bật thêm quyền/consent chỉ để làm kết quả đẹp hơn. Xem
+[báo cáo tích hợp](validation/2026-11-06-zero-link-integration.md).
+
 ## Experimental exec-file context (feature checkout)
 
 This feature adds bounded kernel inode/superblock context to existing exec

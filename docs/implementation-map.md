@@ -20,6 +20,14 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
   byte accounting survives metadata-only delivery commits; quota eviction streams eligible rows
   instead of fetching the entire history. Retention/quota/evidence contracts unchanged.
   [Native daily-host acceptance and limits](validation/2026-11-06-daily-realtime-integration.md).
+- Pure default rule
+  `EXEC_ZERO_LINK_FILE` in `detection/rules/exec_file.py`; strict v2 available
+  regular final-file metadata/link_count0, low/10, exact Event evidence. No
+  malware verdict, v1 rescore, correlation/Incident policy or response. Automated
+  HTTP/PostgreSQL replay/control coverage and native linked/zero-link controls exist.
+  See [integration evidence](validation/2026-11-06-zero-link-integration.md),
+  [VM trial](validation/2026-11-03-zero-link-exec.md) and
+  [bounded delivery order](detection-v1-roadmap.md).
 
 - Read-only `fd-summary` command: bounded latest-window grouping of existing FD
   Detections, lexical path/real-UID context, full-incarnation counts and sample
