@@ -1,6 +1,8 @@
 import asyncio
+import time
 from dataclasses import replace
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 
@@ -515,6 +517,153 @@ async def test_reconciliation_without_drained_fence_times_out_with_evidence_pres
     finally:
         feed.cancel()
         await asyncio.gather(feed, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("previous_session_records", [0, 10])
+async def test_durable_progress_through_frozen_prefix_outlives_original_deadline(
+    monkeypatch, previous_session_records: int
+) -> None:
+    # A fixed four-heartbeat deadline must not reject an actively committing
+    # finite prefix. Clock control is local to the coordinator, not asyncio.
+    clock = [0.0]
+    monkeypatch.setattr(
+        "aegisx_agent.realtime.coordinator.time",
+        SimpleNamespace(
+            monotonic=lambda: clock[0],
+            clock_gettime_ns=lambda _: 100,
+            CLOCK_BOOTTIME=time.CLOCK_BOOTTIME,
+        ),
+    )
+    source = FakeSource([lifecycle(1), health(2), health(3)])
+    store = FakeStore()
+    snapshots = SequenceSnapshots([ProcessSnapshot((), True), ProcessSnapshot((), True)])
+    target = coordinator(
+        source, store, snapshots, mode=RealtimeMode.REQUIRED, reconciliation_heartbeats=1
+    )
+    previous = FakeSource([])
+    for sequence in range(1, previous_session_records + 1):
+        await target._process_message(previous, lifecycle(sequence))
+    stop = asyncio.Event()
+    running = asyncio.create_task(target.run(stop))
+
+    async def acknowledged(sequence: int) -> None:
+        async with asyncio.timeout(1):
+            while sequence not in source.acknowledged:
+                if running.done():
+                    await running
+                await asyncio.sleep(0)
+
+    try:
+        await acknowledged(3)
+        source.messages.put_nowait(replace(health(4), produced=4))
+        source.messages.put_nowait(replace(health(5), produced=4))
+        await acknowledged(5)
+        for sequence, elapsed in ((6, 3.0), (7, 6.0), (8, 9.0)):
+            clock[0] = elapsed
+            message = lifecycle(sequence)
+            record = replace(
+                message.record,
+                identity=replace(message.record.identity, tgid=sequence + 40),
+                pid=sequence + 40,
+            )
+            source.messages.put_nowait(replace(message, record=record))
+            await acknowledged(sequence)
+        clock[0] = 10.0
+        source.messages.put_nowait(replace(health(9), produced=4, consumed=4))
+        await acknowledged(9)
+        assert target.status.state is RealtimeState.REALTIME_HEALTHY
+        assert store.opened_gaps == []
+        assert len(store.events) == previous_session_records + 4
+    finally:
+        stop.set()
+        await asyncio.wait_for(running, 1)
+
+
+@pytest.mark.asyncio
+async def test_newer_records_cannot_keep_an_unconfirmed_drained_fence_alive(monkeypatch) -> None:
+    clock = [0.0]
+    monkeypatch.setattr(
+        "aegisx_agent.realtime.coordinator.time",
+        SimpleNamespace(
+            monotonic=lambda: clock[0],
+            clock_gettime_ns=lambda _: 100,
+            CLOCK_BOOTTIME=time.CLOCK_BOOTTIME,
+        ),
+    )
+    source = FakeSource([lifecycle(1), health(2), health(3)])
+    store = FakeStore()
+    snapshots = SequenceSnapshots([ProcessSnapshot((), True), ProcessSnapshot((), True)])
+    target = coordinator(
+        source, store, snapshots, mode=RealtimeMode.REQUIRED, reconciliation_heartbeats=1
+    )
+    stop = asyncio.Event()
+    running = asyncio.create_task(target.run(stop))
+
+    async def acknowledged(sequence: int) -> None:
+        async with asyncio.timeout(1):
+            while sequence not in source.acknowledged:
+                if running.done():
+                    await running
+                await asyncio.sleep(0)
+
+    try:
+        await acknowledged(3)
+        source.messages.put_nowait(replace(health(4), produced=2))
+        source.messages.put_nowait(replace(health(5), produced=2))
+        await acknowledged(5)
+        for sequence, elapsed in ((6, 3.0), (7, 6.0), (8, 9.0)):
+            clock[0] = elapsed
+            message = lifecycle(sequence)
+            source.messages.put_nowait(
+                replace(
+                    message,
+                    record=replace(
+                        message.record,
+                        identity=replace(message.record.identity, tgid=sequence + 40),
+                        pid=sequence + 40,
+                    ),
+                )
+            )
+            await acknowledged(sequence)
+        with pytest.raises(RealtimeRequiredError):
+            await asyncio.wait_for(running, 1)
+        assert store.opened_gaps == [(CoverageGapCategory.REALTIME_START_FAILURE, None)]
+        assert len(store.events) == 4
+        assert source.stopped
+    finally:
+        stop.set()
+        if not running.done():
+            await asyncio.wait_for(running, 1)
+
+
+@pytest.mark.asyncio
+async def test_late_commit_preserves_evidence_without_reviving_expired_fence(monkeypatch) -> None:
+    clock = [3.0]
+    monkeypatch.setattr(
+        "aegisx_agent.realtime.coordinator.time",
+        SimpleNamespace(monotonic=lambda: clock[0]),
+    )
+
+    class LateStore(FakeStore):
+        async def enqueue_batch(self, events):
+            clock[0] = 5.0  # The real write completed after the existing deadline.
+            return await super().enqueue_batch(events)
+
+    source = FakeSource([])
+    store = LateStore()
+    target = coordinator(source, store, SequenceSnapshots([]))
+    pending = asyncio.create_task(asyncio.sleep(0, result=(ProcessSnapshot((), True), 100)))
+    await pending
+    target._reconciliation_task = pending
+    target._reconciliation_required_produced = 2
+    target._reconciliation_deadline = 4.0
+
+    await target._process_message(source, lifecycle(1))
+
+    assert len(store.events) == 1
+    assert source.acknowledged == [1]
+    assert target._reconciliation_deadline < clock[0]
 
 
 @pytest.mark.asyncio

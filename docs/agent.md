@@ -69,10 +69,17 @@ frozen as a finite watermark. Comparison waits until a HEALTH reports consumed >
 Earlier lifecycle packets on the ordered socket have then been journaled before ACK. Newer records
 may keep arriving: the system does not require produced == consumed or a globally idle machine.
 
-Only one reconciliation snapshot is pending. Scan plus fence has a deadline of four configured
-heartbeat intervals (20 seconds at the default 5-second heartbeat). Failure opens a coverage gap
+Only one reconciliation snapshot is pending. Scan plus fence starts with a deadline of four
+configured heartbeat intervals (20 seconds at the default 5-second heartbeat). After freezing the
+watermark, each successfully journaled lifecycle record within that finite prefix renews the
+unexpired deadline by the same interval. Newer records, credentials, control packets and failed
+writes cannot extend it; a late commit preserves evidence but cannot revive an expired deadline.
+The durable lifecycle counter resets per helper session. A drained HEALTH is still required:
+progress alone never proves reconciliation complete. Failure opens a coverage gap
 with bounded progress logging and follows existing auto/required fallback rules; already committed
 Events survive. Incomplete snapshots do not change the baseline or manufacture transitions.
+This is a progress deadline checked by the receive loop, not cancellation of an indefinitely blocked
+SQLite write or ACK. [Native backpressure regression](validation/2026-11-04-reconciliation-progress-deadline.md).
 
 Pending FORK/EXIT evidence retains full kernel start identity until comparison. To match Linux
 psutil observations, the snapshot carries internal `polling_boot_time` and `SC_CLK_TCK`: polling
@@ -117,7 +124,8 @@ SQLite rows remain authoritative; this is not a persistent counter or an integri
 Automatic quota pruning excludes incoming batch IDs so retrying expired ACKED evidence
 cannot delete/reinsert it, reset its delivery state, or undercount the admitted payload.
 Explicit retention pruning, schema-v3, checksums, `synchronous=FULL`, one-Event durable
-commit before helper ACK, and reconciliation deadlines remain unchanged.
+commit before helper ACK remain unchanged by quota accounting. Reconciliation progress deadlines
+are documented above.
 
 ## Consent and configuration
 

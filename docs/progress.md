@@ -1,5 +1,33 @@
 # Progress
 
+## Reconciliation fix — backend replay and full verification, 2026-11-06
+
+Commit1512dcf's900 native VM journal Events passed actual loopback HTTP ingestion into a new
+PostgreSQL17 lab database. First pass900accepted; second900duplicates; canonical Event readback
+and promoted kernel identity exact, journal hash unchanged. Existing UTC `+00:00`→`Z` serialization
+was identified as a harness string-comparison issue, not changed in product code. Benign fixture
+created0 Detections/Candidates/Incidents. Native capture itself remains November4 evidence.
+
+Fresh API486passed/1private native-report skip (including52 integration passes/1skip), agent411/5
+native skips, launcher255/1native skip. All three Ruff/format/strict mypy suites pass; Alembic0008
+current=head, migration tests, Compose and foundation pass. Lab services stopped, artifacts retained;
+daily host and unrelated main worktree edits untouched. No new rules/features, merge/push or activation.
+[Detailed verification](validation/2026-11-04-reconciliation-progress-deadline.md#follow-up-actual-http--postgresql-replay--2026-11-06).
+
+## Realtime reconciliation under backpressure — verified fix branch, 2026-11-04
+
+Fixed a premature reconciliation timeout while lifecycle Events were still being durably written.
+Only successful writes through the frozen finite watermark renew an unexpired progress deadline;
+the drained HEALTH requirement, gap behavior, journal-before-ACK and helper privileges are unchanged.
+
+Native Ubuntu/ext4 A/B used the same helper and 300 sequential harmless processes with deliberately
+slowed journal writes. Old agent failed with235 committed Events; fixed agent committed all900,
+all300 process lifecycles, lost0, no coverage gaps, exact journal reopen. Artificial backpressure
+completion time22.07s is not a production latency claim. Agent411passed/5native opt-in skips;
+Ruff/format/strict mypy pass. Unchanged Rust helper43passed/1native ignore. Independent code review
+reported no findings. VM powered off; daily host not activated, no merge/push or new detection rules.
+[Verification and limitations](validation/2026-11-04-reconciliation-progress-deadline.md).
+
 ## Exec File Provenance Foundation — verified feature branch, 2026-11-03
 
 User-approved separate administrator on a new disposable Fedora overlay closed
