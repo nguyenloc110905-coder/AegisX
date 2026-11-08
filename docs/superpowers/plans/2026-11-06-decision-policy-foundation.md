@@ -54,7 +54,7 @@ Use frozen typed values; raw telemetry is not a reason template or shell input. 
 configuration validates versions, optional severity/confidence order and0–100 risk thresholds,
 rejecting bool/string coercion. Unknown/malformed policy data remains distinct from valid config.
 
-### Task1: Pure policy contracts and conservative default
+### Task 1: Pure policy contracts and conservative default
 
 **Files:** create `decision/{__init__,types,policy,registry,engine,defaults}.py` and
 `tests/decision/test_engine.py`.
@@ -83,7 +83,7 @@ rejecting bool/string coercion. Unknown/malformed policy data remains distinct f
 - [ ] Rerun focused tests GREEN, then the full API suite with a dedicated PostgreSQL URL.
 - [ ] Commit `feat(decision): add deterministic human-review policy foundation`.
 
-### Task2: Bounded consistent snapshot and canonical identity
+### Task 2: Bounded consistent snapshot and canonical identity
 
 **Files:** create `decision/snapshot.py`, `tests/decision/test_snapshot.py` and
 `tests/integration/test_postgres_decision_snapshot.py`.
@@ -111,7 +111,7 @@ Missing Incident/over-limit/invalid graph raise distinct bounded domain errors, 
 - [ ] Run focused SQLite/pure and real PostgreSQL snapshot tests GREEN, then full API suite.
 - [ ] Commit `feat(decision): snapshot bounded incident evidence deterministically`.
 
-### Task3: Immutable evaluation persistence and transactional service
+### Task 3: Immutable evaluation persistence and transactional service
 
 **Files:** create `models/decision.py`, `services/decision.py`,
 `alembic/versions/0009_decision_foundation.py`, `tests/decision/test_service.py`,
@@ -147,7 +147,7 @@ Actor context is diagnostic, not approval authentication or an arbitrary authori
 - [ ] Run focused tests GREEN, full API/PostgreSQL suite and strict typing.
 - [ ] Commit `feat(decision): persist idempotent evidence-linked evaluations`.
 
-### Task4: Dedicated CLI, documentation and handoff
+### Task 4: Dedicated CLI, documentation and handoff
 
 **Files:** create `decision/cli.py`, `tests/decision/test_cli.py`,
 `tools/launcher/src/aegisx_launcher/decision.py`, `tools/launcher/tests/test_decision.py`;

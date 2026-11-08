@@ -4,7 +4,9 @@ Independent builder check: no material planning gaps beyond the declared design-
 The user subsequently selected local approval after the plain-language explanation. This is not
 approval of a privileged executor or remote authorization.
 
-Status: **draft for review, not implementation approval**. User selected CLI explanations and
+Status: **first non-executing slice approved for implementation November8** after the plain-language
+explanation and explicit continuation. Approval/executor remain separate unapproved stages.
+User selected CLI explanations and
 recommendations with human confirmation before execution. This does not approve automatic
 blocking, a privileged executor, remote administration or changes to accepted6A semantics.
 
