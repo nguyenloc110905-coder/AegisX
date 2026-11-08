@@ -209,7 +209,7 @@ def test_migration_upgrade_downgrade_upgrade(_pg_url: str) -> None:
         capture_output=True,
         text=True,
     )
-    assert "0008_realtime_check_names" in result.stdout + result.stderr
+    assert "0009_decision_foundation" in result.stdout + result.stderr
 
 
 # ---------------------------------------------------------------------------

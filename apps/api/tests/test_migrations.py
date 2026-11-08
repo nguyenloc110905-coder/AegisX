@@ -13,7 +13,7 @@ def test_migration_head_is_single_and_named() -> None:
 
     scripts = ScriptDirectory.from_config(config)
 
-    assert scripts.get_heads() == ["0008_realtime_check_names"]
+    assert scripts.get_heads() == ["0009_decision_foundation"]
 
 
 def test_event_model_declares_realtime_identity_and_retention_indexes() -> None:

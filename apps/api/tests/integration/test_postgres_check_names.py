@@ -294,7 +294,7 @@ def test_alignment_rejects_incompatible_named_constraints(
         expected = (
             "0007_realtime_process_identity"
             if direction == "upgrade"
-            else "0008_realtime_check_names"
+            else "0009_decision_foundation"
         )
         assert expected in migrate(url, "current").stdout
         assert asyncio.run(execute()) == before

@@ -44,7 +44,7 @@ def test_realtime_identity_migration_round_trip_on_postgresql() -> None:
     alembic("upgrade", "head")
     alembic("downgrade", "0006_event_retention_index")
     alembic("upgrade", "head")
-    assert "0008_realtime_check_names" in alembic("current")
+    assert "0009_decision_foundation" in alembic("current")
 
 
 @pytest.mark.integration
