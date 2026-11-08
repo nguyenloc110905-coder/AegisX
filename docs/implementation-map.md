@@ -11,6 +11,14 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 ### Implemented
 
+- Decision / Policy foundation on the review branch: pure deterministic policy/registry,
+  bounded consistent Incident snapshot and digest, append-only idempotent PostgreSQL audit
+  under migration0009, dedicated `aegisx decision evaluate` (audit write/reuse) and
+  `aegisx decision show` (database-enforced READ ONLY). Only HUMAN_REVIEW_ONLY version1;
+  exact relational evidence links, no6A mutation, approval authentication or executor.
+  This is branch implementation, not installed daily-host protection. See
+  [contract and limits](decision-policy.md).
+
 - Reconciliation progress deadline: successful durable lifecycle writes through the frozen finite
   prefix renew only an unexpired timeout; session-local counter, unchanged drained HEALTH gate,
   and no extension from newer traffic. Native old/fixed backpressure A/B and deterministic
@@ -35,7 +43,8 @@ The repository has working foundations, an async FastAPI ingestion backend, Post
 
 - PostgreSQL 17 development service through Compose.
 - FastAPI liveness/readiness, Linux device registration, bearer-token authentication, and typed idempotent telemetry ingestion.
-- Async SQLAlchemy Device/Event/Detection/CorrelationCandidate/Incident persistence and eight Alembic migrations.
+- Async SQLAlchemy Device/Event/Detection/CorrelationCandidate/Incident/DecisionEvaluation
+  persistence and nine Alembic migrations on this branch.
 - Migration0008 aligns the historical doubled realtime check names with the Event
   model by reversible metadata-only renames; existing evidence/check semantics stay
   intact, with bounded locks and transactional refusal of ambiguous/missing,

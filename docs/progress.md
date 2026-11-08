@@ -1,5 +1,22 @@
 # Progress
 
+## Decision / Policy foundation — branch implementation, 2026-11-08
+
+Implemented the reviewed first slice: immutable pure policy/registry, consistent bounded
+snapshot/canonical identity, idempotent evidence-linked PostgreSQL audit and dedicated CLI.
+`decision evaluate` explicitly commits/reuses an audit; `decision show` reads a stored result
+inside PostgreSQL READ ONLY. HUMAN_REVIEW_ONLY version1 is the only registered policy.
+Accepted6A evidence/status/disposition/promotion semantics remain intact. No production
+promotion policy or daily Incident was invented for a demo. See [contract](decision-policy.md).
+
+Full API/dedicated PostgreSQL714passed/1private-native-report skip with thread warnings elevated
+to errors; agent418passed/5native skips; launcher261passed/1native skip. All three Ruff/format
+and strict mypy pass; Alembic current/heads0009 and schema check, Docker/Podman Compose config,
+foundation and scoped whitespace pass. Independent task/whole-branch review remains pending.
+This branch has not been installed/activated on the daily host. Local-account
+approval direction is selected, but approval authentication/execution remain unimplemented;
+`execution_supported=false`. No response/blocking/protection claim follows from this foundation.
+
 ## Decision/Policy planning — local approval direction confirmed, 2026-11-06
 
 After a plain-language explanation, the user selected approval by the installer account on the

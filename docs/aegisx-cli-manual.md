@@ -3,6 +3,36 @@
 This is the operator manual for the current Linux development bundle. It runs AegisX from a source
 checkout; it is not yet a standalone signed endpoint package.
 
+## Decision / Policy — đánh giá có audit, chưa có thực thi
+
+Lệnh mới thuộc nhánh Decision foundation, chưa được cài/kích hoạt lên máy dùng hằng ngày
+bởi công việc này. Dùng môi trường API và PostgreSQL đã chuẩn bị, tài khoản thường với
+real/effective UID khớp; từ chối effective UID0. Lệnh không tự bật stack hay cài dependency.
+
+```bash
+aegisx incidents --json
+aegisx decision evaluate INCIDENT_UUID --policy HUMAN_REVIEW_ONLY --policy-version 1 --json
+aegisx decision show DECISION_UUID
+aegisx decision show DECISION_UUID --json
+```
+
+`evaluate` **ghi hoặc tái dùng một bản audit** theo cùng bằng chứng/policy/evaluator;
+`show` dùng giao dịch PostgreSQL READ ONLY, chỉ đọc kết quả đã lưu. Các lệnh operator
+hiện hữu vẫn chỉ đọc. Thay INCIDENT_UUID/DECISION_UUID bằng UUID thực, không nhập chữ mẫu.
+Chỉ có policy `HUMAN_REVIEW_ONLY` phiên bản1: khuyến nghị xem xét thủ công hoặc không hành
+động; policy không biết trả BLOCKED và exit khác0 dù bản đánh giá BLOCKED đã được audit.
+
+Không có approve/execute, xác thực phê duyệt hay executor. `execution_supported=false`
+luôn đúng; UID ghi trong audit chỉ để chẩn đoán. Risk là heuristic, không phải xác suất mã độc.
+Kết quả0 Incident có thể hoàn toàn đúng vì chưa có production promotion policy cho các
+Candidate ngữ cảnh hiện tại. Xem `aegisx candidates`, `aegisx detections` và bằng chứng gốc;
+không tạo Incident giả trong DB hằng ngày để lấy demo. Test dùng fixture DB dùng một lần.
+
+Exit0 là đánh giá có audit hoặc đọc thành công,1 là DB/retry không khả dụng,2 là đối số/tài
+khoản bị từ chối,3 là BLOCKED/lỗi hợp đồng đánh giá,4 là không thấy UUID,130 là ngắt lệnh.
+Lỗi sau COMMIT có thể đã để lại audit; gọi evaluate rõ ràng lần sau sẽ tái dùng đúng khóa.
+Chi tiết JSON, bằng chứng và giới hạn: [Decision / Policy](decision-policy.md).
+
 ## Đọc gọn các match chạy qua FD
 
 ```bash

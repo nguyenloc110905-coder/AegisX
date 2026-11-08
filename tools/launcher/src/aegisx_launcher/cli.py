@@ -3,6 +3,7 @@ import sys
 from collections.abc import Sequence
 
 from aegisx_launcher.credentials import CredentialManager
+from aegisx_launcher.decision import run_decision
 from aegisx_launcher.operator import COMMANDS, run_operator
 from aegisx_launcher.project import ProjectDiscoveryError, find_project_root, select_env_file
 from aegisx_launcher.provenance import ProvenanceManager
@@ -49,6 +50,7 @@ def _parser() -> argparse.ArgumentParser:
             "provenance-status",
             "provenance-enable",
             "provenance-disable",
+            "decision",
             *COMMANDS,
         ),
         default="run",
@@ -83,6 +85,13 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     selected = list(sys.argv[1:] if argv is None else argv)
+    if selected and selected[0] == "decision":
+        try:
+            root = find_project_root()
+            return run_decision(root, select_env_file(root), selected[1:])
+        except ProjectDiscoveryError:
+            print("[failed] Cannot locate prepared AegisX project/environment.", file=sys.stderr)
+            return 2
     if selected and selected[0] in COMMANDS:
         try:
             root = find_project_root()
@@ -92,6 +101,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
     parser = _parser()
     arguments = parser.parse_args(selected)
+    if arguments.command == "decision":
+        parser.error("put decision first; lifecycle flags do not apply to decision commands")
     if arguments.command in COMMANDS:
         parser.error("put the read command first; lifecycle flags do not apply to operator queries")
     if arguments.foreground and arguments.command != "run":
