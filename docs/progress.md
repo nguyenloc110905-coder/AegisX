@@ -13,7 +13,9 @@ Full API/dedicated PostgreSQL714passed/1private-native-report skip with thread w
 to errors; agent418passed/5native skips; launcher266passed/1native skip after the CLI review fix.
 All three Ruff/format
 and strict mypy pass; Alembic current/heads0009 and schema check, Docker/Podman Compose config,
-foundation and scoped whitespace pass. Independent task/whole-branch review remains pending.
+foundation and scoped whitespace pass. Independent task reviews passed, including a scoped
+launcher argument-sanitization fix/re-review; broad whole-branch review remains pending.
+See [verification, failures and execution rulings](validation/2026-11-08-decision-policy-foundation.md).
 This branch has not been installed/activated on the daily host. Local-account
 approval direction is selected, but approval authentication/execution remain unimplemented;
 `execution_supported=false`. No response/blocking/protection claim follows from this foundation.
