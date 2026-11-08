@@ -100,9 +100,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"[failed] {error}", file=sys.stderr)
             return 2
     parser = _parser()
-    arguments = parser.parse_args(selected)
-    if arguments.command == "decision":
+    if "decision" in selected:
+        # Refuse misplaced Decision syntax before argparse can echo hostile trailing tokens.
         parser.error("put decision first; lifecycle flags do not apply to decision commands")
+    arguments = parser.parse_args(selected)
     if arguments.command in COMMANDS:
         parser.error("put the read command first; lifecycle flags do not apply to operator queries")
     if arguments.foreground and arguments.command != "run":

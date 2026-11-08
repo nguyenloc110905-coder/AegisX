@@ -76,7 +76,29 @@ def test_decision_dispatch_failure_is_sanitized(prepared, monkeypatch, capsys, e
     assert "secret" not in capsys.readouterr().err
 
 
-def test_lifecycle_flags_before_decision_cannot_start_stack(prepared):
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--yes", "decision"],
+        ["--yes", "decision", "show", "hostile\x1b[2J\u202e"],
+        ["--no-ui", "decision", "show", "uuid", "--hostile\x1b[2J\u202e"],
+        ["--apply", "decision", "evaluate", "uuid", "--policy", "hostile\x1b[2J\u202e"],
+        ["--foreground", "decision", "execute", "hostile\x07\u202e"],
+        ["--follow", "decision", "show", "uuid", "--action=hostile\x1b[2J\u202e"],
+    ],
+)
+def test_lifecycle_flags_before_decision_are_sanitized_before_project_or_runtime_access(
+    prepared, monkeypatch, capsys, arguments
+):
+    def forbidden(*args, **kwargs):
+        pytest.fail("misplaced Decision syntax must refuse before project or subprocess access")
+
+    monkeypatch.setattr("aegisx_launcher.cli.find_project_root", forbidden)
+    monkeypatch.setattr("subprocess.call", forbidden)
     with pytest.raises(SystemExit) as error:
-        main(["--yes", "decision"])
+        main(arguments)
     assert error.value.code == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert "hostile" not in output.err
+    assert "\x1b" not in output.err and "\x07" not in output.err and "\u202e" not in output.err

@@ -10,7 +10,8 @@ Accepted6A evidence/status/disposition/promotion semantics remain intact. No pro
 promotion policy or daily Incident was invented for a demo. See [contract](decision-policy.md).
 
 Full API/dedicated PostgreSQL714passed/1private-native-report skip with thread warnings elevated
-to errors; agent418passed/5native skips; launcher261passed/1native skip. All three Ruff/format
+to errors; agent418passed/5native skips; launcher266passed/1native skip after the CLI review fix.
+All three Ruff/format
 and strict mypy pass; Alembic current/heads0009 and schema check, Docker/Podman Compose config,
 foundation and scoped whitespace pass. Independent task/whole-branch review remains pending.
 This branch has not been installed/activated on the daily host. Local-account
