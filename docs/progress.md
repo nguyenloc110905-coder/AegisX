@@ -1,5 +1,24 @@
 # Progress
 
+## Submission acceptance — design/claim review, 2026-11-09
+
+Created an isolated design branch from reviewed Decision foundation a004c51; no main merge,
+source implementation, host activation, VM start or new detection coverage is claimed.
+The [presentation/acceptance guide](submission-guide.md) covers named behavior controls,
+malware-category explanations and explicit gaps, rules/false positives, CLI feedback,
+cross-machine installation, continuous systemd/eBPF/journal operation and maintainer updates.
+The [proposed design](superpowers/specs/2026-11-09-submission-detection-acceptance-design.md)
+specifies one new behavior-to-Incident sequence without changing6A gates/scores, pending approval.
+Builder check identified exec user-namespace continuity as unobservable; the draft narrows its
+claim instead of expanding helper/protocol scope. Existing low20 sequence remains unmodified.
+
+Product choice remains open: behavior-first acceptance alone does not meet broad named-malware
+recognition; a bounded read-only known-file signature/YARA layer is the alternative proposal,
+not an implemented feature. Do not build both simultaneously under the two-week deadline.
+Design workspace baseline68 pure Decision/Correlation tests and foundation passed; these are
+not tests of a new rule, scanner, native fixture, packaging or attack efficacy. User's dirty
+main-checkout documents remain untouched. No implementation plan before design approval.
+
 ## Decision / Policy foundation — branch implementation, 2026-11-08
 
 Implemented the reviewed first slice: immutable pure policy/registry, consistent bounded
