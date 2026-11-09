@@ -74,3 +74,45 @@ No merge, push, installation, service restart, helper permission change, VM boot
 database mutation, or modification of the main checkout's user-owned files occurred.
 The installed `aegisx` command still uses the old main source until a separate
 integration/rollout decision. This report does not complete the broader roadmap.
+
+## Approved local main integration — 2026-11-09
+
+The user explicitly selected local merge without push. Main fast-forwarded from
+0faecae to db2785b. Only the reviewed presentation/research branch was integrated;
+Decision/Policy, exec/credential sequence and persistence branches were not merged.
+
+Pre-integration API verification repeated507passed/77skipped in26.74s on the feature
+source. Post-integration main run:507passed/77skipped in30.33s, with one intermittent
+`PytestUnhandledThreadExceptionWarning` from an aiosqlite worker attempting to use a
+closed event loop, surfaced during `test_interrupt_is_explicit`. That test itself
+does not create a database connection; the originating connection was not identified.
+The same warning class was disclosed in the November8 Decision foundation report,
+but neither origin nor regression attribution has been established here.
+
+Bounded follow-up, with no source changes: the surfaced test passed alone with
+warnings elevated (1passed/0.38s); the complete merged-source suite then passed
+507/77 in27.15s under `-W error::pytest.PytestUnhandledThreadExceptionWarning`, with
+no warning. This is **not a fix claim**; intermittent test-resource debt remains.
+Ruff check/format121 and strict mypy65passed on main. PostgreSQL/native acceptance
+skips remain unchanged; the daily database was never used for regression writes.
+
+Actual installed commands `aegisx status` and
+`aegisx detections --rule EXEC_TEMP_PATH --limit 1` returned the new readable text
+against existing daily evidence. The corresponding `--json` call parsed as one
+version1detections document with no extra stdout. The runtime summary reported
+healthy process realtime/lost0/last delivery succeeded at that read, with credentials
+unknown (legacy runtime); this does not establish optional file/credential coverage.
+No reinstall, service restart, helper change or new native capture was needed.
+
+To preserve overlapping dirty edits, exactly the manual and progress files were
+temporarily stashed as7b5bd4be96d2a7eeb7b2fb3e3e64ddef05a414e3, then restored.
+Progress had a content conflict; both its previously uncommitted scope section and
+the new delivery section were retained. The user's one-line manual edit remains
+unchanged relative to the new committed manual. Other dirty/untracked documents
+retained their pre-merge hashes. All original edits remain unstaged; no unresolved
+index conflicts remain. The exact stash is retained as an additional recovery copy.
+
+No remote fetch/pull/push, API writes, privilege changes, data pruning or VM boot.
+New ransomware evidence work is a separate research-only branch, not included in
+this integration and not a completed detection pack. The extreme-offset instruction
+Minor remains deferred as documented above.
