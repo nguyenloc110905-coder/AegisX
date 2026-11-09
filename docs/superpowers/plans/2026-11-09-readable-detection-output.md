@@ -42,13 +42,13 @@ The JSON branch bypasses the renderer completely. No database or detection chang
 - CLI calls it only after the unchanged JSON branch, prints the result if present,
   and otherwise preserves existing rendering. Sanitization belongs in the renderer.
 
-- [ ] Write tests first, covering the spec's positive, unknown, missing, paginated,
+- [x] Write tests first, covering the spec's positive, unknown, missing, paginated,
   hostile-string and no-safety-claim cases; add real subprocess text/JSON regression.
-- [ ] Run focused tests and record expected RED before implementation.
-- [ ] Implement the pure renderer and minimal CLI hook, with bounded prose and no
+- [x] Run focused tests and record expected RED before implementation.
+- [x] Implement the pure renderer and minimal CLI hook, with bounded prose and no
   extra data access. Keep diagnostics copyable and label contribution accurately.
-- [ ] Run focused tests, then the complete API suite with inherited database env
+- [x] Run focused tests, then the complete API suite with inherited database env
   unset; record PostgreSQL/native skips rather than claiming integration acceptance.
-- [ ] Run Ruff check/format and strict mypy from `apps/api`, plus whitespace checks.
-- [ ] Update scoped docs with actual results and limitations; commit only this task's
+- [x] Run Ruff check/format and strict mypy from `apps/api`, plus whitespace checks.
+- [x] Update scoped docs with actual results and limitations; commit only this task's
   files and report exact commands, RED/GREEN, commit and concerns.
