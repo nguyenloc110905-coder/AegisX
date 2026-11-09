@@ -3,6 +3,57 @@
 This is the operator manual for the current Linux development bundle. It runs AegisX from a source
 checkout; it is not yet a standalone signed endpoint package.
 
+## Đọc trạng thái và Detection bằng tiếng Việt
+
+```bash
+aegisx status
+aegisx watch --interval 5 --count 2
+aegisx detections --limit 10
+aegisx show detection DETECTION_UUID
+# Dữ liệu chính xác cho debug và script:
+aegisx detections --limit 10 --json
+aegisx show detection DETECTION_UUID --json
+```
+
+`status`/`watch` mặc định hiển thị trạng thái database, nguyên bản tóm tắt runtime
+cục bộ và số thiết bị đã đăng ký/gửi gần đây/cũ hoặc chưa gửi. Incident có đủ
+tham chiếu bằng chứng và Incident thiếu bằng chứng được đếm riêng; tín hiệu 24 giờ
+tách số nhóm, số match có điểm và match thông tin. Số đếm lấy từ projection tổng,
+không đếm lại danh sách tóm tắt bị giới hạn 20 mục. `watch` là lấy mẫu trạng thái,
+không phải luồng Event liên tục. Runtime thiếu/cũ hoặc chưa rõ không được suy thành
+đang thu thập khỏe; không có match/Incident không chứng minh máy an toàn hay đủ độ phủ.
+
+`detections` và `show detection` giữ rule ID, severity, timestamp, device UUID và
+in lệnh mở đúng Detection/Event nguồn. Mỗi rule mở đầu bằng câu tiếng Việt thông
+thường, sau đó mới nêu điều kiện kỹ thuật và giới hạn. Bước tiếp theo là mở Event
+nguồn và đối chiếu với hoạt động bạn dự kiến; `status` in sẵn lệnh mở danh sách
+Detection. Giá trị **Điểm đóng góp** là điểm của match
+đã lưu, không phải điểm rủi ro toàn máy hay xác suất mã độc. Sáu rule có diễn giải:
+
+| Rule | Điều đã quan sát và giới hạn |
+| --- | --- |
+| `LISTENER_OPENED` | Điểm lắng nghe xuất hiện giữa snapshot; không xác nhận kết nối từ xa/tấn công. |
+| `EFFECTIVE_UID_ZERO_TRANSITION` | EUID khác 0 đổi sang 0 trong cùng initial user namespace; sudo hợp lệ cũng tạo được. |
+| `EXEC_TEMP_PATH` | Exec qua vùng tạm với real UID khác 0; chưa biết file thực sự/nội dung. |
+| `EXEC_TEMP_PATH_UID0` | Exec qua vùng tạm với real UID 0; không chứng minh tăng quyền/effective UID. |
+| `EXEC_FD_PATH` | Exec qua đường dẫn FD; không xác định file phía sau hay mã độc chạy trong RAM. |
+| `EXEC_ZERO_LINK_FILE` | File regular cuối exec có 0 hard link ở ngữ cảnh kernel v2; chưa biết ý định xóa/script gốc/nội dung. |
+
+Rule lạ chỉ có diễn giải chung, không được gán hành vi của rule khác. Raw `reason`
+giữ nguyên trong `show detection UUID --json`; phần chữ không dịch reason thành
+kết luận mới. Chuỗi trong phần hiển thị được escape ký tự điều khiển và rút gọn
+sau tối đa 512 ký tự đã escape (có nhãn); UUID hợp lệ vẫn đầy đủ, copy được.
+Phần hiển thị chỉ đọc projection đã có, không đọc thêm raw telemetry.
+
+Đầu danh sách ghi `offset` và `has_more`; nếu còn trang, giữ nguyên bộ lọc/`--limit`
+và dùng offset tiếp theo đã in. Danh sách rỗng chỉ nói truy vấn đã chọn không có
+kết quả. Chi tiết Detection ghi `evidence_has_more` khi có danh sách Event bằng
+chứng bị giới hạn 200 mục. Các lệnh khác giữ cách hiển thị hiện tại; mọi `--json`
+giữ schema, dữ liệu, thứ tự và escaping cũ (watch vẫn NDJSON).
+
+Đây chỉ là thay đổi cách đọc kết quả. Kiểm thử SQLite subprocess và renderer đã
+chạy; chưa có acceptance PostgreSQL hoặc native capture mới cho thay đổi này.
+
 ## Đọc gọn các match chạy qua FD
 
 ```bash

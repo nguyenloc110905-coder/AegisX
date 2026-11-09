@@ -14,6 +14,137 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from aegisx_api.db.base import Base
 from aegisx_api.models.device import Device
 
+_API_SOURCE = str(Path(__file__).resolve().parents[2] / "src")
+
+
+@pytest.mark.asyncio
+async def test_real_readable_detection_and_status_preserve_json_contract(tmp_path: Path) -> None:
+    from aegisx_api.models.detection import Detection
+    from aegisx_api.models.event import Event
+
+    url = f"sqlite+aiosqlite:///{tmp_path / 'readable.sqlite3'}"
+    engine = create_async_engine(url)
+    device, event, detection_id = uuid4(), uuid4(), uuid4()
+    now = datetime(2026, 11, 9, 1, 2, 3, tzinfo=UTC)
+    raw_reason = "stored reason\n\x1b[2J\u202e"
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    async with async_sessionmaker(engine).begin() as session:
+        session.add(
+            Device(
+                id=device,
+                external_id=str(device),
+                name="fixture",
+                os="Linux",
+                os_version="test",
+                kernel="test",
+                architecture="x86_64",
+                token_digest=device.hex * 2,
+            )
+        )
+        await session.flush()
+        session.add(
+            Event(
+                id=event,
+                device_id=device,
+                schema_version=1,
+                timestamp=now,
+                event_type="process.exec_observed",
+                source="process_ebpf",
+                severity_hint="normal",
+                data={"secret": "NEVER_OUTPUT_RAW"},
+                metadata_={},
+            )
+        )
+        await session.flush()
+        session.add(
+            Detection(
+                id=detection_id,
+                device_id=device,
+                source_event_id=event,
+                timestamp=now,
+                rule_id="EXEC_FD_PATH",
+                severity="low",
+                score_contribution=10,
+                reason=raw_reason,
+                evidence_event_ids=[str(event)],
+            )
+        )
+    await engine.dispose()
+
+    async def invoke(*args: str) -> tuple[int, str]:
+        process = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-m",
+            "aegisx_api.operator.cli",
+            *args,
+            cwd=tmp_path,
+            env={
+                **os.environ,
+                "DATABASE_URL": url,
+                "PYTHONPATH": _API_SOURCE,
+                "AEGISX_AGENT_STATE_DIR": str(tmp_path / "absent"),
+            },
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        out, err = await asyncio.wait_for(process.communicate(), 15)
+        assert err == b""
+        return process.returncode or 0, out.decode()
+
+    expected = {
+        "id": str(detection_id),
+        "device_id": str(device),
+        "source_event_id": str(event),
+        "timestamp": now.isoformat(),
+        "rule_id": "EXEC_FD_PATH",
+        "severity": "low",
+        "score_contribution": 10,
+        "reason": raw_reason,
+    }
+    code, raw = await invoke("detections", "--limit", "1", "--json")
+    value = json.loads(raw)
+    assert code == 0 and value["rows"] == [expected]
+    assert list(value) == [
+        "version",
+        "kind",
+        "rows",
+        "limit",
+        "offset",
+        "has_more",
+        "order",
+        "warning",
+    ]
+    assert raw == json.dumps(value, ensure_ascii=True, separators=(",", ":")) + "\n"
+    code, out = await invoke("detections", "--limit", "1")
+    assert code == 0 and "Điểm đóng góp: 10" in out and "file descriptor" in out
+    assert f"aegisx show detection {detection_id}" in out
+    assert f"aegisx show event {event}" in out
+    assert "NEVER_OUTPUT" not in out and "\x1b" not in out and "\u202e" not in out
+    code, out = await invoke("show", "detection", str(detection_id), "--json")
+    assert code == 0 and json.loads(out)["item"] == {
+        **expected,
+        "evidence_event_ids": [str(event)],
+        "evidence_has_more": False,
+    }
+    code, out = await invoke("show", "detection", str(detection_id))
+    assert code == 0 and "Điểm đóng góp: 10" in out
+    code, out = await invoke("show", "detection", str(uuid4()))
+    assert code == 4 and "NOT_FOUND" in out
+    code, out = await invoke("detections", "--offset", "1")
+    assert code == 0 and "Không có Detection khớp truy vấn" in out
+    for command in ("status", "watch"):
+        args = ("--count", "1") if command == "watch" else ()
+        code, out = await invoke(command, *args)
+        assert code == 0 and "Cơ sở dữ liệu: reachable" in out
+        assert "Local agent status unavailable or stale" in out
+        code, out = await invoke(command, *args, "--json")
+        value = json.loads(out)
+        assert code == 0 and value["version"] == 1 and value["kind"] == command
+        assert value["stored_evidence"]["detections"] == 1
+        assert raw_reason not in out and "NEVER_OUTPUT" not in out
+        assert out == json.dumps(value, ensure_ascii=True, separators=(",", ":")) + "\n"
+
 
 @pytest.mark.asyncio
 async def test_real_cli_exec_context_is_exact_bounded_and_explicit_about_legacy(tmp_path):

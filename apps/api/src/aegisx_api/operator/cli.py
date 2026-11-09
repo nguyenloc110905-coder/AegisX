@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from aegisx_api.config import Settings
 from aegisx_api.operator.fd_summary import summary_window
+from aegisx_api.operator.presentation import render_operator_document
 from aegisx_api.operator.query import KINDS, Filters, OperatorQueries, json_value
 from aegisx_api.operator.runtime import runtime_summary
 from aegisx_api.operator.settings import LocalAgentSettings
@@ -104,6 +105,10 @@ def _safe(value: object) -> str:
 def _emit(document: dict[str, Any], *, as_json: bool) -> None:
     if as_json:
         print(json.dumps(document, ensure_ascii=True, separators=(",", ":")), flush=True)
+        return
+    rendered = render_operator_document(document)
+    if rendered is not None:
+        print(rendered, flush=True)
         return
     if document.get("kind") == "fd-summary":
         print(f"FD context [{document['since']}, {document['until']})")

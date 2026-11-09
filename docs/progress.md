@@ -1,5 +1,28 @@
 # Progress
 
+## Readable detection feedback — source slice, 2026-11-09
+
+Default `status`/`watch`, `detections` and `show detection` now render bounded
+Vietnamese operator text from the existing projection. Status preserves the exact
+local runtime summary and distinguishes device, active Incident and 24-hour signal
+counts. Six current rules explain their observed facts in plain Vietnamese first,
+then technical qualifiers and limits; unknown rules use a generic fallback.
+Read-only next steps open source Events to compare with expected activity.
+Detection points are labelled contribution, with exact
+Detection/Event UUID commands, pagination and empty-query limits. Missing fields
+remain unknown; zero matches or Incidents never assert safety. Terminal control
+characters, including newline, ESC and bidi/format controls, are escaped.
+
+The JSON early branch, query paths, scores, policy, schemas and exit codes are
+unchanged. Real SQLite subprocess regression verifies readable text, raw JSON
+reason/escaping/order, missing Detection exit 4 and status/watch. Fresh target-source
+focused suite: 54 passed/2 PostgreSQL skips; full API: 507 passed/77 skips
+(76 PostgreSQL-dependent, one also requiring a private native VM acceptance report).
+API-wide Ruff check/format and strict mypy on 65 source files pass. Reused interpreter
+tests use absolute target PYTHONPATH because subprocesses change cwd. No PostgreSQL
+acceptance, host activation or native capture was performed. This closes only the
+approved feedback slice, not the broader detection roadmap or malware coverage.
+
 ## Zero-link execution — final single-rule integration, 2026-11-06
 
 Closed one previously accepted detection slice before human-confirmed CLI response work.
