@@ -131,8 +131,19 @@ bounded but can be quadratic; reference caps are not arbitrary JSON-byte quotas.
 no new automatic expiry and is not administrator-tamper-proof.
 
 Task1–4 reviews accepted their scoped implementations, including the launcher fix's scoped
-re-review. Broad final review is pending at the time of this report draft. Completion
-and integration status must be updated from actual review evidence, not inferred from tests.
+re-review. Broad final review accepted `90d6ddfe949c7830740ecd503770ca83433f8024` for this
+non-executing foundation: no Critical/Important finding; the unassigned intermittent
+aiosqlite warning remains a non-blocking minor. The reviewer also checked existing Incident,
+retention and launcher boundaries. Approval/executor, native attack efficacy, administrator
+tamper resistance and high-limit throughput/SLA were explicitly not certified.
+
+Controller verification independently repeated the final suites on that same source:
+714 API/PostgreSQL passed/1 skip in 166.09 s, no warning under warning-as-error; agent418/5;
+launcher266/1; all three static suites, Alembic current/heads/check, both Compose configurations,
+foundation, CLI help and whole-range whitespace passed. These are the November8 verification
+runs, not newly claimed November9 captures. November9 handoff changes are documentation only.
+The lab container is stopped with its database retained. Nothing is merged, pushed or
+activated on the daily host. Integration remains the user's choice.
 
 Read in order: [contract and CLI](../decision-policy.md),
 `apps/api/src/aegisx_api/decision/types.py`, `policy.py`, `registry.py`, `engine.py`,

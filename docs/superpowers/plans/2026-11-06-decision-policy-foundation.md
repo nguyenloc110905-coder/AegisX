@@ -1,5 +1,10 @@
 # Decision / Policy Foundation Implementation Plan
 
+Execution status: all four tasks implemented, verified and independently reviewed. Whole-branch
+review accepted source90d6ddf for the non-executing slice; November9 handoff is documentation-only.
+See [verification and limits](../../validation/2026-11-08-decision-policy-foundation.md).
+No merge/push, daily installation, approval authentication or response execution is included.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Persist explainable, deterministic recommendations for an existing Incident and expose explicit CLI evaluation/inspection, without performing a response action.
@@ -64,7 +69,7 @@ rejecting bool/string coercion. Unknown/malformed policy data remains distinct f
 `DecisionEngine.evaluate(snapshot: DecisionSnapshot, resolution: PolicyResolution) -> DecisionResult`;
 `create_default_decision_engine() -> DecisionEngine` with immutable HUMAN_REVIEW_ONLY v1.
 
-- [ ] Write real unit tests asserting active UNDETERMINED → HUMAN_REVIEW/MANUAL_REVIEW;
+- [x] Write real unit tests asserting active UNDETERMINED → HUMAN_REVIEW/MANUAL_REVIEW;
   active CONFIRMED_THREAT still → HUMAN_REVIEW, never execute; RESOLVED or BENIGN/FALSE_POSITIVE
   → NO_SECURITY_ACTION/NONE. Every result has execution_supported=false.
 
@@ -73,15 +78,15 @@ rejecting bool/string coercion. Unknown/malformed policy data remains distinct f
   assert result.recommended_action == "MANUAL_REVIEW"
   assert result.execution_supported is False
   ```
-- [ ] Test unknown reference → BLOCKED with requested identity retained; duplicate registry keys,
+- [x] Test unknown reference → BLOCKED with requested identity retained; duplicate registry keys,
   ambiguous selection, malformed policy thresholds and invalid assessment fail closed. Pin risk
   thresholds0/100 valid and-1/101/True/"30" invalid without inventing a production threshold.
-- [ ] Run `PYTHONPATH=src uv run --project apps/api pytest apps/api/tests/decision/test_engine.py -q`;
+- [x] Run `PYTHONPATH=src uv run --project apps/api pytest apps/api/tests/decision/test_engine.py -q`;
   observe RED for missing contracts/results, not a fixture error.
-- [ ] Implement only the interfaces above. Policies remain pure; no database, clock, PID operations
+- [x] Implement only the interfaces above. Policies remain pure; no database, clock, PID operations
   or IncidentPromotionPolicy reuse. Unknown policy reasons must not claim a resolved policy exists.
-- [ ] Rerun focused tests GREEN, then the full API suite with a dedicated PostgreSQL URL.
-- [ ] Commit `feat(decision): add deterministic human-review policy foundation`.
+- [x] Rerun focused tests GREEN, then the full API suite with a dedicated PostgreSQL URL.
+- [x] Commit `feat(decision): add deterministic human-review policy foundation`.
 
 ### Task 2: Bounded consistent snapshot and canonical identity
 
@@ -93,10 +98,10 @@ rejecting bool/string coercion. Unknown/malformed policy data remains distinct f
 `evaluation_key(input_digest: str, *, evaluator_version: int = 1) -> str`.
 Missing Incident/over-limit/invalid graph raise distinct bounded domain errors, never a partial snapshot.
 
-- [ ] Write tests using existing6A test-only fixtures. Require consistent assessment/evidence;
+- [x] Write tests using existing6A test-only fixtures. Require consistent assessment/evidence;
   reject cross-device membership, missing Detection source Event and broken Candidate evidence.
   Test total1000 succeeds,1001 fails before fetching full payloads; use LIMIT1001/count guards.
-- [ ] Pin equal inputs in different query order to the same64-character digest; membership change
+- [x] Pin equal inputs in different query order to the same64-character digest; membership change
   with unchanged Incident.version changes it; changes to assessment/policy/config/evaluator change
   identity. Evaluation time and CLI formatting must not change identity.
 
@@ -105,11 +110,11 @@ Missing Incident/over-limit/invalid graph raise distinct bounded domain errors, 
   assert digest_before != digest_membership_changed
   assert len(digest_before) == 64
   ```
-- [ ] Run snapshot tests RED. Implement sorted typed projections and SHA256 canonical UTF-8 JSON
+- [x] Run snapshot tests RED. Implement sorted typed projections and SHA256 canonical UTF-8 JSON
   with stable UTC/UUID/integer representation. Hash immutable facts used, but never store raw secret
   payloads in the explanation snapshot. Caller owns transaction isolation, not this loader.
-- [ ] Run focused SQLite/pure and real PostgreSQL snapshot tests GREEN, then full API suite.
-- [ ] Commit `feat(decision): snapshot bounded incident evidence deterministically`.
+- [x] Run focused SQLite/pure and real PostgreSQL snapshot tests GREEN, then full API suite.
+- [x] Commit `feat(decision): snapshot bounded incident evidence deterministically`.
 
 ### Task 3: Immutable evaluation persistence and transactional service
 
@@ -123,11 +128,11 @@ Missing Incident/over-limit/invalid graph raise distinct bounded domain errors, 
 `await service.get(evaluation_id: UUID) -> DecisionEvaluation | None` (eager bounded evidence IDs).
 Actor context is diagnostic, not approval authentication or an arbitrary authority claim.
 
-- [ ] Write PostgreSQL tests for same-key reuse, immutable snapshots/reasons, exact evidence links,
+- [x] Write PostgreSQL tests for same-key reuse, immutable snapshots/reasons, exact evidence links,
   correct no-action/review/blocked outcomes and RESTRICT deletion. For unresolved policy store
   requested ID/version separately, resolved identity/config nullable with an explicit unresolved
   marker; enforce pair/null/outcome consistency. Do not invent a valid resolved artifact.
-- [ ] Write two concurrent identical evaluations → one row/same UUID; changed membership without
+- [x] Write two concurrent identical evaluations → one row/same UUID; changed membership without
   Incident version bump → distinct evaluation; committed evidence survives policy/insert/COMMIT
   failures unchanged. Missing Incident and reference-limit failure create no evaluation rows.
 
@@ -136,16 +141,16 @@ Actor context is diagnostic, not approval authentication or an arbitrary authori
   assert stored_count == 1
   assert authoritative_ids_after == authoritative_ids_before
   ```
-- [ ] Pin retry budget: initial attempt plus at most2 whole-transaction retries for serialization
+- [x] Pin retry budget: initial attempt plus at most2 whole-transaction retries for serialization
   or an invisible concurrent unique-conflict row; exhaustion errors, no success message. Other
   failures do not retry. Confirm no Event/Detection/Incident writes through SQL observation.
-- [ ] Run tests RED, implement model/migration and separate REPEATABLE READ transactions using
+- [x] Run tests RED, implement model/migration and separate REPEATABLE READ transactions using
   Task2 snapshots and Task1 evaluation. Resolve uniqueness races by re-reading after a fresh
   transaction, never mutating an existing record or joining the ingestion transaction.
-- [ ] Upgrade/downgrade/upgrade only the dedicated test DB:0008→0009→0008→0009. Assert a single
+- [x] Upgrade/downgrade/upgrade only the dedicated test DB:0008→0009→0008→0009. Assert a single
   head and exact unchanged6A fixtures after the round trip (no decision data on downgrade fixture).
-- [ ] Run focused tests GREEN, full API/PostgreSQL suite and strict typing.
-- [ ] Commit `feat(decision): persist idempotent evidence-linked evaluations`.
+- [x] Run focused tests GREEN, full API/PostgreSQL suite and strict typing.
+- [x] Commit `feat(decision): persist idempotent evidence-linked evaluations`.
 
 ### Task 4: Dedicated CLI, documentation and handoff
 
@@ -157,15 +162,15 @@ modify launcher `cli.py`, CLI manual, progress/map; create `docs/decision-policy
 `run_decision(root: Path, env_file: Path, argv: Sequence[str]) -> int` uses fixed isolated API
 interpreter/module, inherited streams, no shell, stack startup, dependency sync or sudo.
 
-- [ ] Tests run actual argparse/service boundaries for
+- [x] Tests run actual argparse/service boundaries for
   `aegisx decision evaluate INCIDENT_UUID --policy HUMAN_REVIEW_ONLY --policy-version 1 [--json]`
   and `aegisx decision show DECISION_UUID [--json]`. Invalid IDs, unavailable DB/role, unknown
   record/policy and bounded engine errors have sanitized non-success results.
-- [ ] Pin evaluate explicitly writes/reuses one audit row; show uses a read-only transaction.
+- [x] Pin evaluate explicitly writes/reuses one audit row; show uses a read-only transaction.
   Existing operator commands stay read-only. JSON includes version, outcome, reason codes,
   evidence links, policy/input identity and execution_supported=false; text separates facts,
   assessment, heuristic risk/confidence and recommended human review.
-- [ ] Test terminal control-character sanitization and refusal of approve/execute/action arguments;
+- [x] Test terminal control-character sanitization and refusal of approve/execute/action arguments;
   no successful-execution wording or fake approval prompt. Reject effective UID0 / mismatched
   real/effective UID for the new local CLI, consistent with ordinary-user service assumptions.
 
@@ -174,16 +179,16 @@ interpreter/module, inherited streams, no shell, stack startup, dependency sync 
   assert "\x1b" not in rendered_text
   assert unsupported_action_exit_code != 0
   ```
-- [ ] Run tests RED, implement the fixed dispatcher and dedicated CLI, then focused tests GREEN.
-- [ ] Update the manual with commands, evaluation-write versus inspection-read distinction,
+- [x] Run tests RED, implement the fixed dispatcher and dedicated CLI, then focused tests GREEN.
+- [x] Update the manual with commands, evaluation-write versus inspection-read distinction,
   no executor/approval claim and expected0-production-Incident behavior. No fabricated case in
   daily DB merely to demonstrate a recommendation; use a disposable test fixture.
-- [ ] Run full API with dedicated PostgreSQL, agent and launcher suites, Ruff check/format and
+- [x] Run full API with dedicated PostgreSQL, agent and launcher suites, Ruff check/format and
   strict mypy for all affected packages, Alembic current/heads, Compose, foundation and scoped
   Git whitespace/status. Record exact passed/skipped/native-not-run results.
-- [ ] Request whole-branch read-only review. Fix material findings through RED→GREEN before
+- [x] Request whole-branch read-only review. Fix material findings through RED→GREEN before
   integration. Stop on any required6A/security-boundary redesign; do not implement an executor.
-- [ ] Commit `feat(cli): expose audited decision evaluation and inspection`; stop for review.
+- [x] Commit `feat(cli): expose audited decision evaluation and inspection`; stop for review.
 
 ## Handoff and completion boundary
 
