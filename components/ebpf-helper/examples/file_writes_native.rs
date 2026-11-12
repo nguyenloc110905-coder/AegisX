@@ -1,4 +1,5 @@
 //! VM-only, single-thread feasibility proof. Never run on the daily host.
+use std::collections::HashSet;
 use std::fs;
 use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
@@ -7,8 +8,10 @@ use std::process::{Child, ChildStdout, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use aegisx_ebpf_helper::bpf::ProcessCollector;
+use aegisx_ebpf_helper::file_identity::{FileIdentityScope, ext4_file_key};
 use aegisx_ebpf_helper::file_writes::{FileWriteCollector, FileWriteScope};
 use aegisx_ebpf_helper::security::{drop_process_capabilities, harden_after_initialization};
+use uuid::Uuid;
 
 struct FixtureChild(Child);
 
@@ -61,9 +64,10 @@ fn bounded_line(output: &mut ChildStdout, timeout: Duration, limit: usize) -> St
 fn main() {
     let arguments = std::env::args().skip(1).collect::<Vec<_>>();
     let pressure = arguments == ["--native-pressure"];
+    let identity = arguments == ["--native-identity"];
     assert!(
-        arguments == ["--native"] || pressure,
-        "explicit --native or --native-pressure required; VM-only program"
+        arguments == ["--native"] || pressure || identity,
+        "explicit --native, --native-pressure or --native-identity required; VM-only program"
     );
     assert_ne!(
         unsafe { libc::getuid() },
@@ -117,6 +121,16 @@ fn main() {
             == include_bytes!("../../../labs/file-operation-oracle/oracle.py"),
         "installed oracle differs from the source embedded in this executable"
     );
+    let expected_filesystem_uuid: Option<Uuid> = if identity {
+        Some(
+            std::env::var("AEGISX_FILE_WRITE_FILESYSTEM_UUID")
+                .expect("independent VM filesystem UUID oracle required")
+                .parse()
+                .unwrap(),
+        )
+    } else {
+        None
+    };
 
     let mut lifecycle = ProcessCollector::load_and_attach(1024 * 1024).unwrap();
     let mut child = FixtureChild(
@@ -136,7 +150,36 @@ signal.alarm(15)
 tempfile.gettempdir()
 print('READY', flush=True)
 assert sys.stdin.readline() == 'GO\n'
-if sys.argv[1] == 'pressure':
+if sys.argv[1] == 'identity':
+    with tempfile.TemporaryDirectory(prefix='aegisx-write-identity-') as scratch:
+        original = os.path.join(scratch, 'first')
+        renamed = os.path.join(scratch, 'renamed')
+        alias = os.path.join(scratch, 'alias')
+        fd = os.open(original, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
+        try:
+            assert os.write(fd, b'ABCDEFGH') == 8
+            first = os.fstat(fd).st_ino
+            os.rename(original, renamed)
+            assert os.write(fd, b'IJKL') == 4
+            os.link(renamed, alias)
+            alias_fd = os.open(alias, os.O_WRONLY | os.O_APPEND)
+            try:
+                assert os.fstat(alias_fd).st_ino == first
+                assert os.write(alias_fd, b'MN') == 2
+            finally:
+                os.close(alias_fd)
+            assert os.fstat(fd).st_nlink == 2 and os.fstat(fd).st_size == 14
+            second_fd = os.open(os.path.join(scratch, 'second'), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            try:
+                assert os.write(second_fd, b'Z') == 1
+                second = os.fstat(second_fd).st_ino
+                assert first != second and os.fstat(second_fd).st_size == 1
+            finally:
+                os.close(second_fd)
+        finally:
+            os.close(fd)
+    result = dict(inode=first, second_inode=second, scratch_removed=not os.path.exists(scratch))
+elif sys.argv[1] == 'pressure':
     with tempfile.TemporaryDirectory(prefix='aegisx-write-pressure-') as scratch:
         fd = os.open(os.path.join(scratch, 'dummy'), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         try:
@@ -152,7 +195,7 @@ else:
 print(json.dumps(result), flush=True)
 "#,
             ])
-            .arg(if pressure { "pressure" } else { "basic" })
+        .arg(if pressure { "pressure" } else if identity { "identity" } else { "basic" })
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -202,7 +245,9 @@ print(json.dumps(result), flush=True)
     assert!(exit.success());
     let oracle: serde_json::Value = serde_json::from_str(&text).unwrap();
     assert_eq!(oracle["scratch_removed"], true);
-    let inode = if pressure {
+    let inode = if identity {
+        oracle["inode"].as_u64().unwrap()
+    } else if pressure {
         assert_eq!(oracle["completed_writes"], 1100);
         oracle["inode"].as_u64().unwrap()
     } else {
@@ -252,13 +297,24 @@ print(json.dumps(result), flush=True)
     }
     assert_eq!(
         records.len(),
-        if pressure { 1024 } else { 2 },
+        if pressure {
+            1024
+        } else if identity {
+            4
+        } else {
+            2
+        },
         "writev/mmap/rename/truncate/rejected write are not positive vfs_write"
     );
     for record in &records {
         scope.accepts(*record).unwrap();
         assert_eq!(
-            record.inode, inode,
+            record.inode,
+            if identity && record.written_bytes == 1 {
+                oracle["second_inode"].as_u64().unwrap()
+            } else {
+                inode
+            },
             "controlled single-file inode, not a universal file identity"
         );
         assert_eq!(
@@ -270,11 +326,22 @@ print(json.dumps(result), flush=True)
     sizes.sort_unstable();
     if pressure {
         assert!(sizes.iter().all(|bytes| *bytes == 1));
+    } else if identity {
+        assert_eq!(sizes, [1, 2, 4, 8]);
     } else {
         assert_eq!(sizes, [4, 8]);
     }
     let counters = writes.counters().unwrap();
-    assert_eq!(counters.produced, if pressure { 1024 } else { 2 });
+    assert_eq!(
+        counters.produced,
+        if pressure {
+            1024
+        } else if identity {
+            4
+        } else {
+            2
+        }
+    );
     assert_eq!(counters.ring_lost, 0);
     assert_eq!(counters.read_errors, 0);
     if pressure {
@@ -285,15 +352,50 @@ print(json.dumps(result), flush=True)
         assert_eq!(counters.limit_suppressed, 0);
     }
     sizes.dedup();
+    let distinct_file_keys = if let Some(expected_uuid) = expected_filesystem_uuid {
+        let scope = FileIdentityScope {
+            boot_id: fs::read_to_string("/proc/sys/kernel/random/boot_id")
+                .unwrap()
+                .trim()
+                .parse()
+                .unwrap(),
+            session_id: Uuid::new_v4(),
+        };
+        let mut all = HashSet::new();
+        let mut aliases = HashSet::new();
+        for record in &records {
+            assert_eq!(record.version, 2);
+            assert_eq!(Uuid::from_bytes(record.filesystem_uuid), expected_uuid);
+            let key = ext4_file_key(scope, *record).unwrap();
+            all.insert(key);
+            if record.inode == inode {
+                aliases.insert(key);
+            }
+        }
+        assert_eq!(
+            aliases.len(),
+            1,
+            "rename/hardlink must not inflate file count"
+        );
+        assert_eq!(
+            all.len(),
+            2,
+            "separate controlled file must remain distinct"
+        );
+        Some(all.len())
+    } else {
+        None
+    };
     println!(
         "{}",
         serde_json::json!({
-            "proof": if pressure { "file_write_admission_limit" } else { "synchronous_write_feasibility" },
+            "proof": if pressure { "file_write_admission_limit" } else if identity { "ext4_file_identity" } else { "synchronous_write_feasibility" },
             "native_verified": true,
             "captured_records": records.len(), "written_bytes": sizes,
             "reported_ring_lost": counters.ring_lost, "read_errors": counters.read_errors,
             "limit_suppressed": counters.limit_suppressed, "selected": counters.selected,
-            "oracle_cases": if pressure { 0 } else { 7 },
+            "oracle_cases": if pressure || identity { 0 } else { 7 },
+            "distinct_file_keys": distinct_file_keys,
             "application_uid": unsafe { libc::getuid() }, "capabilities_dropped": true,
             "oracle_source_matches_embedded": true,
             "not_ransomware_detection": true

@@ -1,5 +1,25 @@
 # Progress
 
+## Session-bound ext4-driver file identity — 2026-11-12
+
+Dormant backend v2 appends checked filesystem UUID/driver metadata; exact v1 replay
+remains supported without fabricated identity. New internal adapter refuses
+Btrfs/other drivers, missing UUID/generation and absent boot/session scope. Review
+caught shared ext2/ext3/ext4 magic; regression reproduced and fixed by checking
+the actual kernel driver name, not magic alone. No agent/permission/Event change.
+
+Native fresh Ubuntu6.8/ext4 overlay: four actual writes across rename/hardlink and
+a separate file give exactly two keys; aliases retain one key. Captured UUID
+matches independent findmnt/blkid. Basic and1100write admission modes rerun with
+same final executable, zero reported ring/read errors. Whole helper58passed/1
+unrelated native ignored; Python oracle3/3, Clippy/fmt/whitespace pass.
+VM capabilities removed and VM stopped. Details/hashes/boundaries:
+`docs/validation/2026-11-12-ext4-file-identity.md`.
+
+Still missing: directory scope, Btrfs identity, production protocol/journal/agent
+integration and actual ransomware predicates/scoring. No native inode-reuse,
+mount-race or multi-writer proof; session keys are not durable response targets.
+
 ## File-write native feasibility — 2026-11-12
 
 Actual dormant backend verifier/load/attach passed in the owned Ubuntu6.8/ext4 VM.
