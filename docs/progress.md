@@ -1,5 +1,27 @@
 # Progress
 
+## File-write native feasibility — 2026-11-12
+
+Actual dormant backend verifier/load/attach passed in the owned Ubuntu6.8/ext4 VM.
+Final standalone proof captures exactly write8/pwrite4 for the seven-operation
+oracle; a second mode performs1100 one-byte writes and produces1024 records with
+explicit admission suppression. Selected1101/suppressed77 include the stdout
+pipe call, not77 proven missed file writes. Both report ring_lost0/read_errors0.
+Proof runs UID/EUID1000, confirms capabilities cleared and NoNewPrivs before GO;
+no host BPF program or daily endpoint activation. New private overlay,768MiB guest,
+1GiB cgroup ceiling; file capabilities removed after tests and VM shut down.
+
+Whole helper/all-target suite53passed/1 existing native ignored; Clippy/fmt and
+Python oracle3/3 pass. Source review's import-trust/deadline/child-reaping findings
+were addressed and both native modes rerun on the exact final executable.
+See `docs/validation/2026-11-12-file-write-native-feasibility.md` for hashes,
+failures, reproduction and boundaries. This supersedes the previous no-native
+checkpoint ONLY for basic synchronous writes and sequential admission. No new
+ransomware rule, production protocol/journal integration or coverage claim.
+Other concurrency/fault/filesystem/identity/consent gates remain open.
+Lab-only debt: post-shutdown qcow2 check exited3 with48 leaked allocation clusters
+(~3MiB), check-errors0; no repair or backing-image mutation. Not counted as a pass.
+
 ## Successful file-write backend — 2026-11-12, dormant library slice
 
 Added CO-RE `fexit/vfs_write` object and Rust `FileWriteCollector`, not registered
