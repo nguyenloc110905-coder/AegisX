@@ -11,6 +11,8 @@ fn main() {
     println!("cargo:rerun-if-changed=bpf/process_exec_provenance.h");
     println!("cargo:rerun-if-changed=bpf/credential_changes.bpf.c");
     println!("cargo:rerun-if-changed=bpf/credential_changes.h");
+    println!("cargo:rerun-if-changed=bpf/file_writes.bpf.c");
+    println!("cargo:rerun-if-changed=bpf/file_writes.h");
     println!("cargo:rerun-if-changed=/sys/kernel/btf/vmlinux");
     println!("cargo:rerun-if-env-changed=AEGISX_BPFTOOL");
     println!("cargo:rerun-if-env-changed=AEGISX_CLANG");
@@ -71,4 +73,16 @@ fn main() {
     builder
         .build()
         .expect("could not compile credential CO-RE BPF object");
+
+    let mut writes = libbpf_cargo::SkeletonBuilder::new();
+    writes
+        .source("bpf/file_writes.bpf.c")
+        .obj(output_dir.join("file_writes.bpf.o"))
+        .clang_args([format!("-I{}", output_dir.display()), "-Ibpf".to_owned()]);
+    if let Some(clang) = env::var_os("AEGISX_CLANG") {
+        writes.clang(clang);
+    }
+    writes
+        .build()
+        .expect("could not compile file-write BPF object");
 }

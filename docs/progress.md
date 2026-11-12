@@ -1,5 +1,32 @@
 # Progress
 
+## Successful file-write backend — 2026-11-12, dormant library slice
+
+Added CO-RE `fexit/vfs_write` object and Rust `FileWriteCollector`, not registered
+in helper main/protocol/agent. Exact explicit host TGID plus kernel leader start
+scope; worker task identity separate. Emits only positive completed regular-file
+write metadata, at most 1024 admission attempts per lifetime with 1MiB ring and
+bounded consumption. Counters expose selected calls, production, ring loss,
+checked-read errors and limit suppression. Nonregular successful scoped calls
+also consume admission budget; saturation is incomplete coverage, not safety.
+No content/path capture, kernel-to-stat identity assumption, new Event, database,
+score, policy, privilege or runtime change. No ransomware detection delivered.
+
+Verification: full helper suite 50 passed / 1 existing native test ignored;
+new seven tests cover ABI, explicit byte decoding, positive/invalid metadata,
+exact incarnation scope, invalid scope before privileged load and impossible
+device components. Cargo fmt and all-target Clippy with warnings denied pass.
+Standalone file oracle 3/3 passes. Independent read-only source review found no
+Critical/Important issues for this dormant scope; its device-bound Minor was
+fixed with a RED-to-GREEN test.
+
+Remaining verification gap: tests do not execute the new BPF admission, callbacks,
+loss or sticky-fatal paths in kernel context. No native verifier/load/attach,
+actual syscall attribution, concurrent limit/loss, thread/exec behavior or teardown
+under load was verified. Those require the owned-VM gate and oracle comparison
+before production integration. writev/mmap/rename/truncate remain unsupported.
+API/agent/PostgreSQL tests were not rerun for this isolated helper-library slice.
+
 ## File-operation oracle — 2026-11-12, isolated research branch
 
 Added `labs/file-operation-oracle`: a fixed, standard-library, metadata-reporting
