@@ -1,5 +1,21 @@
 # Progress
 
+## File-operation oracle — 2026-11-12, isolated research branch
+
+Added `labs/file-operation-oracle`: a fixed, standard-library, metadata-reporting
+fixture for future collector acceptance. Real write/pwrite/writev, rejected write,
+rename, truncate and mmap affect only a newly created private temporary file;
+the invocation accepts no target path and removes its scratch directory.
+No product collector, schema, privilege, score, policy or runtime change.
+The report explicitly sets `collector_verified=false`; this is not ransomware
+detection coverage. Remaining gates: hook feasibility, bounded scope/identity,
+native capture comparison, benign bulk controls and detection/scoring design.
+
+TDD: three expected assertion failures with the unimplemented fixture, then
+three passing standalone tests. Ruff check/format and strict mypy cover the
+fixture and its tests. No API/agent/PostgreSQL suite or VM acceptance is claimed
+by this isolated lab change.
+
 ## Zero-link execution — final single-rule integration, 2026-11-06
 
 Closed one previously accepted detection slice before human-confirmed CLI response work.
