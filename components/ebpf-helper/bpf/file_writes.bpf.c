@@ -39,6 +39,10 @@ int BPF_PROG(aegisx_file_write_return, struct file *file,
     struct task_struct *task, *leader = NULL;
     struct inode *inode = NULL;
     struct super_block *super = NULL;
+    struct file_system_type *driver = NULL;
+    const char *driver_name = NULL;
+    char name[6] = {};
+    long name_size;
     struct aegisx_file_write value = {};
     struct aegisx_file_write *event;
     __u64 *selected;
@@ -77,12 +81,23 @@ int BPF_PROG(aegisx_file_write_return, struct file *file,
         BPF_CORE_READ_INTO(&ino, inode, i_ino) ||
         BPF_CORE_READ_INTO(&value.inode_generation, inode, i_generation) ||
         BPF_CORE_READ_INTO(&dev, super, s_dev) ||
+        BPF_CORE_READ_INTO(&value.filesystem_uuid, super, s_uuid.b) ||
+        BPF_CORE_READ_INTO(&driver, super, s_type) || !driver ||
+        BPF_CORE_READ_INTO(&driver_name, driver, name) || !driver_name ||
         BPF_CORE_READ_INTO(&magic, super, s_magic)) {
         count(3);
         return 0;
     }
     if ((mode & 0170000) != 0100000)
         return 0;
+    name_size = bpf_probe_read_kernel_str(name, sizeof(name), driver_name);
+    if (name_size < 0) {
+        count(3);
+        return 0;
+    }
+    /* Six bytes distinguish exact "ext4" from longer/truncated lookalikes. */
+    value.filesystem_driver = name_size == 5 && name[0] == 'e' &&
+        name[1] == 'x' && name[2] == 't' && name[3] == '4' && name[4] == 0 ? 1 : 2;
     value.observed_ns = bpf_ktime_get_boot_ns();
     value.written_bytes = returned;
     value.inode = ino;
@@ -92,7 +107,7 @@ int BPF_PROG(aegisx_file_write_return, struct file *file,
     value.dev_major = dev >> 20;
     value.dev_minor = dev & ((1U << 20) - 1);
     value.file_type = mode & 0170000;
-    value.version = 1;
+    value.version = 2;
     event = bpf_ringbuf_reserve(&file_write_events, sizeof(value), 0);
     if (!event) {
         count(2);

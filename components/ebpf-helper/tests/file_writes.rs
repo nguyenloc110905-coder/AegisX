@@ -16,14 +16,23 @@ fn valid() -> FileWriteRecord {
         file_type: 0o100000,
         version: 1,
         reserved: 0,
+        filesystem_uuid: [0; 16],
+        filesystem_driver: 0,
+        identity_reserved: 0,
     }
 }
 
 #[test]
 fn positive_completed_write_accepts_worker_threads_and_exact_abi() {
-    assert_eq!(std::mem::size_of::<FileWriteRecord>(), 80);
+    assert_eq!(std::mem::size_of::<FileWriteRecord>(), 104);
     assert_eq!(std::mem::offset_of!(FileWriteRecord, tgid), 48);
     assert_eq!(std::mem::offset_of!(FileWriteRecord, version), 72);
+    assert_eq!(std::mem::offset_of!(FileWriteRecord, filesystem_uuid), 80);
+    assert_eq!(std::mem::offset_of!(FileWriteRecord, filesystem_driver), 96);
+    assert_eq!(
+        std::mem::offset_of!(FileWriteRecord, identity_reserved),
+        100
+    );
     assert!(valid().validate().is_ok());
 }
 
@@ -43,6 +52,8 @@ fn decoder_preserves_hand_encoded_bytes_without_alignment_assumptions() {
     assert_eq!(decoded.tid, 43);
     assert_eq!(decoded.inode, 123);
     assert_eq!(decoded.filesystem_magic, 0xef53);
+    assert_eq!(decoded.filesystem_uuid, [0; 16]);
+    assert_eq!(decoded.filesystem_driver, 0);
     for length in [0, 79, 81] {
         assert!(FileWriteRecord::from_ne_bytes(&vec![0; length]).is_err());
     }
@@ -89,11 +100,57 @@ fn empty_error_shaped_or_incomplete_evidence_is_rejected() {
             file_type: 0o040000,
             ..r
         },
-        FileWriteRecord { version: 2, ..r },
+        FileWriteRecord { version: 3, ..r },
+        FileWriteRecord {
+            version: 2,
+            filesystem_driver: 3,
+            ..r
+        },
+        FileWriteRecord {
+            version: 2,
+            identity_reserved: 1,
+            ..r
+        },
+        FileWriteRecord {
+            filesystem_driver: 1,
+            ..r
+        },
         FileWriteRecord { reserved: 1, ..r },
     ] {
         assert_eq!(bad.validate(), Err(FileWriteError::Malformed));
     }
+}
+
+#[test]
+fn v2_decoder_requires_exact_extension_and_preserves_uuid_without_rewriting_v1() {
+    let mut prefix = Vec::new();
+    for value in [400_u64, 100, 200, 8, 123, 0xef53] {
+        prefix.extend(value.to_ne_bytes());
+    }
+    for value in [42_u32, 43, 8, 1, 7, 0o100000, 2, 0] {
+        prefix.extend(value.to_ne_bytes());
+    }
+    let mut bytes = prefix.clone();
+    bytes.extend([1_u8; 16]);
+    bytes.extend(1_u32.to_ne_bytes());
+    bytes.extend(0_u32.to_ne_bytes());
+    let record = FileWriteRecord::from_ne_bytes(&bytes).unwrap();
+    assert_eq!(record.filesystem_uuid, [1; 16]);
+    assert_eq!(record.version, 2);
+    assert!(FileWriteRecord::from_ne_bytes(&prefix).is_err());
+    bytes[72..76].copy_from_slice(&1_u32.to_ne_bytes());
+    assert!(FileWriteRecord::from_ne_bytes(&bytes).is_err());
+    for size in [95, 96, 97, 103, 105] {
+        assert!(FileWriteRecord::from_ne_bytes(&vec![0; size]).is_err());
+    }
+    assert!(
+        FileWriteRecord {
+            filesystem_uuid: [1; 16],
+            ..valid()
+        }
+        .validate()
+        .is_err()
+    );
 }
 
 #[test]

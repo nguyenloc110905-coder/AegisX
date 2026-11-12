@@ -24,7 +24,10 @@ struct aegisx_file_write {
     __u32 file_type;
     __u32 version;
     __u32 reserved;
+    __u8 filesystem_uuid[16];
+    __u32 filesystem_driver; /* 0 unknown, 1 ext4 driver, 2 other driver */
+    __u32 identity_reserved;
 };
 
-_Static_assert(sizeof(struct aegisx_file_write) == 80, "file-write ABI");
+_Static_assert(sizeof(struct aegisx_file_write) == 104, "file-write v2 ABI");
 #endif

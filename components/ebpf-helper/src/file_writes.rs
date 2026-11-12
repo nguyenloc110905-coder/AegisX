@@ -28,6 +28,9 @@ pub struct FileWriteRecord {
     pub file_type: u32,
     pub version: u32,
     pub reserved: u32,
+    pub filesystem_uuid: [u8; 16],
+    pub filesystem_driver: u32,
+    pub identity_reserved: u32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -211,7 +214,11 @@ impl FileWriteCollector {
 
 impl FileWriteRecord {
     pub fn validate(self) -> Result<(), FileWriteError> {
-        if self.version != 1
+        if !matches!(self.version, 1 | 2)
+            || (self.version == 1 && self.filesystem_uuid != [0; 16])
+            || self.filesystem_driver > 2
+            || (self.version == 1 && self.filesystem_driver != 0)
+            || self.identity_reserved != 0
             || self.reserved != 0
             || self.dev_major >= 1 << 12
             || self.dev_minor >= 1 << 20
@@ -235,9 +242,14 @@ impl FileWriteRecord {
     }
 
     pub fn from_ne_bytes(data: &[u8]) -> Result<Self, FileWriteError> {
-        let data: &[u8; 80] = data.try_into().map_err(|_| FileWriteError::Malformed)?;
+        if !matches!(data.len(), 80 | 104) {
+            return Err(FileWriteError::Malformed);
+        }
         let u64_at = |i| u64::from_ne_bytes(data[i..i + 8].try_into().unwrap());
         let u32_at = |i| u32::from_ne_bytes(data[i..i + 4].try_into().unwrap());
+        if !matches!((data.len(), u32_at(72)), (80, 1) | (104, 2)) {
+            return Err(FileWriteError::Malformed);
+        }
         let record = Self {
             observed_ns: u64_at(0),
             leader_start_ns: u64_at(8),
@@ -253,6 +265,13 @@ impl FileWriteRecord {
             file_type: u32_at(68),
             version: u32_at(72),
             reserved: u32_at(76),
+            filesystem_uuid: if data.len() == 104 {
+                data[80..96].try_into().unwrap()
+            } else {
+                [0; 16]
+            },
+            filesystem_driver: if data.len() == 104 { u32_at(96) } else { 0 },
+            identity_reserved: if data.len() == 104 { u32_at(100) } else { 0 },
         };
         record.validate()?;
         Ok(record)
