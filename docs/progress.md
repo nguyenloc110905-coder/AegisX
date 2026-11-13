@@ -13,6 +13,10 @@
   non-UTF-8 names, missing/file targets, ancestor/final symlinks, replacement and
   removal. Unit checks cover incomplete statx metadata and O_PATH/CLOEXEC flags.
   Current full helper run: 68 passed, 1 existing native test ignored.
+- Clippy all-targets with warnings denied, fmt and whitespace passed. Fresh
+  read-only review independently reran the full helper suite and found no
+  concrete findings. Also reran all 8 filesystem tests on Btrfs: 8/8 passed;
+  this does NOT prove kernel file identity or collector scope on Btrfs.
 - Upstream Linux 6.8 `bpf_d_path` allowlist excludes the existing vfs_write hook;
   source review is not a new native verifier test. No VM boot, host BPF attach,
   runtime activation, Event ABI, agent, API, score or rule change in this slice.
@@ -21,6 +25,7 @@
   loss/unknown handling and native controls. Ransomware detection and Btrfs file
   identity remain unimplemented. This slice alone cannot reduce collected writes.
 - Design/plan: `docs/superpowers/{specs/2026-11-13-directory-anchor-design.md,plans/2026-11-13-directory-anchor.md}`.
+- Evidence and review boundaries: `docs/validation/2026-11-13-directory-anchor.md`.
 
 ## Session-bound ext4-driver file identity — 2026-11-12
 

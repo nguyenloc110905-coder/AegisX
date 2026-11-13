@@ -34,10 +34,10 @@
 `verify_location(&self) -> Result<(), DirectoryScopeError>`.
 Metadata contains userspace `dev_major`, `dev_minor`, `inode`, `mount_id`.
 
-- [ ] Write real-filesystem tests for clean selection, malformed paths, every-component symlink rejection, non-directory/missing targets, raw byte names, pinned replacement/removal and private descriptor lifecycle/flags.
-- [ ] Run focused tests and observe missing-feature RED; for each follow-up behavior keep a separate RED→GREEN cycle.
-- [ ] Implement Linux syscall resolution and checked metadata, then point-in-time verification with no path rebinding.
-- [ ] Run `cargo test --offline -j1 --manifest-path components/ebpf-helper/Cargo.toml --all-targets`; expected all non-native tests pass with the existing native ignored test unchanged.
-- [ ] Run Clippy all-targets `-- -D warnings`, fmt check and `git diff --check`; expected exit 0.
-- [ ] Fresh code review of this slice; fix Important/Critical findings with regression RED→GREEN and rerun suite. Report deferred findings and untested native gates.
-- [ ] Update progress and commit only scoped files; leave main and remote unchanged.
+- [x] Write real-filesystem tests for clean selection, malformed paths, every-component symlink rejection, non-directory/missing targets, raw byte names, pinned replacement/removal and private descriptor lifecycle/flags.
+- [x] Run focused tests and observe missing-feature RED; for each follow-up behavior keep a separate RED→GREEN cycle.
+- [x] Implement Linux syscall resolution and checked metadata, then point-in-time verification with no path rebinding.
+- [x] Run `cargo test --offline -j1 --manifest-path components/ebpf-helper/Cargo.toml --all-targets`; expected all non-native tests pass with the existing native ignored test unchanged.
+- [x] Run Clippy all-targets `-- -D warnings`, fmt check and `git diff --check`; expected exit 0.
+- [x] Fresh code review of this slice; fix Important/Critical findings with regression RED→GREEN and rerun suite. Report deferred findings and untested native gates.
+- [x] Update progress and commit only scoped files; leave main and remote unchanged.
