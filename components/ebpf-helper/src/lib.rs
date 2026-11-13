@@ -1,6 +1,7 @@
 pub mod bpf;
 pub mod credentials;
 pub mod file_identity;
+pub mod file_scope;
 pub mod file_writes;
 pub mod probe;
 pub mod protocol;

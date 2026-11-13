@@ -1,5 +1,27 @@
 # Progress
 
+## Directory selection anchor — 2026-11-13, dormant selection half only
+
+- Added `file_scope::PinnedDirectory`: clean absolute Unix paths, pinned O_PATH
+  directory, all-component symlink rejection using openat2, no weak fallback,
+  root selection rejected, private CLOEXEC descriptor owned by RAII.
+- Checked statx metadata includes userspace device/inode/mount ID. It is NOT a
+  kernel-superblock file key or Btrfs identity adapter. Location verification
+  rejects removal/replacement/symlink substitution without rebinding the handle.
+  Verification is a point-in-time observation, not a rename/namespace lock.
+- Real filesystem tests exercise normal selection, malformed/oversized paths,
+  non-UTF-8 names, missing/file targets, ancestor/final symlinks, replacement and
+  removal. Unit checks cover incomplete statx metadata and O_PATH/CLOEXEC flags.
+  Current full helper run: 68 passed, 1 existing native test ignored.
+- Upstream Linux 6.8 `bpf_d_path` allowlist excludes the existing vfs_write hook;
+  source review is not a new native verifier test. No VM boot, host BPF attach,
+  runtime activation, Event ABI, agent, API, score or rule change in this slice.
+- Directory membership of successful writes is still NOT implemented. Next gate:
+  allowed-hook path capture + exact successful-operation association with bounded
+  loss/unknown handling and native controls. Ransomware detection and Btrfs file
+  identity remain unimplemented. This slice alone cannot reduce collected writes.
+- Design/plan: `docs/superpowers/{specs/2026-11-13-directory-anchor-design.md,plans/2026-11-13-directory-anchor.md}`.
+
 ## Session-bound ext4-driver file identity — 2026-11-12
 
 Dormant backend v2 appends checked filesystem UUID/driver metadata; exact v1 replay
