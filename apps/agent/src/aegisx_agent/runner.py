@@ -81,6 +81,13 @@ def _flatten(observations: Observation | list[Observation]) -> Iterable[Observat
     return observations if isinstance(observations, list) else [observations]
 
 
+def _acknowledge_command_observations(collectors: list[Collector]) -> None:
+    for collector in collectors:
+        acknowledge = getattr(collector, "acknowledge_command_line_observations", None)
+        if callable(acknowledge):
+            acknowledge()
+
+
 async def collect_once(
     settings: AgentSettings,
     client: TelemetryClient | None = None,
@@ -111,6 +118,7 @@ async def collect_once(
                     max_processes=settings.max_processes,
                     state_path=settings.state_directory / "process-state.json",
                     emit_resource_usage=settings.emit_process_resource_usage,
+                    emit_command_line_observations=True,
                 ),
                 NetworkCollector(
                     max_connections=settings.max_network_connections,
@@ -125,6 +133,7 @@ async def collect_once(
             ]
             try:
                 evicted = await outbox.enqueue(events)
+                _acknowledge_command_observations(resolved_collectors)
             except LocalStoreError:
                 return RunResult(
                     accepted=0,

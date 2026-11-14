@@ -40,6 +40,7 @@ from aegisx_agent.realtime.source import RealtimeProcessSource
 from aegisx_agent.runner import (
     RunResult,
     TelemetryClient,
+    _acknowledge_command_observations,
     _deliver_batch,
     _device_profile,
     _flatten,
@@ -196,6 +197,7 @@ async def run_agent_service(
         max_processes=settings.max_processes,
         state_path=settings.state_directory / "process-state.json",
         emit_resource_usage=settings.emit_process_resource_usage,
+        emit_command_line_observations=True,
     )
     polling_collectors: list[Collector] = [
         SystemCollector(),
@@ -226,6 +228,7 @@ async def run_agent_service(
         events = await asyncio.to_thread(collect_events)
         try:
             evicted_since_delivery += await outbox.enqueue_batch(events)
+            await asyncio.to_thread(_acknowledge_command_observations, polling_collectors)
             await outbox.flush_coverage(coverage_reporter)
             capture_degraded = False
         except LocalStoreError:
@@ -321,6 +324,8 @@ async def run_agent_service(
             clock_anchor=anchor,
             heartbeat_seconds=settings.ebpf_heartbeat_seconds,
             restart_max_seconds=settings.realtime_restart_max_seconds,
+            command_line_state_path=settings.state_directory / "process-state-commands.json",
+            max_command_observations=settings.max_processes,
         )
         coordinator_run = coordinator.run
 

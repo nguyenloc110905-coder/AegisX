@@ -3,11 +3,13 @@ import time
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, replace
 from enum import StrEnum
+from pathlib import Path
 from typing import Any, Protocol
 from uuid import UUID
 
 import structlog
 
+from aegisx_agent.command_line_observations import CommandLineObservationTracker
 from aegisx_agent.events import NormalizedEvent, normalize_observation
 from aegisx_agent.local_store import LocalStoreError
 from aegisx_agent.local_types import CoverageGapCategory, RecoveryMode
@@ -134,6 +136,8 @@ class ProcessTelemetryCoordinator:
         restart_max_seconds: float = 300,
         reconciliation_heartbeats: int = 6,
         shutdown_timeout_seconds: float = 5,
+        command_line_state_path: Path | None = None,
+        max_command_observations: int = 40,
     ) -> None:
         if not external_device_id:
             raise ValueError("external_device_id must not be empty")
@@ -166,6 +170,9 @@ class ProcessTelemetryCoordinator:
         self._provenance_status: ProvenanceCoverageStatus | None = None
         self._credential_recovered = False
         self._pending_credential: NormalizedEvent | None = None
+        self._command_tracker = CommandLineObservationTracker(
+            state_path=command_line_state_path, max_events=max_command_observations
+        )
 
     @property
     def status(self) -> CoordinatorStatus:
@@ -349,6 +356,7 @@ class ProcessTelemetryCoordinator:
                     return
                 if snapshot_task in done:
                     snapshot = snapshot_task.result()
+                    await self._journal_command_line_snapshot(snapshot)
                     if not snapshot.complete:
                         raise _CoverageFailureError(
                             CoverageGapCategory.REALTIME_START_FAILURE,
@@ -411,7 +419,14 @@ class ProcessTelemetryCoordinator:
 
     async def _collect_reconciliation_snapshot(self) -> tuple[ProcessSnapshot, int]:
         snapshot = await self._snapshot_provider()
+        await self._journal_command_line_snapshot(snapshot)
         return snapshot, time.clock_gettime_ns(time.CLOCK_BOOTTIME)
+
+    async def _journal_command_line_snapshot(self, snapshot: ProcessSnapshot) -> None:
+        observations = self._command_tracker.observe(snapshot)
+        if observations:
+            await self._store.enqueue_batch([normalize_observation(item) for item in observations])
+            self._command_tracker.acknowledge(observations)
 
     async def _process_message(
         self,
@@ -602,6 +617,7 @@ class ProcessTelemetryCoordinator:
     async def _run_fallback_until_retry(self, stop_event: asyncio.Event) -> None:
         self._status = CoordinatorStatus(RealtimeState.POLLING_BASELINE)
         snapshot = await self._snapshot_provider()
+        await self._journal_command_line_snapshot(snapshot)
         if snapshot.complete:
             self._reconciler.establish_baseline(snapshot)
         self._status = CoordinatorStatus(RealtimeState.POLLING_FALLBACK)
@@ -612,6 +628,7 @@ class ProcessTelemetryCoordinator:
         except TimeoutError:
             pass
         snapshot = await self._snapshot_provider()
+        await self._journal_command_line_snapshot(snapshot)
         events = [normalize_observation(item) for item in self._reconciler.observe(snapshot)]
         if events:
             await self._store.enqueue_batch(events)

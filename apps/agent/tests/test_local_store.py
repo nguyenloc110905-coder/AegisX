@@ -284,7 +284,7 @@ def test_data_status_contains_counts_and_no_raw_payload(tmp_path: Path) -> None:
 
     status = store.data_status()
 
-    assert status.policy_version == 3
+    assert status.policy_version == 4
     assert status.schema_version == 3
     assert status.event_count == 2
     assert status.pending_count == 0

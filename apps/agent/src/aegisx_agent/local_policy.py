@@ -6,7 +6,7 @@ from typing import Final
 from aegisx_agent.events import NormalizedEvent
 from aegisx_agent.local_types import DeliveryState, EventPriority
 
-LOCAL_POLICY_VERSION: Final = 3
+LOCAL_POLICY_VERSION: Final = 4
 
 EVENT_PRIORITIES: Final = {
     "process.resource_usage": EventPriority.BULK,
@@ -34,6 +34,8 @@ RETENTION_BY_PRIORITY: Final = {
 
 
 def classify_event(event_type: str, source: str) -> EventPriority:
+    if event_type == "process.command_line_observed" and source == "process_snapshot":
+        return EventPriority.BULK
     if event_type == "process.credentials_changed" and source == "process_ebpf_credentials":
         return EventPriority.SECURITY
     if source == "process_ebpf" and event_type in REALTIME_PROCESS_EVENT_TYPES:

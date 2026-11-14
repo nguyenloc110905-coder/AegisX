@@ -71,6 +71,32 @@ class ProcessExitedData(KernelIdentityData):
     _aware_started_at = field_validator("started_at")(_require_aware)
 
 
+class ProcessCommandLineObservedData(ProcessStartedData):
+    pid: int = Field(gt=0, strict=True)
+    ppid: int = Field(ge=0, strict=True)
+    name: str = Field(min_length=1, max_length=256, strict=True)
+    executable: str | None = Field(default=None, max_length=4096, strict=True)
+    user: str | None = Field(default=None, max_length=256, strict=True)
+    command_line: list[Annotated[str, Field(strict=True)]] = Field(
+        default_factory=list, max_length=64, strict=True
+    )
+    command_line_complete: bool = Field(strict=True)
+
+    @field_validator("started_at", mode="before")
+    @classmethod
+    def require_snapshot_start_timestamp(cls, value: object) -> object:
+        if not isinstance(value, (str, datetime)):
+            raise ValueError("snapshot start time requires a textual or typed timestamp")
+        return value
+
+    @field_validator("command_line")
+    @classmethod
+    def require_bounded_command_line(cls, value: list[str]) -> list[str]:
+        if sum(len(argument) for argument in value) > 4096:
+            raise ValueError("snapshot command line exceeds 4096 characters")
+        return value
+
+
 class ProcessExecObservedData(KernelIdentityData):
     pid: int = Field(gt=0)
     ppid: int = Field(ge=0)
@@ -229,6 +255,18 @@ class ProcessExecObservedEvent(EventEnvelope):
         return self
 
 
+class ProcessCommandLineObservedEvent(EventEnvelope):
+    event_type: Literal["process.command_line_observed"]
+    source: Literal["process_snapshot"]
+    data: ProcessCommandLineObservedData
+
+    @model_validator(mode="after")
+    def reject_kernel_identity(self) -> Self:
+        if self.data.has_kernel_identity:
+            raise ValueError("snapshot command evidence cannot claim kernel identity")
+        return self
+
+
 class ProcessExitedEvent(EventEnvelope):
     event_type: Literal["process.exited"]
     data: ProcessExitedData
@@ -333,6 +371,7 @@ class NetworkConnectionTransitionEvent(EventEnvelope):
 
 TelemetryEvent = Annotated[
     ProcessStartedEvent
+    | ProcessCommandLineObservedEvent
     | ProcessExecObservedEvent
     | ProcessExitedEvent
     | ProcessCredentialsChangedEvent

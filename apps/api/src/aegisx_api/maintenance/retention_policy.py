@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
 
-RETENTION_POLICY_VERSION: Final = 3
+RETENTION_POLICY_VERSION: Final = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +28,7 @@ RETENTION_RULES: Final = (
     RetentionRule("system.status", timedelta(days=7)),
     RetentionRule("process.started", timedelta(hours=24), "process_ebpf"),
     RetentionRule("process.exec_observed", timedelta(hours=24), "process_ebpf"),
+    RetentionRule("process.command_line_observed", timedelta(hours=24), "process_snapshot"),
     RetentionRule("process.exited", timedelta(hours=24), "process_ebpf"),
     RetentionRule("process.started", timedelta(days=30), "process_collector"),
     RetentionRule("process.exited", timedelta(days=30), "process_collector"),

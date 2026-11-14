@@ -15,6 +15,7 @@ class PollingProcess:
     executable: str | None
     user: str | None
     command_line: tuple[str, ...]
+    command_line_complete: bool = False
 
     def __post_init__(self) -> None:
         if self.pid <= 0 or self.create_time < 0:

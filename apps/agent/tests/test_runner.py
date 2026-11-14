@@ -3,6 +3,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from test_process_collector import FakeProcess, iterator, process_info
 
 from aegisx_agent.api_client import DeviceProfile, IngestionResult, PermanentDeliveryError
 from aegisx_agent.config import AgentSettings
@@ -260,6 +261,7 @@ async def test_collect_once_propagates_observation_settings_to_default_collector
             "max_processes": 40,
             "state_path": tmp_path / "process-state.json",
             "emit_resource_usage": True,
+            "emit_command_line_observations": True,
         },
         "network": {
             "max_connections": 200,
@@ -267,3 +269,35 @@ async def test_collect_once_propagates_observation_settings_to_default_collector
             "emit_observations": True,
         },
     }
+
+
+@pytest.mark.asyncio
+async def test_collect_once_acknowledges_command_fingerprint_only_after_journaling(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from aegisx_agent.collectors.process import ProcessCollector
+    from aegisx_agent.local_store import LocalStoreError
+    from aegisx_agent.outbox import AsyncLocalTelemetryStore
+
+    settings = AgentSettings(_env_file=None, state_directory=tmp_path, api_url="http://test")
+    collector = ProcessCollector(
+        process_iter=iterator([FakeProcess(process_info(42))]),
+        state_path=tmp_path / "process-state.json",
+        emit_command_line_observations=True,
+    )
+    client = FakeClient()
+    original = AsyncLocalTelemetryStore.enqueue
+
+    async def failed_enqueue(self, events):
+        raise LocalStoreError("test append failure")
+
+    monkeypatch.setattr(AsyncLocalTelemetryStore, "enqueue", failed_enqueue)
+    failed = await collect_once(settings, client=client, collectors=[collector])
+    assert failed.coverage_status == "degraded"
+    assert not (tmp_path / "process-state-commands.json").exists()
+    monkeypatch.setattr(AsyncLocalTelemetryStore, "enqueue", original)
+    retried = await collect_once(settings, client=client, collectors=[collector])
+    assert retried.accepted == 1
+    unchanged = await collect_once(settings, client=client, collectors=[collector])
+    assert unchanged.accepted == 0

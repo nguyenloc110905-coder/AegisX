@@ -9,6 +9,7 @@ from typing import Any
 
 import psutil
 
+from aegisx_agent.command_line_observations import CommandLineObservationTracker
 from aegisx_agent.events import Observation
 from aegisx_agent.realtime.reconciliation import PollingProcess, ProcessSnapshot
 
@@ -50,6 +51,7 @@ class ProcessCollector:
         max_command_chars: int = 4096,
         state_path: Path | None = None,
         emit_resource_usage: bool = False,
+        emit_command_line_observations: bool = False,
     ) -> None:
         self._process_iter = process_iter
         self._max_processes = max_processes
@@ -58,11 +60,25 @@ class ProcessCollector:
         self._state_path = state_path
         self._emit_resource_usage = emit_resource_usage
         self._memory_state: dict[str, ProcessIdentity] | None = None
+        self._command_tracker = (
+            CommandLineObservationTracker(
+                max_events=max_processes,
+                state_path=(
+                    state_path.with_name(f"{state_path.stem}-commands.json")
+                    if state_path is not None
+                    else None
+                ),
+            )
+            if emit_command_line_observations
+            else None
+        )
+        self._pending_commands: tuple[Observation, ...] = ()
 
     def collect(self) -> list[Observation]:
         previous = self._load_state()
         current: dict[str, ProcessIdentity] = {}
         bounded_records: list[tuple[ProcessIdentity, dict[str, Any]]] = []
+        command_processes: list[PollingProcess] = []
         snapshot_complete = True
         try:
             processes = self._process_iter(attrs=PROCESS_ATTRIBUTES, ad_value=None)
@@ -73,6 +89,8 @@ class ProcessCollector:
                     current[identity.key] = identity
                     if len(bounded_records) < self._max_processes:
                         bounded_records.append((identity, info))
+                    if self._command_tracker is not None:
+                        command_processes.append(self._polling_process(identity, info))
                 except (
                     KeyError,
                     TypeError,
@@ -91,6 +109,12 @@ class ProcessCollector:
                 observations.append(self._started_observation(identity, info))
             if self._emit_resource_usage:
                 observations.append(self._resource_observation(identity.pid, info))
+
+        if self._command_tracker is not None:
+            self._pending_commands = self._command_tracker.observe(
+                ProcessSnapshot(tuple(command_processes), snapshot_complete)
+            )
+            observations.extend(self._pending_commands)
 
         if not snapshot_complete:
             return observations
@@ -120,17 +144,7 @@ class ProcessCollector:
                 try:
                     info = process.info
                     identity = self._identity(info)
-                    processes.append(
-                        PollingProcess(
-                            pid=identity.pid,
-                            create_time=identity.create_time,
-                            ppid=int(info.get("ppid") or 0),
-                            name=str(info.get("name") or "unknown"),
-                            executable=info.get("exe"),
-                            user=info.get("username"),
-                            command_line=tuple(self._bound_command_line(info.get("cmdline"))),
-                        )
-                    )
+                    processes.append(self._polling_process(identity, info))
                 except (
                     KeyError,
                     TypeError,
@@ -147,6 +161,30 @@ class ProcessCollector:
             complete=complete,
             polling_boot_time=polling_boot_time,
             clock_ticks=clock_ticks,
+        )
+
+    def acknowledge_command_line_observations(self) -> None:
+        if self._command_tracker is not None:
+            self._command_tracker.acknowledge(self._pending_commands)
+            self._pending_commands = ()
+
+    def _polling_process(self, identity: ProcessIdentity, info: dict[str, Any]) -> PollingProcess:
+        raw = info.get("cmdline")
+        bounded = self._bound_command_line(raw)
+        complete = (
+            isinstance(raw, (list, tuple))
+            and all(isinstance(argument, str) for argument in raw)
+            and list(raw) == bounded
+        )
+        return PollingProcess(
+            pid=identity.pid,
+            create_time=identity.create_time,
+            ppid=int(info.get("ppid") or 0),
+            name=str(info.get("name") or "unknown"),
+            executable=info.get("exe"),
+            user=info.get("username"),
+            command_line=tuple(bounded),
+            command_line_complete=complete,
         )
 
     @staticmethod

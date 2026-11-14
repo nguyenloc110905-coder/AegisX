@@ -25,7 +25,9 @@ def _event() -> NormalizedEvent:
 
 
 def test_local_policy_classifies_known_families_and_fails_closed() -> None:
-    assert LOCAL_POLICY_VERSION == 3
+    assert LOCAL_POLICY_VERSION == 4
+    assert classify_event("process.command_line_observed", "process_snapshot") is EventPriority.BULK
+    assert classify_event("process.command_line_observed", "unknown") is EventPriority.UNCLASSIFIED
     assert (
         classify_event("process.credentials_changed", "process_ebpf_credentials")
         is EventPriority.SECURITY
