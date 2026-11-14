@@ -1,5 +1,36 @@
 # Progress
 
+## Behavior Detection v2 — verified feature branch, 2026-11-14
+
+Implemented 14 new command-behavior rules, complete bounded snapshot command
+evidence, repeat-resistant dimension scoring and strong-command Incident promotion.
+New default registry has 20 rules. New policy is OPEN/UNDETERMINED and does not
+confirm malware or execute response. Existing eBPF lifecycle remains unchanged;
+new command matching is snapshot-based and can miss short-lived commands.
+
+Fresh full verification: API **854 passed/1 private-native-report skip**, including
+real PostgreSQL; agent **436 passed/5 native opt-in skips**; launcher **255 passed/1
+native installer skip**; safe fixture cleanup tests **3 passed**. API/agent Ruff
+check/format and strict mypy pass (69/32 source files); fixture Ruff/format pass.
+Alembic current/heads both0008, existing migrations upgrade cleanly; Compose config
+and Git whitespace checks pass. No schema migration or daily database cleanup.
+
+Native safe Bash/Python commands traversed real psutil collection, SQLite journal,
+HTTP and dedicated PostgreSQL: Incident **100/95**, benign sleep **0 matches**;
+unchanged second snapshot emits0. Both owned shell groups were cleaned up. Separate
+PostgreSQL tests verify replay idempotency and evidence surviving Incident failure.
+Independent review found/fixed stderr-only/quoted-FD redirect false positives,
+malformed dd controls and strict policy schema reuse; cache-write failure now
+preserves journal evidence and permits retry. No outstanding Critical/Important
+review findings. This verifies this bounded pack, not all malware families.
+
+Changes are on `feature/behavior-detection-v2` based on root branch
+`spike/dropper-file-write-host`/a65f3a8. Daily service/checkout are not replaced;
+Git integration awaits user choice. No push or automatic merge into main.
+
+[Rules, score formula, limits and safe demo](behavior-detection-v2.md).
+[Exact acceptance record](validation/2026-11-14-behavior-detection-v2.md).
+
 ## Readable detection feedback — source slice, 2026-11-09
 
 Default `status`/`watch`, `detections` and `show detection` now render bounded

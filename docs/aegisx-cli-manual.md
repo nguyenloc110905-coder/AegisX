@@ -3,6 +3,39 @@
 This is the operator manual for the current Linux development bundle. It runs AegisX from a source
 checkout; it is not yet a standalone signed endpoint package.
 
+## Rule pack mới: điểm 0–100 và Incident cần xử lý
+
+Phiên bản Behavior Detection v2 bổ sung14 rule, tổng20 rule mặc định. Điểm được
+dùng để ưu tiên xử lý:1–39 ngữ cảnh,40–69 cần xem,70–89 ưu tiên cao,90–100 khẩn.
+Điểm không tăng chỉ vì một hoạt động lặp nhiều lần. Tín hiệu mới đủ mạnh (>=80,
+đúng nguồn/đủ dữ liệu/đúng tham chiếu) tự tạo Incident OPEN/UNDETERMINED, có lệnh
+mở bằng chứng. Đây là hồ sơ cần xem, không tự đổi thành xác nhận mã độc hay chặn.
+
+```bash
+aegisx status
+aegisx detections --rule BASH_SOCKET_SHELL_V1 --limit 5
+aegisx detections --rule PYTHON_SOCKET_SHELL_V1 --limit 5
+aegisx incidents --status OPEN --limit 5
+aegisx show incident INCIDENT_UUID
+```
+
+Demo không phá máy, chạy bằng user thường trong checkout đã cập nhật:
+
+```bash
+python3 labs/safe-behaviors/high_priority.py bash --seconds 75
+python3 labs/safe-behaviors/high_priority.py python --seconds 75
+```
+
+Mẫu Bash dự kiến Incident100, Python95. Chúng mở socket thật chỉ trên127.0.0.1;
+đầu nhận không gửi byte/lệnh vào shell. Ctrl+C dọn nhóm tiến trình thử. Dùng PID
+và thời điểm script in ra để đối chiếu Event của Incident. Không chạy các command
+xóa/ghi đĩa thật để thử rule phá hoại. [Bảng14 rule, cách tính, điều kiện và giới
+hạn](behavior-detection-v2.md). Rule command mới đọc snapshot nên lệnh quá ngắn
+có thể bị bỏ sót; eBPF process lifecycle vẫn giữ realtime như trước.
+
+Các phần dưới mô tả những lát cắt trước đó; câu “sáu rule” là bộ cũ, không phải
+tổng registry hiện tại. Không cần cài thêm helper hay cấp quyền mới cho pack này.
+
 ## Đọc trạng thái và Detection bằng tiếng Việt
 
 ```bash

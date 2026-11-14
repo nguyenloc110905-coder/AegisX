@@ -1,5 +1,19 @@
 # Endpoint Agent
 
+## Command evidence extension (2026-11-14)
+
+Existing snapshots now produce bounded new/changed `process.command_line_observed`
+Events from `process_snapshot`, including first baseline observations. Only complete
+argv (64args/4096chars) is used by the14 new command rules. Fingerprints persist in
+a4096-entry hash-only cache, acknowledged after journal enqueue; a cache-write
+failure allows re-observation without losing journal evidence. Newest process
+incarnations are selected first under the existing cap. No extra snapshot scan,
+privilege or eBPF program. Standard run/collect-once and enhanced reconciliation
+use the same observation builder. Command matching can miss processes shorter
+than snapshot cadence, even when kernel lifecycle capture observes their exec.
+Exact source/type is BULK24h under local retention policy4. See
+[Behavior Detection v2](behavior-detection-v2.md).
+
 Status: realtime process telemetry foundation implemented and verified on supported Linux.
 
 ## Optional credential component (feature branch, default OFF)

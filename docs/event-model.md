@@ -46,6 +46,18 @@ journal. Server `ingested_at` and endpoint `recorded_at` independently drive the
 
 ## Process evidence
 
+`process.command_line_observed`, source `process_snapshot`, is a new/changed
+bounded argv observation from an existing process snapshot, including the first
+snapshot. It is not `process.started` or an eBPF exec claim. Identity is the
+polling `(device, pid, started_at)` incarnation. `command_line_complete` is required
+and true only when no argument/character truncation occurred. Rules require true;
+maximum64 arguments/4096characters. A bounded hash cache is acknowledged after
+journal persistence and survives restart. Incomplete enumeration does not invent
+exits. Exact source/type retention is BULK24hours under policy4; linked
+Candidate/Incident evidence keeps the existing protection rules. Original argv is
+sensitive evidence, not printed in normal match reasons. See
+[Behavior Detection v2](behavior-detection-v2.md).
+
 Polling source `process_collector` uses `(PID, create_time)` and complete consecutive snapshots:
 
 - `process.started`: an incarnation absent from the prior complete baseline is now present;

@@ -1,5 +1,17 @@
 # Correlation Engine
 
+## Strong command extension (2026-11-14)
+
+`STRONG_COMMAND_BEHAVIOR_V1` additionally groups matching new-command Detections
+from exactly one complete snapshot Event. Its deterministic key is strategy +
+device + Event ID; dimension risk >=80 is required. This is explicitly a
+single-Event compound-evidence Candidate, not an invented cross-event attack chain.
+`STRONG_COMMAND_POLICY` v1 validates evidence again and promotes it separately to
+OPEN/UNDETERMINED Incident. The existing listener strategy and its low-confidence
+nonpromoting behavior below remain unchanged. Candidate/Incident failures retain
+the existing authoritative Event/Detection savepoint boundary.
+[Exact scores, relationships and limits](behavior-detection-v2.md).
+
 Status: Milestone 5A implements one deterministic, evidence-first correlation strategy. It creates a `CorrelationCandidate`, not an incident or an attack conclusion.
 
 `PROCESS_LISTENER_ACTIVITY` consumes a `LISTENER_OPENED` Detection derived from

@@ -1,5 +1,16 @@
 # Detection Engine
 
+## Current extension: Behavior Detection v2 (2026-11-14)
+
+The default engine now has20 rules: six existing context rules plus14 command
+behavior rules. [Full rule table, deterministic dimension scoring and safe demo](behavior-detection-v2.md).
+The new `process.command_line_observed` Event is complete bounded snapshot argv,
+not realtime argv capture. Strong matching evidence produces a separate Candidate
+and policy-promoted OPEN/UNDETERMINED Incident at score >=80. Repeats do not inflate
+that policy's risk. Existing `calculate_risk_score` and previous policies/history
+are unchanged. The original foundation description below is historical where it
+mentions a smaller rule registry or defers all attack-oriented rules.
+
 Status: detection foundation and the first bounded Execution Behavior Pack are implemented.
 The default registry contains `LISTENER_OPENED` plus three execution context rules.
 `PROCESS_STARTED` remains independently tested but is deliberately not enabled by default.

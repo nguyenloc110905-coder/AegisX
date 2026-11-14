@@ -1,5 +1,21 @@
 # AegisX Current Implementation Map
 
+## Behavior Detection v2 (2026-11-14)
+
+- Agent `command_line_observations.py`: bounded durable snapshot fingerprinting;
+  collector/coordinator/runner reuse existing scans and journal-before-ACK.
+- API `schemas/event.py`: strict complete command observation contract.
+- `detection/rules/command_line.py`:14 rules; `detection/defaults.py`:20 defaults.
+- `detection/behavior_risk.py`: dimension-max urgency, bounded corroboration.
+- `services/behavior.py`: one strong Candidate/source Event.
+- `incident/behavior_policy.py`: deterministic strong-command promotion;
+  `services/incident.py`: policy-specific scoring, existing lifecycle unchanged.
+- `operator/presentation.py`: plain-language new rules and Incident output.
+- `labs/safe-behaviors/high_priority.py`: bounded zero-input loopback fixtures.
+- No migration, new privilege, AI or response executor.
+
+[Behavior contract and safe demo](behavior-detection-v2.md).
+
 This document maps the source code through the verified Milestone 6A Incident Foundation,
 one-command developer bundle, telemetry signal-quality hardening, endpoint local journal,
 consent-driven realtime process telemetry, and CLI-first operator triage. It does not treat plans,
