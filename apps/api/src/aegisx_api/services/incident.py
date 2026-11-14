@@ -1,5 +1,6 @@
 import hashlib
 import struct
+from collections.abc import Sequence
 from datetime import timedelta
 
 import structlog
@@ -7,9 +8,13 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from aegisx_api.detection.behavior_risk import calculate_behavior_risk
+from aegisx_api.incident.behavior_policy import STRONG_COMMAND_POLICY_ID, StrongCommandPolicy
 from aegisx_api.incident.policies import registry
 from aegisx_api.models.correlation import CorrelationCandidate
+from aegisx_api.models.detection import Detection
 from aegisx_api.models.incident import Incident, IncidentStatusTransition
+from aegisx_api.services.behavior import STRONG_COMMAND_STRATEGY_ID
 
 logger = structlog.get_logger(__name__)
 
@@ -23,6 +28,8 @@ class IncidentService:
         self._evidence_window = evidence_window
         self._lock_timeout_ms = lock_timeout_ms
         self._registry = registry
+        if not self._registry.get_policies_for_strategy(STRONG_COMMAND_STRATEGY_ID):
+            self._registry.register(StrongCommandPolicy())
 
     def _hash_to_lock_id(self, grouping_key: str) -> int:
         digest = hashlib.sha256(grouping_key.encode("utf-8")).digest()
@@ -149,7 +156,9 @@ class IncidentService:
                     incident.events.append(e)
                     existing_ev_ids.add(e.id)
 
-            incident.risk_score = min(100, sum(d.score_contribution for d in incident.detections))
+            incident.risk_score = self._risk_score(
+                decision.policy_id, decision.policy_version, incident.detections
+            )
             incident.severity = self._compute_severity(incident.risk_score)
             if candidate.confidence == "high":
                 incident.confidence = "high"
@@ -161,7 +170,9 @@ class IncidentService:
             )
             incident_key = hashlib.sha256(seed_str.encode("utf-8")).hexdigest()
 
-            risk = min(100, sum(d.score_contribution for d in candidate.detections))
+            risk = self._risk_score(
+                decision.policy_id, decision.policy_version, candidate.detections
+            )
             sev = self._compute_severity(risk)
 
             incident = Incident(
@@ -212,6 +223,12 @@ class IncidentService:
             incident_key=incident.incident_key,
             evidence_committed=True,
         )
+
+    @staticmethod
+    def _risk_score(policy_id: str, policy_version: int, detections: Sequence[Detection]) -> int:
+        if policy_id == STRONG_COMMAND_POLICY_ID and policy_version == 1:
+            return calculate_behavior_risk(detections)
+        return min(100, sum(d.score_contribution for d in detections))
 
     def _compute_severity(self, risk: int) -> str:
         if risk < 10:

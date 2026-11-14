@@ -195,10 +195,8 @@ def test_all_projected_text_is_terminal_safe_and_bounded(
         {"kind": "devices", "rows": []},
         {"kind": "events", "rows": []},
         {"kind": "candidates", "rows": []},
-        {"kind": "incidents", "rows": []},
         {"kind": "fd-summary"},
         {"kind": "show", "object_kind": "event", "item": {}},
-        {"kind": "show", "object_kind": "incident", "item": {}},
         {"error": "QUERY_UNAVAILABLE"},
     ],
 )

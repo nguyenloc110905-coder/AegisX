@@ -8,9 +8,11 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from aegisx_api.correlation.engine import CorrelationEngine
 from aegisx_api.correlation.types import CorrelationEvidence, CorrelationResult
+from aegisx_api.detection.behavior_risk import BEHAVIOR_SCORES
 from aegisx_api.models.correlation import CorrelationCandidate
 from aegisx_api.models.detection import Detection
 from aegisx_api.models.event import Event
+from aegisx_api.services.behavior import STRONG_COMMAND_STRATEGY_ID, behavior_candidates
 
 _PROCESS_LISTENER_REASON = (
     "A listener-open transition was associated with the recently started process identity."
@@ -22,9 +24,47 @@ class CorrelationService:
         self._engine = engine
 
     def strategy_ids_for(self, new_detections: Sequence[Detection]) -> tuple[str, ...]:
-        return self._engine.strategy_ids_for(new_detections)
+        legacy = self._engine.strategy_ids_for(new_detections)
+        if any(detection.rule_id in BEHAVIOR_SCORES for detection in new_detections):
+            return (*legacy, STRONG_COMMAND_STRATEGY_ID)
+        return legacy
 
     async def correlate(
+        self,
+        session: AsyncSession,
+        device_id: UUID,
+        new_detections: Sequence[Detection],
+        window: timedelta,
+    ) -> Sequence[CorrelationCandidate]:
+        self._restore_utc_timezone(new_detections, ())
+        proposed = behavior_candidates(device_id, new_detections)
+        added: list[CorrelationCandidate] = []
+        if proposed:
+            # Proposed candidates carry relationships but are not persistent yet.
+            with session.no_autoflush:
+                existing_keys = set(
+                    (
+                        await session.scalars(
+                            select(CorrelationCandidate.correlation_key).where(
+                                CorrelationCandidate.correlation_key.in_(
+                                    tuple(candidate.correlation_key for candidate in proposed)
+                                )
+                            )
+                        )
+                    ).all()
+                )
+            for candidate in proposed:
+                if candidate.correlation_key not in existing_keys:
+                    session.add(candidate)
+                    existing_keys.add(candidate.correlation_key)
+                    added.append(candidate)
+                else:
+                    candidate.detections = []
+                    candidate.events = []
+        legacy = await self._correlate_listeners(session, device_id, new_detections, window)
+        return (*added, *legacy)
+
+    async def _correlate_listeners(
         self,
         session: AsyncSession,
         device_id: UUID,

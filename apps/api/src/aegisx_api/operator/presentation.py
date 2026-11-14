@@ -46,6 +46,41 @@ _RULES = {
     ),
 }
 
+_BEHAVIOR_RULES = {
+    "BASH_SOCKET_SHELL_V1": "Lệnh shell có mẫu nối đầu vào/đầu ra của shell với socket TCP.",
+    "NETCAT_EXEC_SHELL_V1": "Lệnh netcat yêu cầu chạy shell qua kết nối mạng.",
+    "PYTHON_SOCKET_SHELL_V1": (
+        "Mã Python trong command line nối socket với đầu vào/đầu ra của shell."
+    ),
+    "PERL_SOCKET_SHELL_V1": "Mã Perl trong command line có mẫu shell qua socket.",
+    "PHP_SOCKET_SHELL_V1": "Mã PHP trong command line có mẫu shell qua socket.",
+    "RUBY_SOCKET_SHELL_V1": "Mã Ruby trong command line có mẫu shell qua socket.",
+    "DOWNLOAD_PIPE_SHELL_V1": "Lệnh tải nội dung bằng curl/wget rồi đưa trực tiếp vào shell.",
+    "DECODE_PIPE_SHELL_V1": "Lệnh giải mã base64 rồi đưa nội dung trực tiếp vào shell.",
+    "SHELL_HISTORY_DISABLE_V1": "Lệnh shell yêu cầu tắt hoặc xóa lịch sử lệnh.",
+    "AUDIT_DISABLE_V1": "Command line yêu cầu tắt ghi nhận audit của Linux.",
+    "SETUID_SHELL_V1": "Lệnh chmod yêu cầu bật setuid cho đường dẫn shell.",
+    "RAW_DEVICE_OVERWRITE_V1": (
+        "Lệnh dd yêu cầu ghi dữ liệu zero/random trực tiếp lên thiết bị đĩa."
+    ),
+    "RECURSIVE_ROOT_DELETE_V1": "Lệnh rm yêu cầu xóa đệ quy root và bỏ bảo vệ root.",
+    "STRATUM_MINER_V1": (
+        "Command line của chương trình đào tiền có pool Stratum và tham số tài khoản."
+    ),
+}
+
+
+def _priority(value: object) -> str:
+    if type(value) is not int or not 0 <= value <= 100:
+        return "CHƯA RÕ"
+    if value >= 90:
+        return "KHẨN CẤP"
+    if value >= 70:
+        return "ƯU TIÊN CAO"
+    if value >= 40:
+        return "CẦN XEM"
+    return "NGỮ CẢNH" if value else "KHÔNG CÓ MATCH ĐƯỢC CHẤM"
+
 
 def _text(value: object) -> str:
     if value is None:
@@ -77,7 +112,17 @@ def _detection(row: dict[str, Any], number: int) -> list[str]:
         f"Điểm đóng góp: {_text(row.get('score_contribution'))}",
         f"   Thời điểm: {_text(row.get('timestamp'))} · Thiết bị: {_text(row.get('device_id'))}",
     ]
-    if explanation is None:
+    behavior = _BEHAVIOR_RULES.get(rule) if isinstance(rule, str) else None
+    if behavior is not None:
+        lines.extend(
+            [
+                f"   Ưu tiên xử lý: {_priority(row.get('score_contribution'))}",
+                f"   {behavior}",
+                "   Bằng chứng: command line đầy đủ được quan sát qua snapshot; "
+                "chưa chứng minh mọi câu lệnh đã thực thi hay kết nối thành công.",
+            ]
+        )
+    elif explanation is None:
         lines.append("   Rule chưa có diễn giải; chỉ biết bản ghi đã khớp rule được lưu.")
     else:
         lines.extend(f"   {sentence}" for sentence in explanation)
@@ -95,6 +140,45 @@ def _detection(row: dict[str, Any], number: int) -> list[str]:
         lines.append(
             "   Bước tiếp: mở Event nguồn bằng lệnh trên, đối chiếu với hoạt động bạn dự kiến."
         )
+    return lines
+
+
+def _incident(row: dict[str, Any], number: int) -> list[str]:
+    strong_command = (
+        row.get("policy_id") == "STRONG_COMMAND_POLICY" and row.get("policy_version") == 1
+    )
+    title = "Mẫu lệnh rủi ro cao" if strong_command else _text(row.get("title"))
+    summary = (
+        "Đã quan sát command line đầy đủ khớp hành vi mạnh; "
+        "mở Detection/Event để xem rule và tiến trình nguồn."
+        if strong_command
+        else _text(row.get("summary"))
+    )
+    lines = [
+        f"{number}. {title}",
+        f"   Rủi ro: {_text(row.get('risk_score'))}/100 · "
+        f"{_priority(row.get('risk_score'))} · Mức: {_text(row.get('severity'))}",
+        f"   Trạng thái: {_text(row.get('status'))} · Kết luận: {_text(row.get('disposition'))}",
+        f"   Lý do: {summary}",
+        f"   Policy: {_text(row.get('policy_id'))} v{_text(row.get('policy_version'))} · "
+        f"Độ chắc của bằng chứng: {_text(row.get('confidence'))}",
+        "   Điểm là mức ưu tiên xử lý, không phải xác suất mã độc; "
+        "Incident mở không đồng nghĩa đã xác nhận tấn công.",
+    ]
+    if row.get("id") is not None:
+        lines.append(f"   Chi tiết: aegisx show incident {_text(row['id'])}")
+    evidence = _mapping(row.get("evidence"))
+    for key, kind in (
+        ("events", "event"),
+        ("detections", "detection"),
+        ("candidates", "candidate"),
+    ):
+        references = _mapping(evidence.get(key))
+        ids = references.get("ids")
+        if isinstance(ids, list):
+            lines.extend(f"   aegisx show {kind} {_text(identifier)}" for identifier in ids[:200])
+            if references.get("has_more"):
+                lines.append(f"   Còn bằng chứng {key}; xem --json và phân trang.")
     return lines
 
 
@@ -141,6 +225,23 @@ def render_operator_document(document: dict[str, Any]) -> str | None:
     kind = document.get("kind")
     if kind in ("status", "watch"):
         return _status(document)
+    if kind == "incidents":
+        raw = document.get("rows")
+        rows = raw[:200] if isinstance(raw, list) else []
+        lines = [
+            f"Incident: {len(rows)} hiển thị; offset={_text(document.get('offset'))}; "
+            f"has_more={_flag(document.get('has_more'))}"
+        ]
+        for number, row in enumerate(rows, 1):
+            lines.extend(_incident(_mapping(row), number))
+        if not rows:
+            lines.append("Không có Incident trong truy vấn; không chứng minh máy an toàn.")
+        return "\n".join(lines)
+    if kind == "show" and document.get("object_kind") == "incident":
+        item = document.get("item")
+        if item is None:
+            return "Không tìm thấy Incident (NOT_FOUND)."
+        return "\n".join(["Chi tiết Incident", *_incident(_mapping(item), 1)])
     if kind == "show" and document.get("object_kind") == "detection":
         item = document.get("item")
         if item is None:
