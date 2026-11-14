@@ -587,7 +587,7 @@ for limitations; UID 0 is tested synthetically, never granted by this host test.
 Standard process and all network/system telemetry poll and can miss short-lived activity. Enhanced
 mode observes process leaders through eBPF but is still monitoring, not realtime prevention, and
 reports any known loss/degraded interval as a coverage gap. Missing or ambiguous evidence suppresses
-claims instead of inventing them. A Detection is a deterministic rule match, not automatic malware
+claims instead of inventing them. A Detection is a determihnistic rule match, not automatic malware
 attribution. AegisX currently performs no automatic response, isolation, notification, AI analysis,
 or web/desktop UI.
 

@@ -1,7 +1,7 @@
 # AegisX Realtime Process Telemetry Foundation Design
 
-Date: 2026-09-28
-Status: ready for written-spec review
+Date: 2026-09-28  
+Status: ready for written-spec review  
 Target milestone: Realtime Process Telemetry Foundation
 
 ## 1. Mục tiêu

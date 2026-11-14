@@ -23,6 +23,21 @@ tests use absolute target PYTHONPATH because subprocesses change cwd. No Postgre
 acceptance, host activation or native capture was performed. This closes only the
 approved feedback slice, not the broader detection roadmap or malware coverage.
 
+## Malware detection focus — agreed direction, 2026-11-09
+
+User selected research-backed behavioral detection as the primary product priority:
+research 50–100 Linux families/variants and build several dozen meaningful rules in
+bounded packs, not a promise of complete family coverage. First design candidate is
+destructive multi-file activity consistent with ransomware. Required delivery gate:
+research → evidence → rule → safe native VM test + benign controls → persisted
+readback → understandable explanation. Unrelated platform work is out of scope.
+
+[Scope, completion criteria and current gaps](malware-behavior-coverage.md).
+This checkpoint records direction only: initial research has four representative
+rows; main still has six contextual default rules. No new detection or privileged
+collector is claimed. Architectural/consent boundaries remain unchanged. The older
+entries below are historical checkpoints, not a replacement for this priority.
+
 ## Zero-link execution — final single-rule integration, 2026-11-06
 
 Closed one previously accepted detection slice before human-confirmed CLI response work.
@@ -1761,3 +1776,95 @@ Status: implemented and verified on the feature branch.
   strict mypy passed on 56/19/7 source files. Alembic `current` and `heads` both reached the single
   `0006_event_retention_index (head)`. Docker and Podman Compose config, foundation validation, and
   `git diff --check` passed.
+
+## 2026-11-14 — Dropper Lát 0: host preflight BLOCKED, chưa native acceptance
+
+- Branch `spike/dropper-file-write-host`, từ main `0737d952031d`; không commit/merge.
+- [CODE CÓ] Hook nhánh `design/ransomware-file-evidence` (`62d1ec491d1d`),
+  `components/ebpf-helper/bpf/file_writes.bpf.c:33–118`: chỉ successful synchronous
+  `vfs_write`, không có open/create/rename Events. `src/file_identity.rs:57–64`
+  chỉ nhận ext4 identity; raw capture trên FS khác vẫn **chưa kiểm chứng**.
+- [ĐÃ COMMIT] Hook cũ đã commit ở nhánh trên; phiên này chưa commit thay đổi nào.
+- [ĐANG BẬT/CHẠY THẬT] Sensor mới: TẮT, không attach. `findmnt` thực tế:
+  `/tmp tmpfs tmpfs`; `/var/tmp` nằm trên `/ /dev/nvme0n1p3[/root] btrfs`.
+  BTF đọc được; `CapPrm=0`, `CapEff=0`, `CapAmb=0`; unprivileged_bpf_disabled=2.
+- [ĐÃ TEST] Chỉ preflight quyền: `BPF_MAP_CREATE: errno=1 EPERM (Operation not permitted)`;
+  không load/attach program, không tạo workload. `bpftool feature probe kernel` exit255
+  vì thiếu quyền full-probe; danh sách quyền full-probe **không phải** đề nghị cấp tất cả.
+- Ma trận kết quả: open/create/rename = không được hook cũ hỗ trợ (source);
+  write trên tmpfs/Btrfs = CHƯA ĐO do thiếu quyền, không được ghi “FS không hỗ trợ”.
+- Helper đã cài có cap_bpf,cap_perfmon=ep, nhưng không chạy collector file-write này;
+  quyền file đó không truyền sang shell/probe. Không sửa hoặc mượn helper để vượt gate.
+  Probe `examples/file_writes_native.rs:82–110` bị khóa VM; không bỏ khóa để chạy host.
+
+Lệnh tự kiểm chứng quyền (x86_64; map nếu tạo được sẽ đóng ngay, không attach):
+
+```bash
+findmnt -no TARGET,SOURCE,FSTYPE -T /tmp
+findmnt -no TARGET,SOURCE,FSTYPE -T /var/tmp
+python3 -B - <<'PY'
+import ctypes, errno, os, platform
+assert platform.machine() == 'x86_64'
+attr = (ctypes.c_uint32 * 7)(2, 4, 8, 1, 0, 0, 0)
+libc = ctypes.CDLL(None, use_errno=True)
+libc.syscall.restype = ctypes.c_long
+fd = libc.syscall(ctypes.c_long(321), ctypes.c_int(0), ctypes.byref(attr), ctypes.c_uint(ctypes.sizeof(attr)))
+if fd >= 0:
+    os.close(fd); print('BPF_MAP_CREATE: OK; fd closed; hook capture NOT tested')
+else:
+    e = ctypes.get_errno(); print(f'BPF_MAP_CREATE: errno={e} {errno.errorcode.get(e)} ({os.strerror(e)})')
+PY
+```
+
+Giới hạn: chưa build probe host riêng, chưa có native write evidence/FS identity proof;
+không chạy lại full test suite vì chỉ ghi progress và dừng tại gate quyền, **không tuyên bố
+test hiện có pass**. Không đổi code/consent/capability/service; dirty changes cũ giữ nguyên.
+Rollback branch (giữ docs/dirty changes): `git switch design/dropper-vertical-slice`.
+Lát tiếp theo cần quyết định: tiếp tục **Lát 0**, người dùng chọn cấp quyền có giới hạn
+cho host-only probe được review trước, hoặc dùng disposable VM ext4; không tự cấp quyền.
+VM chỉ giảm rủi ro/thu hẹp FS, không tự khắc phục quyền và không thêm open/rename hook.
+
+### Lát 0 tiếp — chuẩn bị host probe để người dùng review, chưa chạy native
+
+- [CODE CÓ] `scripts/spike/host_file_write.py`, `host_file_write.c`, `README.md`:
+  prepare/build riêng hai sandbox, lọc TGID+directory fd trong BPF; một program-load
+  syscall, không auto-loader/phụ lifecycle, không sửa helper/service/consent/adapter.
+- [ĐÃ COMMIT] Chưa. [ĐANG BẬT/CHẠY THẬT] Sensor mới chưa bật, không cấp quyền.
+- [ĐÃ TEST] Chỉ build/ELF inspect và metadata self-test offline (BPF_loads=0).
+  Lệnh tái lập, quyền tối thiểu và output minh họa: `scripts/spike/README.md`.
+- Native attach/capture/tmpfs/Btrfs metadata và cleanup Ctrl+C: CHƯA ĐO, chờ output
+  do người dùng tự chạy. Q1/Q2 được in riêng; mismatch metadata không được coi PASS.
+- Dừng ở Lát 0. Không sang Lát 1; full API/agent/helper suite không chạy lại ở lượt này.
+
+### Lát 0 — native output do người dùng chạy/dán, 2026-11-14
+
+- [CODE CÓ] Probe host điều chỉnh scope, giữ metadata reader của nhánh phụ; không
+  phải proof binary nguyên bản/CO-RE portable. [ĐÃ COMMIT] Chưa commit phiên spike.
+- [ĐANG BẬT/CHẠY THẬT] Một chương trình fexit/vfs_write đã attach trong lần chạy
+  tạm của người dùng; output báo worker đã reap và đóng unpinned BPF fds. Không
+  bật sensor thường trực, không sửa service/helper/consent. Không tự chạy lại BPF.
+- [ĐÃ TEST — người dùng thực thi] SHA256 binary khớp bản chuẩn bị:
+  `0d9674dcdae234074ff17ba2c51fa8a328dd448e711cbcc535b4556256e009d1`.
+
+| Profile | Q1 attach/write | Q2 dev/inode/fs magic | Bằng chứng |
+|---|---|---|---|
+| /tmp tmpfs | PASS, 2 Events write8/write4 | PASS | oracle/event dev0:49, inode400, magic0x1021994 |
+| Btrfs dưới home | PASS, 2 Events write8/write4 | FAIL riêng dev | oracle0:43/event0:35; inode5946560 và magic0x9123683e khớp |
+
+Counters selected=4, produced=4, ring_lost=0, read_errors=0, limit_suppressed=0;
+unexpected_events=0. Chỉ là một fixture/lần chạy, không chứng minh lossless tổng quát.
+Output `CLEANUP=PASS`; kiểm tra read-only sau đó xác nhận cả hai sandbox không còn.
+Chưa test Ctrl+C/timeout native, không có phép liệt kê BPF độc lập sau run.
+
+Nguyên nhân source-level: `file_writes.bpf.c:83,107–108` ở nhánh F đọc/decode
+`inode->i_sb->s_dev`, không bảo đảm bằng userspace `st_dev`. Btrfs có device identity
+theo subvolume: [Linux v6.8 btrfs_getattr](https://github.com/torvalds/linux/blob/v6.8/fs/btrfs/inode.c#L8187-L8188)
+ghi đè `stat->dev` bằng `BTRFS_I(inode)->root->anon_dev`. Cơ chế này giải thích
+mismatch; chưa đối chiếu source đúng build kernel7.2.8, không giả nhận đó là source host.
+Không phải lỗi mất capture, decode bit major/minor hay filesystem magic được chứng minh.
+
+Kết luận: không cần VM để chứng minh attach/basic write trên hai FS đã thử; file
+identity chưa đạt trên Btrfs, adapter vẫn từ chối cả hai FS tại `file_identity.rs:57–64`.
+Chưa sửa reader/adapter/oracle, không đổi expected0:43 thành0:35 để làm test xanh.
+Đề xuất còn trong Lát 0: tách semantics sb_dev/stat_dev và kiểm chứng Btrfs-aware
+identity (subvolume scope/inode reuse), trước khi duyệt Lát 1. Không hardcode0:35→0:43.
