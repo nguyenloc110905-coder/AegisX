@@ -1,4 +1,4 @@
-# Rà soát kỹ thuật tấn công và ưu tiên Detection — Linux
+ủa# Rà soát kỹ thuật tấn công và ưu tiên Detection — Linux
 
 Ngày rà soát: 2026-10-09. Đây là đối chiếu nguồn MITRE ATT&CK với source hiện tại,
 không phải kết quả chạy malware, tỷ lệ phát hiện hay bản thiết kế đã duyệt cho pack mới.
