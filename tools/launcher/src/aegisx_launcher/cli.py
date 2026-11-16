@@ -19,6 +19,7 @@ def _parser() -> argparse.ArgumentParser:
         choices=(
             "run",
             "doctor",
+            "demo",
             "stop",
             "dev-reset",
             "data-status",
@@ -95,6 +96,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     runtime = AegisXRuntime(root, env_file)
     if arguments.command == "doctor":
         return runtime.doctor()
+    if arguments.command == "demo":
+        return runtime.demo()
     if arguments.command == "stop":
         return runtime.stop()
     if arguments.command == "data-status":

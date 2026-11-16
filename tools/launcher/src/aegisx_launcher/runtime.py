@@ -108,6 +108,46 @@ class AegisXRuntime:
         print(f"[ok] compose: {providers[0].name}")
         return 0
 
+    def demo(self) -> int:
+        if os.geteuid() == 0:
+            print("[refused] run the harmless demo as your regular user, never with sudo")
+            return 2
+        if not self._runner.executable_exists("uv"):
+            print("[failed] uv is required to run the demo")
+            return 1
+        script = self._root / "scripts/validate-execution-safely.py"
+        if not script.is_file() or script.is_symlink():
+            print("[failed] this checkout does not contain the safe demo harness")
+            return 1
+        print(
+            "Harmless execution demo: normal, temporary-path and FD execution.\n"
+            "No malware, sudo, downloads or blocking. Evidence remains stored.\n"
+            "Keep aegisx run active in another terminal; batched evidence can take 100 seconds.",
+            flush=True,
+        )
+        result = self._runner.run(
+            (
+                "uv",
+                "run",
+                "--env-file",
+                str(self._env_file),
+                "--project",
+                "apps/api",
+                "python",
+                "scripts/validate-execution-safely.py",
+            ),
+            cwd=self._root,
+            timeout=180,
+        )
+        if result.stdout:
+            print(result.stdout.rstrip())
+        if result.returncode != 0:
+            print(
+                f"[failed] demo exited with code {result.returncode}; "
+                "check aegisx run and realtime-status. No PASS is inferred from partial evidence."
+            )
+        return result.returncode
+
     def stop(self) -> int:
         for provider in self._providers():
             result = self._runner.run(

@@ -30,6 +30,14 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
+def print_results(checks: dict[str, bool], failures: list[str], report: Path) -> None:
+    pass
+
+
+def cli() -> int:
+    return 0
+
+
 def _save(path: Path, report: dict) -> None:
     with open(path, "x", opener=lambda target, flags: os.open(target, flags, 0o600)) as stream:
         json.dump(report, stream, indent=2)
