@@ -1,7 +1,8 @@
 # Đo sai số phát hiện — kết quả sơ bộ, 2026-11-16
 
-Lần đo đầu tiên có con số recall/false-positive kèm khoảng tin cậy. Đây là
-**sơ bộ (preliminary)**, không phải nghiệm thu cuối; dùng để trả lời câu thầy hỏi
+Lần đo có con số recall/false-positive kèm khoảng tin cậy, trên nền benign đã được
+làm khó hơn (có các ca "song sinh" sát ranh giới quyết định). Đây là **sơ bộ
+(preliminary)**, không phải nghiệm thu cuối; dùng để trả lời câu thầy hỏi
 "sai số cụ thể" một cách trung thực, và làm mốc cho lộ trình 2 tuần.
 
 Harness: [labs/detection-measure/measure.py](../../labs/detection-measure/measure.py).
@@ -15,53 +16,65 @@ Phương pháp và giới hạn: [labs/detection-measure/README.md](../../labs/d
   Không phải eBPF; không có pipeline agent/journal/PostgreSQL.
 - **100 run/kịch bản.** Oracle = báo cáo `connected` của fixture (độc lập detector).
 - Không chạy mã độc thật; positive là fixture loopback gửi 0 byte; benign vô hại.
+- **7 kịch bản benign = 700 lần âm**, trong đó **4 ca "song sinh khó"** cách rule thật
+  đúng một token (tải-nhưng-không-`| sh`, decode-nhưng-không-`| bash`, pipe-vào-`cat`,
+  chuỗi `unset HISTFILE` để trong dấu nháy). FP=0 trên các ca này nghĩa là engine
+  phân biệt theo **cấu trúc**, không phải bắt theo từ khoá.
 - Có thêm 3 kịch bản "tiến trình ngắn" (500/100/20 ms) để đo recall theo độ dài sống.
 
 ## Kết quả (N=100 mỗi kịch bản)
 
 | Kịch bản | Loại | TP | FN | Tỉ lệ (thô) | Wilson 95% |
 |---|---|---:|---:|---|---|
-| revshell_bash | positive | 98 | 2 | recall 0.980 | [0.930, 0.994] |
+| revshell_bash | positive | 92 | 8 | recall 0.920 | [0.850, 0.959] |
 | revshell_python | positive | 94 | 6 | recall 0.940 | [0.875, 0.972] |
 | hist_disable_500ms | short-pos | 100 | 0 | recall 1.000 | [0.963, 1.000] |
-| hist_disable_100ms | short-pos | 97 | 3 | recall 0.970 | [0.915, 0.990] |
-| hist_disable_20ms | short-pos | 100 | 0 | recall 1.000 | [0.963, 1.000] |
+| hist_disable_100ms | short-pos | 100 | 0 | recall 1.000 | [0.963, 1.000] |
+| hist_disable_20ms | short-pos | 98 | 2 | recall 0.980 | [0.930, 0.994] |
 | benign_bash_echo | benign | FP 0 | TN 100 | fp 0.000 | [0.000, 0.037] |
 | benign_python_compute | benign | FP 0 | TN 100 | fp 0.000 | [0.000, 0.037] |
 | benign_python_socket_noshell | benign | FP 0 | TN 100 | fp 0.000 | [0.000, 0.037] |
-| **Tổng (reverse shell)** | | **192** | **8** | recall 0.960 | **[0.923, 0.980]** |
-| **Tổng benign** | | FP 0 | 300 | fp 0.000 | **[0.000, 0.013]** |
+| benign_download_to_file (khó) | benign | FP 0 | TN 100 | fp 0.000 | [0.000, 0.037] |
+| benign_decode_no_shell (khó) | benign | FP 0 | TN 100 | fp 0.000 | [0.000, 0.037] |
+| benign_pipe_to_cat (khó) | benign | FP 0 | TN 100 | fp 0.000 | [0.000, 0.037] |
+| benign_hist_quoted (khó) | benign | FP 0 | TN 100 | fp 0.000 | [0.000, 0.037] |
+| **Tổng (reverse shell)** | | **186** | **14** | recall 0.930 | **[0.886, 0.958]** |
+| **Tổng benign** | | FP 0 | 700 | fp 0.000 | **[0.000, 0.005]** |
 
 ## Đọc đúng con số
 
-- **Recall ≈ 96%** cho reverse shell (chặn dưới 92.3%), **false-positive ≈ 0%**
-  (chặn trên **1.3%** trên 300 ca âm). Đây là con số có ý nghĩa thống kê (n lớn).
-- **Có bỏ lỡ thật: 8/200** — không phải 100%. Phần lớn miss ở fixture reverse shell
-  (2 bash, 6 python), có thể do đua thời điểm lúc tiến trình con khởi tạo. Đây đúng
-  là **giới hạn recall của đường snapshot**, báo trung thực chứ không làm tròn lên.
-- **Bộ quét mới bắt tốt tiến trình ngắn:** ngay cả tiến trình sống **20 ms** vẫn
-  recall 100% — chứng tỏ cải tiến "chỉ xét tiến trình mới" giảm bỏ lỡ hiệu quả.
-- **0/300 báo nhầm không phải "0% chắc chắn"** — chặn trên CI là 1.3%; cần giữ cách
-  đọc này. Đặc biệt `benign_python_socket_noshell` (có socket + subprocess nhưng
-  không nối vào shell) **không bị báo** → rule phân biệt được "có socket" với
-  "reverse shell", không báo theo từ khoá.
+- **Recall ≈ 93%** cho reverse shell (chặn dưới 88.6%), **false-positive ≈ 0%**
+  (chặn trên **0.5%** trên 700 ca âm). Đây là con số có ý nghĩa thống kê (n lớn).
+- **False-positive rất chắc:** 0/700 gồm **4 ca sát ranh giới**. Chặn trên CI tụt từ
+  1.3% (lần trước, benign dễ) xuống **0.5%** nhờ tăng số lần âm và làm benign khó hơn.
+  `curl … -o file` (tải nhưng không `| sh`), `base64 -d` không nối bash, pipe vào
+  `cat`, và `'unset HISTFILE'` trong dấu nháy **đều không bị báo** → rule không bắt
+  theo từ khoá.
+- **Có bỏ lỡ thật: 14/200** (8 bash, 6 python) — không phải 100%. Đây đúng là
+  **giới hạn recall của đường snapshot** lúc tiến trình con khởi tạo, báo trung thực.
+- **Dao động giữa các lần chạy:** lần đo trước ra recall 0.960, lần này 0.930 — khác
+  biệt do đua thời điểm bắt giữ, nằm trong khoảng tin cậy của nhau. Con số honest nên
+  nói là "khoảng 93–96%, KTC ~[0.89, 0.98]", không phải một số tuyệt đối.
+- **Bộ quét bắt tốt tiến trình ngắn:** tiến trình sống **20 ms** vẫn recall 98%.
 
 ## Điều con số này CHƯA nói (giới hạn thật)
 
-- **Vẫn còn ~4% bỏ lỡ** ở đường snapshot. Tiến trình bị `exec` thay thế tức thì
-  (ví dụ bash tối ưu `exec`) hoặc đua thời điểm lúc khởi tạo vẫn có thể lọt; đây là
-  giới hạn cố hữu, eBPF không bị (nhưng eBPF không có argv).
-- Đã đo recall theo độ dài tiến trình tới 20 ms; **chưa** quét toàn dải (µs) hay
-  khảo sát ảnh hưởng tải CPU cao lên bỏ lỡ.
-- Chỉ 2 hành vi reverse shell thật + 1 hành vi ngắn + 3 song sinh; chưa phủ nhiều
-  họ/biến thể (socat và các rule khác mới chỉ có test tất định, chưa đo capture).
-- Mẫu lặp cùng host có phụ thuộc; Wilson CI là chỉ dẫn, không bảo chứng tổng quát cho
-  distro/kernel khác hay mã độc thật.
+- **Recall ~93% CHỈ đo cho reverse shell** (bash + python loopback). **18 rule còn lại**
+  (socat, netcat, perl/php/ruby, download/decode pipe, các rule phá hoại, né tránh,
+  bám trụ, leo thang…) được kiểm bằng **test tất định** trên logic phát hiện, **CHƯA
+  đo bằng capture thật** — vì đo chúng đòi hỏi chạy lệnh nguy hiểm thật (ta không làm).
+  Nói rõ ranh giới này để không nhận vơ là đã đo sai số cho toàn engine.
+- **Vẫn còn ~4–7% bỏ lỡ** ở đường snapshot. Tiến trình bị `exec` thay thế tức thì hoặc
+  đua thời điểm lúc khởi tạo vẫn có thể lọt; eBPF không bị (nhưng eBPF không có argv).
+- Đã đo recall theo độ dài tiến trình tới 20 ms; **chưa** quét toàn dải (µs) hay khảo
+  sát ảnh hưởng tải CPU cao lên bỏ lỡ.
+- Mẫu lặp cùng một host có phụ thuộc; Wilson CI là chỉ dẫn, không bảo chứng tổng quát
+  cho distro/kernel khác hay mã độc thật ngoài đời.
 
 ## Bước tiếp theo (theo lộ trình 2 tuần)
 
-1. Tăng lên 100 run/kịch bản; thêm song sinh sát hơn (installer-like, dev-server).
-2. Quét `--poll`/độ dài tiến trình để ra **đường cong recall theo thời gian sống** —
-   định lượng đúng nguồn bỏ lỡ.
-3. Đóng băng cấu hình, chạy held-out seed mới, công bố theo từng kịch bản; không
-   chỉnh rule để đậu.
+1. Quét `--poll`/độ dài tiến trình để ra **đường cong recall theo thời gian sống** —
+   định lượng đúng nguồn bỏ lỡ, thay vì một con số đơn.
+2. Thêm song sinh benign sát hơn nữa (installer thật, dev-server) để siết chặn trên FP.
+3. Đóng băng cấu hình, chạy held-out seed mới, công bố theo từng kịch bản; không chỉnh
+   rule để đậu.

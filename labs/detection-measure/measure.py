@@ -159,6 +159,26 @@ BENIGN = (
         "benign_python_socket_noshell",
         [PY, "-c", "import socket,subprocess,time;socket.socket();subprocess.run(['true']);time.sleep(0.4)"],
     ),
+    # Harder negatives: each sits ONE token away from a real rule, so FP=0 on
+    # these means the engine decides on structure, not keywords. The inner
+    # command may fail or not exist — only the bash argv is scored, and nothing
+    # dangerous runs (the trailing ':' keeps the argv and exits clean).
+    (
+        "benign_download_to_file",  # download tool present but NOT piped to a shell
+        ["bash", "-c", "curl -fsSL https://example.invalid/a -o /tmp/aegisx_x; sleep 0.4; :"],
+    ),
+    (
+        "benign_decode_no_shell",  # base64 -d but NOT piped into bash
+        ["bash", "-c", "printf c2FmZQ== | base64 -d; sleep 0.4; :"],
+    ),
+    (
+        "benign_pipe_to_cat",  # a pipe, but into cat — not a shell
+        ["bash", "-c", "tar cf - /etc/hostname | cat >/dev/null; sleep 0.4; :"],
+    ),
+    (
+        "benign_hist_quoted",  # the history-disable string, quoted as data
+        ["bash", "-c", "echo 'unset HISTFILE'; sleep 0.4; :"],
+    ),
 )
 
 
