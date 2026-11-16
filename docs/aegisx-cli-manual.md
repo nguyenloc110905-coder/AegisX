@@ -56,6 +56,72 @@ không đếm lại danh sách tóm tắt bị giới hạn 20 mục. `watch` l�
 không phải luồng Event liên tục. Runtime thiếu/cũ hoặc chưa rõ không được suy thành
 đang thu thập khỏe; không có match/Incident không chứng minh máy an toàn hay đủ độ phủ.
 
+### `aegisx live` — luồng phát hiện realtime (khác `watch`)
+
+```bash
+aegisx live                 # giám sát tiến trình thật qua /proc, báo ngay khi có
+aegisx live --all           # hiện cả tiến trình lành tính (dim) để thấy dòng chảy
+aegisx live --interval 0.1  # quét nhanh hơn, giảm bỏ lỡ tiến trình ngắn
+aegisx live --demo          # chiếu mẫu phổ điểm qua engine, không đọc /proc
+aegisx live --once          # quét một lần các tiến trình hiện tại rồi thoát
+aegisx live --notify        # bung popup desktop + ghi log cảnh báo khi có nguy hiểm
+aegisx live --notify-test   # gửi một thông báo mẫu rồi thoát (kiểm tra kênh)
+```
+
+`live` đọc `/proc` liên tục, biến **mỗi tiến trình mới** thành observation argv rồi
+chạy qua **đúng engine detection**, in cảnh báo (tô màu theo severity, gắn cờ
+`⚑ Incident` khi điểm ≥ 80) ngay lúc tiến trình xuất hiện. Nó **không thực thi gì
+và không ghi vào journal/PostgreSQL** — đây là đường bằng chứng snapshot/argv, không
+phải eBPF. Vì vậy tiến trình bắt đầu và kết thúc giữa hai nhịp quét có thể bị bỏ lỡ
+(mô hình snapshot, không phải thu kernel không mất mát); nhịp snapshot của agent còn
+chậm hơn (mặc định 30 giây). Khác với `watch` (chỉ in lại bản tóm tắt database định
+kỳ), `live` là luồng Detection chạy ngay trên hoạt động thật của máy.
+
+Thử an toàn ở terminal khác (vô hại, không sudo, tự kết thúc):
+
+```bash
+python3 labs/safe-behaviors/high_priority.py bash --seconds 8     # BASH_SOCKET_SHELL (critical)
+python3 labs/safe-behaviors/high_priority.py python --seconds 8   # PYTHON_SOCKET_SHELL (critical)
+```
+
+#### Response: báo cho người dùng không cần mở terminal (`--notify`)
+
+Người dùng thường **không ngồi nhìn log**. Với `--notify`, mỗi phát hiện **nguy hiểm**
+(điểm ≥ ngưỡng, mặc định 60 = high/critical) sẽ:
+
+1. **Bung một popup hệ thống** qua `notify-send` (kênh desktop chuẩn của GNOME/KDE…)
+   — hiện ở góc màn hình kể cả khi không có cửa sổ terminal nào mở;
+2. **Ghi một dòng JSON** vào `~/.local/state/aegisx/alerts.log` để có vết tra cứu sau.
+
+```bash
+aegisx live --notify                     # ngưỡng mặc định 60 (high + critical)
+aegisx live --notify --notify-threshold 80   # chỉ báo mức critical/incident
+aegisx live --notify-test                # thử kênh thông báo, không cần chạy gì
+aegisx live --demo --notify              # test CẢ LOẠT rule + thông báo (an toàn)
+```
+
+`--demo --notify` đưa một chuỗi lệnh đại diện cho **mọi họ rule** (reverse shell
+bash/nc/socat/python, download|sh, base64|bash, `dd` of=/dev/sda, `rm -rf /`,
+`auditctl -e 0`, `setenforce 0`, `ufw disable`, `chmod u+s`, `useradd -o -u 0`,
+ghi `authorized_keys`, miner, `chattr +i`, `unset HISTFILE`) qua **engine thật**
+rồi bung thông báo — **không lệnh nào được thực thi**. Mỗi lần chạy cho 15 popup
+(các rule ≥60); hai rule mức medium (`chattr` 50, `unset HISTFILE` 35) vẫn hiện ở
+terminal nhưng **không** báo (dưới ngưỡng); ba lệnh benign song sinh im hoàn toàn.
+Đây là cách kiểm tra nhanh cả phổ phát hiện + phản hồi mà không đụng tới hệ thống.
+
+Cùng một tiến trình (pid + bộ rule) chỉ báo **một lần** (chống spam). Nếu máy không
+có `notify-send`, nó **tự hạ về chỉ-ghi-log** thay vì lỗi. Đây là **response tư vấn**:
+nó **không kill, không chặn, không đổi trạng thái hệ thống** — chỉ báo cho con người.
+Việc chặn tự động được hoãn có chủ đích vì còn phụ thuộc độ chính xác (một cú kill
+nhầm còn hại hơn một cảnh báo bị bỏ lỡ).
+
+Chạy nền để quên đi (bật lúc đăng nhập, popup tự nổi khi có sự cố):
+
+```bash
+nohup aegisx live --notify --interval 0.05 >/dev/null 2>&1 &
+# hoặc gói thành một systemd --user service để tự khởi động cùng phiên đăng nhập
+```
+
 `detections` và `show detection` giữ rule ID, severity, timestamp, device UUID và
 in lệnh mở đúng Detection/Event nguồn. Mỗi rule mở đầu bằng câu tiếng Việt thông
 thường, sau đó mới nêu điều kiện kỹ thuật và giới hạn. Bước tiếp theo là mở Event

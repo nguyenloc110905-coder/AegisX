@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from aegisx_api.config import Settings
 from aegisx_api.operator.fd_summary import summary_window
+from aegisx_api.operator.live import add_live_arguments, run_from_arguments
 from aegisx_api.operator.presentation import render_operator_document
 from aegisx_api.operator.query import KINDS, Filters, OperatorQueries, json_value
 from aegisx_api.operator.runtime import runtime_summary
@@ -92,6 +93,7 @@ def _parser() -> argparse.ArgumentParser:
         if command == "watch":
             sub.add_argument("--interval", type=lambda v: _integer(v, 2, 3600), default=5)
             sub.add_argument("--count", type=lambda v: _integer(v, 1, 100000))
+    add_live_arguments(subparsers.add_parser("live"))
     return parser
 
 
@@ -231,6 +233,9 @@ async def _run(arguments: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _parser()
     arguments = parser.parse_args(argv)
+    if arguments.command == "live":
+        # Realtime /proc feed: no database, no stack. Handles its own Ctrl+C.
+        return run_from_arguments(arguments)
     if arguments.command == "fd-summary":
         try:
             arguments.since, arguments.until = summary_window(

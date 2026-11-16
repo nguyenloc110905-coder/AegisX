@@ -15,6 +15,7 @@ COMMANDS = (
     "incidents",
     "show",
     "watch",
+    "live",
     "fd-summary",
 )
 
