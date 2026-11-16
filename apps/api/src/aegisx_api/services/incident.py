@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from aegisx_api.detection.behavior_risk import calculate_behavior_risk
+from aegisx_api.detection.severity import severity_for_score
 from aegisx_api.incident.behavior_policy import STRONG_COMMAND_POLICY_ID, StrongCommandPolicy
 from aegisx_api.incident.policies import registry
 from aegisx_api.models.correlation import CorrelationCandidate
@@ -231,12 +232,4 @@ class IncidentService:
         return min(100, sum(d.score_contribution for d in detections))
 
     def _compute_severity(self, risk: int) -> str:
-        if risk < 10:
-            return "informational"
-        if risk < 30:
-            return "low"
-        if risk < 60:
-            return "medium"
-        if risk < 80:
-            return "high"
-        return "critical"
+        return severity_for_score(risk)

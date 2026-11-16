@@ -1,4 +1,5 @@
 from aegisx_api.detection.registry import RuleRegistry
+from aegisx_api.detection.rules.base import DetectionRule
 from aegisx_api.detection.types import DetectionResult
 from aegisx_api.models.event import Event
 
@@ -6,6 +7,9 @@ from aegisx_api.models.event import Event
 class DetectionEngine:
     def __init__(self, registry: RuleRegistry) -> None:
         self._registry = registry
+
+    def rules(self) -> tuple[DetectionRule, ...]:
+        return self._registry.all_rules()
 
     def evaluate(self, event: Event) -> list[DetectionResult]:
         results: list[DetectionResult] = []

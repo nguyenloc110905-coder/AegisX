@@ -1,8 +1,8 @@
 # Behavior Detection v2 — command evidence and meaningful urgency
 
-This pack adds 14 deterministic rules to the six existing default rules. It does
-not install a collector, require more privileges, execute response actions, or
-claim malware-family attribution.
+This pack adds 20 deterministic rules to the six existing default rules (26
+defaults total). It does not install a collector, require more privileges,
+execute response actions, or claim malware-family attribution.
 
 ## Pipeline and evidence
 
@@ -30,28 +30,41 @@ the original bounded Event remains sensitive evidence.
 
 ## Rules and scores
 
-| Rule ID | Points | Dimension / observed pattern |
-|---|---:|---|
-| BASH_SOCKET_SHELL_V1 | 90 | network_shell: interactive shell with socket redirection |
-| NETCAT_EXEC_SHELL_V1 | 90 | network_shell: netcat execution option names a shell |
-| PYTHON_SOCKET_SHELL_V1 | 95 | network_shell: socket + shell with socket-backed standard I/O |
-| PERL_SOCKET_SHELL_V1 | 90 | network_shell: socket-backed shell invocation |
-| PHP_SOCKET_SHELL_V1 | 90 | network_shell: socket and shell redirection pattern |
-| RUBY_SOCKET_SHELL_V1 | 90 | network_shell: TCP socket and shell standard I/O |
-| DOWNLOAD_PIPE_SHELL_V1 | 75 | staged_execution: download stream piped into shell |
-| DECODE_PIPE_SHELL_V1 | 70 | encoded_execution: decoded stream piped into shell |
-| SHELL_HISTORY_DISABLE_V1 | 35 | defense_evasion: explicit shell-history suppression |
-| AUDIT_DISABLE_V1 | 85 | defense_evasion: explicit audit disable invocation |
-| SETUID_SHELL_V1 | 80 | privilege_configuration: setuid mode requested for known shell |
-| RAW_DEVICE_OVERWRITE_V1 | 100 | destructive_command: raw-device overwrite command |
-| RECURSIVE_ROOT_DELETE_V1 | 100 | destructive_command: recursive root deletion command |
-| STRATUM_MINER_V1 | 60 | resource_abuse: recognized miner with explicit Stratum pool |
+| Rule ID | Points | Severity | Dimension / observed pattern |
+|---|---:|---|---|
+| BASH_SOCKET_SHELL_V1 | 90 | critical | network_shell: interactive shell with socket redirection |
+| NETCAT_EXEC_SHELL_V1 | 90 | critical | network_shell: netcat execution option names a shell |
+| SOCAT_SHELL_V1 | 90 | critical | network_shell: socat EXEC/SYSTEM shell bound to a TCP/SSL address |
+| PYTHON_SOCKET_SHELL_V1 | 95 | critical | network_shell: socket + shell with socket-backed standard I/O |
+| PERL_SOCKET_SHELL_V1 | 90 | critical | network_shell: socket-backed shell invocation |
+| PHP_SOCKET_SHELL_V1 | 90 | critical | network_shell: socket and shell redirection pattern |
+| RUBY_SOCKET_SHELL_V1 | 90 | critical | network_shell: TCP socket and shell standard I/O |
+| DOWNLOAD_PIPE_SHELL_V1 | 75 | high | staged_execution: download stream piped into shell |
+| DECODE_PIPE_SHELL_V1 | 70 | high | encoded_execution: decoded stream piped into shell |
+| SHELL_HISTORY_DISABLE_V1 | 35 | medium | defense_evasion: explicit shell-history suppression |
+| AUDIT_DISABLE_V1 | 85 | critical | defense_evasion: explicit audit disable invocation |
+| SETUID_SHELL_V1 | 80 | critical | privilege_configuration: setuid mode requested for known shell |
+| RAW_DEVICE_OVERWRITE_V1 | 100 | critical | destructive_command: raw-device overwrite command |
+| RECURSIVE_ROOT_DELETE_V1 | 100 | critical | destructive_command: recursive root deletion command |
+| STRATUM_MINER_V1 | 60 | high | resource_abuse: recognized miner with explicit Stratum pool |
+| SELINUX_ENFORCE_DISABLE_V1 | 85 | critical | defense_evasion: `setenforce 0`/Permissive |
+| FIREWALL_DISABLE_V1 | 60 | high | defense_evasion: `ufw disable` or default-ACCEPT policy |
+| FILE_IMMUTABLE_SET_V1 | 50 | medium | persistence: `chattr +i` immutable attribute on a path |
+| SSH_AUTHORIZED_KEYS_WRITE_V1 | 85 | critical | persistence: write into an `.ssh/authorized_keys` path |
+| ROOT_USER_ADD_V1 | 85 | critical | privilege_configuration: account with duplicate UID 0 |
+
+The last five map to behaviors reported for real Linux families — perfctl
+(temporary-path profile persistence, immutability), Ebury/Kobalos (SSH backdoor
+access), XorDdos (evasion), and classic duplicate-UID-0 backdoor accounts. They
+use only existing snapshot argv evidence; they do **not** infer encryption,
+credential theft or C2, which need sensors this pack does not add. They currently
+have synthetic tests only; native family-capture acceptance is still pending.
 
 The code/tests define exact supported syntax; these are not general-purpose shell
 or language interpreters. Help, echo, comment, quoted-token, incomplete and
 unrelated-event controls are tested. Unsupported syntax can remain unmatched.
-These patterns span techniques used by many tools/families; 14 rules does not mean
-14 malware families were tested.
+These patterns span techniques used by many tools/families; 20 rules does not mean
+20 malware families were tested.
 
 ## What the number means
 
@@ -62,6 +75,31 @@ These patterns span techniques used by many tools/families; 14 rules does not me
 | 40–69 | Review the activity |
 | 70–89 | High-priority review |
 | 90–100 | Urgent review of explicit strong behavior |
+
+### Severity bands: one score, one label (2026-11-14)
+
+Each Detection stores a `severity` label and a numeric `score_contribution`.
+A single source of truth, `detection/severity.py::severity_for_score`, maps the
+number to the label so the two can never drift, and the incident aggregate
+(`services/incident.py::_compute_severity`) uses the identical bands:
+
+| Score | Severity label |
+|---|---|
+| 0–9 | informational |
+| 10–29 | low |
+| 30–59 | medium |
+| 60–79 | high |
+| 80–100 | critical |
+
+This is why dangerous observed behaviors sit at high/critical while the six
+context rules stay low: `LISTENER_OPENED` (5) is **informational**;
+`EXEC_TEMP_PATH`, `EXEC_TEMP_PATH_UID0`, `EXEC_FD_PATH`, `EXEC_ZERO_LINK_FILE`
+and `EFFECTIVE_UID_ZERO_TRANSITION` (10–20) are **low**. Severity is
+investigation urgency, not malware probability, and the label is derived from the
+score rather than hand-assigned per rule. `test_severity_policy.py` locks the full
+spectrum, so any future score or label change is a deliberate, reviewed edit. The
+raised labels only re-express scores the pack already assigned (a 90-point reverse
+shell is critical); no score was inflated to change a band.
 
 For this policy, take the maximum contribution per independent dimension, then
 the maximum dimension. If that maximum is at least 80 and another independent

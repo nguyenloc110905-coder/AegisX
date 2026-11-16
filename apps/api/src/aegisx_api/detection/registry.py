@@ -20,3 +20,10 @@ class RuleRegistry:
 
     def rules_for(self, event_type: str) -> tuple[DetectionRule, ...]:
         return self._by_event_type.get(event_type, ())
+
+    def all_rules(self) -> tuple[DetectionRule, ...]:
+        seen: dict[str, DetectionRule] = {}
+        for indexed_rules in self._by_event_type.values():
+            for rule in indexed_rules:
+                seen.setdefault(rule.rule_id, rule)
+        return tuple(seen.values())

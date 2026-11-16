@@ -89,7 +89,7 @@ class UidZeroTempPathExecutionRule:
     name = "UID 0 execution via temporary path"
     description = "An exec invocation uses a temporary-area path with observed UID 0."
     category = "execution"
-    severity: DetectionSeverity = "medium"
+    severity: DetectionSeverity = "low"
     score_contribution = 20
     event_types = frozenset({"process.exec_observed"})
 

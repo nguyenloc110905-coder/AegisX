@@ -274,6 +274,40 @@ def _netcat(command: _Command) -> bool:
     return False
 
 
+_SOCAT_NET = (
+    "tcp:",
+    "tcp4:",
+    "tcp6:",
+    "tcp-connect:",
+    "tcp4-connect:",
+    "tcp6-connect:",
+    "tcp-listen:",
+    "tcp4-listen:",
+    "tcp6-listen:",
+    "openssl:",
+    "openssl-connect:",
+    "openssl-listen:",
+)
+
+
+def _socat_shell(command: _Command) -> bool:
+    """socat with an EXEC/SYSTEM address running a shell plus a TCP/SSL address."""
+    if command.family != "socat":
+        return False
+    exec_shell = network = False
+    for arg in command.argv[1:]:
+        lowered = arg.lower()
+        if lowered.startswith(("exec:", "system:")):
+            payload = arg.split(":", 1)[1]
+            program = payload.split(",", 1)[0].strip().strip("\"'")
+            first = program.split()[0] if program.split() else program
+            if _basename(first) in _SHELLS:
+                exec_shell = True
+        elif lowered.startswith(_SOCAT_NET):
+            network = True
+    return exec_shell and network
+
+
 def _python_socket(command: _Command) -> bool:
     if command.family != "python":
         return False
@@ -820,6 +854,81 @@ def _miner(command: _Command) -> bool:
     return pool and user
 
 
+def _selinux_disable(command: _Command) -> bool:
+    if command.family != "setenforce":
+        return False
+    args = command.argv[1:]
+    return len(args) == 1 and args[0].lower() in {"0", "permissive"}
+
+
+def _firewall_disable(command: _Command) -> bool:
+    args = command.argv[1:]
+    if command.family == "ufw":
+        return args == ("disable",)
+    if command.family in {"iptables", "ip6tables"}:
+        # Setting a chain's default policy to ACCEPT opens it; a bare list/flush is
+        # ordinary administration and is not matched here.
+        for index, arg in enumerate(args):
+            if arg in {"-P", "--policy"} and index + 2 < len(args):
+                chain, target = args[index + 1], args[index + 2]
+                if chain in {"INPUT", "FORWARD"} and target == "ACCEPT":
+                    return True
+    return False
+
+
+def _immutable_set(command: _Command) -> bool:
+    if command.family != "chattr":
+        return False
+    has_add_immutable = False
+    has_target = False
+    for arg in command.argv[1:]:
+        if re.fullmatch(r"\+[aAcCdDeiIjPsStTuU]*", arg) and "i" in arg:
+            has_add_immutable = True
+        elif _safe_path(arg):
+            has_target = True
+    return has_add_immutable and has_target
+
+
+_AUTHORIZED_KEYS = re.compile(r"(?:^|/)\.ssh/authorized_keys2?$")
+
+
+def _authorized_key_write(command: _Command) -> bool:
+    if command.family == "tee":
+        tee_args = command.argv[1:]
+        appends = any(a in {"-a", "--append"} for a in tee_args)
+        return appends and any(_AUTHORIZED_KEYS.search(a) for a in tee_args)
+    for args, _ in _shell_commands(command):
+        if not args or _basename(args[0]) not in {"echo", "printf", "cat", "tee"}:
+            continue
+        for index, token in enumerate(args):
+            if token in {">", ">>"} and index + 1 < len(args):
+                if _AUTHORIZED_KEYS.search(args[index + 1]):
+                    return True
+            if _basename(args[0]) == "tee" and token in {"-a", "--append"}:
+                if any(_AUTHORIZED_KEYS.search(later) for later in args[index + 1 :]):
+                    return True
+    return False
+
+
+def _root_user_add(command: _Command) -> bool:
+    if command.family not in {"useradd", "usermod"}:
+        return False
+    args = list(command.argv[1:])
+    non_unique = uid_zero = False
+    index = 0
+    while index < len(args):
+        arg = args[index]
+        if arg in {"-o", "--non-unique"}:
+            non_unique = True
+        elif arg in {"-u", "--uid"}:
+            uid_zero = index + 1 < len(args) and args[index + 1] == "0"
+            index += 1
+        elif arg in {"--uid=0", "-u0"}:
+            uid_zero = True
+        index += 1
+    return non_unique and uid_zero
+
+
 @dataclass
 class _CommandRule:
     rule_id: str
@@ -851,7 +960,7 @@ _RULES = (
         "BASH_SOCKET_SHELL_V1",
         "Shell with TCP device and socket stdio redirection",
         90,
-        "high",
+        "critical",
         "network_shell",
         _bash_socket,
     ),
@@ -859,9 +968,17 @@ _RULES = (
         "NETCAT_EXEC_SHELL_V1",
         "Netcat shell execution option",
         90,
-        "high",
+        "critical",
         "network_shell",
         _netcat,
+    ),
+    _CommandRule(
+        "SOCAT_SHELL_V1",
+        "socat EXEC shell bound to a TCP/SSL address",
+        90,
+        "critical",
+        "network_shell",
+        _socat_shell,
     ),
     _CommandRule(
         "PYTHON_SOCKET_SHELL_V1",
@@ -875,7 +992,7 @@ _RULES = (
         "PERL_SOCKET_SHELL_V1",
         "Perl socket connect and shell with redirected stdio",
         90,
-        "high",
+        "critical",
         "network_shell",
         lambda command: command.family == "perl" and _language_socket(command),
     ),
@@ -883,7 +1000,7 @@ _RULES = (
         "PHP_SOCKET_SHELL_V1",
         "PHP socket creation and shell with redirected stdio",
         90,
-        "high",
+        "critical",
         "network_shell",
         lambda command: command.family == "php" and _language_socket(command),
     ),
@@ -891,7 +1008,7 @@ _RULES = (
         "RUBY_SOCKET_SHELL_V1",
         "Ruby TCP socket and shell with redirected stdio",
         90,
-        "high",
+        "critical",
         "network_shell",
         lambda command: command.family == "ruby" and _language_socket(command),
     ),
@@ -915,16 +1032,18 @@ _RULES = (
         "SHELL_HISTORY_DISABLE_V1",
         "Shell history disabling",
         35,
-        "low",
+        "medium",
         "defense_evasion",
         _history,
     ),
-    _CommandRule("AUDIT_DISABLE_V1", "Audit disable option", 85, "high", "defense_evasion", _audit),
+    _CommandRule(
+        "AUDIT_DISABLE_V1", "Audit disable option", 85, "critical", "defense_evasion", _audit
+    ),
     _CommandRule(
         "SETUID_SHELL_V1",
         "Setuid enabled on shell executable path",
         80,
-        "high",
+        "critical",
         "privilege_configuration",
         _setuid,
     ),
@@ -948,9 +1067,49 @@ _RULES = (
         "STRATUM_MINER_V1",
         "Miner with explicit stratum pool and user",
         60,
-        "medium",
+        "high",
         "resource_abuse",
         _miner,
+    ),
+    _CommandRule(
+        "SELINUX_ENFORCE_DISABLE_V1",
+        "SELinux switched to permissive mode",
+        85,
+        "critical",
+        "defense_evasion",
+        _selinux_disable,
+    ),
+    _CommandRule(
+        "FIREWALL_DISABLE_V1",
+        "Host firewall disabled or default-accept policy set",
+        60,
+        "high",
+        "defense_evasion",
+        _firewall_disable,
+    ),
+    _CommandRule(
+        "FILE_IMMUTABLE_SET_V1",
+        "Immutable attribute set on a file path",
+        50,
+        "medium",
+        "persistence",
+        _immutable_set,
+    ),
+    _CommandRule(
+        "SSH_AUTHORIZED_KEYS_WRITE_V1",
+        "Write into an SSH authorized_keys path",
+        85,
+        "critical",
+        "persistence",
+        _authorized_key_write,
+    ),
+    _CommandRule(
+        "ROOT_USER_ADD_V1",
+        "Account created or changed with duplicate UID 0",
+        85,
+        "critical",
+        "privilege_configuration",
+        _root_user_add,
     ),
 )
 

@@ -7,7 +7,7 @@ class ListenerOpenedRule:
     name = "Listener opened"
     description = "Records a listener endpoint that appeared between complete snapshots."
     category = "network"
-    severity: DetectionSeverity = "low"
+    severity: DetectionSeverity = "informational"
     score_contribution = 5
     event_types = frozenset({"network.listener_opened"})
 

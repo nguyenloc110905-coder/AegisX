@@ -38,7 +38,7 @@ def execution(path: str = "/usr/bin/true", uid: int = 1000) -> Event:
         ("/tmp/demo", 1000, "EXEC_TEMP_PATH", "low", 10),
         ("/var/tmp/build/program", 1000, "EXEC_TEMP_PATH", "low", 10),
         ("/dev/shm/program", 1000, "EXEC_TEMP_PATH", "low", 10),
-        ("/tmp/installer", 0, "EXEC_TEMP_PATH_UID0", "medium", 20),
+        ("/tmp/installer", 0, "EXEC_TEMP_PATH_UID0", "low", 20),
         ("/dev/fd/3", 1000, "EXEC_FD_PATH", "low", 10),
         ("/proc/self/fd/0", 1000, "EXEC_FD_PATH", "low", 10),
         ("/proc/42/fd/8", 0, "EXEC_FD_PATH", "low", 10),

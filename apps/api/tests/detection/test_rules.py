@@ -53,7 +53,7 @@ def test_listener_opened_rule_matches_proved_transition() -> None:
         "TCP listener appeared at 127.0.0.1:8000 (PID 42) between complete snapshots."
     )
     assert match.evidence_event_ids == (source.id,)
-    assert ListenerOpenedRule.severity == "low"
+    assert ListenerOpenedRule.severity == "informational"
     assert ListenerOpenedRule.score_contribution == 5
 
 
@@ -88,7 +88,7 @@ def test_python_development_listener_open_is_only_a_low_risk_transition() -> Non
     match = ListenerOpenedRule().evaluate(source)
 
     assert match is not None
-    assert ListenerOpenedRule.severity == "low"
+    assert ListenerOpenedRule.severity == "informational"
     assert ListenerOpenedRule.score_contribution == 5
     assert "malware" not in match.reason.lower()
     assert "suspicious" not in match.reason.lower()
