@@ -5,6 +5,7 @@ from typing import Protocol
 
 BEHAVIOR_DIMENSIONS: dict[str, str] = {
     "BASH_SOCKET_SHELL_V1": "network_shell",
+    "BASH_FD_SOCKET_SHELL_V1": "network_shell",
     "NETCAT_EXEC_SHELL_V1": "network_shell",
     "SOCAT_SHELL_V1": "network_shell",
     "PYTHON_SOCKET_SHELL_V1": "network_shell",
@@ -28,6 +29,7 @@ BEHAVIOR_DIMENSIONS: dict[str, str] = {
 
 BEHAVIOR_SCORES: dict[str, int] = {
     "BASH_SOCKET_SHELL_V1": 90,
+    "BASH_FD_SOCKET_SHELL_V1": 90,
     "NETCAT_EXEC_SHELL_V1": 90,
     "SOCAT_SHELL_V1": 90,
     "PYTHON_SOCKET_SHELL_V1": 95,

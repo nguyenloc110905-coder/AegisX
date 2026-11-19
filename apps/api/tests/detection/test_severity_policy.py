@@ -30,6 +30,7 @@ EXPECTED_SPECTRUM: dict[str, tuple[int, str]] = {
     "SETUID_SHELL_V1": (80, "critical"),
     "AUDIT_DISABLE_V1": (85, "critical"),
     "BASH_SOCKET_SHELL_V1": (90, "critical"),
+    "BASH_FD_SOCKET_SHELL_V1": (90, "critical"),
     "NETCAT_EXEC_SHELL_V1": (90, "critical"),
     "SOCAT_SHELL_V1": (90, "critical"),
     "PERL_SOCKET_SHELL_V1": (90, "critical"),

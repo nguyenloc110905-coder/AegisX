@@ -1,6 +1,6 @@
 # Behavior Detection v2 — command evidence and meaningful urgency
 
-This pack adds 20 deterministic rules to the six existing default rules (26
+This pack adds 21 deterministic rules to the six existing default rules (27
 defaults total). It does not install a collector, require more privileges,
 execute response actions, or claim malware-family attribution.
 
@@ -33,6 +33,7 @@ the original bounded Event remains sensitive evidence.
 | Rule ID | Points | Severity | Dimension / observed pattern |
 |---|---:|---|---|
 | BASH_SOCKET_SHELL_V1 | 90 | critical | network_shell: interactive shell with socket redirection |
+| BASH_FD_SOCKET_SHELL_V1 | 90 | critical | network_shell: shell stdio bound to an `exec`-opened `/dev/tcp` FD (evasion form) |
 | NETCAT_EXEC_SHELL_V1 | 90 | critical | network_shell: netcat execution option names a shell |
 | SOCAT_SHELL_V1 | 90 | critical | network_shell: socat EXEC/SYSTEM shell bound to a TCP/SSL address |
 | PYTHON_SOCKET_SHELL_V1 | 95 | critical | network_shell: socket + shell with socket-backed standard I/O |
@@ -63,8 +64,8 @@ have synthetic tests only; native family-capture acceptance is still pending.
 The code/tests define exact supported syntax; these are not general-purpose shell
 or language interpreters. Help, echo, comment, quoted-token, incomplete and
 unrelated-event controls are tested. Unsupported syntax can remain unmatched.
-These patterns span techniques used by many tools/families; 20 rules does not mean
-20 malware families were tested.
+These patterns span techniques used by many tools/families; 21 rules does not mean
+21 malware families were tested.
 
 ## What the number means
 

@@ -14,7 +14,7 @@ def test_behavior_rule_and_policy_metadata_cannot_drift() -> None:
     rules = command_line_rules()
     assert {rule.rule_id: rule.score_contribution for rule in rules} == BEHAVIOR_SCORES
     assert RULE_DIMENSIONS == BEHAVIOR_DIMENSIONS
-    assert len(rules) == 20
+    assert len(rules) == 21
 
 
 def test_default_engine_evaluates_realistic_shell_command_evidence() -> None:
