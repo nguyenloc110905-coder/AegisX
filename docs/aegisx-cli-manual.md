@@ -84,6 +84,16 @@ python3 labs/safe-behaviors/high_priority.py bash --seconds 8     # BASH_SOCKET_
 python3 labs/safe-behaviors/high_priority.py python --seconds 8   # PYTHON_SOCKET_SHELL (critical)
 ```
 
+#### Tương quan chuỗi tấn công (attack sequence)
+
+`live` không chỉ bắn các cảnh báo rời. Nó **gộp các phát hiện cùng một dòng dõi
+tiến trình** (reverse shell sinh ra các lệnh né tránh/cắm rễ/leo quyền phía sau)
+trong một cửa sổ thời gian thành **một sự cố** — in dòng `⚑ ATTACK SEQUENCE` kèm
+chuỗi giai đoạn (ví dụ `command & control → defense evasion → persistence`) và
+điểm tổ hợp. Nó **chỉ nối tiến trình nào bản thân đã bị phát hiện** (con có cha
+cũng bị cờ, hoặc ngược lại), **không gộp qua tổ tiên vô hại** như init, nên hoạt
+động không liên quan vẫn tách riêng. Xem minh họa đầy đủ bằng `aegisx live --demo`.
+
 #### Response: báo cho người dùng không cần mở terminal (`--notify`)
 
 Người dùng thường **không ngồi nhìn log**. Với `--notify`, mỗi phát hiện **nguy hiểm**

@@ -20,10 +20,12 @@ import time
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from aegisx_api.detection.behavior_risk import BEHAVIOR_DIMENSIONS
 from aegisx_api.detection.defaults import create_default_engine
 from aegisx_api.detection.engine import DetectionEngine
 from aegisx_api.detection.types import DetectionResult
 from aegisx_api.models.event import Event
+from aegisx_api.operator.correlate import DetectionRecord, SequenceCorrelator, render_sequence
 from aegisx_api.operator.notify import DEFAULT_NOTIFY_THRESHOLD, AlertNotifier, send_test
 
 PROMOTION_THRESHOLD = 80  # strong-command Incident promotion score (see behavior_policy.py)
@@ -201,15 +203,47 @@ _DEMO_ROWS: list[tuple[str, list[str], str | None, bool]] = [
 ]
 
 
+def _feed_correlator(
+    correlator: SequenceCorrelator,
+    printed: dict[int, int],
+    pid: int,
+    ppid: int,
+    command: str,
+    results: list[DetectionResult],
+    ts: float,
+) -> None:
+    sequence = None
+    for result in results:
+        dimension = BEHAVIOR_DIMENSIONS.get(result.rule_id, result.rule_id)
+        found = correlator.add(
+            DetectionRecord(
+                pid, ppid, result.rule_id, dimension,
+                result.score_contribution, result.severity, command, ts,
+            )
+        )
+        sequence = found or sequence
+    if sequence is not None:
+        root = min(sequence.pids)
+        # Re-announce a sequence only when a new attack stage joins it, not on
+        # every extra step in a stage already shown.
+        if len(sequence.stages) > printed.get(root, 0):
+            printed[root] = len(sequence.stages)
+            print(render_sequence(sequence))
+
+
 def _demo_events() -> list[tuple[str, Event, bool]]:
     start = datetime(2026, 11, 14, 3, 0, 0, tzinfo=UTC)
     rows: list[tuple[str, Event, bool]] = []
     for offset, (label, argv, executable, benign) in enumerate(_DEMO_ROWS):
+        # Dangerous rows form one lineage: the reverse shell (first, pid 4000) is the
+        # parent, the rest are its children, so correlation groups them into one
+        # attack sequence. Benign rows stay parented to init and uncorrelated.
+        ppid = 1 if (benign or offset == 0) else 4000
         event = command_event(
             argv,
             executable or f"/usr/bin/{argv[0]}",
             pid=4000 + offset,  # distinct pid so each alert fires (dedup is per pid)
-            ppid=1,
+            ppid=ppid,
             uid=1000,
             started_at=start,
         )
@@ -243,11 +277,16 @@ def run_live(
                 f"{_DIM}--notify: alerting on score >= {notifier.threshold} "
                 f"via {channel}{_RESET}"
             )
-        for label, event, _ in _demo_events():
+        correlator = SequenceCorrelator()
+        printed: dict[int, int] = {}
+        for step, (label, event, _) in enumerate(_demo_events()):
             results = engine.evaluate(event)
             if results:
-                print(_format(event.process_id or 0, label, results))
-                if notifier is not None and notifier.notify(event.process_id or 0, label, results):
+                pid = event.process_id or 0
+                print(_format(pid, label, results))
+                ppid = int(event.data.get("ppid", 1)) if isinstance(event.data, dict) else 1
+                _feed_correlator(correlator, printed, pid, ppid, label, results, float(step))
+                if notifier is not None and notifier.notify(pid, label, results):
                     time.sleep(0.35)  # let each popup surface instead of stacking at once
             else:
                 print(f"{_DIM}  {label}  → no detection{_RESET}")
@@ -265,6 +304,8 @@ def run_live(
             f"→ {notifier.log_path}{_RESET}"
         )
 
+    correlator = SequenceCorrelator()
+    corr_printed: dict[int, int] = {}
     seen: set[tuple[int, int]] = set()
     baseline_hits = 0
     for proc in _scan(boot_epoch):
@@ -298,6 +339,10 @@ def run_live(
                         counters["incident"] += 1
                     command = " ".join(proc.argv)
                     print(_format(proc.pid, command, results))
+                    _feed_correlator(
+                        correlator, corr_printed, proc.pid, proc.ppid,
+                        command, results, time.monotonic(),
+                    )
                     if notifier is not None:
                         notifier.notify(proc.pid, command, results)
                 elif show_clean:
