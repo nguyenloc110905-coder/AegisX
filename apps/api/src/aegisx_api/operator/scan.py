@@ -217,7 +217,14 @@ def scan_file(path: str, *, engine: DetectionEngine | None = None) -> ScanReport
     sha = hashlib.sha256(data).hexdigest()
     ftype = _file_type(data)
     entropy = _entropy(data)
-    packed = entropy >= _ENTROPY_PACKED and size > 1024
+    # High entropy is normal for already-compressed media/archives (jpeg, png,
+    # gif, webp, zip, gzip), so "packed/encrypted" only means something for a
+    # type where dense bytes are unexpected — e.g. a UPX-packed ELF.
+    naturally_dense = any(
+        data.startswith(sig)
+        for sig in (b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"RIFF", b"PK\x03\x04", b"\x1f\x8b")
+    )
+    packed = entropy >= _ENTROPY_PACKED and size > 1024 and not naturally_dense
 
     if ftype in ("script", "text"):
         lines = data.decode("utf-8", "replace").splitlines()

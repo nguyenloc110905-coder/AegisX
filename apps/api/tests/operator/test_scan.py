@@ -101,6 +101,17 @@ def test_clean_png_has_no_findings(tmp_path, engine):
     assert report.score == 0
 
 
+def test_compressed_media_is_not_flagged_as_packed(tmp_path, engine):
+    import os
+
+    # JPEG magic + high-entropy body: dense is normal for compressed media, so the
+    # "packed/encrypted" flag must NOT fire (it only means something for e.g. ELF).
+    body = b"\xff\xd8\xff\xe0" + os.urandom(4096) + b"\xff\xd9"
+    report = _scan(tmp_path, "photo.jpg", body, engine)
+    assert report.packed is False
+    assert report.score == 0
+
+
 def test_score_maps_to_severity_band(tmp_path, engine):
     report = _scan(tmp_path, "x.sh", b"#!/bin/sh\nchattr +i /tmp/a\n", engine)
     # FILE_IMMUTABLE_SET_V1 is 50 -> medium
