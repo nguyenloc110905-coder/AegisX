@@ -172,12 +172,21 @@ Nó kết hợp ba lớp, tất cả **chỉ đọc byte**:
    `setenforce 0`, địa chỉ `stratum+tcp`… bị bắt ngay trong file tĩnh, trước khi chạy.
 2. **Tín hiệu tĩnh:** loại file (magic), SHA-256, **entropy (phát hiện đóng gói/nén
    UPX)**, chuỗi khả nghi.
-3. **Nội dung ẩn / sai định dạng** — chống mã độc giấu trong file "lành":
-   - `FILE_TYPE_MISMATCH`: đuôi `.png` nhưng nội dung là script/ELF.
-   - `IMAGE_TRAILING_DATA`: dữ liệu nối thêm sau điểm kết thúc ảnh (polyglot PNG/JPEG).
-   - `EMBEDDED_EXECUTABLE`: chữ ký ELF/shebang/ZIP/PHP nhúng trong file dữ liệu.
-   - `SVG_EMBEDDED_SCRIPT` / `SVG_EVENT_HANDLER`: `<script>`, `on*=` trong SVG.
-   - `PDF/Launch`, `PDF/JavaScript`, `PDF/OpenAction`: hành động tự chạy trong PDF.
+3. **Nội dung ẩn / sai định dạng** — chống mã độc giấu trong file "lành", phủ
+   nhiều định dạng:
+   - **Ảnh** (PNG/JPEG/GIF): `FILE_TYPE_MISMATCH` (đuôi `.png` nhưng là script/ELF),
+     `IMAGE_TRAILING_DATA` (dữ liệu nối sau điểm kết thúc — polyglot),
+     `EMBEDDED_EXECUTABLE` (ELF/shebang/ZIP/PHP nhúng trong ảnh).
+   - **SVG**: `SVG_EMBEDDED_SCRIPT`, `SVG_EVENT_HANDLER`, `SVG_ACTIVE_CONTENT`.
+   - **HTML**: `HTML_SCRIPT`, `HTML_IFRAME`, `HTML_EVENT_HANDLER`,
+     `HTML_OBFUSCATION` (eval/atob/document.write).
+   - **PDF**: `PDF/Launch`, `PDF/JavaScript`, `PDF/OpenAction`, `/EmbeddedFile`, `/URI`.
+   - **RTF**: `RTF_EMBEDDED_OBJECT` (`\objdata` — đối tượng OLE nhúng).
+   - **ZIP / Office / OpenDocument / JAR / APK**: `OFFICE_MACRO` (VBA
+     `vbaProject.bin`/macro Basic), `EMBEDDED_EXECUTABLE` (file `.exe/.js/.ps1…`
+     bên trong), kèm **liệt kê nội dung archive** và lộ **comment của ZIP**.
+   - **`.desktop` (Linux)**: tách `Exec=`/`TryExec=` và chạy qua engine — bắt một
+     launcher giả khởi động reverse shell / `curl|sh`.
 
 Ngoài ra nó **lộ nội dung đọc được giấu trong file** nơi một ảnh/nhị phân lẽ ra
 không nên có chữ: **JPEG comment**, **PNG tEXt/zTXt**, dữ liệu nối sau điểm kết

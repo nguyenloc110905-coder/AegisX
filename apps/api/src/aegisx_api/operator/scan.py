@@ -33,9 +33,10 @@ MAX_READ_BYTES = 16 * 1024 * 1024  # bound: never pull an unbounded file into me
 MAX_LINES = 20000  # bound candidate commands from a huge script/binary
 MAX_STRINGS = 20000
 _PRINTABLE = re.compile(rb"[\x20-\x7e]{4,}")
-# Split a line into independent sub-commands for direct-command rules. Pipes are
-# left intact and handled by the shell-wrapped form (pipe-based rules need them).
-_SUBCMD = re.compile(r";|&&|\|\||\n|(?<![|&])&(?![|&])")
+# Split a line into independent sub-commands for direct-command rules. Pipes and
+# lone '&' are left intact (the latter appears in '>&'/'0>&1' redirections) and the
+# shell-wrapped / whole-line forms carry those patterns.
+_SUBCMD = re.compile(r";|&&|\|\||\n")
 _ENTROPY_PACKED = 7.2  # bits/byte; above this the body is likely compressed/packed
 
 _SEV_RANK = {"informational": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
@@ -99,6 +100,14 @@ def _candidate_argvs(line: str) -> list[list[str]]:
     # Whole line as a shell -c payload: catches pipe/redirect rules
     # (download|sh, decode|bash, bash -i >& /dev/tcp, history disable).
     out.append(["bash", "-c", line[:4096]])
+    # Whole line tokenized: unwraps an explicit `bash -c "…"` (e.g. a .desktop
+    # Exec= value) into the real command so shell/socket rules can match it.
+    try:
+        whole = shlex.split(line)
+        if whole and len(whole) <= 64:
+            out.append(whole)
+    except ValueError:
+        pass
     # Each separator-split sub-command, tokenized: catches direct-command rules
     # (setenforce, useradd, chattr, chmod, dd, rm, auditctl, ufw, nc, socat, xmrig).
     for piece in _SUBCMD.split(line):
@@ -207,7 +216,64 @@ def _active_content_hits(data: bytes, path: str, ftype: str) -> list[RuleHit]:
         ):
             if token in data:
                 add(f"PDF{token.decode()}", score, note)
+
+    # 6) GIF data appended after the trailer (0x3B) — polyglot.
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        end = data.rfind(b"\x3b")
+        if end != -1 and len(data) - (end + 1) > 16:
+            add("IMAGE_TRAILING_DATA", 60, f"{len(data) - (end + 1)} bytes appended after GIF end")
+
+    # 7) HTML active content (scripts/handlers/iframes run when the page opens).
+    low = data[:65536].lower()
+    if b"<html" in low or b"<!doctype html" in low or ext in ("html", "htm"):
+        if b"<script" in low:
+            add("HTML_SCRIPT", 70, "<script> in HTML")
+        if b"<iframe" in low:
+            add("HTML_IFRAME", 60, "<iframe> in HTML")
+        if re.search(rb"\son\w+\s*=", low):
+            add("HTML_EVENT_HANDLER", 60, "inline on*= event handler in HTML")
+        if re.search(rb"eval\s*\(|atob\s*\(|document\.write|unescape\s*\(", low):
+            add("HTML_OBFUSCATION", 60, "eval/atob/document.write — obfuscated JavaScript")
+
+    # 8) RTF embedded OLE object (classic exploit/malware delivery).
+    if data[:5] == b"{\\rtf":
+        if re.search(rb"\\obj(data|emb|update)|\\object", data):
+            add("RTF_EMBEDDED_OBJECT", 60, "embedded OLE object in RTF (\\objdata)")
+
+    # 9) ZIP / Office / OpenDocument: macros and embedded executables.
+    if data[:4] == b"PK\x03\x04":
+        hits.extend(_zip_hits(data))
+
     return hits
+
+
+_ARCHIVE_EXEC_EXT = (".exe", ".scr", ".bat", ".cmd", ".js", ".vbs", ".ps1", ".jar", ".dll", ".hta")
+
+
+def _zip_hits(data: bytes) -> list[RuleHit]:
+    import io
+    import zipfile
+
+    out: list[RuleHit] = []
+
+    def add(rule_id: str, score: int, note: str) -> None:
+        out.append(RuleHit(rule_id, score, severity_for_score(score), note[:120]))
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as zf:  # reads structure only, no extraction
+            names = zf.namelist()
+    except (zipfile.BadZipFile, OSError, EOFError):
+        return out
+    lower = [n.lower() for n in names]
+    if any(n.endswith("vbaproject.bin") for n in lower):
+        add("OFFICE_MACRO", 75, "VBA macro (vbaProject.bin) inside Office document")
+    if any("/macros/" in n or n.startswith("basic/") or "/basic/" in n for n in lower):
+        add("OFFICE_MACRO", 70, "macro/Basic script directory inside document")
+    for n in lower:
+        if n.endswith(_ARCHIVE_EXEC_EXT):
+            add("EMBEDDED_EXECUTABLE", 60, f"executable entry inside archive: {n}")
+            break
+    return out
 
 
 # Format-structure strings that are NOT a hidden human message.
@@ -273,8 +339,23 @@ def _reveal(data: bytes, ftype: str) -> list[tuple[str, str]]:
                 except (zlib.error, IndexError):
                     pass
 
+    # GIF comment extension blocks (0x21 0xFE ... sub-blocks until 0x00).
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        for m in re.finditer(b"\x21\xfe", data):
+            j = m.end()
+            buf = bytearray()
+            while j < len(data) and data[j] != 0:
+                n = data[j]
+                buf += data[j + 1 : j + 1 + n]
+                j += 1 + n
+            add("GIF comment", buf.decode("utf-8", "replace"))
+
     # Data appended after an image's logical end.
-    image_ends = ((b"\x89PNG", b"IEND\xae\x42\x60\x82", 8), (b"\xff\xd8\xff", b"\xff\xd9", 2))
+    image_ends = (
+        (b"\x89PNG", b"IEND\xae\x42\x60\x82", 8),
+        (b"\xff\xd8\xff", b"\xff\xd9", 2),
+        (b"GIF8", b"\x3b", 1),
+    )
     for magic, end_sig, off in image_ends:
         if data[: len(magic)] == magic:
             at = data.rfind(end_sig)
@@ -282,6 +363,21 @@ def _reveal(data: bytes, ftype: str) -> list[tuple[str, str]]:
                 tail = data[at + off :]
                 if tail.strip():
                     add("appended after image end", tail.decode("utf-8", "replace"))
+
+    # ZIP / Office / OpenDocument: reveal the archive comment and what is inside.
+    if data[:4] == b"PK\x03\x04":
+        import io
+        import zipfile
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                if zf.comment.strip():
+                    found.append(("ZIP comment", zf.comment.decode("utf-8", "replace")[:300]))
+                names = zf.namelist()
+        except (zipfile.BadZipFile, OSError, EOFError):
+            names = []
+        if names:
+            listing = ", ".join(names[:15]) + (" …" if len(names) > 15 else "")
+            found.append((f"archive contents ({len(names)} entries)", listing[:300]))
 
     # Generic: natural-language runs inside a binary with no structured text found
     # above (avoids echoing the same message a comment/chunk already surfaced).
@@ -324,7 +420,12 @@ def scan_file(path: str, *, engine: DetectionEngine | None = None) -> ScanReport
     packed = entropy >= _ENTROPY_PACKED and size > 1024 and not naturally_dense
 
     if ftype in ("script", "text"):
-        lines = data.decode("utf-8", "replace").splitlines()
+        text = data.decode("utf-8", "replace")
+        lines = text.splitlines()
+        # .desktop launcher: the Exec=/TryExec= value is the command it runs.
+        if text.lstrip().startswith("[Desktop Entry]") or path.lower().endswith(".desktop"):
+            for match in re.finditer(r"(?im)^\s*(?:Try)?Exec\s*=\s*(.+)$", text):
+                lines.append(match.group(1).strip())
     else:
         # Binary/ELF: scan embedded printable strings as candidate commands.
         lines = [m.decode("ascii", "replace") for m in _PRINTABLE.findall(data)[:MAX_STRINGS]]
