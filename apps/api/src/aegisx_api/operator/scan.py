@@ -1,0 +1,347 @@
+"""Static pre-execution file inspection: know what a file does before it runs.
+
+The behavior engine detects an action after a process performs it. This scanner
+works one step earlier — on a file at rest (e.g. just downloaded) — by reading it
+without executing anything and asking the SAME detection rules what commands it
+would run if launched. For a script that is literal; for an ELF it runs the rules
+over embedded strings. It adds purely static signals (type, entropy/packing,
+SHA-256, suspicious strings) and scores on the existing severity bands.
+
+It only reads bytes. It never executes, loads, or runs the file.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import math
+import re
+import shlex
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from aegisx_api.detection.defaults import create_default_engine
+from aegisx_api.detection.engine import DetectionEngine
+from aegisx_api.detection.severity import severity_for_score
+from aegisx_api.detection.types import DetectionResult
+from aegisx_api.operator.live import command_event
+from aegisx_api.operator.notify import AlertNotifier
+
+MAX_READ_BYTES = 16 * 1024 * 1024  # bound: never pull an unbounded file into memory
+MAX_LINES = 20000  # bound candidate commands from a huge script/binary
+MAX_STRINGS = 20000
+_PRINTABLE = re.compile(rb"[\x20-\x7e]{4,}")
+# Split a line into independent sub-commands for direct-command rules. Pipes are
+# left intact and handled by the shell-wrapped form (pipe-based rules need them).
+_SUBCMD = re.compile(r";|&&|\|\||\n|(?<![|&])&(?![|&])")
+_ENTROPY_PACKED = 7.2  # bits/byte; above this the body is likely compressed/packed
+
+_SEV_RANK = {"informational": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
+
+
+@dataclass
+class RuleHit:
+    rule_id: str
+    score: int
+    severity: str
+    line: str  # the offending source line (truncated), for human review
+
+
+@dataclass
+class ScanReport:
+    path: str
+    size: int
+    file_type: str
+    sha256: str
+    entropy: float
+    packed: bool
+    hits: list[RuleHit] = field(default_factory=list)
+    static_flags: list[str] = field(default_factory=list)
+
+    @property
+    def score(self) -> int:
+        return max((h.score for h in self.hits), default=0)
+
+    @property
+    def severity(self) -> str:
+        return severity_for_score(self.score) if self.hits else "informational"
+
+
+def _entropy(data: bytes) -> float:
+    if not data:
+        return 0.0
+    counts = Counter(data)
+    n = len(data)
+    return -sum((c / n) * math.log2(c / n) for c in counts.values())
+
+
+def _file_type(data: bytes) -> str:
+    if data[:4] == b"\x7fELF":
+        return "elf"
+    if data[:2] == b"#!":
+        return "script"
+    try:
+        data.decode("utf-8")
+        return "text"
+    except UnicodeDecodeError:
+        return "binary"
+
+
+def _candidate_argvs(line: str) -> list[list[str]]:
+    """Every (executable-agreeing) argv a line could launch, for engine scoring."""
+    line = line.strip()
+    if not line or line.startswith("#"):
+        return []
+    out: list[list[str]] = []
+    # Whole line as a shell -c payload: catches pipe/redirect rules
+    # (download|sh, decode|bash, bash -i >& /dev/tcp, history disable).
+    out.append(["bash", "-c", line[:4096]])
+    # Each separator-split sub-command, tokenized: catches direct-command rules
+    # (setenforce, useradd, chattr, chmod, dd, rm, auditctl, ufw, nc, socat, xmrig).
+    for piece in _SUBCMD.split(line):
+        piece = piece.strip()
+        if not piece:
+            continue
+        try:
+            toks = shlex.split(piece)
+        except ValueError:
+            continue
+        if toks and len(toks) <= 64:
+            out.append(toks)
+    return out
+
+
+def _executable_for(argv: list[str]) -> str:
+    arg0 = argv[0]
+    if arg0.startswith("/") and 1 < len(arg0) <= 4096:
+        return arg0
+    return "/usr/bin/" + arg0.rsplit("/", 1)[-1]
+
+
+def _scan_lines(engine: DetectionEngine, lines: list[str]) -> dict[str, RuleHit]:
+    hits: dict[str, RuleHit] = {}
+    started = datetime.now(UTC)
+    for line in lines[:MAX_LINES]:
+        for argv in _candidate_argvs(line):
+            try:
+                event = command_event(
+                    argv, _executable_for(argv), pid=1, ppid=1, uid=0, started_at=started
+                )
+            except (ValueError, IndexError):
+                continue
+            for result in engine.evaluate(event):
+                prev = hits.get(result.rule_id)
+                if prev is None or result.score_contribution > prev.score:
+                    hits[result.rule_id] = RuleHit(
+                        rule_id=result.rule_id,
+                        score=result.score_contribution,
+                        severity=result.severity,
+                        line=line.strip()[:120],
+                    )
+    return hits
+
+
+_EXT_MAGIC = {  # declared extension -> expected leading magic bytes
+    "png": (b"\x89PNG",), "jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",),
+    "gif": (b"GIF87a", b"GIF89a"), "pdf": (b"%PDF",), "svg": (b"<", b"\xef\xbb\xbf<"),
+    "bmp": (b"BM",), "webp": (b"RIFF",), "ico": (b"\x00\x00\x01\x00",),
+}
+_EXEC_SIGS = (  # multi-byte signatures of a payload hiding inside a data container
+    (b"\x7fELF", "ELF executable"),
+    (b"#!/bin/", "shell shebang"), (b"#!/usr/bin/", "interpreter shebang"),
+    (b"<?php", "PHP code"), (b"PK\x03\x04", "embedded ZIP archive"),
+)  # 2-byte MZ is too short to search for safely; it is checked only at offset 0
+
+
+def _active_content_hits(data: bytes, path: str, ftype: str) -> list[RuleHit]:
+    """Hidden/active content that a 'harmless' file (png/svg/pdf) should not carry."""
+    hits: list[RuleHit] = []
+
+    def add(rule_id: str, score: int, note: str) -> None:
+        hits.append(RuleHit(rule_id, score, severity_for_score(score), note[:120]))
+
+    ext = path.rsplit(".", 1)[-1].lower() if "." in path.rsplit("/", 1)[-1] else ""
+
+    # 1) Extension lies about the content (a .png that is really an ELF/script).
+    if ext in _EXT_MAGIC and not any(data.startswith(m) for m in _EXT_MAGIC[ext]):
+        if data[:4] == b"\x7fELF" or data[:2] == b"#!" or data[:2] == b"MZ":
+            add("FILE_TYPE_MISMATCH", 70, f".{ext} extension but content is executable/script")
+
+    # 2) Executable/script signature embedded past the start (polyglot payload).
+    for sig, label in _EXEC_SIGS:
+        at = data.find(sig)
+        if at > 0 and ftype in ("elf", "binary", "text"):
+            add("EMBEDDED_EXECUTABLE", 60, f"{label} embedded at offset {at}")
+            break
+
+    # 3) Data appended after an image's logical end (classic image polyglot).
+    if data[:4] == b"\x89PNG":
+        end = data.rfind(b"IEND\xae\x42\x60\x82")
+        if end != -1 and len(data) - (end + 8) > 16:
+            add("IMAGE_TRAILING_DATA", 60, f"{len(data) - (end + 8)} bytes appended after PNG IEND")
+    elif data[:3] == b"\xff\xd8\xff":
+        end = data.rfind(b"\xff\xd9")
+        if end != -1 and len(data) - (end + 2) > 16:
+            add("IMAGE_TRAILING_DATA", 60, f"{len(data) - (end + 2)} bytes appended after JPEG EOI")
+
+    # 4) SVG/XML active content (script/event handlers run when the image renders).
+    if b"<svg" in data[:4096].lower() or ext == "svg":
+        low = data.lower()
+        if b"<script" in low:
+            add("SVG_EMBEDDED_SCRIPT", 70, "<script> inside SVG")
+        if re.search(rb"\son\w+\s*=", low):
+            add("SVG_EVENT_HANDLER", 60, "inline on*= event handler in SVG")
+        if b"javascript:" in low or b"<foreignobject" in low:
+            add("SVG_ACTIVE_CONTENT", 60, "javascript: URI / foreignObject in SVG")
+
+    # 5) PDF active/launch content.
+    if data[:5] == b"%PDF-":
+        for token, score, note in (
+            (b"/Launch", 75, "/Launch action (runs a program)"),
+            (b"/JavaScript", 70, "/JavaScript"), (b"/JS", 70, "/JS code"),
+            (b"/OpenAction", 60, "/OpenAction (auto-run on open)"), (b"/AA", 60, "/AA auto-action"),
+            (b"/EmbeddedFile", 50, "/EmbeddedFile"), (b"/URI", 40, "/URI link"),
+        ):
+            if token in data:
+                add(f"PDF{token.decode()}", score, note)
+    return hits
+
+
+def scan_file(path: str, *, engine: DetectionEngine | None = None) -> ScanReport:
+    engine = engine or create_default_engine()
+    with open(path, "rb") as handle:
+        data = handle.read(MAX_READ_BYTES)
+    size = len(data)
+    sha = hashlib.sha256(data).hexdigest()
+    ftype = _file_type(data)
+    entropy = _entropy(data)
+    packed = entropy >= _ENTROPY_PACKED and size > 1024
+
+    if ftype in ("script", "text"):
+        lines = data.decode("utf-8", "replace").splitlines()
+    else:
+        # Binary/ELF: scan embedded printable strings as candidate commands.
+        lines = [m.decode("ascii", "replace") for m in _PRINTABLE.findall(data)[:MAX_STRINGS]]
+
+    hits = _scan_lines(engine, lines)
+    # Hidden/active-content findings (polyglots, SVG script, PDF /Launch, …) merge
+    # in; a container format carrying active content is itself the finding.
+    for finding in _active_content_hits(data, path, ftype):
+        prev = hits.get(finding.rule_id)
+        if prev is None or finding.score > prev.score:
+            hits[finding.rule_id] = finding
+
+    report = ScanReport(
+        path=path, size=size, file_type=ftype, sha256=sha,
+        entropy=round(entropy, 2), packed=packed, hits=sorted(
+            hits.values(), key=lambda h: (-h.score, h.rule_id)
+        ),
+    )
+    if packed:
+        report.static_flags.append(
+            f"high entropy {entropy:.2f} bits/byte — likely packed/encrypted"
+        )
+    if ftype == "elf" and b"UPX!" in data:
+        report.static_flags.append("UPX packer signature present")
+    hay = data if ftype != "elf" else b"\n".join(m for m in _PRINTABLE.findall(data)[:MAX_STRINGS])
+    if re.search(rb"stratum\+(tcp|ssl)://", hay):
+        report.static_flags.append("mining pool URL (stratum://) in file")
+    if re.search(rb"/dev/tcp/", hay):
+        report.static_flags.append("/dev/tcp reverse-shell token in file")
+    return report
+
+
+# ---- presentation / CLI ----
+
+_RESET, _BOLD, _DIM = "\033[0m", "\033[1m", "\033[2m"
+_SEV_COLOR = {
+    "informational": "\033[90m", "low": "\033[36m", "medium": "\033[33m",
+    "high": "\033[35m", "critical": "\033[1;31m",
+}
+
+
+def render(report: ScanReport) -> str:
+    sev = report.severity
+    color = _SEV_COLOR.get(sev, "")
+    head = (
+        f"{_BOLD}{color}● {sev.upper()}  score={report.score}{_RESET}  "
+        f"{report.path}  {_DIM}[{report.file_type}, {report.size} bytes]{_RESET}"
+    )
+    lines = [head, f"  {_DIM}sha256={report.sha256}  entropy={report.entropy}{_RESET}"]
+    for flag in report.static_flags:
+        lines.append(f"  {_SEV_COLOR['high']}⚠ {flag}{_RESET}")
+    if report.hits:
+        lines.append(f"  {_BOLD}rules matched (static):{_RESET}")
+        for h in report.hits:
+            hc = _SEV_COLOR.get(h.severity, "")
+            lines.append(
+                f"    {hc}{h.rule_id} score={h.score} {h.severity.upper()}{_RESET}  "
+                f"{_DIM}← {h.line}{_RESET}"
+            )
+    else:
+        lines.append(
+            f"  {_DIM}no rule matched — nothing dangerous recognized "
+            f"(not a clean certificate){_RESET}"
+        )
+    return "\n".join(lines)
+
+
+def _to_json(report: ScanReport) -> dict[str, object]:
+    return {
+        "path": report.path, "file_type": report.file_type, "size": report.size,
+        "sha256": report.sha256, "entropy": report.entropy, "packed": report.packed,
+        "score": report.score, "severity": report.severity,
+        "static_flags": report.static_flags,
+        "rules": [
+            {"rule_id": h.rule_id, "score": h.score, "severity": h.severity, "line": h.line}
+            for h in report.hits
+        ],
+    }
+
+
+def add_scan_arguments(sub: argparse.ArgumentParser) -> None:
+    sub.add_argument("paths", nargs="+", help="file(s) to inspect statically")
+    sub.add_argument("--json", action="store_true", help="emit machine-readable JSON")
+    sub.add_argument("--notify", action="store_true", help="popup + alert log on a dangerous file")
+    sub.add_argument("--notify-threshold", type=int, default=60)
+
+
+def run_from_arguments(arguments: argparse.Namespace) -> int:
+    import json
+
+    engine = create_default_engine()
+    notifier = (
+        AlertNotifier(threshold=arguments.notify_threshold)
+        if getattr(arguments, "notify", False)
+        else None
+    )
+    worst = 0
+    reports = []
+    for path in arguments.paths:
+        try:
+            report = scan_file(path, engine=engine)
+        except OSError as error:
+            print(f"cannot read {path}: {error}")
+            worst = max(worst, 1)
+            continue
+        reports.append(report)
+        worst = max(worst, _SEV_RANK.get(report.severity, 0) if report.hits else 0)
+        if not arguments.json:
+            print(render(report))
+        if notifier is not None and report.hits:
+            results = [
+                DetectionResult(
+                    device_id=uuid4(), source_event_id=uuid4(), rule_id=h.rule_id,
+                    timestamp=datetime.now(UTC), severity=h.severity,  # type: ignore[arg-type]
+                    score_contribution=h.score, reason="static file scan",
+                    evidence_event_ids=(),
+                )
+                for h in report.hits
+            ]
+            notifier.notify(0, f"file: {report.path}", results)
+    if arguments.json:
+        print(json.dumps([_to_json(r) for r in reports], indent=2))
+    # exit code reflects worst severity: 0 clean, 2 medium+, 3 high+, 4 critical
+    return {0: 0, 1: 0, 2: 2, 3: 3, 4: 4}.get(worst, 0)

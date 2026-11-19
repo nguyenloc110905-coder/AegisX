@@ -153,6 +153,37 @@ giữ schema, dữ liệu, thứ tự và escaping cũ (watch vẫn NDJSON).
 Đây chỉ là thay đổi cách đọc kết quả. Kiểm thử SQLite subprocess và renderer đã
 chạy; chưa có acceptance PostgreSQL hoặc native capture mới cho thay đổi này.
 
+### `aegisx scan` — bóc tách file tĩnh, biết nội dung TRƯỚC khi chạy
+
+`live` phát hiện *sau* khi tiến trình chạy. `scan` làm một bước sớm hơn: đọc một
+file **đang nằm yên** (ví dụ vừa tải về), **không thực thi gì**, và hỏi **chính
+26 rule** xem file đó sẽ chạy lệnh gì nếu được khởi động.
+
+```bash
+aegisx scan tai-ve.sh                 # quét một file, in điểm + rule khớp
+aegisx scan *.sh *.py --json          # nhiều file, kết quả máy đọc được
+aegisx scan nghi-ngo.bin --notify     # bung popup + ghi log nếu file nguy hiểm
+```
+
+Nó kết hợp ba lớp, tất cả **chỉ đọc byte**:
+
+1. **Chạy engine lên nội dung file.** Với script (sh/python/perl…) là trực tiếp;
+   với ELF/nhị phân là quét các chuỗi nhúng. Nên `curl … | sh`, `/dev/tcp`,
+   `setenforce 0`, địa chỉ `stratum+tcp`… bị bắt ngay trong file tĩnh, trước khi chạy.
+2. **Tín hiệu tĩnh:** loại file (magic), SHA-256, **entropy (phát hiện đóng gói/nén
+   UPX)**, chuỗi khả nghi.
+3. **Nội dung ẩn / sai định dạng** — chống mã độc giấu trong file "lành":
+   - `FILE_TYPE_MISMATCH`: đuôi `.png` nhưng nội dung là script/ELF.
+   - `IMAGE_TRAILING_DATA`: dữ liệu nối thêm sau điểm kết thúc ảnh (polyglot PNG/JPEG).
+   - `EMBEDDED_EXECUTABLE`: chữ ký ELF/shebang/ZIP/PHP nhúng trong file dữ liệu.
+   - `SVG_EMBEDDED_SCRIPT` / `SVG_EVENT_HANDLER`: `<script>`, `on*=` trong SVG.
+   - `PDF/Launch`, `PDF/JavaScript`, `PDF/OpenAction`: hành động tự chạy trong PDF.
+
+Điểm và severity dùng **đúng thang 0–100** như phần runtime; `--notify` đẩy vào
+cùng kênh cảnh báo của `live`. Mã thoát: 0 sạch, 2 medium, 3 high, 4 critical —
+dùng được trong script/CI. **Không khớp rule nghĩa là không nhận ra hành vi nguy
+hiểm, KHÔNG phải chứng nhận file sạch.**
+
 ## Đọc gọn các match chạy qua FD
 
 ```bash
