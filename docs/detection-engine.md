@@ -2,7 +2,7 @@
 
 ## Current extension: Behavior Detection v2 (2026-11-14)
 
-The default engine now has 27 rules: six existing context rules plus 21 command
+The default engine now has 28 rules: six existing context rules plus 22 command
 behavior rules. [Full rule table, deterministic dimension scoring and safe demo](behavior-detection-v2.md).
 The new `process.command_line_observed` Event is complete bounded snapshot argv,
 not realtime argv capture. Strong matching evidence produces a separate Candidate

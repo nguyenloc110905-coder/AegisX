@@ -1,6 +1,6 @@
 # Behavior Detection v2 — command evidence and meaningful urgency
 
-This pack adds 21 deterministic rules to the six existing default rules (27
+This pack adds 22 deterministic rules to the six existing default rules (28
 defaults total). It does not install a collector, require more privileges,
 execute response actions, or claim malware-family attribution.
 
@@ -44,6 +44,7 @@ the original bounded Event remains sensitive evidence.
 | DECODE_PIPE_SHELL_V1 | 70 | high | encoded_execution: decoded stream piped into shell |
 | SHELL_HISTORY_DISABLE_V1 | 35 | medium | defense_evasion: explicit shell-history suppression |
 | AUDIT_DISABLE_V1 | 85 | critical | defense_evasion: explicit audit disable invocation |
+| SECURITY_TOOL_TAMPER_V1 | 80 | critical | defense_evasion: stopping/killing the agent or auditd/falco, `auditctl -D`, clearing audit logs |
 | SETUID_SHELL_V1 | 80 | critical | privilege_configuration: setuid mode requested for known shell |
 | RAW_DEVICE_OVERWRITE_V1 | 100 | critical | destructive_command: raw-device overwrite command |
 | RECURSIVE_ROOT_DELETE_V1 | 100 | critical | destructive_command: recursive root deletion command |
@@ -64,8 +65,8 @@ have synthetic tests only; native family-capture acceptance is still pending.
 The code/tests define exact supported syntax; these are not general-purpose shell
 or language interpreters. Help, echo, comment, quoted-token, incomplete and
 unrelated-event controls are tested. Unsupported syntax can remain unmatched.
-These patterns span techniques used by many tools/families; 21 rules does not mean
-21 malware families were tested.
+These patterns span techniques used by many tools/families; 22 rules does not mean
+22 malware families were tested.
 
 ## What the number means
 

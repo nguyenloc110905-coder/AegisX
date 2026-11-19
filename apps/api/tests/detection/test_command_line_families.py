@@ -133,3 +133,27 @@ def test_fd_socket_reverse_shell(script: str, matches: bool) -> None:
     event = observation(["bash", "-c", script])
     fired = "BASH_FD_SOCKET_SHELL_V1" in {r.rule_id for r in engine().evaluate(event)}
     assert fired is matches
+
+
+@pytest.mark.parametrize(
+    ("argv", "matches"),
+    [
+        (["systemctl", "stop", "auditd"], True),
+        (["systemctl", "disable", "falco.service"], True),
+        (["systemctl", "stop", "aegisx-agent.service"], True),
+        (["service", "auditd", "stop"], True),
+        (["pkill", "-f", "aegisx"], True),
+        (["killall", "falco"], True),
+        (["auditctl", "-D"], True),
+        (["rm", "-rf", "/var/log/audit/audit.log"], True),
+        # benign administration must stay quiet
+        (["systemctl", "restart", "nginx"], False),
+        (["systemctl", "stop", "docker"], False),
+        (["pkill", "-f", "python"], False),
+        (["rm", "-rf", "/var/cache/app"], False),
+        (["killall", "chrome"], False),
+    ],
+)
+def test_security_tool_tamper(argv: list[str], matches: bool) -> None:
+    fired = "SECURITY_TOOL_TAMPER_V1" in _rules_for(argv)
+    assert fired is matches

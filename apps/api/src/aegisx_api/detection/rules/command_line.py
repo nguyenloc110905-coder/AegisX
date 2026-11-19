@@ -740,6 +740,53 @@ def _audit(command: _Command) -> bool:
     )
 
 
+# Names of security/monitoring tooling an attacker disables to go blind. AegisX's
+# own agent is included: disabling the monitor is itself a reportable action.
+_SECURITY_NAMES = frozenset({
+    "auditd", "falco", "falcod", "osqueryd", "ossec", "ossec-hids", "wazuh",
+    "wazuh-agent", "clamd", "clamav", "aegisx", "aegisx-agent", "aegisxd",
+    "aegisx-launcher", "sysmon", "sysmonforlinux",
+})
+_STOP_ACTIONS = frozenset({"stop", "disable", "mask", "kill"})
+
+
+def _names_security(token: str) -> bool:
+    name = _basename(token).lower()
+    name = name[:-8] if name.endswith(".service") else name
+    return name in _SECURITY_NAMES
+
+
+def _is_security_log(path: str) -> bool:
+    low = path.lower()
+    return low.startswith(("/var/log/audit", "/var/log/aegisx", "/var/log/falco")) or (
+        "/audit/" in low
+    )
+
+
+def _tamper_argv(args: list[str]) -> bool:
+    if not args:
+        return False
+    cmd = _basename(args[0])
+    rest = args[1:]
+    if cmd in {"systemctl", "service"}:
+        words = [a for a in rest if not a.startswith("-")]
+        if any(a in _STOP_ACTIONS for a in words) and any(_names_security(a) for a in words):
+            return True
+    if cmd in {"pkill", "killall", "pgrep"} and any(_names_security(a) for a in rest):
+        return True
+    if cmd == "auditctl" and ("-D" in rest or "--delete" in rest):
+        return True
+    if cmd in {"rm", "shred", "unlink", "truncate"} and any(_is_security_log(a) for a in rest):
+        return True
+    return False
+
+
+def _security_tamper(command: _Command) -> bool:
+    if _tamper_argv(list(command.argv)):
+        return True
+    return any(_tamper_argv(args) for args, _ in _shell_commands(command))
+
+
 def _setuid(command: _Command) -> bool:
     if command.family != "chmod":
         return False
@@ -1104,6 +1151,14 @@ _RULES = (
     ),
     _CommandRule(
         "AUDIT_DISABLE_V1", "Audit disable option", 85, "critical", "defense_evasion", _audit
+    ),
+    _CommandRule(
+        "SECURITY_TOOL_TAMPER_V1",
+        "Disabling or clearing security monitoring (agent/auditd/logs)",
+        80,
+        "critical",
+        "defense_evasion",
+        _security_tamper,
     ),
     _CommandRule(
         "SETUID_SHELL_V1",
