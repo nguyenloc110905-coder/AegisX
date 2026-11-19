@@ -179,6 +179,13 @@ Nó kết hợp ba lớp, tất cả **chỉ đọc byte**:
    - `SVG_EMBEDDED_SCRIPT` / `SVG_EVENT_HANDLER`: `<script>`, `on*=` trong SVG.
    - `PDF/Launch`, `PDF/JavaScript`, `PDF/OpenAction`: hành động tự chạy trong PDF.
 
+Ngoài ra nó **lộ nội dung đọc được giấu trong file** nơi một ảnh/nhị phân lẽ ra
+không nên có chữ: **JPEG comment**, **PNG tEXt/zTXt**, dữ liệu nối sau điểm kết
+thúc ảnh, và chuỗi ngôn ngữ tự nhiên nhúng trong nhị phân — "thấy text thì thả
+text, thấy code thì thả code". Chỉ lộ nội dung **thật sự có trong byte** (không
+phải steganography LSB — cái đó cần giải mã riêng). Ảnh sạch không bị nhiễu
+metadata (ICC/JFIF… bị lọc).
+
 Điểm và severity dùng **đúng thang 0–100** như phần runtime; `--notify` đẩy vào
 cùng kênh cảnh báo của `live`. Mã thoát: 0 sạch, 2 medium, 3 high, 4 critical —
 dùng được trong script/CI. **Không khớp rule nghĩa là không nhận ra hành vi nguy

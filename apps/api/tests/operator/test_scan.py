@@ -112,6 +112,46 @@ def test_compressed_media_is_not_flagged_as_packed(tmp_path, engine):
     assert report.score == 0
 
 
+def test_reveals_jpeg_comment_text(tmp_path, engine):
+    msg = b"Con meo ngu ngoc hihi"
+    jpeg = b"\xff\xd8" + b"\xff\xfe" + struct.pack(">H", len(msg) + 2) + msg + b"\xff\xd9"
+    report = _scan(tmp_path, "pic.jpg", jpeg, engine)
+    assert any(src == "JPEG comment" and "Con meo" in text for src, text in report.revealed)
+    assert any("readable text hidden" in f for f in report.static_flags)
+
+
+def test_reveals_png_text_chunk(tmp_path, engine):
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(
+            ">I", zlib.crc32(tag + data) & 0xFFFFFFFF
+        )
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+        + chunk(b"tEXt", b"Comment\x00attacker was here")
+        + chunk(b"IEND", b"")
+    )
+    report = _scan(tmp_path, "msg.png", png, engine)
+    assert any("attacker was here" in text for _s, text in report.revealed)
+
+
+def test_clean_image_reveals_nothing(tmp_path, engine):
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(
+            ">I", zlib.crc32(tag + data) & 0xFFFFFFFF
+        )
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 8, 8, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"\x00" * 200, 9))
+        + chunk(b"IEND", b"")
+    )
+    report = _scan(tmp_path, "clean.png", png, engine)
+    assert report.revealed == []
+
+
 def test_score_maps_to_severity_band(tmp_path, engine):
     report = _scan(tmp_path, "x.sh", b"#!/bin/sh\nchattr +i /tmp/a\n", engine)
     # FILE_IMMUTABLE_SET_V1 is 50 -> medium

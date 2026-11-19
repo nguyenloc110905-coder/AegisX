@@ -59,6 +59,7 @@ class ScanReport:
     packed: bool
     hits: list[RuleHit] = field(default_factory=list)
     static_flags: list[str] = field(default_factory=list)
+    revealed: list[tuple[str, str]] = field(default_factory=list)  # (source, text)
 
     @property
     def score(self) -> int:
@@ -209,6 +210,102 @@ def _active_content_hits(data: bytes, path: str, ftype: str) -> list[RuleHit]:
     return hits
 
 
+# Format-structure strings that are NOT a hidden human message.
+_META_NOISE = frozenset({
+    "JFIF", "Exif", "ICC_PROFILE", "Photoshop 3.0", "8BIM", "Adobe", "lcms",
+    "http://ns.adobe.com", "XML", "mntrRGB XYZ", "acspMSFT", "sRGB", "desc",
+})
+
+
+def _is_message(text: str) -> bool:
+    """A readable run that looks like a human message/URL/path, not format noise."""
+    text = text.strip()
+    if len(text) < 5 or text in _META_NOISE:
+        return False
+    if any(text.startswith(n) or (n in text and len(text) < len(n) + 6) for n in _META_NOISE):
+        return False
+    words = re.findall(r"[A-Za-z]{2,}", text)
+    if len(words) >= 2 and " " in text:
+        return True
+    return bool(re.search(r"https?://|ftp://|/[A-Za-z0-9_]+/[A-Za-z0-9_]|@\w+\.\w{2,}", text))
+
+
+def _reveal(data: bytes, ftype: str) -> list[tuple[str, str]]:
+    """Surface readable content hidden where an image/binary shouldn't carry text:
+    JPEG comments, PNG text chunks, data appended past the image end, and any
+    natural-language run inside a binary. Only content literally present as bytes
+    (not LSB steganography, which needs decoding)."""
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+
+    def add(source: str, text: str) -> None:
+        text = text.strip()
+        if text and text not in seen and _is_message(text):
+            seen.add(text)
+            found.append((source, text[:300]))
+
+    # JPEG comment (COM=FFFE) and APPn text payloads.
+    if data[:3] == b"\xff\xd8\xff":
+        i = 2
+        while i < len(data) - 3 and data[i] == 0xFF:
+            marker = data[i + 1]
+            if marker == 0xDA:  # start of scan — metadata ends
+                break
+            length = (data[i + 2] << 8) | data[i + 3]
+            seg = data[i + 4 : i + 2 + length]
+            if marker == 0xFE:
+                add("JPEG comment", seg.decode("utf-8", "replace"))
+            elif 0xE0 <= marker <= 0xEF:
+                for run in _PRINTABLE.findall(seg):
+                    add(f"JPEG APP{marker - 0xE0} metadata", run.decode("latin1"))
+            i += 2 + length
+
+    # PNG text chunks (tEXt / iTXt; zTXt is zlib-compressed).
+    if data[:4] == b"\x89PNG":
+        for tag, raw in _png_chunks(data):
+            if tag in (b"tEXt", b"iTXt"):
+                add("PNG text chunk", raw.replace(b"\x00", b" ").decode("utf-8", "replace"))
+            elif tag == b"zTXt":
+                import zlib
+                try:
+                    body = raw.split(b"\x00", 1)[1][1:]
+                    add("PNG compressed text", zlib.decompress(body).decode("utf-8", "replace"))
+                except (zlib.error, IndexError):
+                    pass
+
+    # Data appended after an image's logical end.
+    image_ends = ((b"\x89PNG", b"IEND\xae\x42\x60\x82", 8), (b"\xff\xd8\xff", b"\xff\xd9", 2))
+    for magic, end_sig, off in image_ends:
+        if data[: len(magic)] == magic:
+            at = data.rfind(end_sig)
+            if at != -1:
+                tail = data[at + off :]
+                if tail.strip():
+                    add("appended after image end", tail.decode("utf-8", "replace"))
+
+    # Generic: natural-language runs inside a binary with no structured text found
+    # above (avoids echoing the same message a comment/chunk already surfaced).
+    if ftype in ("elf", "binary") and not found:
+        for run in _PRINTABLE.findall(data)[:MAX_STRINGS]:
+            add("embedded string", run.decode("latin1"))
+    return found
+
+
+def _png_chunks(data: bytes) -> list[tuple[bytes, bytes]]:
+    out: list[tuple[bytes, bytes]] = []
+    i = 8
+    while i + 8 <= len(data):
+        length = int.from_bytes(data[i : i + 4], "big")
+        tag = data[i + 4 : i + 8]
+        if length > len(data):
+            break
+        out.append((tag, data[i + 8 : i + 8 + length]))
+        if tag == b"IEND":
+            break
+        i += 12 + length
+    return out
+
+
 def scan_file(path: str, *, engine: DetectionEngine | None = None) -> ScanReport:
     engine = engine or create_default_engine()
     with open(path, "rb") as handle:
@@ -257,6 +354,13 @@ def scan_file(path: str, *, engine: DetectionEngine | None = None) -> ScanReport
         report.static_flags.append("mining pool URL (stratum://) in file")
     if re.search(rb"/dev/tcp/", hay):
         report.static_flags.append("/dev/tcp reverse-shell token in file")
+    report.revealed = _reveal(data, ftype)
+    if (report.revealed and ftype in ("elf", "binary")) or (
+        report.revealed and ftype == "text" and data[:3] == b"\xff\xd8\xff"
+    ):
+        report.static_flags.append(
+            f"readable text hidden in a non-text file ({len(report.revealed)} item(s))"
+        )
     return report
 
 
@@ -279,6 +383,10 @@ def render(report: ScanReport) -> str:
     lines = [head, f"  {_DIM}sha256={report.sha256}  entropy={report.entropy}{_RESET}"]
     for flag in report.static_flags:
         lines.append(f"  {_SEV_COLOR['high']}⚠ {flag}{_RESET}")
+    if report.revealed:
+        lines.append(f"  {_BOLD}📄 nội dung đọc được giấu trong file:{_RESET}")
+        for source, text in report.revealed:
+            lines.append(f"    {_SEV_COLOR['medium']}[{source}]{_RESET} {text}")
     if report.hits:
         lines.append(f"  {_BOLD}rules matched (static):{_RESET}")
         for h in report.hits:
@@ -301,6 +409,7 @@ def _to_json(report: ScanReport) -> dict[str, object]:
         "sha256": report.sha256, "entropy": report.entropy, "packed": report.packed,
         "score": report.score, "severity": report.severity,
         "static_flags": report.static_flags,
+        "revealed": [{"source": s, "text": t} for s, t in report.revealed],
         "rules": [
             {"rule_id": h.rule_id, "score": h.score, "severity": h.severity, "line": h.line}
             for h in report.hits
