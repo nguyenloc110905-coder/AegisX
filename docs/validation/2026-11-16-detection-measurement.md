@@ -99,11 +99,30 @@ reverse shell KHÔNG phải do "tiến trình quá ngắn"**, mà do **đua th�
 (thay vì chờ nhịp chụp định kỳ), chứ không phải giảm `--poll`. Đây là việc hạ tầng,
 chưa làm trong phạm vi này.
 
+## Lần đo độc lập (held-out) và ước lượng gộp (2026-11-21)
+
+Đóng băng cấu hình, chạy lại một lần đo **độc lập** (N=100/kịch bản) để kiểm tra con
+số có tái lập không.
+
+| | Lần 1 (16/11) | Lần 2 held-out (21/11) |
+|---|---|---|
+| Recall reverse shell | 186/200 = 0,930 [0,886; 0,958] | 190/200 = **0,950** [0,910; 0,973] |
+| False-positive | 0/700 [0,000; 0,005] | 0/700 [0,000; 0,005] |
+
+Hai khoảng tin cậy **chồng nhau**, nên hai lần đo **nhất quán thống kê** — con số ổn
+định, không phải chọn lọc. **Gộp cả hai lần (400 thử positive, 1400 thử benign):**
+
+- **Recall reverse shell = 0,940**, Wilson 95% **[0,912; 0,959]**.
+- **False-positive = 0/1400**, chặn trên Wilson 95% **≈ 0,27%**.
+
+Đây là con số tổng hợp đáng tin nhất để báo cáo: bắt ~94% reverse shell, báo nhầm
+dưới ~0,3%.
+
 ## Bước tiếp theo (theo lộ trình)
 
-1. ~~Đường cong recall theo thời gian sống~~ — **đã làm** (mục trên).
-2. Thêm song sinh benign sát hơn nữa (installer thật, dev-server) để siết chặn trên FP.
-3. Đóng băng cấu hình, chạy held-out seed mới, công bố theo từng kịch bản; không chỉnh
-   rule để đậu.
-4. Nối eBPF-exec → đọc `/proc` tức thì để đóng cửa sổ đua `exec`, rồi mới cân nhắc
+1. ~~Đường cong recall theo thời gian sống~~ — **đã làm**.
+2. ~~Chạy held-out, xác nhận tái lập~~ — **đã làm** (mục trên).
+3. Thêm song sinh benign sát hơn nữa (installer thật, dev-server) để siết chặn trên FP.
+4. Chạy mẫu mã độc thật trong VM cách ly để đo recall sát thực tế.
+5. Nối eBPF-exec → đọc `/proc` tức thì để đóng cửa sổ đua `exec`, rồi mới cân nhắc
    bật auto-chặn (`aegisx live --respond --arm` tự động).
