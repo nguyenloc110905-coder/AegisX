@@ -163,6 +163,31 @@ class ProcessCollector:
             clock_ticks=clock_ticks,
         )
 
+    def snapshot_pid(self, pid: int) -> ProcessSnapshot:
+        """Immediately snapshot ONE process by pid.
+
+        Used to capture a process's argv the moment an eBPF exec event names it,
+        instead of waiting for the next periodic poll — closing the exec-transition
+        race where a short-lived child changes/finalizes argv between polls. Reuses
+        the same bounding and identity rules as the full snapshot, so the resulting
+        observation is byte-for-byte what the periodic path would have produced.
+        """
+        try:
+            polling_boot_time = psutil.boot_time()
+            clock_ticks = int(os.sysconf("SC_CLK_TCK"))
+            info = psutil.Process(pid).as_dict(attrs=PROCESS_ATTRIBUTES, ad_value=None)
+            identity = self._identity(info)
+            polling = self._polling_process(identity, info)
+        except (
+            KeyError, TypeError, ValueError,
+            psutil.AccessDenied, psutil.NoSuchProcess, psutil.ZombieProcess, psutil.Error,
+        ):
+            return ProcessSnapshot(processes=(), complete=False)
+        return ProcessSnapshot(
+            processes=(polling,), complete=True,
+            polling_boot_time=polling_boot_time, clock_ticks=clock_ticks,
+        )
+
     def acknowledge_command_line_observations(self) -> None:
         if self._command_tracker is not None:
             self._command_tracker.acknowledge(self._pending_commands)
