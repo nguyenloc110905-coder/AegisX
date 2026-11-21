@@ -132,6 +132,30 @@ nohup aegisx live --notify --interval 0.05 >/dev/null 2>&1 &
 # hoặc gói thành một systemd --user service để tự khởi động cùng phiên đăng nhập
 ```
 
+#### Chặn an toàn: đóng băng tiến trình đảo-ngược-được (`--respond`)
+
+Năng lực "chặn" đầu tiên của AegisX **cố ý thận trọng**: thay vì `SIGKILL` không thể
+hoàn tác, một phát hiện điểm cao có thể **đóng băng tiến trình bằng `SIGSTOP`** —
+**đảo ngược được** bằng `SIGCONT` — nên một hành động nhầm được gỡ bỏ chứ không gây
+chết chóc.
+
+```bash
+aegisx live --respond               # DRY-RUN: chỉ in "sẽ đóng băng", KHÔNG chặn
+aegisx live --respond --arm         # BẬT chặn thật: đóng băng khi score >= 90
+aegisx live --respond --arm --respond-threshold 95   # chỉ chặn mức cao nhất
+```
+
+Ba lớp an toàn: (1) **mặc định dry-run** — không chặn gì nếu không có `--arm`, chỉ
+báo cái nó *sẽ* chặn; (2) **danh sách bảo vệ** — không bao giờ đóng băng pid 1,
+systemd, sshd, dbus, dòng dõi tiến trình của chính bộ giám sát (không tự khóa mình,
+không tắt chính nó), và tiến trình nhân; (3) **nhật ký mọi quyết định** vào
+`~/.local/state/aegisx/response.log`, và **tự thả toàn bộ** tiến trình đã đóng băng
+khi thoát (Ctrl+C). Dùng khi cần: `aegisx thaw <pid>` chưa có, nhưng mọi freeze đều
+được nhớ và thả tự động.
+
+**Tự động chặn (không cần người xác nhận) vẫn để tắt** cho tới khi độ chính xác được
+chứng minh đủ cao — module này cung cấp *cơ chế*, không phải một công tắc hủy luôn-bật.
+
 `detections` và `show detection` giữ rule ID, severity, timestamp, device UUID và
 in lệnh mở đúng Detection/Event nguồn. Mỗi rule mở đầu bằng câu tiếng Việt thông
 thường, sau đó mới nêu điều kiện kỹ thuật và giới hạn. Bước tiếp theo là mở Event

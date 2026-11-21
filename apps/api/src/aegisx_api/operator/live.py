@@ -27,6 +27,7 @@ from aegisx_api.detection.types import DetectionResult
 from aegisx_api.models.event import Event
 from aegisx_api.operator.correlate import DetectionRecord, SequenceCorrelator, render_sequence
 from aegisx_api.operator.notify import DEFAULT_NOTIFY_THRESHOLD, AlertNotifier, send_test
+from aegisx_api.operator.respond import DEFAULT_FREEZE_THRESHOLD, Responder
 
 PROMOTION_THRESHOLD = 80  # strong-command Incident promotion score (see behavior_policy.py)
 _CLK_TCK = os.sysconf("SC_CLK_TCK")
@@ -265,6 +266,7 @@ def run_live(
     once: bool,
     demo: bool,
     notifier: AlertNotifier | None = None,
+    responder: Responder | None = None,
 ) -> int:
     engine = create_default_engine()
 
@@ -303,6 +305,11 @@ def run_live(
             f"{_DIM}response: alerting on score >= {notifier.threshold} via {channel} "
             f"→ {notifier.log_path}{_RESET}"
         )
+    if responder is not None:
+        mode = (f"{_BOLD}\033[1;31mARMED — đóng băng thật{_RESET}" if responder.arm
+                else "dry-run (chỉ quan sát, chưa chặn)")
+        print(f"{_DIM}response: freeze (SIGSTOP) khi score >= {responder.threshold} "
+              f"[{mode}{_DIM}] → {responder.log_path}{_RESET}")
 
     correlator = SequenceCorrelator()
     corr_printed: dict[int, int] = {}
@@ -345,6 +352,14 @@ def run_live(
                     )
                     if notifier is not None:
                         notifier.notify(proc.pid, command, results)
+                    if responder is not None:
+                        outcome = responder.consider(proc.pid, command, results)
+                        if outcome == "frozen":
+                            print(f"      {_BOLD}\033[1;31m⏸ ĐÃ ĐÓNG BĂNG pid {proc.pid} "
+                                  f"(SIGSTOP, đảo ngược được){_RESET}")
+                        elif outcome == "would-freeze":
+                            print(f"      {_SEV_COLOR['high']}⏸ sẽ đóng băng pid {proc.pid} "
+                                  f"(dry-run — thêm --arm để chặn thật){_RESET}")
                 elif show_clean:
                     stamp = time.strftime("%H:%M:%S")
                     clean_cmd = " ".join(proc.argv)[:70]
@@ -362,6 +377,11 @@ def run_live(
         )
         if notifier is not None:
             print(f"{_DIM}{notifier.summary()}{_RESET}")
+        if responder is not None:
+            thawed = responder.thaw_all()
+            if thawed:
+                print(f"{_DIM}đã thả {thawed} tiến trình bị đóng băng khi thoát.{_RESET}")
+            print(f"{_DIM}{responder.summary()}{_RESET}")
         return 130
 
 
@@ -386,6 +406,22 @@ def add_live_arguments(sub: argparse.ArgumentParser) -> None:
         action="store_true",
         help="send one sample desktop notification and exit",
     )
+    sub.add_argument(
+        "--respond",
+        action="store_true",
+        help="freeze (SIGSTOP, reversible) dangerous processes — dry-run unless --arm",
+    )
+    sub.add_argument(
+        "--arm",
+        action="store_true",
+        help="actually freeze (requires --respond); without it, response is dry-run only",
+    )
+    sub.add_argument(
+        "--respond-threshold",
+        type=int,
+        default=DEFAULT_FREEZE_THRESHOLD,
+        help=f"minimum score to freeze a process (default {DEFAULT_FREEZE_THRESHOLD})",
+    )
 
 
 def run_from_arguments(arguments: argparse.Namespace) -> int:
@@ -398,12 +434,19 @@ def run_from_arguments(arguments: argparse.Namespace) -> int:
         if getattr(arguments, "notify", False)
         else None
     )
+    responder = (
+        Responder(arm=getattr(arguments, "arm", False),
+                  threshold=getattr(arguments, "respond_threshold", DEFAULT_FREEZE_THRESHOLD))
+        if getattr(arguments, "respond", False)
+        else None
+    )
     return run_live(
         interval=max(0.05, min(60.0, arguments.interval)),
         show_clean=arguments.all,
         once=arguments.once,
         demo=arguments.demo,
         notifier=notifier,
+        responder=responder,
     )
 
 
