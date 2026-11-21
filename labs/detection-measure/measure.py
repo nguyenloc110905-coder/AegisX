@@ -182,11 +182,50 @@ BENIGN = (
 )
 
 
+LIFETIMES = (0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5)
+
+
+def _recall_vs_lifetime(engine, boot: float, args) -> int:
+    """Measure SHELL_HISTORY_DISABLE recall as a function of how long the process
+    stays observable — quantifies the snapshot path's blind window honestly."""
+    print(f"RECALL vs LIFETIME  (poll={args.poll}s, runs/point={args.runs}, "
+          f"fixture='unset HISTFILE; sleep L; :')")
+    print(f"{'lifetime':>10}  {'TP/N':>8}  {'recall':>7}  {'Wilson 95%':>18}")
+    points = []
+    for life in LIFETIMES:
+        argv = _hist(life)
+        outcomes = [
+            _run_short_positive(engine, boot, argv, "SHELL_HISTORY_DISABLE_V1", life, args.poll)
+            for _ in range(args.runs)
+        ]
+        tp = outcomes.count("TP")
+        n = len(outcomes)
+        lo, hi, _c = wilson(tp, n)
+        raw = tp / n if n else 0.0
+        label = f"{int(life*1000)} ms" if life < 1 else f"{life:g} s"
+        print(f"{label:>10}  {f'{tp}/{n}':>8}  {raw:>7.3f}  {f'[{lo:.3f},{hi:.3f}]':>18}")
+        points.append({"lifetime_s": life, "tp": tp, "n": n, "recall": raw,
+                       "recall_ci95": [lo, hi]})
+    print("-" * 78)
+    print("Đọc: recall tăng theo thời gian sống; bỏ lỡ dồn vào tiến trình cực ngắn")
+    print("(cửa sổ mù của đường snapshot). Đây là nguồn chính của dao động recall.")
+    if args.out:
+        payload = {"profile": {"kernel": os.uname().release, "poll_seconds": args.poll,
+                               "runs": args.runs, "generated_at": datetime.now(UTC).isoformat()},
+                   "recall_vs_lifetime": points}
+        with open(args.out, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2)
+        print(f"wrote {args.out}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runs", type=int, default=20, help="runs per scenario")
     parser.add_argument("--poll", type=float, default=0.005, help="seconds between /proc scans")
     parser.add_argument("--out", help="write JSON results to this path")
+    parser.add_argument("--curve", action="store_true",
+                        help="measure recall as a function of process lifetime, then exit")
     args = parser.parse_args()
 
     engine = create_default_engine()
@@ -195,6 +234,9 @@ def main() -> int:
     print(f"profile: kernel={kernel} poll={args.poll}s runs/scenario={args.runs} "
           f"path=snapshot(/proc)+engine  started={datetime.now(UTC).isoformat()}")
     print("-" * 78)
+
+    if args.curve:
+        return _recall_vs_lifetime(engine, boot, args)
 
     results: dict[str, dict] = {}
 

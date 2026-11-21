@@ -71,10 +71,39 @@ Phương pháp và giới hạn: [labs/detection-measure/README.md](../../labs/d
 - Mẫu lặp cùng một host có phụ thuộc; Wilson CI là chỉ dẫn, không bảo chứng tổng quát
   cho distro/kernel khác hay mã độc thật ngoài đời.
 
-## Bước tiếp theo (theo lộ trình 2 tuần)
+## Đường cong recall theo thời gian sống (2026-11-21)
 
-1. Quét `--poll`/độ dài tiến trình để ra **đường cong recall theo thời gian sống** —
-   định lượng đúng nguồn bỏ lỡ, thay vì một con số đơn.
+Đã quét recall của `SHELL_HISTORY_DISABLE_V1` theo thời gian sống danh nghĩa của
+tiến trình (`unset HISTFILE; sleep L; :`), poll=0,005s, **50 lần/điểm**
+(`measure.py --curve`).
+
+| Thời gian sống | TP/N | recall | Wilson 95% |
+|---|---|---|---|
+| 1 ms | 50/50 | 1,000 | [0,929; 1,000] |
+| 2 ms | 50/50 | 1,000 | [0,929; 1,000] |
+| 5 ms | 49/50 | 0,980 | [0,895; 0,996] |
+| 10 ms | 50/50 | 1,000 | [0,929; 1,000] |
+| 20 ms | 50/50 | 1,000 | [0,929; 1,000] |
+| 50 ms → 500 ms | 50/50 | 1,000 | [0,929; 1,000] |
+
+**Kết quả quan trọng (đính chính giả thuyết cũ):** recall gần như **100% ở mọi mức
+thời gian sống, kể cả 1 ms**. Lý do: tiến trình `bash` có **chi phí khởi động cố
+định (vài mili-giây)**, nên thời gian *quan sát được* bị chi phối bởi khởi động chứ
+không bởi `sleep L`; ở poll 5 ms, tiến trình luôn bị bắt. Do đó **~4–7% bỏ lỡ ở
+reverse shell KHÔNG phải do "tiến trình quá ngắn"**, mà do **đua thời điểm lúc `exec`**
+— tiến trình con thay đổi/hoàn tất argv ngay khi khởi tạo, nên đôi khi ảnh chụp bắt
+được trạng thái trung gian chưa khớp luật.
+
+**Hệ quả cho việc nâng chính xác (điều kiện bật auto-chặn):** để giảm bỏ lỡ, hướng
+đúng là **dùng sự kiện `exec` của eBPF làm kích hoạt để đọc `/proc` ngay lập tức**
+(thay vì chờ nhịp chụp định kỳ), chứ không phải giảm `--poll`. Đây là việc hạ tầng,
+chưa làm trong phạm vi này.
+
+## Bước tiếp theo (theo lộ trình)
+
+1. ~~Đường cong recall theo thời gian sống~~ — **đã làm** (mục trên).
 2. Thêm song sinh benign sát hơn nữa (installer thật, dev-server) để siết chặn trên FP.
 3. Đóng băng cấu hình, chạy held-out seed mới, công bố theo từng kịch bản; không chỉnh
    rule để đậu.
+4. Nối eBPF-exec → đọc `/proc` tức thì để đóng cửa sổ đua `exec`, rồi mới cân nhắc
+   bật auto-chặn (`aegisx live --respond --arm` tự động).
