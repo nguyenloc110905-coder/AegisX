@@ -1,0 +1,14 @@
+profile: kernel=7.2.8-200.fc44.x86_64 poll=0.005s runs/scenario=100 path=snapshot(/proc)+engine
+------------------------------------------------------------------------------
+revshell_bash                POSITIVE  TP=92  FN=8   recall=0.920 CI95[0.850,0.959]
+revshell_python              POSITIVE  TP=94  FN=6   recall=0.940 CI95[0.875,0.972]
+hist_disable_500ms           SHORTPOS  TP=100 FN=0   recall=1.000 CI95[0.963,1.000]
+hist_disable_100ms           SHORTPOS  TP=100 FN=0   recall=1.000 CI95[0.963,1.000]
+hist_disable_20ms            SHORTPOS  TP=98  FN=2   recall=0.980 CI95[0.930,0.994]
+benign_bash_echo             BENIGN    FP=0   TN=100 fp_rate=0.000 CI95[0.000,0.037]
+benign_download_to_file      BENIGN    FP=0   TN=100 fp_rate=0.000 CI95[0.000,0.037]
+benign_decode_no_shell       BENIGN    FP=0   TN=100 fp_rate=0.000 CI95[0.000,0.037]
+benign_pipe_to_cat           BENIGN    FP=0   TN=100 fp_rate=0.000 CI95[0.000,0.037]
+benign_hist_quoted           BENIGN    FP=0   TN=100 fp_rate=0.000 CI95[0.000,0.037]
+------------------------------------------------------------------------------
+OVERALL recall=0.930 CI95[0.886,0.958] (TP=186/200)   fp_rate=0.000 CI95[0.000,0.005]

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="320" viewBox="0 0 1180 320"><rect width="1180" height="320" fill="#ffffff"/><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="7.5" refY="3" orient="auto"><path d="M0,0 L7.5,3 L0,6 Z" fill="#4A4A4A"/></marker><marker id="arrowS" markerWidth="10" markerHeight="10" refX="0.5" refY="3" orient="auto"><path d="M7.5,0 L0,3 L7.5,6 Z" fill="#4A4A4A"/></marker></defs>
+<rect x="20" y="90" width="200" height="80" rx="8" fill="#EEF0F3" stroke="#8A8A8A" stroke-width="1.6"/>
+<text x="120.0" y="121.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Telemetry</text>
+<text x="120.0" y="138.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">(envelope)</text>
+<rect x="250" y="90" width="200" height="80" rx="8" fill="#EAF2FB" stroke="#1F4E79" stroke-width="1.6"/>
+<text x="350.0" y="121.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Ingest</text>
+<text x="350.0" y="138.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">ánh xạ Event</text>
+<rect x="480" y="90" width="200" height="80" rx="8" fill="#FFF2E2" stroke="#D2691E" stroke-width="1.6"/>
+<text x="580.0" y="121.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Engine + Registry</text>
+<text x="580.0" y="138.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">chọn luật theo loại</text>
+<rect x="710" y="90" width="200" height="80" rx="8" fill="#FFF2E2" stroke="#D2691E" stroke-width="1.6"/>
+<text x="810.0" y="121.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Rule.evaluate()</text>
+<text x="810.0" y="138.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">→ Detection + điểm</text>
+<rect x="940" y="90" width="200" height="80" rx="8" fill="#F3E9F7" stroke="#7A3E99" stroke-width="1.6"/>
+<text x="1040.0" y="121.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Candidate ≥ 80</text>
+<text x="1040.0" y="138.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">→ Incident OPEN</text>
+<line x1="220" y1="130" x2="250" y2="130" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<line x1="450" y1="130" x2="480" y2="130" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<line x1="680" y1="130" x2="710" y2="130" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<line x1="910" y1="130" x2="940" y2="130" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="590" y="220" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" font-style="italic" fill="#5A5A5A" text-anchor="middle" dominant-baseline="middle">Event và Detection được ghi trong cùng một giao dịch (transaction)</text>
+<text x="590" y="248" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" font-style="italic" fill="#5A5A5A" text-anchor="middle" dominant-baseline="middle">Incident = OPEN / UNDETERMINED — ca cần người xử lý, không tự chặn</text>
+</svg>

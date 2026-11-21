@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="560" viewBox="0 0 1060 560"><rect width="1060" height="560" fill="#ffffff"/><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="7.5" refY="3" orient="auto"><path d="M0,0 L7.5,3 L0,6 Z" fill="#4A4A4A"/></marker><marker id="arrowS" markerWidth="10" markerHeight="10" refX="0.5" refY="3" orient="auto"><path d="M7.5,0 L0,3 L7.5,6 Z" fill="#4A4A4A"/></marker></defs>
+<rect x="20" y="30" width="180" height="44" rx="8" fill="#EAF2FB" stroke="#1F4E79" stroke-width="1.6"/>
+<text x="110.0" y="52.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Tiến trình</text>
+<line x1="110" y1="74" x2="110" y2="500" stroke="#8A8A8A" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="230" y="30" width="180" height="44" rx="8" fill="#EAF2FB" stroke="#1F4E79" stroke-width="1.6"/>
+<text x="320.0" y="52.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">eBPF (nhân)</text>
+<line x1="320" y1="74" x2="320" y2="500" stroke="#8A8A8A" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="430" y="30" width="180" height="44" rx="8" fill="#EAF2FB" stroke="#1F4E79" stroke-width="1.6"/>
+<text x="520.0" y="52.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Agent /proc</text>
+<line x1="520" y1="74" x2="520" y2="500" stroke="#8A8A8A" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="650" y="30" width="180" height="44" rx="8" fill="#EAF2FB" stroke="#1F4E79" stroke-width="1.6"/>
+<text x="740.0" y="52.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Detection Engine</text>
+<line x1="740" y1="74" x2="740" y2="500" stroke="#8A8A8A" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="860" y="30" width="180" height="44" rx="8" fill="#EAF2FB" stroke="#1F4E79" stroke-width="1.6"/>
+<text x="950.0" y="52.0" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Incident / CLI</text>
+<line x1="950" y1="74" x2="950" y2="500" stroke="#8A8A8A" stroke-width="1.4" stroke-dasharray="5 5"/>
+<text x="110" y="95" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">exec  bash -i &gt;&amp; /dev/tcp/…</text>
+<path d="M135,104 C 175,124 175,124 135,144" fill="none" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<line x1="110" y1="175" x2="320" y2="175" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="215.0" y="164" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">sinh tiến trình</text>
+<line x1="320" y1="215" x2="740" y2="215" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="530.0" y="204" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">process.started — danh tính (KHÔNG argv) [thời gian thực]</text>
+<line x1="110" y1="275" x2="520" y2="275" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="315.0" y="264" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">ảnh chụp /proc [~giây]</text>
+<line x1="520" y1="315" x2="740" y2="315" stroke="#4A4A4A" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="630.0" y="304" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">process.command_line_observed — argv đầy đủ</text>
+<text x="740" y="360" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">evaluate → BASH_SOCKET_SHELL_V1 (90)</text>
+<path d="M770,370 C 815,388 815,388 770,406" fill="none" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<line x1="740" y1="440" x2="950" y2="440" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="845.0" y="429" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">score ≥ 80 → Incident OPEN / UNDETERMINED</text>
+<line x1="950" y1="480" x2="950" y2="480" stroke="#4A4A4A" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="950.0" y="469" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">cảnh báo (notify / CLI)</text>
+<path d="M980,462 C 1010,468 1010,492 965,478" fill="none" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+</svg>

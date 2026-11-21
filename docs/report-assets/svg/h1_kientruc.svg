@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600"><rect width="1120" height="600" fill="#ffffff"/><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="7.5" refY="3" orient="auto"><path d="M0,0 L7.5,3 L0,6 Z" fill="#4A4A4A"/></marker><marker id="arrowS" markerWidth="10" markerHeight="10" refX="0.5" refY="3" orient="auto"><path d="M7.5,0 L0,3 L7.5,6 Z" fill="#4A4A4A"/></marker></defs>
+<rect x="30" y="55" width="330" height="470" rx="10" fill="#FBFCFE" stroke="#8A8A8A" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="42" y="73" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#5A5A5A">Máy chủ Linux được giám sát</text>
+<rect x="70" y="95" width="250" height="55" rx="8" fill="#E7F4E9" stroke="#2E7D32" stroke-width="1.6"/>
+<text x="195.0" y="122.5" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Tiến trình (fork / exec / exit)</text>
+<rect x="70" y="210" width="250" height="70" rx="8" fill="#E7F4E9" stroke="#2E7D32" stroke-width="1.6"/>
+<text x="195.0" y="236.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">eBPF helper (nhân Linux)</text>
+<text x="195.0" y="253.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">exec · fork · exit · uid · comm</text>
+<rect x="70" y="350" width="250" height="72" rx="8" fill="#E7F4E9" stroke="#2E7D32" stroke-width="1.6"/>
+<text x="195.0" y="377.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Agent — ảnh chụp /proc</text>
+<text x="195.0" y="394.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">argv đầy đủ (bounded)</text>
+<line x1="195" y1="150" x2="195" y2="210" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="167.0" y="172.75" width="56.00000000000001" height="18.5" fill="#ffffff" opacity="0.92"/>
+<text x="195" y="182" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#5A5A5A" text-anchor="middle" dominant-baseline="middle">quan sát</text>
+<line x1="195" y1="150" x2="195" y2="350" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="450" y="150" width="230" height="72" rx="8" fill="#EAF2FB" stroke="#1F4E79" stroke-width="1.6"/>
+<text x="565.0" y="177.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">API FastAPI</text>
+<text x="565.0" y="195.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">ingest + xác thực thiết bị</text>
+<path d="M320 245 C 390 245, 400 186, 450 186" fill="none" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="334.0" y="140.75" width="112.00000000000001" height="18.5" fill="#ffffff" opacity="0.92"/>
+<text x="390" y="150" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#5A5A5A" text-anchor="middle" dominant-baseline="middle">telemetry (HTTP)</text>
+<rect x="450" y="285" width="230" height="72" rx="8" fill="#FFF2E2" stroke="#D2691E" stroke-width="1.6"/>
+<text x="565.0" y="312.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Detection Engine</text>
+<text x="565.0" y="330.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">28 luật tất định</text>
+<line x1="565" y1="222" x2="565" y2="285" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="760" y="250" width="300" height="120" rx="8" fill="#F3E9F7" stroke="#7A3E99" stroke-width="1.6"/>
+<text x="910.0" y="283.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">PostgreSQL</text>
+<text x="910.0" y="301.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">events · detections</text>
+<text x="910.0" y="318.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">incidents · candidates</text>
+<text x="910.0" y="336.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">(SQLAlchemy + Alembic)</text>
+<line x1="680" y1="321" x2="760" y2="310" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="667.5" y="290.75" width="105.00000000000001" height="18.5" fill="#ffffff" opacity="0.92"/>
+<text x="720" y="300" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#5A5A5A" text-anchor="middle" dominant-baseline="middle">Event+Detection</text>
+<rect x="450" y="430" width="610" height="70" rx="8" fill="#EAF2FB" stroke="#1F4E79" stroke-width="1.6"/>
+<text x="755.0" y="456.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">CLI  aegisx</text>
+<text x="755.0" y="474.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">live · scan · detections · incidents · notify</text>
+<line x1="820" y1="370" x2="760" y2="430" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="782.0" y="395.75" width="56.00000000000001" height="18.5" fill="#ffffff" opacity="0.92"/>
+<text x="810" y="405" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" fill="#5A5A5A" text-anchor="middle" dominant-baseline="middle">truy vấn</text>
+<text x="560" y="528" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="normal" font-style="italic" fill="#5A5A5A" text-anchor="middle" dominant-baseline="middle">aegisx live / scan đọc trực tiếp /proc và tệp — không qua cơ sở dữ liệu</text>
+</svg>

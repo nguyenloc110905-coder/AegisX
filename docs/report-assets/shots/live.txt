@@ -1,0 +1,22 @@
+AegisX live detection — real engine over live /proc; nothing executed or written
+--demo: replaying sample observations through the engine (no /proc).
+● 17:55:34  pid=4000    bash reverse shell → /dev/tcp
+      → BASH_SOCKET_SHELL_V1 score=90 CRITICAL  ⚑ Incident (OPEN/UNDETERMINED)
+● 17:55:34  pid=4001    netcat exec shell
+      → NETCAT_EXEC_SHELL_V1 score=90 CRITICAL  ⚑ Incident (OPEN/UNDETERMINED)
+● 17:55:34  pid=4002    socat TCP EXEC:/bin/bash
+      → SOCAT_SHELL_V1 score=90 CRITICAL  ⚑ Incident (OPEN/UNDETERMINED)
+● 17:55:34  pid=4003    python socket shell
+      → PYTHON_SOCKET_SHELL_V1 score=95 CRITICAL  ⚑ Incident (OPEN/UNDETERMINED)
+● 17:55:34  pid=4004    curl … | sh (download pipe)
+      → DOWNLOAD_PIPE_SHELL_V1 score=75 HIGH
+⚑ ATTACK SEQUENCE score=100 (5 steps, pids [4000, 4001, 4002, 4003, 4004])
+      chain: command & control → payload delivery
+      • pid 4000   BASH_SOCKET_SHELL_V1 [command & control] bash reverse shell → /dev/tcp
+      • pid 4001   NETCAT_EXEC_SHELL_V1 [command & control] netcat exec shell
+      • pid 4002   SOCAT_SHELL_V1 [command & control] socat TCP EXEC:/bin/bash
+      • pid 4003   PYTHON_SOCKET_SHELL_V1 [command & control] python socket shell
+      • pid 4004   DOWNLOAD_PIPE_SHELL_V1 [payload delivery] curl … | sh (download pipe)
+● 17:55:34  pid=4005    base64 -d | bash (decode pipe)
+      → DECODE_PIPE_SHELL_V1 score=70 HIGH
+● 17:55:34  pid=4006    dd of=/dev/sda (raw-device overwrite)

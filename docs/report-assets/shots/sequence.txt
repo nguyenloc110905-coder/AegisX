@@ -1,0 +1,20 @@
+⚑ ATTACK SEQUENCE score=100 (15 steps, pids [4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009, 4010, 4011, 4012, 4013, 4014])
+      chain: command & control → payload delivery → impact (destruction) → defense evasion → privilege escalation → persistence → impact (resource abuse)
+      • pid 4000   BASH_SOCKET_SHELL_V1 [command & control] bash reverse shell → /dev/tcp
+      • pid 4001   NETCAT_EXEC_SHELL_V1 [command & control] netcat exec shell
+      • pid 4002   SOCAT_SHELL_V1 [command & control] socat TCP EXEC:/bin/bash
+      • pid 4003   PYTHON_SOCKET_SHELL_V1 [command & control] python socket shell
+      • pid 4004   DOWNLOAD_PIPE_SHELL_V1 [payload delivery] curl … | sh (download pipe)
+      • pid 4005   DECODE_PIPE_SHELL_V1 [payload delivery] base64 -d | bash (decode pipe)
+      • pid 4006   RAW_DEVICE_OVERWRITE_V1 [impact (destruction)] dd of=/dev/sda (raw-device overwrite)
+      • pid 4007   RECURSIVE_ROOT_DELETE_V1 [impact (destruction)] rm -rf --no-preserve-root /
+      • pid 4008   AUDIT_DISABLE_V1 [defense evasion] auditctl -e 0 (audit disable)
+      • pid 4009   SELINUX_ENFORCE_DISABLE_V1 [defense evasion] setenforce 0 (SELinux disable)
+      • pid 4010   FIREWALL_DISABLE_V1 [defense evasion] ufw disable (firewall)
+      • pid 4011   SETUID_SHELL_V1 [privilege escalation] chmod u+s /bin/bash (setuid shell)
+      • pid 4012   ROOT_USER_ADD_V1 [privilege escalation] useradd -o -u 0 support (dup UID 0)
+      • pid 4013   SSH_AUTHORIZED_KEYS_WRITE_V1 [persistence] echo KEY >> ~/.ssh/authorized_keys
+      • pid 4014   STRATUM_MINER_V1 [impact (resource abuse)] xmrig stratum+tcp (miner)
+● 17:55:34  pid=4015    chattr +i /usr/local/bin/agent (immutable)
+      → FILE_IMMUTABLE_SET_V1 score=50 MEDIUM
+● 17:55:34  pid=4016    unset HISTFILE (history disable)

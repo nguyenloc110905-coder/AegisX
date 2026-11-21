@@ -1,0 +1,8 @@
+node_modules/
+page-*.jpg
+*.pdf
+BaoCao-AegisX.docx
+targets.json
+pages.json
+package-lock.json
+package.json

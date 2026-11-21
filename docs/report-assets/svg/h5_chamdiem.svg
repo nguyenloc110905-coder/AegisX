@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="460" viewBox="0 0 1040 460"><rect width="1040" height="460" fill="#ffffff"/><defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="7.5" refY="3" orient="auto"><path d="M0,0 L7.5,3 L0,6 Z" fill="#4A4A4A"/></marker><marker id="arrowS" markerWidth="10" markerHeight="10" refX="0.5" refY="3" orient="auto"><path d="M7.5,0 L0,3 L7.5,6 Z" fill="#4A4A4A"/></marker></defs>
+<rect x="40" y="60" width="230" height="70" rx="8" fill="#EEF0F3" stroke="#8A8A8A" stroke-width="1.6"/>
+<text x="155.0" y="86.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Điểm đóng góp</text>
+<text x="155.0" y="104.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">score ∈ [0, 100]</text>
+<rect x="330" y="60" width="260" height="70" rx="8" fill="#FFF2E2" stroke="#D2691E" stroke-width="1.6"/>
+<text x="460.0" y="86.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">severity_for_score(score)</text>
+<text x="460.0" y="103.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">(một nguồn sự thật)</text>
+<line x1="270" y1="95" x2="330" y2="95" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="820" y="38" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1F4E79" text-anchor="middle" dominant-baseline="middle">Dải severity</text>
+<rect x="650" y="54" width="110" height="34" rx="4" fill="#EEF0F3" stroke="#8A8A8A" stroke-width="1.2"/>
+<text x="705" y="71" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">0–9</text>
+<text x="775" y="71" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#1A1A1A" text-anchor="start" dominant-baseline="middle">informational</text>
+<rect x="650" y="94" width="110" height="34" rx="4" fill="#EAF2FB" stroke="#8A8A8A" stroke-width="1.2"/>
+<text x="705" y="111" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">10–29</text>
+<text x="775" y="111" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#1A1A1A" text-anchor="start" dominant-baseline="middle">low</text>
+<rect x="650" y="134" width="110" height="34" rx="4" fill="#FFF7DD" stroke="#8A8A8A" stroke-width="1.2"/>
+<text x="705" y="151" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">30–59</text>
+<text x="775" y="151" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#1A1A1A" text-anchor="start" dominant-baseline="middle">medium</text>
+<rect x="650" y="174" width="110" height="34" rx="4" fill="#F3E9F7" stroke="#8A8A8A" stroke-width="1.2"/>
+<text x="705" y="191" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">60–79</text>
+<text x="775" y="191" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#1A1A1A" text-anchor="start" dominant-baseline="middle">high</text>
+<rect x="650" y="214" width="110" height="34" rx="4" fill="#FDEBEB" stroke="#8A8A8A" stroke-width="1.2"/>
+<text x="705" y="231" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">80–100</text>
+<text x="775" y="231" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" fill="#1A1A1A" text-anchor="start" dominant-baseline="middle">critical</text>
+<line x1="590" y1="95" x2="650" y2="95" stroke="#4A4A4A" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="40" y="210" width="550" height="100" rx="8" fill="#FBFCFE" stroke="#8A8A8A" stroke-width="1.6"/>
+<text x="315.0" y="233.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Chính sách tổ hợp (đa chiều):</text>
+<text x="315.0" y="251.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">• lấy điểm lớn nhất theo từng chiều độc lập</text>
+<text x="315.0" y="268.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">• +10 nếu có chiều độc lập thứ hai (tối đa 100)</text>
+<text x="315.0" y="286.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">• lặp cùng một luật KHÔNG làm điểm phồng lên</text>
+<rect x="40" y="340" width="550" height="70" rx="8" fill="#F3E9F7" stroke="#7A3E99" stroke-width="1.6"/>
+<text x="315.0" y="366.25" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">Promotion: score ≥ 80 + confidence high</text>
+<text x="315.0" y="383.75" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="normal" fill="#1A1A1A" text-anchor="middle" dominant-baseline="middle">→ Incident OPEN / UNDETERMINED (không tự chặn)</text>
+<text x="815" y="300" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" font-style="italic" fill="#5A5A5A" text-anchor="middle" dominant-baseline="middle">Severity = mức độ cần soi,</text>
+<text x="815" y="322" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="normal" font-style="italic" fill="#5A5A5A" text-anchor="middle" dominant-baseline="middle">không phải xác suất là mã độc</text>
+</svg>
