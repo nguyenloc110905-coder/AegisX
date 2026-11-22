@@ -8,7 +8,7 @@ AegisX is an evidence-first Linux endpoint and network security monitoring proje
 Linux polling/eBPF -> local evidence journal -> Event -> Detection -> CorrelationCandidate -> Incident
 ```
 
-A single weak signal is not treated as proof of malware. Events, Detections, CorrelationCandidates, Incident workflow, disposition, and future response decisions remain separate concepts. AegisX does not execute response actions.
+A single weak signal is not treated as proof of malware. Events, Detections, CorrelationCandidates, Incident workflow, disposition, and response decisions remain separate concepts. A reversible, opt-in process-freeze response exists but is dry-run by default and is never auto-armed; AegisX does not automatically block or remediate a host.
 
 ## Repository layout
 
@@ -26,9 +26,11 @@ scripts/        Repository checks and later safe validation helpers
 
 Milestones through 6A plus the realtime process-telemetry foundation are implemented:
 PostgreSQL-backed typed ingestion, a durable endpoint journal, Linux system/network polling,
-consent-driven eBPF process lifecycle capture, deterministic Detection rules, a narrow
-CorrelationCandidate foundation, and Incident persistence/promotion infrastructure. No production
-Incident promotion policy exists for the current low-confidence listener candidate.
+consent-driven eBPF process lifecycle capture with in-kernel argv captured at `sched_process_exec`,
+deterministic Detection rules, lineage-based attack-sequence correlation, static pre-execution
+file scanning (`aegisx scan`), a reversible process-freeze response (dry-run by default, opt-in,
+never auto-armed), and Incident persistence/promotion infrastructure. No production Incident
+promotion policy exists for the current low-confidence listener candidate.
 
 See [progress](docs/progress.md) for verification evidence and known limitations.
 
@@ -65,6 +67,7 @@ aegisx devices
 aegisx detections --severity medium --limit 20
 aegisx incidents --status OPEN
 aegisx events --event-type process.exec_observed --limit 20 --json
+aegisx scan ./suspicious-file            # static pre-execution scan (no sudo)
 aegisx watch --interval 5
 aegisx data-status
 aegisx prune --dry-run
@@ -112,12 +115,15 @@ The next work is telemetry quality, correlation quality, contextual Incident sco
 
 - Linux/Fedora is the primary target; Windows parity is not part of the initial implementation.
 - All validation must run on owned devices or explicitly authorized lab systems.
-- AegisX does not automatically remediate a host.
+- AegisX does not automatically remediate a host. The process-freeze response is reversible,
+  opt-in and dry-run by default; automatic blocking stays disabled until end-to-end detection
+  recall/false-positive rates are measured and shown to be adequate.
 - Host command lines and process metadata may be sensitive. The private endpoint journal has
   evidence-protecting local retention and explicit maintenance controls; selective sync and
   scheduled server retention are not implemented.
 - Local Compose defaults are for development only and do not configure production TLS or credential management.
-- Enhanced realtime covers process fork/exec/exit only. System and network telemetry still poll,
-  gaps are explicit, and AegisX observes but does not prevent attacks.
+- Enhanced realtime covers process fork/exec/exit only, with argv captured in-kernel at exec
+  (so short-lived processes keep their command line). System and network telemetry still poll,
+  gaps are explicit, and AegisX observes but does not automatically prevent attacks.
 - This remains a development source bundle, not a signed portable production endpoint package or
   portable endpoint package. Background operation uses a source-checkout-dependent systemd user service.
