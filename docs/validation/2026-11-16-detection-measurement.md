@@ -124,5 +124,10 @@ dưới ~0,3%.
 2. ~~Chạy held-out, xác nhận tái lập~~ — **đã làm** (mục trên).
 3. Thêm song sinh benign sát hơn nữa (installer thật, dev-server) để siết chặn trên FP.
 4. Chạy mẫu mã độc thật trong VM cách ly để đo recall sát thực tế.
-5. Nối eBPF-exec → đọc `/proc` tức thì để đóng cửa sổ đua `exec`, rồi mới cân nhắc
-   bật auto-chặn (`aegisx live --respond --arm` tự động).
+5. ~~Nối eBPF-exec → đọc `/proc` tức thì để đóng cửa sổ đua `exec`~~ — **đã nối dây và
+   đo trên eBPF thật (2026-11-22); KHÔNG đạt kỳ vọng.** Độ trễ exec→đọc /proc trung vị
+   **~275 ms** (đường helper→coordinator theo lô), nên **~91%** tiến trình ngắn đã thoát
+   trước khi đọc kịp (tỉ lệ bắt ~9%). Exec-trigger chỉ bổ sung argv cho tiến trình sống
+   trung bình (~0,3–30 s), **không đóng** được cửa sổ đua vài ms. Chi tiết và cách sửa
+   đúng (bắt argv trong kernel, hoặc poll /proc nhịp ms riêng cho argv) ở
+   [exec-trigger-capture.md](../exec-trigger-capture.md). **Auto-chặn vẫn để tắt.**

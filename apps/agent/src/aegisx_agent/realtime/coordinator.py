@@ -31,6 +31,7 @@ from aegisx_agent.realtime.reconciliation import (
     ProcessSnapshot,
     RealtimeSnapshotReconciler,
 )
+from aegisx_agent.realtime.types import KernelEventKind, KernelLifecycleRecord
 
 logger = structlog.get_logger(__name__)
 
@@ -138,6 +139,9 @@ class ProcessTelemetryCoordinator:
         shutdown_timeout_seconds: float = 5,
         command_line_state_path: Path | None = None,
         max_command_observations: int = 40,
+        pid_snapshot_provider: (
+            Callable[[int], Coroutine[Any, Any, ProcessSnapshot]] | None
+        ) = None,
     ) -> None:
         if not external_device_id:
             raise ValueError("external_device_id must not be empty")
@@ -151,6 +155,7 @@ class ProcessTelemetryCoordinator:
         self._source_factory = source_factory
         self._store = store
         self._snapshot_provider = snapshot_provider
+        self._pid_snapshot_provider = pid_snapshot_provider
         self._external_device_id = external_device_id
         self._clock_anchor = clock_anchor
         self._heartbeat_seconds = heartbeat_seconds
@@ -428,6 +433,33 @@ class ProcessTelemetryCoordinator:
             await self._store.enqueue_batch([normalize_observation(item) for item in observations])
             self._command_tracker.acknowledge(observations)
 
+    async def _exec_triggered_capture(self, record: KernelLifecycleRecord) -> None:
+        """Read /proc for a pid the instant an eBPF exec event names it.
+
+        Closes the exec-transition race: a short-lived child finalizes argv the
+        moment it execs, so the next periodic poll can observe an intermediate
+        state that misses a rule. Reading /proc immediately, through the same
+        command-line tracker, yields the same process.command_line_observed
+        evidence the poll would have produced — without waiting for it. The
+        provider is opt-in (default off, so behaviour is unchanged until a
+        runner passes it); any capture error is swallowed so it can never break
+        the durable lifecycle flow that already acknowledged this record.
+        """
+        provider = self._pid_snapshot_provider
+        if provider is None or record.kind is not KernelEventKind.EXEC:
+            return
+        try:
+            snapshot = await provider(record.identity.tgid)
+            await self._journal_command_line_snapshot(snapshot)
+        except Exception:
+            # Capture is best-effort; the lifecycle record is already durable and
+            # acknowledged, so a /proc read failure must never break the flow.
+            logger.warning(
+                "exec_triggered_capture_failed",
+                tgid=record.identity.tgid,
+                evidence_remained_local=True,
+            )
+
     async def _process_message(
         self,
         source: RealtimeSourceSession,
@@ -487,6 +519,7 @@ class ProcessTelemetryCoordinator:
                 consumed=self._status.consumed,
                 lost=self._status.lost,
             )
+            await self._exec_triggered_capture(message.record)
             return False
         if isinstance(message, HealthMessage):
             if source.hello.provenance is not None:

@@ -293,6 +293,13 @@ async def run_agent_service(
     async def snapshot_provider() -> ProcessSnapshot:
         return await asyncio.to_thread(process_collector.snapshot)
 
+    async def pid_snapshot_provider(pid: int) -> ProcessSnapshot:
+        # Exec-triggered immediate /proc read: closes the exec-transition race
+        # that costs the snapshot path ~4-7% of reverse-shell recall. Only ever
+        # called from the eBPF lifecycle branch on an EXEC record, so it is inert
+        # on the polling fallback (which produces no lifecycle messages).
+        return await asyncio.to_thread(process_collector.snapshot_pid, pid)
+
     if realtime_mode is RealtimeMode.OFF:
         coordinator_run: CoordinatorOperation = disabled_coordinator
     else:
@@ -320,6 +327,7 @@ async def run_agent_service(
             source_factory=realtime_source_factory,
             store=outbox,
             snapshot_provider=snapshot_provider,
+            pid_snapshot_provider=pid_snapshot_provider,
             external_device_id=identity.external_id,
             clock_anchor=anchor,
             heartbeat_seconds=settings.ebpf_heartbeat_seconds,
