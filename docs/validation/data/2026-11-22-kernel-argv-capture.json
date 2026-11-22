@@ -1,0 +1,54 @@
+{
+  "run": "b8eb5095",
+  "started": "2026-11-22T13:41:38.624489+00:00",
+  "host_kernel": "7.2.8-200.fc44.x86_64",
+  "batches": 5,
+  "n_per_type_per_batch": 50,
+  "types": {
+    "echo_us": {
+      "captured": 250,
+      "injected": 250,
+      "rate": 1.0,
+      "wilson95": [
+        0.9848661527503766,
+        1.0
+      ]
+    },
+    "bash_noop_us": {
+      "captured": 250,
+      "injected": 250,
+      "rate": 1.0,
+      "wilson95": [
+        0.9848661527503766,
+        1.0
+      ]
+    },
+    "bash_sleep20ms": {
+      "captured": 250,
+      "injected": 250,
+      "rate": 1.0,
+      "wilson95": [
+        0.9848661527503766,
+        1.0
+      ]
+    },
+    "bash_sleep200ms": {
+      "captured": 250,
+      "injected": 250,
+      "rate": 1.0,
+      "wilson95": [
+        0.9848661527503766,
+        1.0
+      ]
+    }
+  },
+  "pooled": {
+    "captured": 1000,
+    "injected": 1000,
+    "rate": 1.0,
+    "wilson95": [
+      0.9961731014136095,
+      1.0
+    ]
+  }
+}

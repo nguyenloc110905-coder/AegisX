@@ -1,0 +1,166 @@
+{
+  "profile": {
+    "kernel": "7.2.8-200.fc44.x86_64",
+    "poll_seconds": 0.005,
+    "runs": 100,
+    "path": "snapshot(/proc)+engine",
+    "generated_at": "2026-11-22T14:00:31.322420+00:00"
+  },
+  "scenarios": {
+    "revshell_bash": {
+      "kind": "positive",
+      "expect": "BASH_SOCKET_SHELL_V1",
+      "TP": 93,
+      "FN": 3,
+      "invalid": 4,
+      "valid": 96,
+      "recall": 0.96875,
+      "recall_ci95": [
+        0.9121117385108631,
+        0.989316123222122
+      ]
+    },
+    "revshell_python": {
+      "kind": "positive",
+      "expect": "PYTHON_SOCKET_SHELL_V1",
+      "TP": 92,
+      "FN": 6,
+      "invalid": 2,
+      "valid": 98,
+      "recall": 0.9387755102040817,
+      "recall_ci95": [
+        0.8728075711424848,
+        0.9716410628145624
+      ]
+    },
+    "hist_disable_500ms": {
+      "kind": "short_positive",
+      "expect": "SHELL_HISTORY_DISABLE_V1",
+      "lifetime_s": 0.5,
+      "TP": 83,
+      "FN": 17,
+      "recall": 0.83,
+      "recall_ci95": [
+        0.7445181876635703,
+        0.8910652394022684
+      ]
+    },
+    "hist_disable_100ms": {
+      "kind": "short_positive",
+      "expect": "SHELL_HISTORY_DISABLE_V1",
+      "lifetime_s": 0.1,
+      "TP": 74,
+      "FN": 26,
+      "recall": 0.74,
+      "recall_ci95": [
+        0.6462882736813838,
+        0.8159542187301354
+      ]
+    },
+    "hist_disable_20ms": {
+      "kind": "short_positive",
+      "expect": "SHELL_HISTORY_DISABLE_V1",
+      "lifetime_s": 0.02,
+      "TP": 82,
+      "FN": 18,
+      "recall": 0.82,
+      "recall_ci95": [
+        0.7333246397578691,
+        0.8829986834574896
+      ]
+    },
+    "benign_bash_echo": {
+      "kind": "benign",
+      "FP": 0,
+      "TN": 100,
+      "n": 100,
+      "fp_rate": 0.0,
+      "fp_rate_ci95": [
+        0.0,
+        0.03699480747600191
+      ]
+    },
+    "benign_python_compute": {
+      "kind": "benign",
+      "FP": 0,
+      "TN": 100,
+      "n": 100,
+      "fp_rate": 0.0,
+      "fp_rate_ci95": [
+        0.0,
+        0.03699480747600191
+      ]
+    },
+    "benign_python_socket_noshell": {
+      "kind": "benign",
+      "FP": 0,
+      "TN": 100,
+      "n": 100,
+      "fp_rate": 0.0,
+      "fp_rate_ci95": [
+        0.0,
+        0.03699480747600191
+      ]
+    },
+    "benign_download_to_file": {
+      "kind": "benign",
+      "FP": 0,
+      "TN": 100,
+      "n": 100,
+      "fp_rate": 0.0,
+      "fp_rate_ci95": [
+        0.0,
+        0.03699480747600191
+      ]
+    },
+    "benign_decode_no_shell": {
+      "kind": "benign",
+      "FP": 0,
+      "TN": 100,
+      "n": 100,
+      "fp_rate": 0.0,
+      "fp_rate_ci95": [
+        0.0,
+        0.03699480747600191
+      ]
+    },
+    "benign_pipe_to_cat": {
+      "kind": "benign",
+      "FP": 0,
+      "TN": 100,
+      "n": 100,
+      "fp_rate": 0.0,
+      "fp_rate_ci95": [
+        0.0,
+        0.03699480747600191
+      ]
+    },
+    "benign_hist_quoted": {
+      "kind": "benign",
+      "FP": 0,
+      "TN": 100,
+      "n": 100,
+      "fp_rate": 0.0,
+      "fp_rate_ci95": [
+        0.0,
+        0.03699480747600191
+      ]
+    }
+  },
+  "overall": {
+    "recall": 0.9536082474226805,
+    "recall_ci95": [
+      0.9141962943678029,
+      0.9754042749765616
+    ],
+    "tp": 185,
+    "valid": 194,
+    "fp_rate": 0.0,
+    "fp_rate_ci95": [
+      0.0,
+      0.005458046242222682
+    ],
+    "fp": 0,
+    "benign_n": 700
+  }
+}

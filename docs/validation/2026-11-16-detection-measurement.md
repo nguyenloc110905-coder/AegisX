@@ -118,6 +118,32 @@ Hai khoảng tin cậy **chồng nhau**, nên hai lần đo **nhất quán thố
 Đây là con số tổng hợp đáng tin nhất để báo cáo: bắt ~94% reverse shell, báo nhầm
 dưới ~0,3%.
 
+## Lần đo lại 2026-11-22 + tương phản với bắt argv trong kernel
+
+Chạy lại bộ đo detector (đường chụp `/proc` + engine, **N=100/kịch bản**, poll 0,005s)
+để có số mới cho báo cáo. Số liệu thô:
+[data/2026-11-22-detector-n100.json](data/2026-11-22-detector-n100.json).
+
+| Nhóm | Kết quả |
+|---|---|
+| Reverse shell (bash+python) | recall **0,954** Wilson 95% **[0,914; 0,975]** (TP 185/194 hợp lệ) |
+| False-positive (7 benign, có 4 ca khó) | **0/700**, chặn trên **≈ 0,5%** |
+| Tiến trình NGẮN `unset HISTFILE` 500/100/20 ms | recall **0,83 / 0,74 / 0,82** |
+
+**Điểm đắt nhất cho báo cáo — tương phản hai đường thu argv:**
+
+| Thời gian sống | Đường chụp `/proc` (recall phát hiện) | Bắt argv **trong kernel** (tỉ lệ bắt argv) |
+|---|---|---|
+| ~µs–20 ms | **0,74–0,82** (bỏ lỡ 18–26%) | **1,000** (250/250) |
+| 200–500 ms | ~0,83 | **1,000** (250/250) |
+
+Đường chụp định kỳ **bỏ lỡ 17–26% tiến trình ngắn** (cửa sổ mù lúc khởi tạo/đua `exec`),
+trong khi **bắt argv trong kernel đạt 100% bất kể thời gian sống** vì argv đi kèm chính
+sự kiện `exec` (xem [2026-11-22-kernel-argv-capture.md](2026-11-22-kernel-argv-capture.md)).
+Đây chính là động lực kỹ thuật của tính năng kernel-argv. **Lưu ý ranh giới:** 100% là
+tỉ lệ *bắt argv*, chưa phải recall *phát hiện* qua luật — luật còn phải được nối để đọc
+`exec_observed.command_line` rồi mới đo lại recall phát hiện cho tiến trình ngắn.
+
 ## Bước tiếp theo (theo lộ trình)
 
 1. ~~Đường cong recall theo thời gian sống~~ — **đã làm**.
