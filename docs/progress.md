@@ -1,5 +1,33 @@
 # Progress
 
+## Bắt argv trong kernel tại exec — đóng cửa sổ đua, 2026-11-22
+
+Thêm khả năng đọc **argv ngay trong chương trình eBPF** tại `sched_process_exec` (từ
+`mm->arg_start..arg_end` của tiến trình mới — đúng vùng `/proc/pid/cmdline`), gửi kèm sự
+kiện exec qua helper→agent→API→PostgreSQL. argv không còn phụ thuộc đọc `/proc` sau đó.
+
+- [ĐÃ COMMIT] `c91f76d` (tính năng), `35f9b56` (nối exec-trigger userspace + đo độ trễ).
+  ABI record 320→584 byte (`cmdline_len` + `cmdline[256]`), enriched 384→648.
+- [ĐANG BẬT/CHẠY THẬT] Đã build helper, nạp eBPF bằng root (`realtime-enable`), agent
+  **Enhanced realtime healthy**. KHÔNG chạy mã độc thật. Auto-chặn VẪN TẮT.
+- [ĐÃ TEST] Rust `cargo test`/clippy/fmt pass; agent **447 passed/5 native skip**; API
+  **1069 passed/79 skip**; Ruff agent+API sạch.
+- [ĐÃ ĐO — eBPF thật, benign, PostgreSQL xác minh] **Tỉ lệ bắt argv = 100% (1000/1000)**,
+  Wilson 95% [0,996; 1,000], đồng đều từ `/bin/echo` vài µs tới `bash` 200ms. Số thô:
+  [docs/validation/data/2026-11-22-kernel-argv-capture.json](validation/data/2026-11-22-kernel-argv-capture.json);
+  bàn luận: [kernel-argv-capture](validation/2026-11-22-kernel-argv-capture.md).
+
+**Đính chính trung thực:** cách userspace (đọc `/proc` khi eBPF báo exec) **không đóng**
+được cửa sổ đua — độ trễ pipeline trung vị **~275 ms**, ~91% tiến trình ngắn đã thoát
+trước khi đọc kịp. Vì vậy mới chuyển sang bắt trong kernel. Ghi rõ ở
+[exec-trigger-capture](exec-trigger-capture.md).
+
+**Ranh giới (chưa làm):** 100% là tỉ lệ *bắt argv*, **chưa phải recall phát hiện** — luật
+vẫn tiêu thụ `command_line_observed` (đường chụp), chưa đọc `exec_observed.command_line`.
+Detector đo lại (đường chụp, N=100): reverse shell recall **0,954** [0,914; 0,975], FP
+**0/700**; tiến trình ngắn recall **0,74–0,83** (chỗ yếu mà argv kernel vá). Bước kế: nối
+luật đọc argv kernel rồi đo lại recall/FP đầu-cuối, mới cân nhắc auto-chặn.
+
 ## Behavior Detection v2 — verified feature branch, 2026-11-14
 
 Implemented 14 new command-behavior rules, complete bounded snapshot command
