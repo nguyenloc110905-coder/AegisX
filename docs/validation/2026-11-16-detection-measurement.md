@@ -137,6 +137,17 @@ Chạy lại bộ đo detector (đường chụp `/proc` + engine, **N=100/kịc
 | ~µs–20 ms | **0,74–0,82** (bỏ lỡ 18–26%) | **1,000** (250/250) |
 | 200–500 ms | ~0,83 | **1,000** (250/250) |
 
+Đường cong recall theo thời gian sống lần này (N=60/mức, `measure.py --curve`; thô:
+[data/2026-11-22-recall-vs-lifetime-n60.json](data/2026-11-22-recall-vs-lifetime-n60.json)):
+
+| Sống | 1ms | 2ms | 5ms | 10ms | 20ms | 50ms | 100ms | 200ms | 500ms |
+|---|---|---|---|---|---|---|---|---|---|
+| recall | 0,98 | 0,97 | 0,90 | 1,00 | 1,00 | 1,00 | 1,00 | 0,97 | 0,82 |
+
+Recall **dao động 0,82–1,00** không đơn điệu theo thời gian sống — khẳng định bỏ lỡ đến
+từ **đua thời điểm `exec`**, không thuần do tiến trình ngắn; đây là nguồn dao động chính
+của đường chụp.
+
 Đường chụp định kỳ **bỏ lỡ 17–26% tiến trình ngắn** (cửa sổ mù lúc khởi tạo/đua `exec`),
 trong khi **bắt argv trong kernel đạt 100% bất kể thời gian sống** vì argv đi kèm chính
 sự kiện `exec` (xem [2026-11-22-kernel-argv-capture.md](2026-11-22-kernel-argv-capture.md)).
