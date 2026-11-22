@@ -115,6 +115,13 @@ class _LifecyclePayload(_SequencedPayload):
     executable: Annotated[str, Field(min_length=1, max_length=4096)] | None = None
     exit_code: int | None = None
     signal: Annotated[int, Field(ge=0)] | None = None
+    command_line: (
+        Annotated[
+            tuple[Annotated[str, Field(max_length=4096)], ...],
+            Field(max_length=64),
+        ]
+        | None
+    ) = None
 
 
 class _HealthPayload(_SequencedPayload):
@@ -355,6 +362,7 @@ def _lifecycle_message(
             exec_file_provenance=payload.exec_file_provenance
             if isinstance(payload, _ExecV3Payload)
             else None,
+            command_line=tuple(payload.command_line or ()),
         )
     except ValueError as error:
         raise HelperProtocolError("lifecycle identity is invalid") from error

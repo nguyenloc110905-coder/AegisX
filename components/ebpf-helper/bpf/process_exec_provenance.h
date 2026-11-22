@@ -19,5 +19,5 @@ struct aegisx_observed_lifecycle {
     struct aegisx_exec_provenance provenance;
 };
 _Static_assert(sizeof(struct aegisx_exec_provenance) == 64, "provenance extension ABI");
-_Static_assert(sizeof(struct aegisx_observed_lifecycle) == 384, "enriched ABI");
+_Static_assert(sizeof(struct aegisx_observed_lifecycle) == 648, "enriched ABI");
 #endif

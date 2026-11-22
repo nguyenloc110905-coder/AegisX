@@ -102,9 +102,20 @@ class ProcessExecObservedData(KernelIdentityData):
     ppid: int = Field(ge=0)
     name: str = Field(min_length=1, max_length=256)
     executable: str = Field(min_length=1, max_length=4096)
+    # argv captured in-kernel at sched_process_exec (mm->arg_start..arg_end), so it
+    # rides with the exec event free of the post-exec /proc race. Empty when the
+    # kernel could not read the arg pages. Default keeps older events valid.
+    command_line: list[str] = Field(default_factory=list, max_length=64)
     executed_at: datetime
     uid: int = Field(ge=0, le=2**32 - 1)
     exec_file_provenance: ExecFileProvenanceData | None = None
+
+    @field_validator("command_line")
+    @classmethod
+    def require_bounded_exec_command_line(cls, value: list[str]) -> list[str]:
+        if sum(len(argument) for argument in value) > 4096:
+            raise ValueError("exec command line exceeds 4096 characters")
+        return value
 
     @model_validator(mode="before")
     @classmethod

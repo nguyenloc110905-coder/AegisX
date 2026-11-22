@@ -60,11 +60,11 @@ pub struct ObservedLifecycleRecord {
 }
 
 pub fn decode_provenance_record(data: &[u8]) -> Result<ObservedLifecycleRecord, InvalidRecord> {
-    if data.len() != 384 {
+    if data.len() != 648 {
         return Err(InvalidRecord);
     }
-    let lifecycle = BpfLifecycleRecord::from_ne_bytes(&data[..320])?;
-    let extension = &data[320..];
+    let lifecycle = BpfLifecycleRecord::from_ne_bytes(&data[..584])?;
+    let extension = &data[584..];
     if lifecycle.kind != 2 {
         if extension.iter().any(|byte| *byte != 0) {
             return Err(InvalidRecord);

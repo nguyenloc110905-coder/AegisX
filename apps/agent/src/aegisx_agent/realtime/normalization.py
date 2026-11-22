@@ -108,6 +108,7 @@ def _observation(record: KernelLifecycleRecord, anchor: ClockAnchor) -> Observat
                 "ppid": record.parent_tgid,
                 "name": record.comm,
                 "executable": record.executable,
+                "command_line": list(record.command_line),
                 "executed_at": anchor.project(record.event_boottime_ns).isoformat(),
                 **(
                     {

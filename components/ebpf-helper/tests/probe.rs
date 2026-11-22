@@ -81,7 +81,7 @@ fn ring_size_is_bounded_and_power_of_two() {
 
 #[test]
 fn rust_record_layout_matches_the_fixed_c_abi() {
-    assert_eq!(size_of::<BpfLifecycleRecord>(), 320);
+    assert_eq!(size_of::<BpfLifecycleRecord>(), 584);
     assert_eq!(align_of::<BpfLifecycleRecord>(), 8);
 
     let record = BpfLifecycleRecord::default();
@@ -101,13 +101,15 @@ fn rust_record_layout_matches_the_fixed_c_abi() {
     assert_eq!((&raw const record.reserved) as usize - base, 44);
     assert_eq!((&raw const record.comm) as usize - base, 48);
     assert_eq!((&raw const record.executable) as usize - base, 64);
+    assert_eq!((&raw const record.cmdline_len) as usize - base, 320);
+    assert_eq!((&raw const record.cmdline) as usize - base, 324);
 }
 
 #[test]
 fn record_decoder_rejects_wrong_size_identity_order_and_reserved_data() {
-    assert!(BpfLifecycleRecord::from_ne_bytes(&[0; 319]).is_err());
+    assert!(BpfLifecycleRecord::from_ne_bytes(&[0; 583]).is_err());
 
-    let mut bytes = [0_u8; 320];
+    let mut bytes = [0_u8; 584];
     bytes[0..8].copy_from_slice(&20_u64.to_ne_bytes());
     bytes[8..16].copy_from_slice(&10_u64.to_ne_bytes());
     bytes[16..20].copy_from_slice(&1_u32.to_ne_bytes());

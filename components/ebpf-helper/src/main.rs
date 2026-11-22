@@ -289,6 +289,24 @@ fn bounded_c_string(bytes: &[u8]) -> String {
     String::from_utf8_lossy(&bytes[..end]).into_owned()
 }
 
+// Reconstruct argv from the in-kernel exec block: the valid prefix
+// (cmdline_len bytes copied from mm->arg_start..arg_end) holds NUL-separated
+// argument strings. Split on NUL, dropping the trailing empty from the final
+// terminator. Bounded to the agent's accepted shape (<=64 args, <=4096 chars).
+fn cmdline_fields(bytes: &[u8], cmdline_len: u32) -> Vec<String> {
+    let end = (cmdline_len as usize).min(bytes.len());
+    bytes[..end]
+        .split(|byte| *byte == 0)
+        .filter(|field| !field.is_empty())
+        .take(64)
+        .map(|field| {
+            let mut s = String::from_utf8_lossy(field).into_owned();
+            s.truncate(4096);
+            s
+        })
+        .collect()
+}
+
 fn send_lifecycle(
     transport: &Transport,
     session: &mut Session,
@@ -323,6 +341,11 @@ fn send_lifecycle(
             return Err(());
         }
         fields.insert("executable".to_owned(), executable.into());
+        fields.insert(
+            "command_line".to_owned(),
+            serde_json::to_value(cmdline_fields(&record.cmdline, record.cmdline_len))
+                .map_err(|_| ())?,
+        );
         if transport.version == 3 {
             fields.insert(
                 "exec_file_provenance".to_owned(),
@@ -704,7 +727,7 @@ mod tests {
         let transport = Transport::new(helper.as_raw_fd(), 3);
         let session_id = Uuid::new_v4();
         let mut session = Session::new(session_id);
-        let mut bytes = [0_u8; 384];
+        let mut bytes = [0_u8; 648];
         bytes[..8].copy_from_slice(&200_u64.to_ne_bytes());
         bytes[8..16].copy_from_slice(&100_u64.to_ne_bytes());
         bytes[16..20].copy_from_slice(&2_u32.to_ne_bytes());
@@ -712,9 +735,10 @@ mod tests {
         bytes[24..28].copy_from_slice(&42_u32.to_ne_bytes());
         bytes[48..52].copy_from_slice(b"test");
         bytes[64..73].copy_from_slice(b"/bin/true");
-        bytes[320..324].copy_from_slice(&2_u32.to_ne_bytes());
-        bytes[324..328].copy_from_slice(&2_u32.to_ne_bytes());
-        bytes[328..332].copy_from_slice(&1_u32.to_ne_bytes());
+        // provenance extension now begins at offset 584 (after the 584-byte record)
+        bytes[584..588].copy_from_slice(&2_u32.to_ne_bytes());
+        bytes[588..592].copy_from_slice(&2_u32.to_ne_bytes());
+        bytes[592..596].copy_from_slice(&1_u32.to_ne_bytes());
         let mut observed = decode_provenance_record(&bytes).unwrap();
         for unavailable in [false, true] {
             if unavailable {

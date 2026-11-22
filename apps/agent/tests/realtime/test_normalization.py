@@ -39,6 +39,7 @@ def record(
     executable: str | None = None,
     exit_code: int | None = None,
     signal: int | None = None,
+    command_line: tuple[str, ...] = (),
 ) -> KernelLifecycleRecord:
     return KernelLifecycleRecord(
         kind=kind,
@@ -51,6 +52,7 @@ def record(
         executable=executable,
         exit_code=exit_code,
         signal=signal,
+        command_line=command_line,
     )
 
 
@@ -111,6 +113,32 @@ def test_exec_is_observation_not_another_process_start() -> None:
     assert second.event_type == "process.exec_observed"
     assert second.id != first.id
     assert second.data["process_start_time_ns"] == first.data["process_start_time_ns"]
+
+
+def test_exec_carries_in_kernel_command_line() -> None:
+    event = normalize_kernel_record(
+        "device-123",
+        record(
+            KernelEventKind.EXEC,
+            executable="/usr/bin/bash",
+            event_boottime_ns=987_654_323_000,
+            command_line=("bash", "-c", ": payload"),
+        ),
+        ANCHOR,
+    )
+
+    assert event.event_type == "process.exec_observed"
+    assert event.data["command_line"] == ["bash", "-c", ": payload"]
+
+
+def test_exec_without_kernel_argv_yields_empty_command_line() -> None:
+    event = normalize_kernel_record(
+        "device-123",
+        record(KernelEventKind.EXEC, executable="/usr/bin/python3"),
+        ANCHOR,
+    )
+
+    assert event.data["command_line"] == []
 
 
 def test_exit_keeps_canonical_identity_and_exit_evidence() -> None:

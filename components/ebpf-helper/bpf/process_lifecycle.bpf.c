@@ -66,20 +66,50 @@ static __always_inline bool fill_identity(
     record->exit_code = 0;
     record->signal = 0;
     record->reserved = 0;
+    record->cmdline_len = 0;
     __builtin_memset(record->executable, 0, sizeof(record->executable));
+    __builtin_memset(record->cmdline, 0, sizeof(record->cmdline));
     BPF_CORE_READ_STR_INTO(&record->comm, task, comm);
     return true;
+}
+
+/* Copy the exec argv block from the new process's mm->arg_start..arg_end — the
+ * same contiguous region /proc/pid/cmdline exposes, laid out as NUL-separated
+ * argument strings. It is populated by the time sched_process_exec fires, so a
+ * single bounded user read captures argv reliably (bprm->p is already stale by
+ * this hook). Best effort: on any failure the buffer stays zeroed. */
+static __always_inline void capture_cmdline(
+    struct aegisx_lifecycle_record *record,
+    struct task_struct *task)
+{
+    struct mm_struct *mm = NULL;
+    unsigned long arg_start = 0, arg_end = 0, len = 0;
+
+    if (BPF_CORE_READ_INTO(&mm, task, mm) || !mm)
+        return;
+    if (BPF_CORE_READ_INTO(&arg_start, mm, arg_start) ||
+        BPF_CORE_READ_INTO(&arg_end, mm, arg_end))
+        return;
+    if (arg_start == 0 || arg_end <= arg_start)
+        return;
+    len = arg_end - arg_start;
+    if (len > sizeof(record->cmdline))
+        len = sizeof(record->cmdline);
+    if (bpf_probe_read_user(record->cmdline, len, (const void *)arg_start))
+        return;
+    record->cmdline_len = (__u32)len;
 }
 
 static __always_inline int submit_record(
     struct task_struct *task,
     __u32 kind,
-    const char *executable,
+    struct linux_binprm *binary,
     __s32 raw_exit_code)
 {
     __u32 pid = BPF_CORE_READ(task, pid);
     __u32 tgid = BPF_CORE_READ(task, tgid);
     struct aegisx_lifecycle_record *record;
+    const char *executable = binary ? BPF_CORE_READ(binary, filename) : NULL;
 
     if (pid == 0 || pid != tgid)
         return 0;
@@ -95,6 +125,8 @@ static __always_inline int submit_record(
             record->executable,
             sizeof(record->executable),
             executable);
+    if (kind == AEGISX_PROCESS_EXEC)
+        capture_cmdline(record, task);
     if (kind == AEGISX_PROCESS_EXIT) {
         record->exit_code = (raw_exit_code >> 8) & 0xff;
         record->signal = raw_exit_code & 0x7f;
@@ -121,10 +153,8 @@ int BPF_PROG(
     pid_t old_pid,
     struct linux_binprm *binary)
 {
-    const char *filename = BPF_CORE_READ(binary, filename);
-
     (void)old_pid;
-    return submit_record(task, AEGISX_PROCESS_EXEC, filename, 0);
+    return submit_record(task, AEGISX_PROCESS_EXEC, binary, 0);
 }
 
 SEC("tp_btf/sched_process_exit")

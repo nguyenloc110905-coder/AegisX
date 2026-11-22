@@ -37,6 +37,10 @@ class KernelLifecycleRecord:
     exit_code: int | None = None
     signal: int | None = None
     exec_file_provenance: ExecFileProvenance | None = None
+    # argv captured in-kernel at sched_process_exec (bprm), so it rides with the
+    # exec event rather than depending on a racy post-exec /proc read. Empty for
+    # fork/exit and when the kernel could not read the arg pages.
+    command_line: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if self.pid <= 0 or self.pid != self.identity.tgid:

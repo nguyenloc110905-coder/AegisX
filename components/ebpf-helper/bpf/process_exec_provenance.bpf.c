@@ -30,6 +30,31 @@ static __always_inline void increment_counter(void *map)
         __sync_fetch_and_add(counter, 1);
 }
 
+/* See process_lifecycle.bpf.c: capture the exec argv block in-kernel from the new
+ * process's mm->arg_start..arg_end so argv does not depend on a racy post-exec
+ * /proc read. The record is already zeroed by the caller's memset. */
+static __always_inline void capture_cmdline(
+    struct aegisx_lifecycle_record *record, struct task_struct *task)
+{
+    struct mm_struct *mm = NULL;
+    unsigned long arg_start = 0, arg_end = 0, len = 0;
+    if (BPF_CORE_READ_INTO(&mm, task, mm) || !mm)
+        return;
+    if (BPF_CORE_READ_INTO(&arg_start, mm, arg_start) ||
+        BPF_CORE_READ_INTO(&arg_end, mm, arg_end))
+        return;
+    if (arg_end <= arg_start)
+        return;
+    len = arg_end - arg_start;
+    if (len > sizeof(record->cmdline))
+        len = sizeof(record->cmdline);
+    if (bpf_probe_read_user(record->cmdline, len, (const void *)arg_start)) {
+        __builtin_memset(record->cmdline, 0, sizeof(record->cmdline));
+        return;
+    }
+    record->cmdline_len = (__u32)len;
+}
+
 static __always_inline void capture_file(
     struct aegisx_exec_provenance *result, struct linux_binprm *binary)
 {
@@ -107,6 +132,7 @@ static __always_inline int submit_record(
         const char *filename = BPF_CORE_READ(binary, filename);
         if (filename)
             bpf_probe_read_kernel_str(record->executable, sizeof(record->executable), filename);
+        capture_cmdline(record, task);
         capture_file(&observed->provenance, binary);
     }
     if (kind == AEGISX_PROCESS_EXIT) {

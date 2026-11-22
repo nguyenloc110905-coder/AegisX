@@ -116,6 +116,8 @@ pub struct BpfLifecycleRecord {
     pub reserved: u32,
     pub comm: [u8; 16],
     pub executable: [u8; 256],
+    pub cmdline_len: u32,
+    pub cmdline: [u8; 256],
 }
 
 impl Default for BpfLifecycleRecord {
@@ -133,6 +135,8 @@ impl Default for BpfLifecycleRecord {
             reserved: 0,
             comm: [0; 16],
             executable: [0; 256],
+            cmdline_len: 0,
+            cmdline: [0; 256],
         }
     }
 }
@@ -152,6 +156,8 @@ impl BpfLifecycleRecord {
         comm.copy_from_slice(&data[48..64]);
         let mut executable = [0_u8; 256];
         executable.copy_from_slice(&data[64..320]);
+        let mut cmdline = [0_u8; 256];
+        cmdline.copy_from_slice(&data[324..580]);
         let record = Self {
             event_boottime_ns: u64_at(0),
             process_start_boottime_ns: u64_at(8),
@@ -165,6 +171,8 @@ impl BpfLifecycleRecord {
             reserved: u32_at(44),
             comm,
             executable,
+            cmdline_len: u32_at(320),
+            cmdline,
         };
         if !matches!(record.kind, 1..=3)
             || record.pid == 0
@@ -182,5 +190,5 @@ impl BpfLifecycleRecord {
 #[error("BPF lifecycle record is malformed")]
 pub struct InvalidRecord;
 
-const _: () = assert!(std::mem::size_of::<BpfLifecycleRecord>() == 320);
+const _: () = assert!(std::mem::size_of::<BpfLifecycleRecord>() == 584);
 const _: () = assert!(std::mem::align_of::<BpfLifecycleRecord>() == 8);

@@ -141,6 +141,26 @@ def test_invalid_or_unknown_lifecycle_fields_are_rejected(change: dict[str, obje
         decode_packet(encode_message(HelperMessageType.PROCESS_FORK, payload))
 
 
+def test_exec_payload_carries_in_kernel_command_line() -> None:
+    exec_vector = next(vector for vector in vectors() if vector["name"] == "exec")
+    payload = dict(exec_vector["payload"])
+    payload["command_line"] = ["bash", "-c", ": payload"]
+
+    decoded = decode_packet(encode_message(HelperMessageType.PROCESS_EXEC, payload))
+
+    assert isinstance(decoded, LifecycleMessage)
+    assert decoded.record.command_line == ("bash", "-c", ": payload")
+
+
+def test_exec_payload_without_command_line_defaults_empty() -> None:
+    exec_vector = next(vector for vector in vectors() if vector["name"] == "exec")
+
+    decoded = decode_packet(encode_message(HelperMessageType.PROCESS_EXEC, exec_vector["payload"]))
+
+    assert isinstance(decoded, LifecycleMessage)
+    assert decoded.record.command_line == ()
+
+
 def test_fatal_category_is_bounded_enum_not_raw_diagnostic() -> None:
     payload = {
         "category": "verifier said " + ("secret " * 100),

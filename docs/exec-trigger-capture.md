@@ -87,3 +87,43 @@ kỳ (~30 s). Đó là lợi ích biên có thật, nhưng **không phải** m�
 **Hệ quả cho auto-chặn:** vì recall argv trên đường realtime **chưa** được nâng như kỳ
 vọng, **auto-chặn vẫn PHẢI để tắt**. Không bật `aegisx live --respond --arm` tự động
 dựa trên cơ chế này.
+
+## Giải pháp đúng đã làm: bắt argv TRONG KERNEL (2026-11-22) — ĐÃ ĐÓNG CỬA SỔ ĐUA
+
+Thay vì đọc `/proc` ở userspace (trễ 275 ms), nay **bắt argv ngay trong chương trình
+eBPF** tại `sched_process_exec`, đọc từ `mm->arg_start..arg_end` của tiến trình mới
+(đúng vùng mà `/proc/pid/cmdline` phơi ra). argv **đi kèm chính sự kiện exec**, không
+phụ thuộc đọc `/proc` sau đó — nên **không còn cửa sổ đua**.
+
+**Đường đi end-to-end (đã nối + test):**
+- C eBPF: [process_lifecycle.bpf.c](../components/ebpf-helper/bpf/process_lifecycle.bpf.c)
+  và [process_exec_provenance.bpf.c](../components/ebpf-helper/bpf/process_exec_provenance.bpf.c)
+  — `capture_cmdline()` đọc `mm->arg_start..arg_end` (≤256 byte) bằng một
+  `bpf_probe_read_user` có chặn, lưu vào `cmdline`/`cmdline_len` trong record
+  ([.h](../components/ebpf-helper/bpf/process_lifecycle.h), ABI 584 byte).
+- Rust helper: [probe.rs](../components/ebpf-helper/src/probe.rs) parse record,
+  [main.rs](../components/ebpf-helper/src/main.rs) tách NUL → mảng argv (≤64, ≤4096 ký
+  tự) thêm vào payload `PROCESS_EXEC`.
+- Agent: [protocol.py](../apps/agent/src/aegisx_agent/realtime/protocol.py)/
+  [types.py](../apps/agent/src/aegisx_agent/realtime/types.py) nhận `command_line`;
+  [normalization.py](../apps/agent/src/aegisx_agent/realtime/normalization.py) đưa vào
+  sự kiện `process.exec_observed`.
+- API: [schemas/event.py](../apps/api/src/aegisx_api/schemas/event.py)
+  `ProcessExecObservedData.command_line` (mặc định rỗng, chặn 4096 ký tự) → lưu
+  PostgreSQL.
+
+**Nghiệm thu trên eBPF thật (root, host 7.2.8-200.fc44, agent healthy):**
+- **100%** sự kiện `exec_observed` mang argv đầy đủ (đo trên cửa sổ chỉ gồm helper mới).
+- Bắt được cả tiến trình **cực ngắn**: `/bin/echo` (vài µs) và `bash -c ':'` — đúng loại
+  trước đây lọt cửa sổ đua — với argv nguyên vẹn trong DB.
+- (Con số "0,5%" đo ở lần mm đầu tiên là **ảo giác đo lường**: cửa sổ 10 phút khi đó
+  còn lẫn sự kiện rỗng từ các phiên helper cũ; đo trên cửa sổ sạch cho 100%.)
+
+**Lưu ý kỹ thuật quan trọng:** phải đọc `mm->arg_start`, **không** phải `bprm->p`. Tại
+`sched_process_exec`, `bprm->p` đã cũ/được giải phóng nên đọc hầu như thất bại; còn
+`mm->arg_start..arg_end` đã được kernel điền xong và đọc được ổn định.
+
+**Hệ quả cho auto-chặn:** đây là **tiền đề kỹ thuật** để nâng recall argv trên đường
+realtime. Tuy nhiên **vẫn chưa bật auto-chặn**: cần đo lại recall/FP đầu-cuối với argv
+từ kernel (và để luật tiêu thụ `command_line` của `exec_observed`) trước khi cân nhắc
+`--arm`. Đóng cửa sổ đua là điều kiện cần, chưa phải điều kiện đủ.

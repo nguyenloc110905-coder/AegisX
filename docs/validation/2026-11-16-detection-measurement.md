@@ -128,6 +128,9 @@ dưới ~0,3%.
    đo trên eBPF thật (2026-11-22); KHÔNG đạt kỳ vọng.** Độ trễ exec→đọc /proc trung vị
    **~275 ms** (đường helper→coordinator theo lô), nên **~91%** tiến trình ngắn đã thoát
    trước khi đọc kịp (tỉ lệ bắt ~9%). Exec-trigger chỉ bổ sung argv cho tiến trình sống
-   trung bình (~0,3–30 s), **không đóng** được cửa sổ đua vài ms. Chi tiết và cách sửa
-   đúng (bắt argv trong kernel, hoặc poll /proc nhịp ms riêng cho argv) ở
-   [exec-trigger-capture.md](../exec-trigger-capture.md). **Auto-chặn vẫn để tắt.**
+   trung bình (~0,3–30 s), **không đóng** được cửa sổ đua vài ms.
+6. **Bắt argv TRONG KERNEL — đã đóng cửa sổ đua (2026-11-22).** Đọc argv ngay trong eBPF
+   tại `sched_process_exec` từ `mm->arg_start..arg_end` và gửi kèm sự kiện exec. Nghiệm
+   thu trên eBPF thật: **100%** `exec_observed` mang argv, bắt được cả `/bin/echo` và
+   `bash -c ':'` cực ngắn. Chi tiết ở [exec-trigger-capture.md](../exec-trigger-capture.md).
+   **Auto-chặn vẫn để tắt** cho tới khi đo lại recall/FP đầu-cuối với argv từ kernel.
