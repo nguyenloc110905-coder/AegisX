@@ -88,27 +88,35 @@ def _capture_popup(tmp_path: Path, monkeypatch, **kw) -> list[str]:
     monkeypatch.setattr(notify_mod.shutil, "which", lambda _name: "/usr/bin/notify-send")
     captured: dict[str, list[str]] = {}
 
-    def fake_run(argv, **_kw):
-        captured["argv"] = list(argv)
-        return None
+    class _FakePopen:
+        def __init__(self, argv, **_kw):
+            captured["argv"] = list(argv)
 
-    monkeypatch.setattr(notify_mod.subprocess, "run", fake_run)
+        def poll(self):
+            return None  # pretend the popup is still open
+
+    monkeypatch.setattr(notify_mod.subprocess, "Popen", _FakePopen)
     notifier = AlertNotifier(desktop=True, log_path=tmp_path / "alerts.log", threshold=60, **kw)
     assert notifier.notify(731, "cmd", [_result("BASH_SOCKET_SHELL_V1", 90, "critical")]) is True
     return captured["argv"]
 
 
-def test_critical_popup_auto_dismisses_by_default(tmp_path: Path, monkeypatch) -> None:
-    argv = _capture_popup(tmp_path, monkeypatch)  # default expire_ms=8000
-    assert "-t" in argv and argv[argv.index("-t") + 1] == "8000"
-    # critical is dropped to normal so the desktop honors the timeout
-    assert argv[argv.index("-u") + 1] == "normal"
-
-
-def test_expire_zero_keeps_popup_until_clicked(tmp_path: Path, monkeypatch) -> None:
-    argv = _capture_popup(tmp_path, monkeypatch, expire_ms=0)
-    assert "-t" not in argv
+def test_default_popup_persists_with_a_dismiss_button(tmp_path: Path, monkeypatch) -> None:
+    argv = _capture_popup(tmp_path, monkeypatch)  # default expire_ms=0 -> persist
+    assert "-t" not in argv  # no timeout: it stays until dismissed
     assert argv[argv.index("-u") + 1] == "critical"
+    assert "-A" in argv and argv[argv.index("-A") + 1].startswith("dismiss=")
+
+
+def test_expire_opt_in_auto_dismisses(tmp_path: Path, monkeypatch) -> None:
+    argv = _capture_popup(tmp_path, monkeypatch, expire_ms=8000)
+    assert "-t" in argv and argv[argv.index("-t") + 1] == "8000"
+    assert argv[argv.index("-u") + 1] == "normal"  # normalized so the timeout is honored
+
+
+def test_dismiss_button_can_be_omitted(tmp_path: Path, monkeypatch) -> None:
+    argv = _capture_popup(tmp_path, monkeypatch, dismiss_label=None)
+    assert "-A" not in argv
 
 
 def test_log_only_when_desktop_unavailable(tmp_path: Path) -> None:

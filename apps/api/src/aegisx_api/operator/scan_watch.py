@@ -100,7 +100,7 @@ def _should_scan(path: str, roots: list[str], max_bytes: int) -> bool:
     return True
 
 
-def watch(roots: list[str], threshold: int, max_bytes: int, expire_ms: int = 8000) -> int:
+def watch(roots: list[str], threshold: int, max_bytes: int, expire_ms: int = 0) -> int:
     """Run the fanotify loop until interrupted. Returns a process exit code."""
     if os.geteuid() != 0:
         print(
@@ -228,8 +228,9 @@ def add_scan_watch_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--notify-threshold", type=int, default=60,
                         help="score at/above which to pop a desktop alert")
-    parser.add_argument("--notify-expire", type=int, default=8,
-                        help="seconds the popup stays before auto-dismissing (0 = until clicked)")
+    parser.add_argument("--notify-expire", type=int, default=0,
+                        help="auto-dismiss the popup after N seconds (default 0 = stay until "
+                             "the user clicks Đóng, so an away user never misses an alert)")
     parser.add_argument("--max-bytes", type=int, default=_DEFAULT_MAX_BYTES,
                         help="skip files larger than this (bytes)")
 

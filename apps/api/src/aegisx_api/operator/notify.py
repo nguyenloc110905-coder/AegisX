@@ -58,12 +58,18 @@ class AlertNotifier:
         log_path: Path | None = None,
         desktop: bool = True,
         app_name: str = "AegisX",
-        expire_ms: int = 8000,
+        expire_ms: int = 0,
+        dismiss_label: str | None = "Đóng",
     ) -> None:
         self.threshold = threshold
         self.app_name = app_name
-        # Auto-dismiss the popup after this many ms (0 = persist until clicked).
+        # 0 = stay until the user dismisses it (so an away user does not miss a
+        # malware alert). >0 auto-dismisses after this many ms, for callers that
+        # explicitly want transient toasts.
         self.expire_ms = max(0, expire_ms)
+        # Adds an explicit button to close the alert; None omits it.
+        self.dismiss_label = dismiss_label
+        self._popups: list[subprocess.Popen[bytes]] = []
         self.log_path = log_path if log_path is not None else _default_log_path()
         self._notify_send = shutil.which("notify-send") if desktop else None
         self._seen: set[tuple[int, frozenset[str]]] = set()
@@ -106,24 +112,31 @@ class AlertNotifier:
         extra = f" (+{count - 1} more)" if count > 1 else ""
         body = f"{top.rule_id} score={top.score_contribution}{extra}\npid {pid}: {shown}"
         urgency = _URGENCY.get(top.severity, "normal")
-        # Most desktops ignore an expire time for "critical" urgency and keep the
-        # popup until it is clicked. When an auto-dismiss is wanted, drop to
-        # "normal" so the timeout is honored; the title still says CRITICAL.
+        # A timeout only takes effect for non-critical urgency; most desktops keep
+        # "critical" until dismissed. When the caller asks for auto-dismiss, drop
+        # to "normal" so the timeout is honored; the title still says CRITICAL.
         if self.expire_ms > 0 and urgency == "critical":
             urgency = "normal"
         argv = [self._notify_send, "-a", self.app_name, "-u", urgency, "-i", "security-high"]
         if self.expire_ms > 0:
             argv += ["-t", str(self.expire_ms)]
+        if self.dismiss_label:
+            argv += ["-A", f"dismiss={self.dismiss_label}"]
         argv += [title, body]
+        # Reap any popups the user has already closed, then fire this one without
+        # waiting: a persistent "-A" popup keeps notify-send alive until dismissed,
+        # so blocking here would stall the monitor.
+        self._popups = [p for p in self._popups if p.poll() is None]
         try:
-            subprocess.run(  # noqa: S603 -- fixed notify-send path + argv list, no shell
-                argv,
-                check=False,
-                timeout=5,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
+            self._popups.append(
+                subprocess.Popen(  # noqa: S603 -- fixed notify-send path + argv list, no shell
+                    argv,
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
             )
-        except (OSError, subprocess.SubprocessError):
+        except (OSError, ValueError):
             pass  # popup is best-effort; the alert log is the durable record
 
     def _append_log(
