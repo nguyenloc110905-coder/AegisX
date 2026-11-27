@@ -24,6 +24,8 @@ from aegisx_api.operator.query import KINDS, Filters, OperatorQueries, json_valu
 from aegisx_api.operator.runtime import runtime_summary
 from aegisx_api.operator.scan import add_scan_arguments
 from aegisx_api.operator.scan import run_from_arguments as run_scan_from_arguments
+from aegisx_api.operator.scan_watch import add_scan_watch_arguments
+from aegisx_api.operator.scan_watch import run_from_arguments as run_scan_watch_from_arguments
 from aegisx_api.operator.settings import LocalAgentSettings
 
 _WARNING = (
@@ -97,6 +99,7 @@ def _parser() -> argparse.ArgumentParser:
             sub.add_argument("--count", type=lambda v: _integer(v, 1, 100000))
     add_live_arguments(subparsers.add_parser("live"))
     add_scan_arguments(subparsers.add_parser("scan"))
+    add_scan_watch_arguments(subparsers.add_parser("scan-watch"))
     return parser
 
 
@@ -242,6 +245,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments.command == "scan":
         # Static file inspection: reads bytes only, no database, executes nothing.
         return run_scan_from_arguments(arguments)
+    if arguments.command == "scan-watch":
+        # On-access fanotify watch: scans files as they finish writing. Needs root;
+        # notify-only (never blocks). Handles its own Ctrl+C.
+        return run_scan_watch_from_arguments(arguments)
     if arguments.command == "fd-summary":
         try:
             arguments.since, arguments.until = summary_window(

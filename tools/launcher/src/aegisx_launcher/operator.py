@@ -17,6 +17,7 @@ COMMANDS = (
     "watch",
     "live",
     "scan",
+    "scan-watch",
     "fd-summary",
 )
 
