@@ -82,6 +82,35 @@ def test_only_actionable_rules_are_logged(tmp_path: Path) -> None:
     assert line["max_score"] == 60
 
 
+def _capture_popup(tmp_path: Path, monkeypatch, **kw) -> list[str]:
+    import aegisx_api.operator.notify as notify_mod
+
+    monkeypatch.setattr(notify_mod.shutil, "which", lambda _name: "/usr/bin/notify-send")
+    captured: dict[str, list[str]] = {}
+
+    def fake_run(argv, **_kw):
+        captured["argv"] = list(argv)
+        return None
+
+    monkeypatch.setattr(notify_mod.subprocess, "run", fake_run)
+    notifier = AlertNotifier(desktop=True, log_path=tmp_path / "alerts.log", threshold=60, **kw)
+    assert notifier.notify(731, "cmd", [_result("BASH_SOCKET_SHELL_V1", 90, "critical")]) is True
+    return captured["argv"]
+
+
+def test_critical_popup_auto_dismisses_by_default(tmp_path: Path, monkeypatch) -> None:
+    argv = _capture_popup(tmp_path, monkeypatch)  # default expire_ms=8000
+    assert "-t" in argv and argv[argv.index("-t") + 1] == "8000"
+    # critical is dropped to normal so the desktop honors the timeout
+    assert argv[argv.index("-u") + 1] == "normal"
+
+
+def test_expire_zero_keeps_popup_until_clicked(tmp_path: Path, monkeypatch) -> None:
+    argv = _capture_popup(tmp_path, monkeypatch, expire_ms=0)
+    assert "-t" not in argv
+    assert argv[argv.index("-u") + 1] == "critical"
+
+
 def test_log_only_when_desktop_unavailable(tmp_path: Path) -> None:
     notifier = _notifier(tmp_path, threshold=60)
     assert notifier.desktop_available is False

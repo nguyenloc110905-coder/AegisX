@@ -58,9 +58,12 @@ class AlertNotifier:
         log_path: Path | None = None,
         desktop: bool = True,
         app_name: str = "AegisX",
+        expire_ms: int = 8000,
     ) -> None:
         self.threshold = threshold
         self.app_name = app_name
+        # Auto-dismiss the popup after this many ms (0 = persist until clicked).
+        self.expire_ms = max(0, expire_ms)
         self.log_path = log_path if log_path is not None else _default_log_path()
         self._notify_send = shutil.which("notify-send") if desktop else None
         self._seen: set[tuple[int, frozenset[str]]] = set()
@@ -103,19 +106,18 @@ class AlertNotifier:
         extra = f" (+{count - 1} more)" if count > 1 else ""
         body = f"{top.rule_id} score={top.score_contribution}{extra}\npid {pid}: {shown}"
         urgency = _URGENCY.get(top.severity, "normal")
+        # Most desktops ignore an expire time for "critical" urgency and keep the
+        # popup until it is clicked. When an auto-dismiss is wanted, drop to
+        # "normal" so the timeout is honored; the title still says CRITICAL.
+        if self.expire_ms > 0 and urgency == "critical":
+            urgency = "normal"
+        argv = [self._notify_send, "-a", self.app_name, "-u", urgency, "-i", "security-high"]
+        if self.expire_ms > 0:
+            argv += ["-t", str(self.expire_ms)]
+        argv += [title, body]
         try:
             subprocess.run(  # noqa: S603 -- fixed notify-send path + argv list, no shell
-                [
-                    self._notify_send,
-                    "-a",
-                    self.app_name,
-                    "-u",
-                    urgency,
-                    "-i",
-                    "security-high",
-                    title,
-                    body,
-                ],
+                argv,
                 check=False,
                 timeout=5,
                 stdout=subprocess.DEVNULL,

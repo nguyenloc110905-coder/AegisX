@@ -100,7 +100,7 @@ def _should_scan(path: str, roots: list[str], max_bytes: int) -> bool:
     return True
 
 
-def watch(roots: list[str], threshold: int, max_bytes: int) -> int:
+def watch(roots: list[str], threshold: int, max_bytes: int, expire_ms: int = 8000) -> int:
     """Run the fanotify loop until interrupted. Returns a process exit code."""
     if os.geteuid() != 0:
         print(
@@ -138,7 +138,7 @@ def watch(roots: list[str], threshold: int, max_bytes: int) -> int:
         return 1
 
     engine = create_default_engine()
-    notifier = AlertNotifier(threshold=threshold)
+    notifier = AlertNotifier(threshold=threshold, expire_ms=expire_ms)
     dedup = _Dedup()
     self_pid = os.getpid()
     print(f"[scan-watch] on-access scanning {len(roots)} path(s), notify-only, "
@@ -180,7 +180,7 @@ def watch(roots: list[str], threshold: int, max_bytes: int) -> int:
                     continue
                 if not dedup.fresh(st.st_dev, st.st_ino):
                     continue
-                _scan_and_alert(path, engine, notifier, threshold)
+                _scan_and_alert(path, st.st_ino, engine, notifier, threshold)
     except KeyboardInterrupt:
         print("\n[scan-watch] stopped.", flush=True)
     finally:
@@ -188,7 +188,7 @@ def watch(roots: list[str], threshold: int, max_bytes: int) -> int:
     return 0
 
 
-def _scan_and_alert(path: str, engine, notifier: AlertNotifier, threshold: int) -> None:
+def _scan_and_alert(path: str, ino: int, engine, notifier: AlertNotifier, threshold: int) -> None:
     try:
         report = scan_file(path, engine=engine)
     except OSError:
@@ -209,7 +209,9 @@ def _scan_and_alert(path: str, engine, notifier: AlertNotifier, threshold: int) 
             )
             for h in report.hits
         ]
-        notifier.notify(0, f"downloaded file: {path}", results)
+        # Key the alert by inode so two different dangerous files still both pop
+        # (the notifier de-dups by this id + rule set).
+        notifier.notify(ino, f"downloaded file: {path}", results)
 
 
 def _default_roots() -> list[str]:
@@ -226,10 +228,15 @@ def add_scan_watch_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--notify-threshold", type=int, default=60,
                         help="score at/above which to pop a desktop alert")
+    parser.add_argument("--notify-expire", type=int, default=8,
+                        help="seconds the popup stays before auto-dismissing (0 = until clicked)")
     parser.add_argument("--max-bytes", type=int, default=_DEFAULT_MAX_BYTES,
                         help="skip files larger than this (bytes)")
 
 
 def run_from_arguments(arguments: argparse.Namespace) -> int:
     roots = [os.path.realpath(p) for p in (arguments.paths or _default_roots())]
-    return watch(roots, arguments.notify_threshold, arguments.max_bytes)
+    return watch(
+        roots, arguments.notify_threshold, arguments.max_bytes,
+        expire_ms=max(0, arguments.notify_expire) * 1000,
+    )
