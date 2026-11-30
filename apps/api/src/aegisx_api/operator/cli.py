@@ -26,6 +26,11 @@ from aegisx_api.operator.scan import add_scan_arguments
 from aegisx_api.operator.scan import run_from_arguments as run_scan_from_arguments
 from aegisx_api.operator.scan_watch import add_scan_watch_arguments
 from aegisx_api.operator.scan_watch import run_from_arguments as run_scan_watch_from_arguments
+from aegisx_api.operator.scan_watch_service import (
+    add_enable_arguments as add_scan_watch_enable_arguments,
+)
+from aegisx_api.operator.scan_watch_service import run_disable as run_scan_watch_disable
+from aegisx_api.operator.scan_watch_service import run_enable as run_scan_watch_enable
 from aegisx_api.operator.settings import LocalAgentSettings
 
 _WARNING = (
@@ -100,6 +105,8 @@ def _parser() -> argparse.ArgumentParser:
     add_live_arguments(subparsers.add_parser("live"))
     add_scan_arguments(subparsers.add_parser("scan"))
     add_scan_watch_arguments(subparsers.add_parser("scan-watch"))
+    add_scan_watch_enable_arguments(subparsers.add_parser("scan-watch-enable"))
+    subparsers.add_parser("scan-watch-disable")
     return parser
 
 
@@ -249,6 +256,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         # On-access fanotify watch: scans files as they finish writing. Needs root;
         # notify-only (never blocks). Handles its own Ctrl+C.
         return run_scan_watch_from_arguments(arguments)
+    if arguments.command == "scan-watch-enable":
+        # Install on-access scanning as a boot service (sudo once, like realtime-enable).
+        return run_scan_watch_enable(arguments)
+    if arguments.command == "scan-watch-disable":
+        return run_scan_watch_disable(arguments)
     if arguments.command == "fd-summary":
         try:
             arguments.since, arguments.until = summary_window(

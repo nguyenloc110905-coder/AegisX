@@ -26,8 +26,10 @@ from aegisx_api.detection.types import DetectionResult
 from aegisx_api.operator.notify import AlertNotifier
 from aegisx_api.operator.scan import (
     _SEV_RANK,
+    MAX_READ_BYTES,
     create_default_engine,
     render,
+    scan_bytes,
     scan_file,
 )
 
@@ -41,8 +43,17 @@ FAN_MARK_MOUNT = 0x00000010
 AT_FDCWD = -100
 O_RDONLY = 0
 
+# permission (blocking) class + events
+FAN_CLASS_CONTENT = 0x00000004
+FAN_OPEN_PERM = 0x00010000
+FAN_EVENT_ON_CHILD = 0x08000000
+FAN_ALLOW = 0x01
+FAN_DENY = 0x02
+
 # struct fanotify_event_metadata: event_len, vers, reserved, metadata_len, mask, fd, pid
 _META = struct.Struct("IBBHQii")
+# struct fanotify_response: fd (__s32), response (__u32)
+_RESPONSE = struct.Struct("iI")
 FANOTIFY_METADATA_VERSION = 3
 
 # Noise we never scan: churny or transient paths and partial downloads.
@@ -138,7 +149,11 @@ def watch(roots: list[str], threshold: int, max_bytes: int, expire_ms: int = 0) 
         return 1
 
     engine = create_default_engine()
-    notifier = AlertNotifier(threshold=threshold, expire_ms=expire_ms)
+    # Running as root (service or sudo): deliver popups to the logged-in user's
+    # desktop session, since root has no bus of its own.
+    notifier = AlertNotifier(
+        threshold=threshold, expire_ms=expire_ms, notify_as_uid=active_desktop_user()
+    )
     dedup = _Dedup()
     self_pid = os.getpid()
     print(f"[scan-watch] on-access scanning {len(roots)} path(s), notify-only, "
@@ -188,6 +203,107 @@ def watch(roots: list[str], threshold: int, max_bytes: int, expire_ms: int = 0) 
     return 0
 
 
+def watch_block(roots: list[str], threshold: int, max_bytes: int, expire_ms: int = 0) -> int:
+    """On-access BLOCKING: deny opening a file that scans as dangerous, allow the rest.
+
+    Uses fanotify permission events (FAN_OPEN_PERM). Safety first: every event is
+    answered, the default verdict is ALLOW, only a high-confidence dangerous scan
+    denies, any error fails OPEN, verdicts are cached by (dev,inode), and the file is
+    read from the event's own fd (never re-opened, which would deadlock). Marks are
+    per-directory (not whole-mount) so the blast radius is only the watched dirs'
+    direct children — whole-mount blocking is powerful but should be tried in a VM.
+    """
+    if os.geteuid() != 0:
+        print("aegisx scan-watch --block needs root (CAP_SYS_ADMIN).", file=sys.stderr)
+        return 1
+    import select
+
+    libc = _libc()
+    fan_fd = libc.fanotify_init(FAN_CLASS_CONTENT | FAN_CLOEXEC | FAN_NONBLOCK, O_RDONLY)
+    if fan_fd < 0:
+        print(f"fanotify_init failed: {os.strerror(ctypes.get_errno())}", file=sys.stderr)
+        return 1
+    marked = 0
+    for root in roots:
+        rc = libc.fanotify_mark(
+            fan_fd, FAN_MARK_ADD, FAN_OPEN_PERM | FAN_EVENT_ON_CHILD, AT_FDCWD, root.encode()
+        )
+        if rc < 0:
+            print(f"mark({root}) failed: {os.strerror(ctypes.get_errno())}", file=sys.stderr)
+        else:
+            marked += 1
+    if not marked:
+        os.close(fan_fd)
+        return 1
+
+    engine = create_default_engine()
+    notifier = AlertNotifier(
+        threshold=threshold, expire_ms=expire_ms, notify_as_uid=active_desktop_user()
+    )
+    verdicts: dict[tuple[int, int], bool] = {}
+    self_pid = os.getpid()
+    print(
+        f"[scan-watch] ON-ACCESS BLOCKING armed on {len(roots)} dir(s): a file that scans "
+        f"dangerous (score>={threshold}) is DENIED on open; everything else is allowed. "
+        f"Ctrl+C to stop.",
+        flush=True,
+    )
+    try:
+        while True:
+            ready, _, _ = select.select([fan_fd], [], [], 1.0)
+            if not ready:
+                continue
+            try:
+                buffer = os.read(fan_fd, 4096)
+            except BlockingIOError:
+                continue
+            offset = 0
+            while offset + _META.size <= len(buffer):
+                event_len, vers, _r, _ml, mask, fd, pid = _META.unpack_from(buffer, offset)
+                offset += event_len
+                if vers != FANOTIFY_METADATA_VERSION or fd < 0:
+                    if fd >= 0:
+                        os.close(fd)
+                    continue
+                allow, danger_path = True, None
+                if mask & FAN_OPEN_PERM and pid != self_pid:
+                    try:
+                        allow, danger_path = _verdict(
+                            fd, roots, max_bytes, threshold, engine, verdicts
+                        )
+                    except Exception:
+                        allow, danger_path = True, None  # fail OPEN, never trap the user
+                try:
+                    os.write(fan_fd, _RESPONSE.pack(fd, FAN_ALLOW if allow else FAN_DENY))
+                except OSError:
+                    pass
+                os.close(fd)
+                if danger_path is not None:
+                    stamp = datetime.now(UTC).strftime("%H:%M:%S")
+                    print(f"[{stamp}] BLOCKED (denied open) {danger_path}", flush=True)
+                    _scan_and_alert(danger_path, 0, engine, notifier, threshold)
+    except KeyboardInterrupt:
+        print("\n[scan-watch] blocking stopped.", flush=True)
+    finally:
+        os.close(fan_fd)
+    return 0
+
+
+def _verdict(fd, roots, max_bytes, threshold, engine, cache):  # type: ignore[no-untyped-def]
+    """(allow, danger_path): scan the file via its open fd; deny only a dangerous one."""
+    path = os.readlink(f"/proc/self/fd/{fd}")
+    if not _should_scan(path, roots, max_bytes):
+        return True, None
+    st = os.fstat(fd)
+    key = (st.st_dev, st.st_ino)
+    if key not in cache:
+        data = os.pread(fd, min(max_bytes, MAX_READ_BYTES), 0)
+        report = scan_bytes(data, path, engine=engine)
+        cache[key] = bool(report.hits) and report.score >= threshold
+    dangerous = cache[key]
+    return (not dangerous), (path if dangerous else None)
+
+
 def _scan_and_alert(path: str, ino: int, engine, notifier: AlertNotifier, threshold: int) -> None:
     try:
         report = scan_file(path, engine=engine)
@@ -199,6 +315,10 @@ def _scan_and_alert(path: str, ino: int, engine, notifier: AlertNotifier, thresh
     stamp = datetime.now(UTC).strftime("%H:%M:%S")
     print(f"[{stamp}] {report.severity.upper():<9} {path}", flush=True)
     print(render(report), flush=True)
+    # Re-resolve the logged-in user each time: a boot service starts before login,
+    # so the target session only appears once someone signs in.
+    if os.geteuid() == 0:
+        notifier.notify_as_uid = active_desktop_user()
     if rank >= 2 or report.score >= threshold:
         results = [
             DetectionResult(
@@ -214,6 +334,21 @@ def _scan_and_alert(path: str, ino: int, engine, notifier: AlertNotifier, thresh
         notifier.notify(ino, f"downloaded file: {path}", results)
 
 
+def active_desktop_user() -> int | None:
+    """uid of a logged-in user whose graphical session bus is live, so a root
+    daemon can deliver desktop alerts there. None when none is found."""
+    run = "/run/user"
+    try:
+        for name in sorted(os.listdir(run)):
+            if not name.isdigit() or int(name) == 0:
+                continue
+            if os.path.exists(f"{run}/{name}/bus"):
+                return int(name)
+    except OSError:
+        pass
+    return None
+
+
 def _default_roots() -> list[str]:
     home = os.path.expanduser("~")
     # System dirs to WATCH for downloads (not temp files we create); S108 N/A.
@@ -226,8 +361,11 @@ def add_scan_watch_arguments(parser: argparse.ArgumentParser) -> None:
         "paths", nargs="*",
         help="directories whose mounts to watch on-access (default: user-writable areas)",
     )
+    parser.add_argument("--block", action="store_true",
+                        help="ARM on-access blocking: DENY opening a dangerous file "
+                             "(fanotify perm events; per-dir, fail-open). Default notify-only")
     parser.add_argument("--notify-threshold", type=int, default=60,
-                        help="score at/above which to pop a desktop alert")
+                        help="score at/above which to alert (and, with --block, deny the open)")
     parser.add_argument("--notify-expire", type=int, default=0,
                         help="auto-dismiss the popup after N seconds (default 0 = stay until "
                              "the user clicks Đóng, so an away user never misses an alert)")
@@ -237,7 +375,7 @@ def add_scan_watch_arguments(parser: argparse.ArgumentParser) -> None:
 
 def run_from_arguments(arguments: argparse.Namespace) -> int:
     roots = [os.path.realpath(p) for p in (arguments.paths or _default_roots())]
-    return watch(
-        roots, arguments.notify_threshold, arguments.max_bytes,
-        expire_ms=max(0, arguments.notify_expire) * 1000,
-    )
+    expire_ms = max(0, arguments.notify_expire) * 1000
+    if getattr(arguments, "block", False):
+        return watch_block(roots, arguments.notify_threshold, arguments.max_bytes, expire_ms)
+    return watch(roots, arguments.notify_threshold, arguments.max_bytes, expire_ms=expire_ms)

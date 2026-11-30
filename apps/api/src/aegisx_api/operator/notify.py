@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import pwd
 import shutil
 import subprocess
 import time
@@ -60,9 +61,14 @@ class AlertNotifier:
         app_name: str = "AegisX",
         expire_ms: int = 0,
         dismiss_label: str | None = "Đóng",
+        notify_as_uid: int | None = None,
     ) -> None:
         self.threshold = threshold
         self.app_name = app_name
+        # When a root daemon raises the popup, deliver it to this user's graphical
+        # session (their bus) instead of root's non-existent one. None = inherit the
+        # caller's own session, which is right for a user-session process.
+        self.notify_as_uid = notify_as_uid
         # 0 = stay until the user dismisses it (so an away user does not miss a
         # malware alert). >0 auto-dismisses after this many ms, for callers that
         # explicitly want transient toasts.
@@ -127,6 +133,7 @@ class AlertNotifier:
         # waiting: a persistent "-A" popup keeps notify-send alive until dismissed,
         # so blocking here would stall the monitor.
         self._popups = [p for p in self._popups if p.poll() is None]
+        env, preexec = self._session_delivery()
         try:
             self._popups.append(
                 subprocess.Popen(  # noqa: S603 -- fixed notify-send path + argv list, no shell
@@ -134,10 +141,39 @@ class AlertNotifier:
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
+                    env=env,
+                    preexec_fn=preexec,
                 )
             )
         except (OSError, ValueError):
             pass  # popup is best-effort; the alert log is the durable record
+
+    def _session_delivery(self):  # type: ignore[no-untyped-def]
+        """Return (env, preexec_fn) to deliver the popup to notify_as_uid's session.
+
+        A root daemon's own session has no desktop bus, so to reach the logged-in
+        user we set their bus/runtime-dir and drop to their uid for the notify-send
+        child. Returns (None, None) when no target uid is set (ordinary user run).
+        """
+        uid = self.notify_as_uid
+        if uid is None:
+            return None, None
+        runtime_dir = f"/run/user/{uid}"
+        env = {
+            **os.environ,
+            "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime_dir}/bus",
+            "XDG_RUNTIME_DIR": runtime_dir,
+        }
+        try:
+            gid = pwd.getpwuid(uid).pw_gid
+        except KeyError:
+            gid = uid
+
+        def _drop() -> None:  # runs in the child before exec
+            os.setgid(gid)
+            os.setuid(uid)
+
+        return env, _drop
 
     def _append_log(
         self, pid: int, command: str, results: list[DetectionResult], top: DetectionResult
