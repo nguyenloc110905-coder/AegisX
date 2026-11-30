@@ -1,5 +1,36 @@
 # Năng lực CHẶN của AegisX — trạng thái & an toàn
 
+AegisX có hai kiểu chặn, **đều đảo ngược/an toàn**. Auto-chặn là **opt-in** (có cờ mới
+bật), không tự bật — root mở *khả năng* chặn; *có bật hay không* là quyết định riêng.
+
+## Bằng chứng hiện thực (demo tái lập — thầy/cô tự chạy được)
+
+Không chỉ mô tả — có script chạy thật, tự dọn dẹp:
+
+- **Auto-chặn tiến trình:** `bash labs/demo/auto_freeze_demo.sh` (không cần root). Bật
+  `aegisx live --respond --arm`, thả một reverse shell benign → AegisX **TỰ ĐÓNG BĂNG**
+  nó (SIGSTOP) trong ~2 giây, rồi thả lại (SIGCONT). Kết quả đã lưu:
+  [data/2026-11-30-auto-freeze-demo.txt](validation/data/2026-11-30-auto-freeze-demo.txt).
+- **Chặn file on-access:** `sudo bash labs/demo/on_access_block_demo.sh`. File an toàn
+  **mở được**, ảnh PNG nhúng reverse-shell **bị từ chối mở (EPERM)**. Kết quả đã lưu:
+  [data/2026-11-30-on-access-block-demo.txt](validation/data/2026-11-30-on-access-block-demo.txt).
+
+## Điều kiện để bật AUTO-chặn an toàn (và ta đã đạt cho lớp critical)
+
+| Điều kiện | Đạt chưa |
+|---|---|
+| Hành động **đảo ngược** (freeze SIGSTOP, không kill) | ✅ |
+| Chỉ chặn **điểm cao/critical** (score ≥ 90) | ✅ ngưỡng 90 |
+| **False-positive thấp** đã đo ở ngưỡng đó | ✅ 0/≈4274 exec benign; 0 trên song sinh benign |
+| **Chừa** tiến trình bảo vệ (systemd/sshd/dòng của chính nó) | ✅ `PROTECTED_NAMES` + ancestry |
+| **Audit log + gỡ tay** (thaw) | ✅ |
+| Chỉ tác động tiến trình **MỚI** (không đóng băng cả hệ thống lúc khởi động) | ✅ |
+
+→ Với **lớp reverse shell/critical**, auto-chặn đã **đủ điều kiện và đã demo chạy thật**
+(`--arm`). Vẫn giữ opt-in: bật cho dải luật rộng hơn cần đo FP rộng hơn + chốt ngưỡng.
+
+---
+
 AegisX có hai kiểu chặn, **đều đảo ngược/an toàn và đều TẮT auto theo mặc định**.
 Root mở *khả năng* chặn; *có bật hay không* là quyết định riêng, buộc với độ chính xác.
 
