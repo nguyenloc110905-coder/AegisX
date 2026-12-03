@@ -119,6 +119,35 @@ def test_dismiss_button_can_be_omitted(tmp_path: Path, monkeypatch) -> None:
     assert "-A" not in argv
 
 
+def test_notify_action_always_fires_and_logs_a_block(tmp_path: Path, monkeypatch) -> None:
+    import aegisx_api.operator.notify as notify_mod
+
+    monkeypatch.setattr(notify_mod.shutil, "which", lambda _name: "/usr/bin/notify-send")
+    captured: dict[str, list[str]] = {}
+
+    class _FakePopen:
+        def __init__(self, argv, **_kw):
+            captured["argv"] = list(argv)
+
+        def poll(self):
+            return None
+
+    monkeypatch.setattr(notify_mod.subprocess, "Popen", _FakePopen)
+    notifier = AlertNotifier(desktop=True, log_path=tmp_path / "alerts.log")
+
+    # No threshold, no detection results — an action popup must still fire.
+    assert notifier.notify_action("🛡 AegisX đã CHẶN", "pid 7: evil") is True
+    assert "🛡 AegisX đã CHẶN" in captured["argv"] and "pid 7: evil" in captured["argv"]
+    logged = json.loads((tmp_path / "alerts.log").read_text().strip())
+    assert logged["action"] == "block"
+
+
+def test_notify_action_logs_even_without_desktop(tmp_path: Path) -> None:
+    notifier = AlertNotifier(desktop=False, log_path=tmp_path / "alerts.log")
+    assert notifier.notify_action("blocked", "something") is False
+    assert json.loads((tmp_path / "alerts.log").read_text().strip())["action"] == "block"
+
+
 def test_log_only_when_desktop_unavailable(tmp_path: Path) -> None:
     notifier = _notifier(tmp_path, threshold=60)
     assert notifier.desktop_available is False

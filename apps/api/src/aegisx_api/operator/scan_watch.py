@@ -281,7 +281,12 @@ def watch_block(roots: list[str], threshold: int, max_bytes: int, expire_ms: int
                 if danger_path is not None:
                     stamp = datetime.now(UTC).strftime("%H:%M:%S")
                     print(f"[{stamp}] BLOCKED (denied open) {danger_path}", flush=True)
-                    _scan_and_alert(danger_path, 0, engine, notifier, threshold)
+                    # A block must be visible: tell the user why the file won't open.
+                    notifier.notify_as_uid = active_desktop_user()
+                    notifier.notify_action(
+                        "🛡 AegisX đã CHẶN mở file độc",
+                        f"{danger_path}\n(từ chối truy cập — EPERM)",
+                    )
     except KeyboardInterrupt:
         print("\n[scan-watch] blocking stopped.", flush=True)
     finally:

@@ -110,6 +110,16 @@ class AlertNotifier:
         self.sent += 1
         return True
 
+    def notify_action(self, title: str, body: str) -> bool:
+        """Pop an alert for an ACTION AegisX took (froze a process, denied a file
+        open) — always, with no threshold or dedup — so a block is never silent, and
+        append it to the alert log. Returns True if a desktop popup was fired."""
+        self._append_action_log(title, body)
+        if self._notify_send is None:
+            return False
+        self._raise(title, body, "critical")
+        return True
+
     def _popup(self, pid: int, command: str, top: DetectionResult, count: int) -> None:
         if self._notify_send is None:
             return
@@ -117,7 +127,11 @@ class AlertNotifier:
         title = f"AegisX: {top.severity.upper()} behavior detected"
         extra = f" (+{count - 1} more)" if count > 1 else ""
         body = f"{top.rule_id} score={top.score_contribution}{extra}\npid {pid}: {shown}"
-        urgency = _URGENCY.get(top.severity, "normal")
+        self._raise(title, body, _URGENCY.get(top.severity, "normal"))
+
+    def _raise(self, title: str, body: str, urgency: str) -> None:
+        if self._notify_send is None:
+            return
         # A timeout only takes effect for non-critical urgency; most desktops keep
         # "critical" until dismissed. When the caller asks for auto-dismiss, drop
         # to "normal" so the timeout is honored; the title still says CRITICAL.
@@ -174,6 +188,19 @@ class AlertNotifier:
             os.setuid(uid)
 
         return env, _drop
+
+    def _append_action_log(self, title: str, body: str) -> None:
+        line = json.dumps(
+            {"ts": datetime.now(UTC).isoformat(), "action": "block", "title": title,
+             "body": body[:512]},
+            ensure_ascii=False,
+        )
+        try:
+            self.log_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.log_path, "a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+        except OSError:
+            pass  # the console line already reported the action
 
     def _append_log(
         self, pid: int, command: str, results: list[DetectionResult], top: DetectionResult
