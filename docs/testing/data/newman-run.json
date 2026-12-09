@@ -1,0 +1,2537 @@
+{
+  "collection": {
+    "item": [
+      {
+        "id": "295e7b0e-552c-41a0-9b99-fad2e6f9a371",
+        "name": "TC-API-01 Health live → 200",
+        "request": {
+          "url": {
+            "path": [
+              "health",
+              "live"
+            ],
+            "host": [
+              "{{base_url}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "5c918b82-b8b0-4dc9-8c4d-b158218b3b15",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('status=ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+              ],
+              "_lastExecutionId": "d6e530eb-f87b-4185-924d-a9395afb8d7e"
+            }
+          }
+        ]
+      },
+      {
+        "id": "b1c40a0f-95cc-4709-8813-c1bdeead3845",
+        "name": "TC-API-02 Health ready → 200",
+        "request": {
+          "url": {
+            "path": [
+              "health",
+              "ready"
+            ],
+            "host": [
+              "{{base_url}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "1c1010ba-4807-4ba9-af61-4b38ebc1a89d",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                "pm.test('status=ready', () => pm.expect(pm.response.json().status).to.eql('ready'));"
+              ],
+              "_lastExecutionId": "8c17c435-35ae-46fa-a177-ff1f6555d48c"
+            }
+          }
+        ]
+      },
+      {
+        "id": "0b5cb6d0-01ce-4922-87f0-9b9824064b4d",
+        "name": "TC-API-03 Đăng ký thiết bị → 201 + token",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "devices",
+              "register"
+            ],
+            "host": [
+              "{{base_url}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"external_id\": \"{{device_external_id}}\",\n  \"name\": \"Postman Test Device\",\n  \"os\": \"Linux\",\n  \"os_version\": \"Fedora 44\",\n  \"kernel\": \"7.2.8\",\n  \"architecture\": \"x86_64\"\n}"
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "acfa9c61-f38d-45db-a0fa-29e9748d70fc",
+              "type": "text/javascript",
+              "exec": [
+                "pm.collectionVariables.set('device_external_id', 'pm-dev-' + Date.now());"
+              ],
+              "_lastExecutionId": "0a4c920d-1d52-46d8-b520-c7d9a4bccb2d"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "6af1d7cf-eb91-4c99-9dd3-eaeef91bd1d6",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                "const b = pm.response.json();",
+                "pm.test('trả về token', () => pm.expect(b.token).to.be.a('string').and.not.empty);",
+                "pm.test('trả về device.id', () => pm.expect(b.device.id).to.be.a('string'));",
+                "pm.collectionVariables.set('device_token', b.token);"
+              ],
+              "_lastExecutionId": "c69a24de-31ef-4bdf-813d-bc5cc11837ec"
+            }
+          }
+        ]
+      },
+      {
+        "id": "cbb53fb6-d571-4cd9-ae97-84c4272ac234",
+        "name": "TC-API-04 Nhận telemetry hợp lệ → 202",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "{{base_url}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{device_token}}"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"events\": [\n    {\n      \"id\": \"{{$guid}}\",\n      \"schema_version\": 1,\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": 4242,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"{{$isoTimestamp}}\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "cea7dfc1-149a-4cf6-a124-9da4d0249ab1",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('202 Accepted', () => pm.response.to.have.status(202));"
+              ],
+              "_lastExecutionId": "2881f06f-657b-48a0-ba99-4163abed4974"
+            }
+          }
+        ]
+      },
+      {
+        "id": "e18db9b5-318b-4c2c-8b60-72136ae5e30c",
+        "name": "TC-API-05 Token sai → 401",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "{{base_url}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer invalid-token-xxx"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"events\": [\n    {\n      \"id\": \"{{$guid}}\",\n      \"schema_version\": 1,\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": 4242,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"{{$isoTimestamp}}\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "ffeb4168-088f-493d-99c7-60df9785f054",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+              ],
+              "_lastExecutionId": "051cbde9-971d-4187-84c7-1d6c92de349f"
+            }
+          }
+        ]
+      },
+      {
+        "id": "96a36866-a4cc-4ba3-a418-e0493e0a5a23",
+        "name": "TC-API-06 Thiếu Authorization → 401",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "{{base_url}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"events\": []\n}"
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "d515d85d-7417-4f30-a7f0-9afc55ee5fe8",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+              ],
+              "_lastExecutionId": "c27c0d1a-65e3-4240-8a7a-a20677b812d1"
+            }
+          }
+        ]
+      },
+      {
+        "id": "f5ba1ef0-1db8-4265-8e9a-e53d4532e50d",
+        "name": "TC-API-07 Payload sai (pid âm) → 422",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "{{base_url}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{device_token}}"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"events\": [\n    {\n      \"id\": \"{{$guid}}\",\n      \"schema_version\": 1,\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": -5,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"{{$isoTimestamp}}\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "test",
+            "script": {
+              "id": "1e7e4214-96e6-4fd9-81bc-85ff45443d16",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('422 Unprocessable', () => pm.response.to.have.status(422));"
+              ],
+              "_lastExecutionId": "4b2987fd-1bfe-456b-870e-328b5938173b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "20053b7f-225e-4305-b811-759debf13501",
+        "name": "TC-API-08 Vượt giới hạn lô (>100 sự kiện) → 422",
+        "request": {
+          "url": {
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "{{base_url}}"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer {{device_token}}"
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{{oversized_batch}}"
+          }
+        },
+        "response": [],
+        "event": [
+          {
+            "listen": "prerequest",
+            "script": {
+              "id": "2b68285d-fd38-49a4-88a5-7884014efe39",
+              "type": "text/javascript",
+              "exec": [
+                "const events = [];",
+                "for (let i = 0; i < 101; i++) {",
+                "  events.push({",
+                "    id: pm.variables.replaceIn('{{$guid}}'),",
+                "    schema_version: 1,",
+                "    timestamp: new Date().toISOString(),",
+                "    event_type: 'process.started',",
+                "    source: 'process_collector',",
+                "    severity_hint: 'normal',",
+                "    data: { pid: 4242, ppid: 1, name: 'python', executable: '/usr/bin/python3', user: 'student', command_line: ['python3','demo.py'], started_at: new Date().toISOString() },",
+                "    metadata: {}",
+                "  });",
+                "}",
+                "pm.collectionVariables.set('oversized_batch', JSON.stringify({ events }));"
+              ],
+              "_lastExecutionId": "e31b046e-6823-4f26-b9db-52d34afb38f1"
+            }
+          },
+          {
+            "listen": "test",
+            "script": {
+              "id": "cdab04ee-c8a4-4911-9d64-3393fb4c7e00",
+              "type": "text/javascript",
+              "exec": [
+                "pm.test('422 Unprocessable (vượt giới hạn 100)', () => pm.response.to.have.status(422));"
+              ],
+              "_lastExecutionId": "1e96d9ca-799b-489a-9f3e-6584555e1d11"
+            }
+          }
+        ]
+      }
+    ],
+    "event": [],
+    "variable": [
+      {
+        "type": "any",
+        "value": "",
+        "key": "device_external_id"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "device_token"
+      },
+      {
+        "type": "any",
+        "value": "",
+        "key": "oversized_batch"
+      }
+    ],
+    "info": {
+      "_postman_id": "f29f3edd-d1e2-433a-b26a-f230ebf13a6b",
+      "name": "AegisX API — Kiểm thử",
+      "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+      "description": {
+        "content": "Bộ kiểm thử API AegisX bằng Postman/Newman. Kiểm: đăng ký thiết bị (201), nhận telemetry (202), từ chối token sai (401), payload sai (422), vượt giới hạn lô (422), health (200). Chạy: newman run AegisX-API.postman_collection.json -e local.postman_environment.json",
+        "type": "text/plain"
+      }
+    }
+  },
+  "environment": {
+    "_": {
+      "postman_variable_scope": "environment"
+    },
+    "id": "dac652d9-4ee5-49ae-a5d7-3cbcbde71598",
+    "name": "AegisX Local",
+    "values": [
+      {
+        "type": "any",
+        "value": "http://127.0.0.1:8099",
+        "key": "base_url"
+      }
+    ]
+  },
+  "globals": {
+    "id": "95589387-387d-440c-8858-7c0cdc40dc2b",
+    "values": []
+  },
+  "run": {
+    "stats": {
+      "iterations": {
+        "total": 1,
+        "pending": 0,
+        "failed": 0
+      },
+      "items": {
+        "total": 8,
+        "pending": 0,
+        "failed": 0
+      },
+      "scripts": {
+        "total": 10,
+        "pending": 0,
+        "failed": 0
+      },
+      "prerequests": {
+        "total": 8,
+        "pending": 0,
+        "failed": 0
+      },
+      "requests": {
+        "total": 8,
+        "pending": 0,
+        "failed": 0
+      },
+      "tests": {
+        "total": 8,
+        "pending": 0,
+        "failed": 0
+      },
+      "assertions": {
+        "total": 12,
+        "pending": 0,
+        "failed": 0
+      },
+      "testScripts": {
+        "total": 8,
+        "pending": 0,
+        "failed": 0
+      },
+      "prerequestScripts": {
+        "total": 2,
+        "pending": 0,
+        "failed": 0
+      }
+    },
+    "timings": {
+      "responseAverage": 26.875,
+      "responseMin": 5,
+      "responseMax": 61,
+      "responseSd": 22.89889462397694,
+      "dnsAverage": 0,
+      "dnsMin": 0,
+      "dnsMax": 0,
+      "dnsSd": 0,
+      "firstByteAverage": 0,
+      "firstByteMin": 0,
+      "firstByteMax": 0,
+      "firstByteSd": 0,
+      "started": 1796804036307,
+      "completed": 1796804036694
+    },
+    "executions": [
+      {
+        "cursor": {
+          "position": 0,
+          "iteration": 0,
+          "length": 8,
+          "cycles": 1,
+          "empty": false,
+          "eof": false,
+          "bof": true,
+          "cr": false,
+          "ref": "2b295302-81ff-49b5-9380-6ce9893e120c",
+          "httpRequestId": "9c63b9fc-b3c7-4a24-8d74-16116e026f3b"
+        },
+        "item": {
+          "id": "295e7b0e-552c-41a0-9b99-fad2e6f9a371",
+          "name": "TC-API-01 Health live → 200",
+          "request": {
+            "url": {
+              "path": [
+                "health",
+                "live"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "5c918b82-b8b0-4dc9-8c4d-b158218b3b15",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('status=ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+                ],
+                "_lastExecutionId": "d6e530eb-f87b-4185-924d-a9395afb8d7e"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8099",
+            "path": [
+              "health",
+              "live"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "cd653b22-a0fe-4f46-b577-efaa71e6fcb4",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "127.0.0.1:8099",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "812b27e9-d4ff-474e-90b4-97d6a295ebe5",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "date",
+              "value": "Wed, 09 Dec 2026 08:13:55 GMT"
+            },
+            {
+              "key": "server",
+              "value": "uvicorn"
+            },
+            {
+              "key": "content-length",
+              "value": "15"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              34,
+              111,
+              107,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 21,
+          "responseSize": 15
+        },
+        "id": "295e7b0e-552c-41a0-9b99-fad2e6f9a371",
+        "assertions": [
+          {
+            "assertion": "200 OK",
+            "skipped": false
+          },
+          {
+            "assertion": "status=ok",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "f883dc62-439e-4104-9be2-b98d80e05eb0",
+          "length": 8,
+          "cycles": 1,
+          "position": 1,
+          "iteration": 0,
+          "httpRequestId": "76d4be30-1f78-4a95-b560-de49e7545b26"
+        },
+        "item": {
+          "id": "b1c40a0f-95cc-4709-8813-c1bdeead3845",
+          "name": "TC-API-02 Health ready → 200",
+          "request": {
+            "url": {
+              "path": [
+                "health",
+                "ready"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "method": "GET"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "1c1010ba-4807-4ba9-af61-4b38ebc1a89d",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('status=ready', () => pm.expect(pm.response.json().status).to.eql('ready'));"
+                ],
+                "_lastExecutionId": "8c17c435-35ae-46fa-a177-ff1f6555d48c"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8099",
+            "path": [
+              "health",
+              "ready"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "90214872-6b2a-45cc-bb32-30f102d77e62",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "127.0.0.1:8099",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            }
+          ],
+          "method": "GET"
+        },
+        "response": {
+          "id": "514c1b37-e8a0-48f8-bdbc-af3694ade4e5",
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "date",
+              "value": "Wed, 09 Dec 2026 08:13:55 GMT"
+            },
+            {
+              "key": "server",
+              "value": "uvicorn"
+            },
+            {
+              "key": "content-length",
+              "value": "18"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              115,
+              116,
+              97,
+              116,
+              117,
+              115,
+              34,
+              58,
+              34,
+              114,
+              101,
+              97,
+              100,
+              121,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 54,
+          "responseSize": 18
+        },
+        "id": "b1c40a0f-95cc-4709-8813-c1bdeead3845",
+        "assertions": [
+          {
+            "assertion": "200 OK",
+            "skipped": false
+          },
+          {
+            "assertion": "status=ready",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "b504276b-c3aa-472f-8e29-1020b7fee129",
+          "length": 8,
+          "cycles": 1,
+          "position": 2,
+          "iteration": 0,
+          "httpRequestId": "046d09ce-1f8d-4879-b21b-7ffca444855c"
+        },
+        "item": {
+          "id": "0b5cb6d0-01ce-4922-87f0-9b9824064b4d",
+          "name": "TC-API-03 Đăng ký thiết bị → 201 + token",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "devices",
+                "register"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{device_external_id}}\",\n  \"name\": \"Postman Test Device\",\n  \"os\": \"Linux\",\n  \"os_version\": \"Fedora 44\",\n  \"kernel\": \"7.2.8\",\n  \"architecture\": \"x86_64\"\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "acfa9c61-f38d-45db-a0fa-29e9748d70fc",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('device_external_id', 'pm-dev-' + Date.now());"
+                ],
+                "_lastExecutionId": "0a4c920d-1d52-46d8-b520-c7d9a4bccb2d"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "6af1d7cf-eb91-4c99-9dd3-eaeef91bd1d6",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.test('trả về token', () => pm.expect(b.token).to.be.a('string').and.not.empty);",
+                  "pm.test('trả về device.id', () => pm.expect(b.device.id).to.be.a('string'));",
+                  "pm.collectionVariables.set('device_token', b.token);"
+                ],
+                "_lastExecutionId": "c69a24de-31ef-4bdf-813d-bc5cc11837ec"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8099",
+            "path": [
+              "api",
+              "v1",
+              "devices",
+              "register"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "cf604a4c-6f27-4743-8b45-1677fd3fa3b1",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "127.0.0.1:8099",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "171",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"external_id\": \"pm-dev-1796804036446\",\n  \"name\": \"Postman Test Device\",\n  \"os\": \"Linux\",\n  \"os_version\": \"Fedora 44\",\n  \"kernel\": \"7.2.8\",\n  \"architecture\": \"x86_64\"\n}"
+          }
+        },
+        "response": {
+          "id": "957ce53b-63f5-49fb-8bd6-a6948c01debc",
+          "status": "Created",
+          "code": 201,
+          "header": [
+            {
+              "key": "date",
+              "value": "Wed, 09 Dec 2026 08:13:56 GMT"
+            },
+            {
+              "key": "server",
+              "value": "uvicorn"
+            },
+            {
+              "key": "content-length",
+              "value": "315"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              118,
+              105,
+              99,
+              101,
+              34,
+              58,
+              123,
+              34,
+              105,
+              100,
+              34,
+              58,
+              34,
+              52,
+              54,
+              51,
+              55,
+              55,
+              49,
+              98,
+              50,
+              45,
+              53,
+              50,
+              55,
+              52,
+              45,
+              52,
+              52,
+              98,
+              97,
+              45,
+              97,
+              100,
+              54,
+              56,
+              45,
+              50,
+              98,
+              49,
+              48,
+              51,
+              97,
+              54,
+              99,
+              49,
+              53,
+              56,
+              54,
+              34,
+              44,
+              34,
+              101,
+              120,
+              116,
+              101,
+              114,
+              110,
+              97,
+              108,
+              95,
+              105,
+              100,
+              34,
+              58,
+              34,
+              112,
+              109,
+              45,
+              100,
+              101,
+              118,
+              45,
+              49,
+              55,
+              57,
+              54,
+              56,
+              48,
+              52,
+              48,
+              51,
+              54,
+              52,
+              52,
+              54,
+              34,
+              44,
+              34,
+              110,
+              97,
+              109,
+              101,
+              34,
+              58,
+              34,
+              80,
+              111,
+              115,
+              116,
+              109,
+              97,
+              110,
+              32,
+              84,
+              101,
+              115,
+              116,
+              32,
+              68,
+              101,
+              118,
+              105,
+              99,
+              101,
+              34,
+              44,
+              34,
+              111,
+              115,
+              34,
+              58,
+              34,
+              76,
+              105,
+              110,
+              117,
+              120,
+              34,
+              44,
+              34,
+              111,
+              115,
+              95,
+              118,
+              101,
+              114,
+              115,
+              105,
+              111,
+              110,
+              34,
+              58,
+              34,
+              70,
+              101,
+              100,
+              111,
+              114,
+              97,
+              32,
+              52,
+              52,
+              34,
+              44,
+              34,
+              107,
+              101,
+              114,
+              110,
+              101,
+              108,
+              34,
+              58,
+              34,
+              55,
+              46,
+              50,
+              46,
+              56,
+              34,
+              44,
+              34,
+              97,
+              114,
+              99,
+              104,
+              105,
+              116,
+              101,
+              99,
+              116,
+              117,
+              114,
+              101,
+              34,
+              58,
+              34,
+              120,
+              56,
+              54,
+              95,
+              54,
+              52,
+              34,
+              44,
+              34,
+              105,
+              115,
+              95,
+              97,
+              99,
+              116,
+              105,
+              118,
+              101,
+              34,
+              58,
+              116,
+              114,
+              117,
+              101,
+              44,
+              34,
+              99,
+              114,
+              101,
+              97,
+              116,
+              101,
+              100,
+              95,
+              97,
+              116,
+              34,
+              58,
+              34,
+              50,
+              48,
+              50,
+              54,
+              45,
+              49,
+              50,
+              45,
+              48,
+              57,
+              84,
+              48,
+              56,
+              58,
+              49,
+              51,
+              58,
+              53,
+              54,
+              46,
+              52,
+              56,
+              51,
+              48,
+              54,
+              50,
+              90,
+              34,
+              125,
+              44,
+              34,
+              116,
+              111,
+              107,
+              101,
+              110,
+              34,
+              58,
+              34,
+              69,
+              68,
+              112,
+              86,
+              48,
+              49,
+              88,
+              98,
+              109,
+              111,
+              76,
+              79,
+              110,
+              113,
+              85,
+              57,
+              121,
+              118,
+              65,
+              109,
+              81,
+              50,
+              108,
+              90,
+              111,
+              98,
+              119,
+              76,
+              51,
+              57,
+              78,
+              78,
+              74,
+              107,
+              113,
+              51,
+              68,
+              108,
+              100,
+              84,
+              48,
+              100,
+              119,
+              34,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 52,
+          "responseSize": 315
+        },
+        "id": "0b5cb6d0-01ce-4922-87f0-9b9824064b4d",
+        "assertions": [
+          {
+            "assertion": "201 Created",
+            "skipped": false
+          },
+          {
+            "assertion": "trả về token",
+            "skipped": false
+          },
+          {
+            "assertion": "trả về device.id",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "402a890d-91d3-4e78-a98f-d7faa5b0910a",
+          "length": 8,
+          "cycles": 1,
+          "position": 3,
+          "iteration": 0,
+          "httpRequestId": "a8d2f0b5-7541-451d-810e-590f67f0500d"
+        },
+        "item": {
+          "id": "cbb53fb6-d571-4cd9-ae97-84c4272ac234",
+          "name": "TC-API-04 Nhận telemetry hợp lệ → 202",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "telemetry",
+                "events"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": [\n    {\n      \"id\": \"{{$guid}}\",\n      \"schema_version\": 1,\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": 4242,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"{{$isoTimestamp}}\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "cea7dfc1-149a-4cf6-a124-9da4d0249ab1",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 Accepted', () => pm.response.to.have.status(202));"
+                ],
+                "_lastExecutionId": "2881f06f-657b-48a0-ba99-4163abed4974"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8099",
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer EDpV01XbmoLOnqU9yvAmQ2lZobwL39NNJkq3DldT0dw"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "b41c8250-3eab-4565-81e9-a73ee25b1f25",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "127.0.0.1:8099",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "546",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"events\": [\n    {\n      \"id\": \"7035ec13-241f-4228-990f-3990c368800b\",\n      \"schema_version\": 1,\n      \"timestamp\": \"2026-12-09T08:13:56.518Z\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": 4242,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"2026-12-09T08:13:56.518Z\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+          }
+        },
+        "response": {
+          "id": "d0e9cef7-7fe7-4dd0-b5e3-05e6453ce221",
+          "status": "Accepted",
+          "code": 202,
+          "header": [
+            {
+              "key": "date",
+              "value": "Wed, 09 Dec 2026 08:13:56 GMT"
+            },
+            {
+              "key": "server",
+              "value": "uvicorn"
+            },
+            {
+              "key": "content-length",
+              "value": "29"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              97,
+              99,
+              99,
+              101,
+              112,
+              116,
+              101,
+              100,
+              34,
+              58,
+              49,
+              44,
+              34,
+              100,
+              117,
+              112,
+              108,
+              105,
+              99,
+              97,
+              116,
+              101,
+              115,
+              34,
+              58,
+              48,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 61,
+          "responseSize": 29
+        },
+        "id": "cbb53fb6-d571-4cd9-ae97-84c4272ac234",
+        "assertions": [
+          {
+            "assertion": "202 Accepted",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "bafe493d-668a-4b32-90d1-f15709521a11",
+          "length": 8,
+          "cycles": 1,
+          "position": 4,
+          "iteration": 0,
+          "httpRequestId": "1dc7f127-2a82-4ac5-a93e-b34ae81b779b"
+        },
+        "item": {
+          "id": "e18db9b5-318b-4c2c-8b60-72136ae5e30c",
+          "name": "TC-API-05 Token sai → 401",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "telemetry",
+                "events"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid-token-xxx"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": [\n    {\n      \"id\": \"{{$guid}}\",\n      \"schema_version\": 1,\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": 4242,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"{{$isoTimestamp}}\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "ffeb4168-088f-493d-99c7-60df9785f054",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ],
+                "_lastExecutionId": "051cbde9-971d-4187-84c7-1d6c92de349f"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8099",
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer invalid-token-xxx"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "570b7c1a-3d6d-40da-b8f1-f9dd6dd96dd8",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "127.0.0.1:8099",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "546",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"events\": [\n    {\n      \"id\": \"54257a20-cb10-4f41-a3bb-8679aed0e8b0\",\n      \"schema_version\": 1,\n      \"timestamp\": \"2026-12-09T08:13:56.594Z\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": 4242,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"2026-12-09T08:13:56.594Z\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+          }
+        },
+        "response": {
+          "id": "87a40f94-0d92-4403-95ac-88d72f682f6c",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "date",
+              "value": "Wed, 09 Dec 2026 08:13:56 GMT"
+            },
+            {
+              "key": "server",
+              "value": "uvicorn"
+            },
+            {
+              "key": "www-authenticate",
+              "value": "Bearer"
+            },
+            {
+              "key": "content-length",
+              "value": "42"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              123,
+              34,
+              99,
+              111,
+              100,
+              101,
+              34,
+              58,
+              34,
+              105,
+              110,
+              118,
+              97,
+              108,
+              105,
+              100,
+              95,
+              100,
+              101,
+              118,
+              105,
+              99,
+              101,
+              95,
+              116,
+              111,
+              107,
+              101,
+              110,
+              34,
+              125,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 7,
+          "responseSize": 42
+        },
+        "id": "e18db9b5-318b-4c2c-8b60-72136ae5e30c",
+        "assertions": [
+          {
+            "assertion": "401 Unauthorized",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "1af9cfc6-b68d-47ea-9c4c-cfe5d85b5fb3",
+          "length": 8,
+          "cycles": 1,
+          "position": 5,
+          "iteration": 0,
+          "httpRequestId": "e0d8bd00-9f2d-46c7-818e-4f512e45c955"
+        },
+        "item": {
+          "id": "96a36866-a4cc-4ba3-a418-e0493e0a5a23",
+          "name": "TC-API-06 Thiếu Authorization → 401",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "telemetry",
+                "events"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": []\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "d515d85d-7417-4f30-a7f0-9afc55ee5fe8",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ],
+                "_lastExecutionId": "c27c0d1a-65e3-4240-8a7a-a20677b812d1"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8099",
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "47767795-7434-4149-b74f-117dc434a85b",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "127.0.0.1:8099",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "18",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"events\": []\n}"
+          }
+        },
+        "response": {
+          "id": "c60bab65-56e7-4096-9715-5645046ccdec",
+          "status": "Unauthorized",
+          "code": 401,
+          "header": [
+            {
+              "key": "date",
+              "value": "Wed, 09 Dec 2026 08:13:56 GMT"
+            },
+            {
+              "key": "server",
+              "value": "uvicorn"
+            },
+            {
+              "key": "www-authenticate",
+              "value": "Bearer"
+            },
+            {
+              "key": "content-length",
+              "value": "42"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              123,
+              34,
+              99,
+              111,
+              100,
+              101,
+              34,
+              58,
+              34,
+              105,
+              110,
+              118,
+              97,
+              108,
+              105,
+              100,
+              95,
+              100,
+              101,
+              118,
+              105,
+              99,
+              101,
+              95,
+              116,
+              111,
+              107,
+              101,
+              110,
+              34,
+              125,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 5,
+          "responseSize": 42
+        },
+        "id": "96a36866-a4cc-4ba3-a418-e0493e0a5a23",
+        "assertions": [
+          {
+            "assertion": "401 Unauthorized",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "e0e6348f-f953-423f-8247-ecea2c406a90",
+          "length": 8,
+          "cycles": 1,
+          "position": 6,
+          "iteration": 0,
+          "httpRequestId": "ebc8f982-854c-4022-9323-aef239f0f568"
+        },
+        "item": {
+          "id": "f5ba1ef0-1db8-4265-8e9a-e53d4532e50d",
+          "name": "TC-API-07 Payload sai (pid âm) → 422",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "telemetry",
+                "events"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"events\": [\n    {\n      \"id\": \"{{$guid}}\",\n      \"schema_version\": 1,\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": -5,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"{{$isoTimestamp}}\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "id": "1e7e4214-96e6-4fd9-81bc-85ff45443d16",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable', () => pm.response.to.have.status(422));"
+                ],
+                "_lastExecutionId": "4b2987fd-1bfe-456b-870e-328b5938173b"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8099",
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer EDpV01XbmoLOnqU9yvAmQ2lZobwL39NNJkq3DldT0dw"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "c4dcb194-a98e-439b-a14a-51ebb1583ce3",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "127.0.0.1:8099",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "544",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\n  \"events\": [\n    {\n      \"id\": \"bbae8f52-6694-47b3-8410-d3bfe89a7fda\",\n      \"schema_version\": 1,\n      \"timestamp\": \"2026-12-09T08:13:56.640Z\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": -5,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"2026-12-09T08:13:56.640Z\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+          }
+        },
+        "response": {
+          "id": "8d211745-c04a-4cad-8343-6f89da6b9b95",
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "header": [
+            {
+              "key": "date",
+              "value": "Wed, 09 Dec 2026 08:13:56 GMT"
+            },
+            {
+              "key": "server",
+              "value": "uvicorn"
+            },
+            {
+              "key": "content-length",
+              "value": "158"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              91,
+              123,
+              34,
+              116,
+              121,
+              112,
+              101,
+              34,
+              58,
+              34,
+              103,
+              114,
+              101,
+              97,
+              116,
+              101,
+              114,
+              95,
+              116,
+              104,
+              97,
+              110,
+              34,
+              44,
+              34,
+              108,
+              111,
+              99,
+              34,
+              58,
+              91,
+              34,
+              98,
+              111,
+              100,
+              121,
+              34,
+              44,
+              34,
+              101,
+              118,
+              101,
+              110,
+              116,
+              115,
+              34,
+              44,
+              48,
+              44,
+              34,
+              112,
+              114,
+              111,
+              99,
+              101,
+              115,
+              115,
+              46,
+              115,
+              116,
+              97,
+              114,
+              116,
+              101,
+              100,
+              34,
+              44,
+              34,
+              100,
+              97,
+              116,
+              97,
+              34,
+              44,
+              34,
+              112,
+              105,
+              100,
+              34,
+              93,
+              44,
+              34,
+              109,
+              115,
+              103,
+              34,
+              58,
+              34,
+              73,
+              110,
+              112,
+              117,
+              116,
+              32,
+              115,
+              104,
+              111,
+              117,
+              108,
+              100,
+              32,
+              98,
+              101,
+              32,
+              103,
+              114,
+              101,
+              97,
+              116,
+              101,
+              114,
+              32,
+              116,
+              104,
+              97,
+              110,
+              32,
+              48,
+              34,
+              44,
+              34,
+              105,
+              110,
+              112,
+              117,
+              116,
+              34,
+              58,
+              45,
+              53,
+              44,
+              34,
+              99,
+              116,
+              120,
+              34,
+              58,
+              123,
+              34,
+              103,
+              116,
+              34,
+              58,
+              48,
+              125,
+              125,
+              93,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 6,
+          "responseSize": 158
+        },
+        "id": "f5ba1ef0-1db8-4265-8e9a-e53d4532e50d",
+        "assertions": [
+          {
+            "assertion": "422 Unprocessable",
+            "skipped": false
+          }
+        ]
+      },
+      {
+        "cursor": {
+          "ref": "46706061-fb42-45ec-abd8-c233c8bc5cf1",
+          "length": 8,
+          "cycles": 1,
+          "position": 7,
+          "iteration": 0,
+          "httpRequestId": "acba879a-7c85-4d3b-a737-d2f668c2d589"
+        },
+        "item": {
+          "id": "20053b7f-225e-4305-b811-759debf13501",
+          "name": "TC-API-08 Vượt giới hạn lô (>100 sự kiện) → 422",
+          "request": {
+            "url": {
+              "path": [
+                "api",
+                "v1",
+                "telemetry",
+                "events"
+              ],
+              "host": [
+                "{{base_url}}"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{device_token}}"
+              }
+            ],
+            "method": "POST",
+            "body": {
+              "mode": "raw",
+              "raw": "{{oversized_batch}}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "id": "2b68285d-fd38-49a4-88a5-7884014efe39",
+                "type": "text/javascript",
+                "exec": [
+                  "const events = [];",
+                  "for (let i = 0; i < 101; i++) {",
+                  "  events.push({",
+                  "    id: pm.variables.replaceIn('{{$guid}}'),",
+                  "    schema_version: 1,",
+                  "    timestamp: new Date().toISOString(),",
+                  "    event_type: 'process.started',",
+                  "    source: 'process_collector',",
+                  "    severity_hint: 'normal',",
+                  "    data: { pid: 4242, ppid: 1, name: 'python', executable: '/usr/bin/python3', user: 'student', command_line: ['python3','demo.py'], started_at: new Date().toISOString() },",
+                  "    metadata: {}",
+                  "  });",
+                  "}",
+                  "pm.collectionVariables.set('oversized_batch', JSON.stringify({ events }));"
+                ],
+                "_lastExecutionId": "e31b046e-6823-4f26-b9db-52d34afb38f1"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "id": "cdab04ee-c8a4-4911-9d64-3393fb4c7e00",
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 Unprocessable (vượt giới hạn 100)', () => pm.response.to.have.status(422));"
+                ],
+                "_lastExecutionId": "1e96d9ca-799b-489a-9f3e-6584555e1d11"
+              }
+            }
+          ]
+        },
+        "request": {
+          "url": {
+            "protocol": "http",
+            "port": "8099",
+            "path": [
+              "api",
+              "v1",
+              "telemetry",
+              "events"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "key": "Authorization",
+              "value": "Bearer EDpV01XbmoLOnqU9yvAmQ2lZobwL39NNJkq3DldT0dw"
+            },
+            {
+              "key": "User-Agent",
+              "value": "PostmanRuntime/7.39.1",
+              "system": true
+            },
+            {
+              "key": "Accept",
+              "value": "*/*",
+              "system": true
+            },
+            {
+              "key": "Cache-Control",
+              "value": "no-cache",
+              "system": true
+            },
+            {
+              "key": "Postman-Token",
+              "value": "36eb9bf9-5e37-4a33-867f-ce987f70289d",
+              "system": true
+            },
+            {
+              "key": "Host",
+              "value": "127.0.0.1:8099",
+              "system": true
+            },
+            {
+              "key": "Accept-Encoding",
+              "value": "gzip, deflate, br",
+              "system": true
+            },
+            {
+              "key": "Connection",
+              "value": "keep-alive",
+              "system": true
+            },
+            {
+              "key": "Content-Length",
+              "value": "37786",
+              "system": true
+            }
+          ],
+          "method": "POST",
+          "body": {
+            "mode": "raw",
+            "raw": "{\"events\":[{\"id\":\"9313f600-4dff-4cc2-b770-351ecf097220\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.662Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.662Z\"},\"metadata\":{}},{\"id\":\"af9e112f-1c8d-4a4d-93b9-750fdb06d1ac\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.662Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.662Z\"},\"metadata\":{}},{\"id\":\"3136084a-2ec0-4018-a6e5-c7c651167b2d\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.662Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.662Z\"},\"metadata\":{}},{\"id\":\"54e768d0-39b1-41ee-bb83-00432ee9caed\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.662Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.662Z\"},\"metadata\":{}},{\"id\":\"ec22d1b6-d6cf-4d74-acb3-16c3db3e690f\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.662Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.662Z\"},\"metadata\":{}},{\"id\":\"1e927470-9bfe-4351-a5df-7e6797d56bdb\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.662Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.662Z\"},\"metadata\":{}},{\"id\":\"9404f52e-230c-410b-9d54-0bafe53a06e4\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.662Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.662Z\"},\"metadata\":{}},{\"id\":\"d6d686ab-4020-4341-8b54-a35140e0aedd\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"52b49e01-c6dc-420d-9980-864066d22297\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"365b9084-281b-4b1c-86e9-b353de96b3a9\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"d7731da5-11ba-43fa-8615-61919af2cbcd\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"89f6e420-cf13-4823-8c86-c0143999c2c1\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"b382bc53-4466-4623-8b1d-992405077a30\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"717ffacd-ad8e-46a0-839c-aa3869bf1d41\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"ca2251e2-826d-4fb0-aa0b-85d23e4886d6\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"376fc63f-c5d6-483a-9077-c231a510473b\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"f4f3afb2-bfe2-4701-96d0-852c513a9e3a\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"53452cb7-c007-41d7-975e-6f0bc0d70080\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"09d0f03d-4bf8-4d52-b27e-98674465e9c1\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"e6520e1c-7a82-4f51-b25a-b28eb059e884\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"f092d4bb-3eab-4a9e-a4a8-06a34d87bc28\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"5d3dad47-398a-4287-a23b-b36b72d1e0a3\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.663Z\"},\"metadata\":{}},{\"id\":\"15c6449b-52e0-493e-8f66-41018b14baec\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.663Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"a3e70768-dd8d-4793-a0d5-fde605c712fc\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"47d31386-c811-4df8-9514-8a72595e3da0\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"801b7562-56c0-4fd2-859a-1e60ca7cced8\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"c1167eea-047b-4aa3-a6f5-7aeb610d2618\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"f8808e04-75ee-4bc4-a155-8b11572f37b2\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"46338368-10e9-4359-a76c-6740bf5ac90f\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"a098ccf9-6e51-40ed-a052-4cef4904b7ae\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"837084ba-fd7d-43f9-bcbe-ad7885cae11b\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"1a304525-1802-4f99-8f0d-178f21c1ff66\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"2d503dd1-580e-4a18-a8d9-cba3138ad5ad\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"468d0fdf-0637-4648-bb03-9a180783ff7a\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"fcae72d0-619a-41cd-aa0f-bde323e8983f\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"d9673da5-3e26-41f5-a4c2-d8b55aed8072\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.664Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.664Z\"},\"metadata\":{}},{\"id\":\"f6619eae-480a-466f-bb8d-955e4fe7c250\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"d811c399-533c-41fb-8f91-1ffe0bf1ade5\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"2db7ae63-e0fd-4496-9486-f8cc14968ff9\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"7797c4c5-ff5e-495d-8d05-ea9756b6f4d0\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"c1284578-ac9e-42ea-98d5-cd2330b7cbec\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"b672aa88-00b4-4640-b782-401c4298e150\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"ecf9f23f-8e99-4aef-806c-e97e4dcea140\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"527b3788-14da-432c-9c34-797c2c0a8fb5\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"8220a6ba-5b7f-42e2-adc5-25db89c20d6b\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"9da85532-4e85-46de-b716-9f9efada5e03\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"97470e32-1662-4dd9-b03e-4dfa2e1f42a6\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"4b4aad8c-0f91-4aeb-8211-a7a66a95e18e\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"5f271257-a2a0-48a6-bd00-54cf1b343280\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"47292bd0-71dc-439d-b876-7515d74b78ec\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"a229e0b7-9b3d-4e7b-b350-32b7da107e2a\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"ec97ef02-e0ce-4329-a614-cc06cfaf09a9\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"ca8e14ac-add1-47e2-9c7c-24097441b2e5\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"8a85fbb6-ac70-4cf0-aab9-037f1ae85e4f\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"9e93deb9-3a40-4652-9064-432c2bd117d8\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"646f7c15-8ed5-4cf4-9a14-bb8d2ec77454\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"104f6beb-decb-4ed4-93f5-101daaa0deb0\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"11c3847d-6ab2-4c09-9911-78b2e44b7e81\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"307a945a-73db-47b8-b75e-867c6e8a67c2\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"a3980215-0a7b-4228-abe7-3fe2c66577a8\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.665Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.665Z\"},\"metadata\":{}},{\"id\":\"a0f41d06-6a2d-474f-928e-b65b6b43c1c7\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"a8d51705-a4bb-46b6-8a38-a97482452feb\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"40db8bda-489c-4a7b-ac69-45a40a3d0668\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"bfefbe0b-327e-44ac-9e64-42f11e0cedb8\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"8c3a8005-2449-45f8-84a6-d6106b171a5b\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"bdb194f8-2a22-4bc4-9157-4954e12a3ef8\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"d8c27d1c-da83-4b6e-9245-f98a315d2445\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"e88c8b2f-c7b2-448f-a909-44d03f7aab9c\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"16c49a55-8c4c-436a-99d7-f361831618cb\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"aee98fb0-dd39-486c-903f-01095c68de68\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"de2c8a20-fae0-4aa4-90e8-83581b88e1b3\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"24184543-51f8-4203-ab2c-98de36f51873\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"7dc3aba2-463d-4adb-aed7-8167ea2b0040\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"df30a25a-b2e1-40cb-be5f-a954b45ccdb3\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"c17a7000-d84e-4904-a8f8-c6a42d3d04d6\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"41d54ca8-a54e-4465-9e79-afe11d1da8b1\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"107bdeb2-473a-4aa0-a7f2-3d258764b7e1\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"f0f3bdb8-b2b5-47ef-b98a-46e8381374ee\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"ed054b3d-920d-4bb3-a373-c901db2b1cc9\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"f89d37ef-06f5-49da-bbaa-fbd74207ddc1\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"1f532abe-0e8b-43f8-ac84-20cfdb1ef044\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.666Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.666Z\"},\"metadata\":{}},{\"id\":\"37b41abf-6740-4a3f-b2ee-f2a2162ed72d\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"92f23961-6380-4d7f-82cb-19103167748b\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"17c7c0e6-1e2b-4fce-a393-58f72bb4c723\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"d63d0e15-14ac-437c-872c-3fd7441f54f1\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"a37a2d71-887f-4cf4-a62c-678c2cea020f\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"468427af-3503-42bb-a888-b72db845142c\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"1401320c-212a-44a4-b3d5-757685a9d31b\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"3125e719-01e5-4891-9a38-f4c4aea7d0d5\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"6cf2903d-0a72-4807-a39d-e4d1f29be877\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"9277063e-162d-43e1-95e1-cef8ba6e1938\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"2ab67024-af0a-44f5-a93e-e05dbd2e8d69\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"aac5f52b-64f4-4c16-a628-101944888fc7\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"b5af004c-5e4f-4fbd-a9a8-ae797dbc2a62\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"3dc5ffe8-ff22-4e97-a2c9-b20fb697d5e0\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"304615ec-efd8-45b1-8a76-e0a80e2b80f8\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"8219bddb-077b-4adc-9633-8a9b56a71db3\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"e39d10b1-0c0a-4406-8636-9e6851e67d49\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"d9df0ced-917a-4d43-afa8-90cddd5de1d0\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"cbd01fc3-3fc0-42ec-a84b-40aa990c0637\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}},{\"id\":\"5fad3cd8-1160-4970-b2cb-13cbe10747de\",\"schema_version\":1,\"timestamp\":\"2026-12-09T08:13:56.667Z\",\"event_type\":\"process.started\",\"source\":\"process_collector\",\"severity_hint\":\"normal\",\"data\":{\"pid\":4242,\"ppid\":1,\"name\":\"python\",\"executable\":\"/usr/bin/python3\",\"user\":\"student\",\"command_line\":[\"python3\",\"demo.py\"],\"started_at\":\"2026-12-09T08:13:56.667Z\"},\"metadata\":{}}]}"
+          }
+        },
+        "response": {
+          "id": "2d39373c-fdf1-4c72-8e90-aa61ca93f19c",
+          "status": "Unprocessable Entity",
+          "code": 422,
+          "header": [
+            {
+              "key": "date",
+              "value": "Wed, 09 Dec 2026 08:13:56 GMT"
+            },
+            {
+              "key": "server",
+              "value": "uvicorn"
+            },
+            {
+              "key": "content-length",
+              "value": "59"
+            },
+            {
+              "key": "content-type",
+              "value": "application/json"
+            }
+          ],
+          "stream": {
+            "type": "Buffer",
+            "data": [
+              123,
+              34,
+              100,
+              101,
+              116,
+              97,
+              105,
+              108,
+              34,
+              58,
+              123,
+              34,
+              99,
+              111,
+              100,
+              101,
+              34,
+              58,
+              34,
+              116,
+              101,
+              108,
+              101,
+              109,
+              101,
+              116,
+              114,
+              121,
+              95,
+              98,
+              97,
+              116,
+              99,
+              104,
+              95,
+              116,
+              111,
+              111,
+              95,
+              108,
+              97,
+              114,
+              103,
+              101,
+              34,
+              44,
+              34,
+              108,
+              105,
+              109,
+              105,
+              116,
+              34,
+              58,
+              49,
+              48,
+              48,
+              125,
+              125
+            ]
+          },
+          "cookie": [],
+          "responseTime": 9,
+          "responseSize": 59
+        },
+        "id": "20053b7f-225e-4305-b811-759debf13501",
+        "assertions": [
+          {
+            "assertion": "422 Unprocessable (vượt giới hạn 100)",
+            "skipped": false
+          }
+        ]
+      }
+    ],
+    "transfers": {
+      "responseTotal": 678
+    },
+    "failures": [],
+    "error": null
+  }
+}
