@@ -71,6 +71,59 @@ systemctl --user start podman.socket
 make CONTAINER_COMPOSE='podman compose' check
 ```
 
+## GitHub CI/CD
+
+The reusable `.github/workflows/ci.yml` workflow runs for every branch push, pull request,
+manual dispatch, and tagged release verification. It has read-only repository permission and
+does not use `pull_request_target`. Its required gates are:
+
+- `Foundation and repository policy`: repository foundation, whitespace, Compose resolution,
+  and all pre-commit hooks.
+- `Python static checks (api|agent|launcher)`: locked dependency sync, Ruff, and strict mypy.
+- `Python tests (agent|launcher)`: component test suites.
+- `API tests with dedicated PostgreSQL`: the complete API suite with PostgreSQL 17 and the
+  isolated `aegisx_ci_test` database selected only through `AEGISX_TEST_POSTGRES_URL`.
+- `Rust eBPF helper`: rustfmt, Clippy with warnings denied, tests, and a locked release build.
+
+Configure the default branch ruleset to require a pull request and every check above before
+merge. Also require the branch to be up to date before merging. The workflow deliberately leaves
+native privileged probes at their existing skip/ignore boundary; GitHub-hosted CI is not evidence
+that host-level fanotify, eBPF capability installation, or live response has run successfully.
+
+Dependabot checks pinned GitHub Actions weekly. Third-party actions in both workflows are pinned
+to full commit SHAs; review Dependabot pull requests before merging them.
+
+### Creating a GitHub Release
+
+Before tagging, set the same `X.Y.Z` version in:
+
+- `apps/api/pyproject.toml`
+- `apps/agent/pyproject.toml`
+- `tools/launcher/pyproject.toml`
+- `components/ebpf-helper/Cargo.toml`
+
+Verify the release contract locally:
+
+```bash
+python scripts/verify_release_version.py vX.Y.Z
+uv run --project tools/launcher pytest scripts/tests/test_github_automation.py -q
+```
+
+After the version change is reviewed and merged into the intended release commit, create and push
+an annotated tag:
+
+```bash
+git tag -a vX.Y.Z -m "AegisX vX.Y.Z"
+git push origin vX.Y.Z
+```
+
+`.github/workflows/release.yml` first calls the reusable CI workflow. Only after it passes does the
+pipeline build three wheels and `aegisx-ebpf-helper-X.Y.Z-x86_64-unknown-linux-gnu.tar.gz`, verify
+their checksums, and upload them to a GitHub Release with generated notes. The build jobs are
+read-only; only the final publish job receives `contents: write`. A malformed tag or any package
+version mismatch stops the workflow before assets are uploaded. This is artifact delivery, not an
+automatic deployment to a running server or Linux endpoint.
+
 ## Database lifecycle
 
 ```bash

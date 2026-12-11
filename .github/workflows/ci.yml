@@ -168,6 +168,12 @@ jobs:
       - name: Sync locked dependencies
         run: uv sync --project apps/api --all-groups --locked
 
+      - name: Apply migrations to dedicated test database
+        working-directory: apps/api
+        env:
+          AEGISX_DATABASE_URL: ${{ env.AEGISX_TEST_POSTGRES_URL }}
+        run: uv run alembic upgrade head
+
       - name: Run API unit and integration tests
         run: uv run --project apps/api pytest apps/api/tests
 

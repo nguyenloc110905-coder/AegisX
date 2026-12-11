@@ -111,6 +111,13 @@ Development defaults bind PostgreSQL only to `127.0.0.1`. The password in `.env.
 
 `make check` validates the repository skeleton, whitespace, and resolved Compose configuration. Detailed commands and conventions are in [development documentation](docs/development.md). Each completed milestone must update [progress](docs/progress.md) with commands that were actually executed.
 
+GitHub Actions runs the foundation checks, Python lint/type/test suites, API tests against a
+dedicated PostgreSQL 17 service, and Rust format/lint/test/build gates on pushes and pull requests.
+A tag matching `vX.Y.Z` starts a release only after the same CI workflow passes and all four package
+versions match the tag. The release contains three Python wheels, the Linux Rust helper archive,
+and `SHA256SUMS`. This pipeline publishes GitHub Release artifacts; it does not deploy AegisX to a
+server or endpoint. See [CI/CD and release procedure](docs/development.md#github-cicd).
+
 ## Roadmap
 
 The next work is telemetry quality, correlation quality, contextual Incident scoring, and production Linux-agent deployment. AI Investigator is no longer planned. Detection-family priorities and false-positive requirements are tracked in [the detection backlog](docs/detection-backlog.md).
