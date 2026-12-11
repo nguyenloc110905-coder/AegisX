@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -7,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 VERIFY = ROOT / "scripts" / "verify_release_version.py"
+MIGRATE_TEST_DATABASE = ROOT / "scripts" / "migrate_test_database.py"
 
 
 def _write_versions(root: Path, *, api: str, agent: str, launcher: str, rust: str) -> None:
@@ -27,6 +29,22 @@ def _verify(root: Path, tag: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, str(VERIFY), tag, "--root", str(root)],
         cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+
+
+def _validate_test_database(url: str | None) -> subprocess.CompletedProcess[str]:
+    env = dict(os.environ)
+    if url is None:
+        env.pop("AEGISX_TEST_POSTGRES_URL", None)
+    else:
+        env["AEGISX_TEST_POSTGRES_URL"] = url
+    return subprocess.run(
+        [sys.executable, str(MIGRATE_TEST_DATABASE), "--validate-only"],
+        cwd=ROOT,
+        env=env,
         text=True,
         capture_output=True,
         check=False,
@@ -60,6 +78,31 @@ def test_release_version_rejects_any_package_mismatch(tmp_path: Path) -> None:
     assert "tools/launcher/pyproject.toml=0.2.0" in result.stderr
 
 
+def test_test_database_migration_requires_explicit_url() -> None:
+    result = _validate_test_database(None)
+
+    assert result.returncode != 0
+    assert "AEGISX_TEST_POSTGRES_URL is required" in result.stderr
+
+
+def test_test_database_migration_rejects_development_database() -> None:
+    result = _validate_test_database(
+        "postgresql+asyncpg://aegisx:aegisx_dev_only@localhost:5432/aegisx"
+    )
+
+    assert result.returncode != 0
+    assert "refusing non-test database" in result.stderr
+
+
+def test_test_database_migration_accepts_dedicated_database() -> None:
+    result = _validate_test_database(
+        "postgresql+asyncpg://aegisx_ci:test@localhost:5432/aegisx_ci_test"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "dedicated test database verified" in result.stdout
+
+
 def test_ci_workflow_has_read_only_permissions_and_safe_triggers() -> None:
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
 
@@ -69,6 +112,7 @@ def test_ci_workflow_has_read_only_permissions_and_safe_triggers() -> None:
     assert "workflow_call:" in workflow
     assert "AEGISX_TEST_POSTGRES_URL" in workflow
     assert "DATABASE_URL" not in workflow
+    assert "migrate_test_database.py" in workflow
     assert "pytest apps/api/tests" in workflow
     assert "cargo clippy" in workflow
     assert "cargo test" in workflow
