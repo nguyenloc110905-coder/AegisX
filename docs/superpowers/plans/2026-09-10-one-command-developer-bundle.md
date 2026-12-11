@@ -107,4 +107,3 @@
 - [ ] Run the real stack, confirm PostgreSQL readiness, Alembic `0005_incident_foundation`, API readiness, and an agent telemetry cycle, then interrupt and verify bounded cleanup.
 - [ ] Run API tests, agent tests, launcher tests, Ruff format/check, strict mypy, Alembic current/heads, Compose config, `git diff --check`, and status review.
 - [ ] Commit as `docs: publish one-command developer workflow`.
-
