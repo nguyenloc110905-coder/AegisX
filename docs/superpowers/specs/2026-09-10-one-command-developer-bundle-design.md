@@ -82,4 +82,3 @@ Full API and agent tests, Ruff, strict mypy, Alembic checks, Compose validation,
 - Milestone 6B Decision/Policy.
 - Go or Rust eBPF CO-RE agent and production systemd packaging.
 - UI, notifications, response execution, endpoint isolation, and AI Investigator.
-

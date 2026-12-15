@@ -1,0 +1,205 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  UV_VERSION: "latest-known"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  foundation:
+    name: Foundation and repository policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          require-checksums: true
+
+      - name: Check repository foundation
+        run: sh scripts/check-foundation.sh
+
+      - name: Check whitespace
+        run: git diff --check
+
+      - name: Validate Compose configuration
+        run: docker compose --env-file .env.example config --quiet
+
+      - name: Run repository pre-commit policy
+        run: uvx pre-commit==4.5.1 run --all-files
+
+  python-static:
+    name: Python static checks (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            project: apps/api
+            source: apps/api/src
+            tests: apps/api/tests
+          - name: agent
+            project: apps/agent
+            source: apps/agent/src
+            tests: apps/agent/tests
+          - name: launcher
+            project: tools/launcher
+            source: tools/launcher/src
+            tests: tools/launcher/tests
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: ${{ matrix.project }}/uv.lock
+          require-checksums: true
+
+      - name: Sync locked dependencies
+        run: uv sync --project "${{ matrix.project }}" --all-groups --locked
+
+      - name: Ruff
+        run: uv run --project "${{ matrix.project }}" ruff check "${{ matrix.source }}" "${{ matrix.tests }}"
+
+      - name: Mypy strict
+        working-directory: ${{ matrix.project }}
+        run: uv run mypy
+
+  python-tests:
+    name: Python tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: agent
+            project: apps/agent
+            tests: apps/agent/tests
+          - name: launcher
+            project: tools/launcher
+            tests: tools/launcher/tests
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: ${{ matrix.project }}/uv.lock
+          require-checksums: true
+
+      - name: Sync locked dependencies
+        run: uv sync --project "${{ matrix.project }}" --all-groups --locked
+
+      - name: Pytest
+        run: uv run --project "${{ matrix.project }}" pytest "${{ matrix.tests }}"
+
+  api-tests:
+    name: API tests with dedicated PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: aegisx_ci_test
+          POSTGRES_USER: aegisx_ci
+          POSTGRES_PASSWORD: aegisx_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegisx_ci -d aegisx_ci_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      AEGISX_TEST_POSTGRES_URL: postgresql+asyncpg://aegisx_ci:aegisx_ci_only@127.0.0.1:5432/aegisx_ci_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+          require-checksums: true
+
+      - name: Sync locked dependencies
+        run: uv sync --project apps/api --all-groups --locked
+
+      - name: Apply migrations to dedicated test database
+        run: uv run --project apps/api python scripts/migrate_test_database.py
+
+      - name: Run API unit and integration tests
+        run: uv run --project apps/api pytest apps/api/tests
+
+  rust:
+    name: Rust eBPF helper
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends bpftool clang libelf-dev llvm pkg-config zlib1g-dev
+
+      - name: Install Rust components
+        run: rustup component add clippy rustfmt
+
+      - name: Cargo format
+        run: cargo fmt --manifest-path components/ebpf-helper/Cargo.toml --check
+
+      - name: Cargo clippy
+        run: cargo clippy --manifest-path components/ebpf-helper/Cargo.toml --all-targets -- -D warnings
+
+      - name: Cargo test
+        run: cargo test --manifest-path components/ebpf-helper/Cargo.toml
+
+      - name: Cargo release build
+        run: cargo build --manifest-path components/ebpf-helper/Cargo.toml --release --locked

@@ -1,6 +1,6 @@
 # AegisX Local Telemetry Journal Foundation Design
 
-Date: 2026-09-12  
+Date: 2026-09-12
 Status: approved for implementation planning
 
 ## 1. Mục tiêu dễ hiểu
