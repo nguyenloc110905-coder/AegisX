@@ -1,0 +1,21 @@
+{
+  "uid": 1000,
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "machine": "x86_64",
+  "btf_readable": true,
+  "tools": {
+    "cargo": null,
+    "rustc": null,
+    "clang": null,
+    "bpftool": null,
+    "setcap": "/usr/sbin/setcap",
+    "getcap": "/usr/sbin/getcap"
+  },
+  "native_test_status": "NOT_RUN",
+  "reason": "No authorized disposable-VM gate or prepared helper; no BPF program loaded by this preflight",
+  "process_caps": [
+    "CapPrm:\t0000000000000000",
+    "CapEff:\t0000000000000000",
+    "CapAmb:\t0000000000000000"
+  ]
+}

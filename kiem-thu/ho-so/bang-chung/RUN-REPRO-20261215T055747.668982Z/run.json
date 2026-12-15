@@ -1,0 +1,29 @@
+{
+  "run_id": "RUN-REPRO-20261215T055747.668982Z",
+  "uid": 1000,
+  "coverage_enabled": false,
+  "scope": "Three failed selectors only; original timeout and original tests unchanged",
+  "command": [
+    "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+    "-B",
+    "-m",
+    "pytest",
+    "apps/api/tests/integration/test_postgres_execution.py::test_execution_pack_persists_idempotently_with_console_evidence_on_postgresql",
+    "apps/api/tests/integration/test_postgres_ingestion.py::test_device_registration_and_event_ingestion_on_postgresql",
+    "apps/api/tests/operator/test_fd_summary_cli.py::test_fd_summary_real_cli_empty_text_json_bounds_and_sanitized_failure",
+    "-vv",
+    "-ra",
+    "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-REPRO-20261215T055747.668982Z/api-junit.xml"
+  ],
+  "cwd": "/home/aegisx-test/aegisx-baseline/source",
+  "status": "completed",
+  "exit_code": 1,
+  "junit": {
+    "tests": 3,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 0,
+    "passed": 1
+  },
+  "utc_end": "2026-12-15T05:58:29.173376+00:00"
+}

@@ -1,0 +1,537 @@
+{
+  "created_utc": "2026-12-15T06:15:22.927573+00:00",
+  "algorithm": "sha256",
+  "scope": "Files in kiem-thu/ho-so at creation time; no test execution",
+  "files": [
+    {
+      "path": "ho-so/00-DOC-BAO-CAO-MAU.md",
+      "bytes": 5670,
+      "sha256": "3addfa5c616b70cc983822b95c38fb17a704763f0d34e2822dc0b08a748f8c33"
+    },
+    {
+      "path": "ho-so/01-KE-HOACH.md",
+      "bytes": 6778,
+      "sha256": "b8fb4ab06fa2aadb9c1b482fff626ee8cf42cde6e9a999f3981314efe43f7ef8"
+    },
+    {
+      "path": "ho-so/02-YEU-CAU.csv",
+      "bytes": 2814,
+      "sha256": "0e02578cff84edebcbe3f8b93eeecf37a0dfffe5915e74337bcfb8f3b7da27a4"
+    },
+    {
+      "path": "ho-so/03-RTM.csv",
+      "bytes": 17395,
+      "sha256": "8f765378d9963634ce9686fa7b8db6d9781dfa7936cef1d7f121385fcd651fd7"
+    },
+    {
+      "path": "ho-so/04-KICH-BAN-DAI-DIEN.csv",
+      "bytes": 8779,
+      "sha256": "4eed352c5a172d569f1e07ee4fc8105c90ebaea318f76c7655685d25f9acbdcd"
+    },
+    {
+      "path": "ho-so/05-HOP-TRANG.md",
+      "bytes": 3019,
+      "sha256": "dfe8f82b195aab8365275a79687114458dad0fd491365bfac7569706a1b5f0b2"
+    },
+    {
+      "path": "ho-so/06-LAN-CHAY.csv",
+      "bytes": 10512,
+      "sha256": "7a13f19693fc3af46be6964c36fdcbabd0ec1c8f6c76e60a3c28f37263d0dfdd"
+    },
+    {
+      "path": "ho-so/07-LOI.csv",
+      "bytes": 2836,
+      "sha256": "adf1739352c50b59df47d4cbba075ee19313f57564b2e01b738356cbf620f835"
+    },
+    {
+      "path": "ho-so/08-KET-QUA-DAI-DIEN.md",
+      "bytes": 4057,
+      "sha256": "4024d3c6dd2f31496366e2836d254f30a48b653d30f008773023c718e11a38ec"
+    },
+    {
+      "path": "ho-so/09-DANH-MUC-1856-CASE.csv",
+      "bytes": 382858,
+      "sha256": "ffe3ab608f18c39df50558e062d13a9f9ffd72c0c8fd78a46369f45d7be276a1"
+    },
+    {
+      "path": "ho-so/10-KET-QUA-TUNG-CASE.csv",
+      "bytes": 13621,
+      "sha256": "3742ea719c616f4c3a72589ba88182f221c1b98b4a2b125d0b9db509f842cad0"
+    },
+    {
+      "path": "ho-so/11-CASE-HE-THONG.csv",
+      "bytes": 323,
+      "sha256": "01a18f1812454adeb2c157424401d9dbc838073bc91439e110991e9e422e3e42"
+    },
+    {
+      "path": "ho-so/12-CHAY-LAI-BASELINE.md",
+      "bytes": 4674,
+      "sha256": "5ec177f2bfca630c9d03931adea3b4e76d786487c9048f84347274b24ff16077"
+    },
+    {
+      "path": "ho-so/13-E2E-POLLING.md",
+      "bytes": 4608,
+      "sha256": "60c50e295ba216fe5cd3ab5ba2b5145195aa914e7882acc82f8bf7b22a3bd029"
+    },
+    {
+      "path": "ho-so/14-PHAN-TICH-FAIL.md",
+      "bytes": 4963,
+      "sha256": "97a177a06852331230600db98ed97161472cd9419e3045391630bfc6c8f4e184"
+    },
+    {
+      "path": "ho-so/15-BAO-CAO-TONG-HOP.md",
+      "bytes": 8908,
+      "sha256": "ca132c5282a19bc6fd7a48361e2a672ea7e6b342065348950da501c69234836f"
+    },
+    {
+      "path": "ho-so/16-KET-QUA-1856-CASE.csv",
+      "bytes": 335997,
+      "sha256": "f08bb8343194f9e1e95359ad29b3e92994cbeea6fda19f35c008157a458c65a7"
+    },
+    {
+      "path": "ho-so/17-LUU-TRU-VA-SU-DUNG-HO-SO.md",
+      "bytes": 6941,
+      "sha256": "88ca3240468a51d57788b737a504c4c45de7364405a2daa59908aead788c65d6"
+    },
+    {
+      "path": "ho-so/18-PHIEU-CASE-FAIL.md",
+      "bytes": 7145,
+      "sha256": "d4b01b5b20371bcb31af32fa0dee9cbd9fcc031554cabcae231f404eb7369d9e"
+    },
+    {
+      "path": "ho-so/19-CASE-FAIL.csv",
+      "bytes": 2430,
+      "sha256": "c18803f54b6d2b76281bfdd68a39c206b587fd6b7567e428d320823ec2881ec2"
+    },
+    {
+      "path": "ho-so/bang-chung/postgres-environment/server-proof.json",
+      "bytes": 159,
+      "sha256": "b80aeb823e5dc390fff662b9e26e7b0b1049741c11b0b3261ba7c9e849ec6781"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151429.599007Z/agent-sync.log",
+      "bytes": 1073,
+      "sha256": "807bb7a530a238626e184ccbd0cf936751c62ab43d40d9704fa65add6518909b"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151429.599007Z/api-sync.log",
+      "bytes": 1063,
+      "sha256": "218350a69a72ac722647453eb1b12b260f1c570a04816e13849328e22abd9e3e"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151429.599007Z/launcher-sync.log",
+      "bytes": 1091,
+      "sha256": "db32559bfb7af9160ac2f177b00e72ba94c16fd6758f0325fc34a055dcdf4909"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151429.599007Z/run.json",
+      "bytes": 1450,
+      "sha256": "9d15a521b6f3b0bb430babd9924617656e2b21b72964bbfb4d2a35e89e4b1423"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151429.599007Z/summary.json",
+      "bytes": 1067,
+      "sha256": "0f58d81c233995b4e0d08a9fff996b3c3aa97f938fa922b7776c9fcbc0ab1fe4"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/agent-console.log",
+      "bytes": 1478,
+      "sha256": "7c790c4e82e0d3f2fe8bb760d0641e22ac0d1036772efd9cfaad7f743b96f8a3"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/agent-coverage-html.log",
+      "bytes": 135,
+      "sha256": "c495b350044194056ad2b72f3a7f5e7dafcec5cdec9b23eb36df23f64dd73067"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/agent-coverage-install.log",
+      "bytes": 128,
+      "sha256": "c372f6eb6b39e02db961c6d6f21c53fbc75e06810121e7463855e7b2c046d6e5"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/agent-coverage-json.log",
+      "bytes": 129,
+      "sha256": "2fe9b760b9c6a0f2fbd1f3c2aac8cbb0fe565632d2bedee715c483eea8ed1dfb"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/agent-coverage-xml.log",
+      "bytes": 127,
+      "sha256": "44f1335c8d62d92b5632fb658ca9917c270830b678bae90992dfc893f0d1bfaf"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/agent-coverage.json",
+      "bytes": 339789,
+      "sha256": "c257ec9b4a9d90de19252de81a050e5acafb61209a697f850e1dd615dcff82bd"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/agent-coverage.xml",
+      "bytes": 147771,
+      "sha256": "6e566c11926ce7eb6e10f2842c251f5441402b03530f11dc60f65ca7948a342b"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/agent-junit.xml",
+      "bytes": 64817,
+      "sha256": "55e4dee960e34cdc16a4a13c7f128b08a074be0d525142b96a062a67d01a0cf4"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/agent-sync.log",
+      "bytes": 888,
+      "sha256": "427ca78078e6414d87ccb5920ea4e4f7b27810c11bb9131e490e6055c4ac5467"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/api-console.log",
+      "bytes": 6262,
+      "sha256": "6fcff20b31964e61c98f07f9f83a785247d7d53a31d8adf401c2c7a8935e8f32"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/api-coverage-html.log",
+      "bytes": 133,
+      "sha256": "ad56a72b5b5d905b4cd7d70eab96102981d53e560d834ca6a9da500123bb8071"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/api-coverage-install.log",
+      "bytes": 155,
+      "sha256": "1bc250e056e7c504de0a3b16658e65eff452649eccfac944da586ae989132be2"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/api-coverage-json.log",
+      "bytes": 127,
+      "sha256": "5df4a6d1e7375cb98d3d07ff2777c2a0711a798f0d8622c98e665127266de851"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/api-coverage-xml.log",
+      "bytes": 125,
+      "sha256": "122c1f2d742069fd15dfe9b6862f0a5bd71f721ab1d59797188894f837ca3c59"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/api-coverage.json",
+      "bytes": 450821,
+      "sha256": "e3edc9c349d9eed980d3bf0ebc379c04dc45954eb535c2dd4150fd3434e951a6"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/api-coverage.xml",
+      "bytes": 199502,
+      "sha256": "a8070cac5e737b47cdd424cb0dc194be2a9282be614540253422b936dbbc862f"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/api-junit.xml",
+      "bytes": 193526,
+      "sha256": "2496f03cb59b293fbe8e7c9586aae7ffe732ffceaf066382f9e0c304ae9319b0"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/api-sync.log",
+      "bytes": 1158,
+      "sha256": "ab6ff152ad7b432474922d45d530c0547396862328409d12def2736c9423d65c"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/launcher-console.log",
+      "bytes": 806,
+      "sha256": "283dc99efb8bb0cc95708a1d9655fd49ff0088442cae74e88c9ac63d1a6c1cfc"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/launcher-coverage-html.log",
+      "bytes": 138,
+      "sha256": "78afe4dea32a94e5db457bc4ea5a1f0ec941d9345fec72ed22f4a9144702611c"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/launcher-coverage-install.log",
+      "bytes": 132,
+      "sha256": "bdc61b8597d217f7a7e0ccfbf3d6d1f3b83b59ae0efe73d849fbefe5b501cb30"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/launcher-coverage-json.log",
+      "bytes": 132,
+      "sha256": "75c5afaacfe26960762fbfa468e3b103239bc8da996664441f67b0ec0225db3d"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/launcher-coverage-xml.log",
+      "bytes": 130,
+      "sha256": "59686e887077300e911e69435237926188bed474c78ac50848cf68ee78c6fa4c"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/launcher-coverage.json",
+      "bytes": 163303,
+      "sha256": "77c8bf19405eb59d0f12052d0a49ff45d3c8f0f2861bf23f13230995d98d679d"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/launcher-coverage.xml",
+      "bytes": 85893,
+      "sha256": "b5c6ac1b01b4ac152993295584806312c08f17e78017aafedc7da37b89514cc1"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/launcher-junit.xml",
+      "bytes": 35053,
+      "sha256": "df6c05687bd700d64b7f84b30fd1e39dd421d127f2e6ff077ff71c718ba809d8"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/launcher-sync.log",
+      "bytes": 557,
+      "sha256": "518a2263dce441b44e18b8fc9c34e1a3a553716b4c40eea359d49a64fb96dabe"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/run.json",
+      "bytes": 5453,
+      "sha256": "1082b9368d4504814a30622d5bc8437396f9613ae9235b90d6c4fc6b7155ceb6"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-BASELINE-20261214T151812.103566Z/summary.json",
+      "bytes": 438837,
+      "sha256": "f9e2cab8cf0000e5534a3a4e86a05acc6c7bc5a46f9a8135208c68cfa199d71f"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152813Z/api-server.log",
+      "bytes": 410,
+      "sha256": "9fcf14a59f5e1b12283991b69a67e02538dfb7757b408c6b835be4a6178169ba"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152813Z/artifact-hashes.json",
+      "bytes": 488,
+      "sha256": "2fe9022c6e7032c8f230f5d1365280de217296cefeb605a5adad8ddea421e8c4"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152813Z/migration.log",
+      "bytes": 1261,
+      "sha256": "1f03cea56ddd8e839d7b08721b35434df1cb2674e482448d2683b9fcea5f3d39"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152813Z/online.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152813Z/run.json",
+      "bytes": 586,
+      "sha256": "19f000edb3d470a0b8df2ca4a2875a0721c573723d06c003654ae72cb76f25bd"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152913Z/api-server.log",
+      "bytes": 1341,
+      "sha256": "6a49c6b0ac57928f2c09c236cb403ef952916f1af19790e01fc68d779c722302"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152913Z/artifact-hashes.json",
+      "bytes": 858,
+      "sha256": "4391e0f83c9936cf581d2da687031d8c20da4cc477d2666fd19a9e5fb10e4fed"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152913Z/local-verify.log",
+      "bytes": 75,
+      "sha256": "ce4a311f6d89b8318a0fd73f3a5de547275f270b524f79aa4664d871f2bff4fe"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152913Z/migration.log",
+      "bytes": 1261,
+      "sha256": "1f03cea56ddd8e839d7b08721b35434df1cb2674e482448d2683b9fcea5f3d39"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152913Z/offline.log",
+      "bytes": 141,
+      "sha256": "1387d863ad693e36c0125941324dc0cae0138ab911d8f54d285422e1095edad7"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152913Z/online.log",
+      "bytes": 142,
+      "sha256": "7a6f548de79d56eb6a14f24c0e5653d889d005ebef665bcf06c746c7d9ace27b"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152913Z/recovered.log",
+      "bytes": 142,
+      "sha256": "c9f6e3200e5af1cce7e1d8cf6f2ce837b20d8fff57cda741bd167974106ce7f9"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-E2E-20261214T152913Z/run.json",
+      "bytes": 4763,
+      "sha256": "80454a41459f94f17e0b9840dd65665e2f1d1c380c85c04aac6caf94c0f2bf81"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/api-console.log",
+      "bytes": 44226,
+      "sha256": "f0e88d4712df3fd448046a5fd8f5f0228045991d92313b3d43d68d2cc3d9befb"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/api-coverage-html.log",
+      "bytes": 127,
+      "sha256": "9a51cd858a688b4d2970138658788829475cd96c16b6c6d8bd796d1e627b23ba"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/api-coverage-install.log",
+      "bytes": 126,
+      "sha256": "6a55c79c7f62da35b6e9027a1d00eaa337a89ef55abd3d36b4a8ccfbc747ca89"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/api-coverage-json.log",
+      "bytes": 121,
+      "sha256": "616b333c7309afbaea08ffaceb071bffcc61b52b19f6933c59402becf12cc4b0"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/api-coverage-xml.log",
+      "bytes": 119,
+      "sha256": "cfc79c0611d9116176cd182ceb03ffd69afbe50ae425a7f6f7a0e31a032480f1"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/api-coverage.json",
+      "bytes": 448318,
+      "sha256": "2ed5f8adb6b049e2bbe8d215fe4eb12da59c4ab6ba0c2d1984f388863a6077d6"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/api-coverage.xml",
+      "bytes": 205565,
+      "sha256": "b575aa3fbc6d8ccbf24632d53f0baae114b9b878820e493ed4175ee6e48cb7d8"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/api-junit.xml",
+      "bytes": 150465,
+      "sha256": "f51a674b9e3e6709a2bdb0f4116bd17a6416e30bd24d0fcb22b27536d0b5028b"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/api-sync.log",
+      "bytes": 50,
+      "sha256": "bec26668ce68c8ef7a9fb40370c236a8c71d4a62019079485c1868fa6572831f"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/run.json",
+      "bytes": 2570,
+      "sha256": "e2ef90ff0f544d102ec74fbcd27c2b332e4275482bc8234270a81f4026cf2804"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152339.182499Z/summary.json",
+      "bytes": 163521,
+      "sha256": "b3fde530cb4c19a7138b64073829199ae98ed968052a6bb0e350ad81ec6e5fa9"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/api-console.log",
+      "bytes": 35726,
+      "sha256": "887570a17e9eddd707aaf2f589d39018490a02fdb205756b63cf3a67ebe341eb"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/api-coverage-html.log",
+      "bytes": 127,
+      "sha256": "fdfedbea82ccedea2bb898c59843263af23143b3336763e543aac9fdded8883f"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/api-coverage-install.log",
+      "bytes": 126,
+      "sha256": "b01fb134a313b08179f08e2fb2c7fcdecaa5f45472a176013d668ebce4ee0cc3"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/api-coverage-json.log",
+      "bytes": 121,
+      "sha256": "f7097e147db805ae9632873461a07fe362d0f88a23cb94dcf95d897efc156a90"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/api-coverage-xml.log",
+      "bytes": 119,
+      "sha256": "faa14f75982aa6641b3659b411e91e9e5c209b4e1228b43500b52ab1eb609161"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/api-coverage.json",
+      "bytes": 450741,
+      "sha256": "21ca85894b947f492fa8c0c0453c36223541f4e6aa7bb8ebca46d743453af635"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/api-coverage.xml",
+      "bytes": 199195,
+      "sha256": "0062735899a3153766637f223b363cf1decafa1a008b197c748fc526e19ddcae"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/api-junit.xml",
+      "bytes": 204813,
+      "sha256": "7c8570b759ea155f921026128a3cb7d66b4c3f67c1a16b0f1d71004c061ab840"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/api-sync.log",
+      "bytes": 50,
+      "sha256": "ceff144de81832438f07387ffc5fd9f2020355964db4f0014fae9941a6e01cdb"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/postgres-migration.log",
+      "bytes": 315,
+      "sha256": "47b255c4bf44e204e8d1d482868eca9317ac351879739fc6dbc7e3cbdb32490b"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/run.json",
+      "bytes": 2551,
+      "sha256": "46e97d7f8187e5c923656381a06c5486e3a618f33a364da5d18d486232fd7a12"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-PG-20261214T152624.151811Z/summary.json",
+      "bytes": 267226,
+      "sha256": "a20c89a5e6d244cf4f66c5db312cb14fbc80184d4cb898920d9c97c77bc9513d"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/agent-console.log",
+      "bytes": 785,
+      "sha256": "2ce7fcfbb579084b1365271a2af74c2e97a38d93edf509d7a2d26ccd7777946d"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/agent-junit.xml",
+      "bytes": 741,
+      "sha256": "df5a770e0c2b46afef53dbc809ac886688d02dc5e43825e3c575a7934579c1f4"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/api-console.log",
+      "bytes": 7170,
+      "sha256": "483816369e8c44e8e2d82444afd79886ca514073633eeefb794a2262d2820011"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/api-junit.xml",
+      "bytes": 6872,
+      "sha256": "7fe18e88b5b6b3b6860e6e163827da6c6a99c20996941bf239ff91fb640b5c66"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/launcher-console.log",
+      "bytes": 3440,
+      "sha256": "59c389f5e2e6c10c2a109cc69ac8f10e54b2e07afff37980fb2f8f6a1c6b32dd"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/launcher-junit.xml",
+      "bytes": 1385,
+      "sha256": "f95570dd7b41263c8a9b1267cca98677c9f83c9f3adb09ca76cbfbd322e7c765"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/run.json",
+      "bytes": 3447,
+      "sha256": "d60d9e8d3db3450efbf28196cc19c0851fac3c1f898845c817d9439e2c15786c"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REPRO-20261215T055747.668982Z/api-console.log",
+      "bytes": 22439,
+      "sha256": "746d590e6cf431f8d9c2ea6fc8139718e64dd88ddad7864d7ecea72df3c730b6"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REPRO-20261215T055747.668982Z/api-junit.xml",
+      "bytes": 20105,
+      "sha256": "07c4b7ed6b85cdefb5ce6a9e3ce1f75d6087f310faf6969693ce9121fa1ce86c"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REPRO-20261215T055747.668982Z/artifact-hashes.json",
+      "bytes": 369,
+      "sha256": "ebd916b13bdb240d41830ce3b3d6ed46c52e0e4d56ae163c9319ea91964d5c84"
+    },
+    {
+      "path": "ho-so/bang-chung/RUN-REPRO-20261215T055747.668982Z/run.json",
+      "bytes": 1085,
+      "sha256": "e1f1e397cb0b435fe27a81e2a8992c6b5546b103d7f8b3b6ed3ba63b871c3e6c"
+    },
+    {
+      "path": "ho-so/ket-qua-dai-dien.json",
+      "bytes": 1798,
+      "sha256": "0476c486a8db61567dadb7c0cb71317c572a3c19ddc7e8b224cf57a34fcb7a4c"
+    },
+    {
+      "path": "ho-so/latest-full-summary.json",
+      "bytes": 632,
+      "sha256": "ae338fa02e5fa62d662e8d132994b6ab8e3c4aa6a6f3426458250bb7b650dca0"
+    },
+    {
+      "path": "ho-so/native-preflight-2026-12-14.json",
+      "bytes": 542,
+      "sha256": "d0f22e209194590d70022d06650e698402c25855b7dab158279aafe1b6ed177c"
+    },
+    {
+      "path": "ho-so/README.md",
+      "bytes": 4484,
+      "sha256": "faffdbea23580ef5e249cf74bba225deff53ea6954dceeb5765e935fcad3a16b"
+    }
+  ]
+}

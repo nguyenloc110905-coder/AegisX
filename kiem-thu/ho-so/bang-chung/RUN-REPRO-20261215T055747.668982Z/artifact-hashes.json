@@ -1,0 +1,14 @@
+[
+  {
+    "file": "api-console.log",
+    "sha256": "746d590e6cf431f8d9c2ea6fc8139718e64dd88ddad7864d7ecea72df3c730b6"
+  },
+  {
+    "file": "api-junit.xml",
+    "sha256": "07c4b7ed6b85cdefb5ce6a9e3ce1f75d6087f310faf6969693ce9121fa1ce86c"
+  },
+  {
+    "file": "run.json",
+    "sha256": "e1f1e397cb0b435fe27a81e2a8992c6b5546b103d7f8b3b6ed3ba63b871c3e6c"
+  }
+]

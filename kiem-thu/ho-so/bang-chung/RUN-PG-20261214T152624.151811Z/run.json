@@ -1,0 +1,77 @@
+{
+  "run_id": "RUN-PG-20261214T152624.151811Z",
+  "utc_start": "20261214T152624.151811Z",
+  "commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "uid": 1000,
+  "user": "aegisx-test",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jul 15 2026, 23:46:41) [GCC 13.3.0]",
+  "source": "/home/aegisx-test/aegisx-baseline/source",
+  "postgres_enabled": true,
+  "native_opt_in": false,
+  "coverage": "line and branch; Python process only",
+  "suites": {
+    "api": {
+      "status": "completed",
+      "sync_command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "sync",
+        "--frozen",
+        "--all-groups",
+        "--project",
+        "apps/api"
+      ],
+      "sync_exit_code": 0,
+      "measurement_tool_command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "pip",
+        "install",
+        "--python",
+        "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+        "-r",
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/requirements-measurement.txt"
+      ],
+      "coverage_version": "Coverage.py, version 7.18.0 with C extension\nFull documentation is at https://coverage.readthedocs.io/en/7.18.0",
+      "migration_command": [
+        "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "alembic",
+        "-c",
+        "/home/aegisx-test/aegisx-baseline/source/apps/api/alembic.ini",
+        "upgrade",
+        "head"
+      ],
+      "migration_exit_code": 0,
+      "command": [
+        "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "coverage",
+        "run",
+        "--branch",
+        "--data-file=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-PG-20261214T152624.151811Z/.coverage-api",
+        "--source=/home/aegisx-test/aegisx-baseline/source/apps/api/src",
+        "-m",
+        "pytest",
+        "apps/api/tests",
+        "-q",
+        "-ra",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-PG-20261214T152624.151811Z/api-junit.xml"
+      ],
+      "cwd": "/home/aegisx-test/aegisx-baseline/source",
+      "exit_code": 1,
+      "junit": {
+        "tests": 1148,
+        "failures": 3,
+        "errors": 0,
+        "skipped": 1,
+        "passed": 1144
+      },
+      "coverage_json_exit": 0,
+      "coverage_xml_exit": 0,
+      "coverage_html_exit": 0
+    }
+  },
+  "utc_end": "2026-12-15T05:56:40.460392+00:00"
+}

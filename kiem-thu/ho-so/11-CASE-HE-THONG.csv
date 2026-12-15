@@ -1,0 +1,2 @@
+﻿test_id,scenario_id,scope,result,run_id,evidence,counting
+SYS-POLLING-01,SCN-13,"Polling/journal/HTTP/PostgreSQL thật, API outage/recovery",PASS,RUN-E2E-20261214T152913Z,kiem-thu/ho-so/bang-chung/RUN-E2E-20261214T152913Z/run.json,"1 system scenario ngoài pytest, không cộng các check/52 Event thành test case"

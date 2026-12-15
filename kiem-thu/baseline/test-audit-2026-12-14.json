@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-14",
+  "timezone": "Asia/Bangkok",
+  "commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "mode": "pytest --collect-only -q; test bodies not executed",
+  "environment": {
+    "distribution": "Ubuntu-24.04 WSL2",
+    "python": "3.12.3",
+    "uv": "0.13.15",
+    "user": "root (collection only)"
+  },
+  "source": "isolated kiem-thu/work/linux-ready/source; frozen lockfiles; Linux LF snapshot",
+  "suites": {
+    "launcher": {
+      "files": 18,
+      "test_definitions": 135,
+      "collected_cases": 256,
+      "collection_exit_code": 0,
+      "by_directory": {
+        "tests": 256
+      },
+      "log": "kiem-thu/work/test-audit/launcher-collect.log"
+    },
+    "api": {
+      "files": 58,
+      "test_definitions": 328,
+      "collected_cases": 1148,
+      "collection_exit_code": 0,
+      "by_directory": {
+        "tests/correlation": 12,
+        "tests/detection": 595,
+        "tests/incident": 47,
+        "tests/integration": 85,
+        "tests/maintenance": 16,
+        "tests/operator": 202,
+        "tests/services": 5,
+        "tests": 186
+      },
+      "log": "kiem-thu/work/test-audit/api-collect.log"
+    },
+    "agent": {
+      "files": 42,
+      "test_definitions": 278,
+      "collected_cases": 452,
+      "collection_exit_code": 0,
+      "by_directory": {
+        "tests/integration": 1,
+        "tests/realtime": 296,
+        "tests": 155
+      },
+      "log": "kiem-thu/work/test-audit/agent-collect.log"
+    }
+  },
+  "other_static_counts": {
+    "rust_test_attributes": 44,
+    "rust_source_files_with_tests": 2,
+    "rust_integration_files_with_tests": 8,
+    "safe_lab_unittest_methods": 9,
+    "script_unittest_methods": 5
+  },
+  "limitations": [
+    "Collected cases are not passed cases.",
+    "Rust and unittest counts are static source counts, not runtime collection.",
+    "Database and native test prerequisites were not enabled.",
+    "No code or branch coverage measurement was performed."
+  ],
+  "total_python_collected_cases": 1856
+}

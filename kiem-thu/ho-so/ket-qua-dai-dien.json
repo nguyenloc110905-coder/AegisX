@@ -1,0 +1,45 @@
+{
+  "run_id": "RUN-REP-20261214T150859.149413Z",
+  "commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "tests": 58,
+  "verdicts": {
+    "PASS": 58,
+    "FAIL": 0,
+    "SKIP": 0,
+    "ERROR": 0
+  },
+  "distinct_scenarios_executed": 10,
+  "rtm_links_with_result": 58,
+  "environment_uid": 0,
+  "scope": "Selected component tests with fake clients/transports and temporary SQLite; not full baseline or native acceptance",
+  "artifacts": [
+    {
+      "path": "kiem-thu/ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/agent-console.log",
+      "sha256": "2ce7fcfbb579084b1365271a2af74c2e97a38d93edf509d7a2d26ccd7777946d"
+    },
+    {
+      "path": "kiem-thu/ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/agent-junit.xml",
+      "sha256": "df5a770e0c2b46afef53dbc809ac886688d02dc5e43825e3c575a7934579c1f4"
+    },
+    {
+      "path": "kiem-thu/ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/api-console.log",
+      "sha256": "483816369e8c44e8e2d82444afd79886ca514073633eeefb794a2262d2820011"
+    },
+    {
+      "path": "kiem-thu/ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/api-junit.xml",
+      "sha256": "7fe18e88b5b6b3b6860e6e163827da6c6a99c20996941bf239ff91fb640b5c66"
+    },
+    {
+      "path": "kiem-thu/ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/launcher-console.log",
+      "sha256": "59c389f5e2e6c10c2a109cc69ac8f10e54b2e07afff37980fb2f8f6a1c6b32dd"
+    },
+    {
+      "path": "kiem-thu/ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/launcher-junit.xml",
+      "sha256": "f95570dd7b41263c8a9b1267cca98677c9f83c9f3adb09ca76cbfbd322e7c765"
+    },
+    {
+      "path": "kiem-thu/ho-so/bang-chung/RUN-REP-20261214T150859.149413Z/run.json",
+      "sha256": "d60d9e8d3db3450efbf28196cc19c0851fac3c1f898845c817d9439e2c15786c"
+    }
+  ]
+}

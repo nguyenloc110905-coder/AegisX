@@ -1,0 +1,4 @@
+Using Python 3.12.3 environment at: apps/api/.venv
+Resolved 1 package in 53ms
+Installed 1 package in 22ms
+ + coverage==7.18.0

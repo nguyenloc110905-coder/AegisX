@@ -1,0 +1,96 @@
+{
+  "run_id": "RUN-REP-20261214T150859.149413Z",
+  "commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "utc_start": "20261214T150859.149413Z",
+  "source": "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/linux-ready/source",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "uid": 0,
+  "scenarios": [
+    "SCN-01",
+    "SCN-02",
+    "SCN-03",
+    "SCN-04",
+    "SCN-05",
+    "SCN-06",
+    "SCN-07",
+    "SCN-08",
+    "SCN-09",
+    "SCN-10"
+  ],
+  "suites": {
+    "api": {
+      "command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/linux-ready/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "apps/api/tests/test_telemetry_api.py::test_ingestion_requires_valid_device_token",
+        "apps/api/tests/test_telemetry_api.py::test_ingestion_is_typed_and_idempotent",
+        "apps/api/tests/detection/test_severity.py",
+        "apps/api/tests/detection/test_command_line.py::test_nearby_benign_command_does_not_match",
+        "-q",
+        "-rA",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-REP-20261214T150859.149413Z/api-junit.xml"
+      ],
+      "cwd": "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/linux-ready/source",
+      "status": "completed",
+      "exit_code": 0,
+      "junit": {
+        "tests": 45,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 45
+      }
+    },
+    "agent": {
+      "command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/linux-ready/source/apps/agent/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "apps/agent/tests/test_runner.py::test_collect_once_retains_offline_events_and_flushes_later",
+        "apps/agent/tests/test_runner.py::test_collect_once_does_not_send_when_local_append_fails",
+        "apps/agent/tests/test_local_store.py::test_acknowledge_rolls_back_complete_transition_on_sqlite_failure",
+        "apps/agent/tests/test_runner.py::test_collect_once_quarantines_permanently_invalid_event",
+        "-q",
+        "-rA",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-REP-20261214T150859.149413Z/agent-junit.xml"
+      ],
+      "cwd": "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/linux-ready/source",
+      "status": "completed",
+      "exit_code": 0,
+      "junit": {
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 4
+      }
+    },
+    "launcher": {
+      "command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/linux-ready/source/tools/launcher/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "tools/launcher/tests/test_operator.py::test_reads_stream_directly_without_runtime_or_lock",
+        "tools/launcher/tests/test_realtime.py::test_enable_has_no_default_and_polling_or_cancel_do_not_mutate",
+        "-q",
+        "-rA",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-REP-20261214T150859.149413Z/launcher-junit.xml"
+      ],
+      "cwd": "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/linux-ready/source",
+      "status": "completed",
+      "exit_code": 0,
+      "junit": {
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 9
+      }
+    }
+  },
+  "scope": "Selected component tests with fake clients/transports and temporary SQLite; not full baseline or native acceptance"
+}

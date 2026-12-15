@@ -1,0 +1,4 @@
+Using Python 3.12.3 environment at: tools/launcher/.venv
+Resolved 1 package in 41ms
+Installed 1 package in 19ms
+ + coverage==7.18.0

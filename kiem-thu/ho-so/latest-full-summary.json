@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-15",
+  "basis": "Latest full API run with PostgreSQL plus agent/launcher baseline; per-case snapshot, not one joint run",
+  "commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "total": 1856,
+  "verdicts": {
+    "PASS": 1845,
+    "FAIL": 3,
+    "SKIP": 8,
+    "ERROR": 0
+  },
+  "isolated_reproduction": {
+    "tests": 3,
+    "passed": 1,
+    "failed": 2
+  },
+  "system_scenario": {
+    "id": "SYS-POLLING-01",
+    "status": "PASS",
+    "run_id": "RUN-E2E-20261214T152913Z"
+  },
+  "cleanup": {
+    "test_api_stopped": true,
+    "postgres_test_container": "exited; data retained"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "run_id": "RUN-INDEPENDENT-20261215T062807.368647Z",
+  "utc_start": "2026-12-15T06:28:07.765314+00:00",
+  "status": "completed",
+  "uid": 1000,
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "source": "/home/aegisx-test/aegisx-baseline/source",
+  "scope": "Independent tests only; ASGI + private SQLite; no PostgreSQL/native/eBPF",
+  "coverage_enabled": false,
+  "suites": {
+    "api": {
+      "command": [
+        "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "-c",
+        "/home/aegisx-test/aegisx-baseline/independent-runs/RUN-INDEPENDENT-20261215T062807.368647Z/tests/pytest.ini",
+        "/home/aegisx-test/aegisx-baseline/independent-runs/RUN-INDEPENDENT-20261215T062807.368647Z/tests/api",
+        "-vv",
+        "--tb=short",
+        "--basetemp=/home/aegisx-test/aegisx-baseline/independent-runs/RUN-INDEPENDENT-20261215T062807.368647Z/api-tmp",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml"
+      ],
+      "exit_code": 1,
+      "python": "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python"
+    },
+    "agent": {
+      "command": [
+        "/home/aegisx-test/aegisx-baseline/source/apps/agent/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "-c",
+        "/home/aegisx-test/aegisx-baseline/independent-runs/RUN-INDEPENDENT-20261215T062807.368647Z/tests/pytest.ini",
+        "/home/aegisx-test/aegisx-baseline/independent-runs/RUN-INDEPENDENT-20261215T062807.368647Z/tests/agent",
+        "-vv",
+        "--tb=short",
+        "--basetemp=/home/aegisx-test/aegisx-baseline/independent-runs/RUN-INDEPENDENT-20261215T062807.368647Z/agent-tmp",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-INDEPENDENT-20261215T062807.368647Z/agent-junit.xml"
+      ],
+      "exit_code": 0,
+      "python": "/home/aegisx-test/aegisx-baseline/source/apps/agent/.venv/bin/python"
+    }
+  },
+  "design_sha256": "ccfa24178d7f96c6426a846a2a741cb35a52db605134011246b4996cb3792017",
+  "test_sources": {
+    "test-source/agent/test_journal_risks.py": "99a73ab58d3509136927e4ead6cf421b8b4e079cc9c4ac2dded2fb28fa650a4f",
+    "test-source/api/test_ingestion_risks.py": "afcf835b1739d856bbe186fae5731df8cf3f68ba03c3bbe310c374a2bdc24917",
+    "test-source/pytest.ini": "50c399ef9a9ba39ec33022ca71278346a6b5d1b0d0704a6a15fb122687b6219a"
+  },
+  "utc_end": "2026-12-15T06:28:36.867394+00:00",
+  "verdicts": {
+    "PASS": 17,
+    "FAIL": 2,
+    "SKIP": 0,
+    "ERROR": 0
+  },
+  "original_hashes_verified": true,
+  "snapshot_hashes_verified": true
+}

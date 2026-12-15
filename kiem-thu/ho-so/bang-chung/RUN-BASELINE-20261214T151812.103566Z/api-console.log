@@ -1,0 +1,62 @@
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+........................................................................ [ 43%]
+........................................................................ [ 50%]
+........................................................................ [ 56%]
+.............ssssssssssssssssssss.ssssssssssssssssssss.ss.s.s.......ssss [ 62%]
+sss.s.s....ssssssss........................................ss........s.. [ 68%]
+........................................................................ [ 75%]
+.ssss........ssssssss..ss.s............................................. [ 81%]
+........................................................................ [ 87%]
+........................................................................ [ 94%]
+....................................................................     [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-BASELINE-20261214T151812.103566Z/api-junit.xml -
+=========================== short test summary info ============================
+SKIPPED [1] apps/api/tests/integration/test_postgres_behavior_v2.py:49: requires dedicated PostgreSQL
+SKIPPED [1] apps/api/tests/integration/test_postgres_behavior_v2.py:171: requires dedicated PostgreSQL
+SKIPPED [1] apps/api/tests/integration/test_postgres_check_names.py:42: requires dedicated PostgreSQL
+SKIPPED [3] apps/api/tests/integration/test_postgres_check_names.py:158: requires dedicated PostgreSQL
+SKIPPED [12] apps/api/tests/integration/test_postgres_check_names.py:246: requires dedicated PostgreSQL
+SKIPPED [1] apps/api/tests/integration/test_postgres_check_names.py:319: requires dedicated PostgreSQL
+SKIPPED [1] apps/api/tests/integration/test_postgres_console.py:143: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [2] apps/api/tests/integration/test_postgres_credentials.py:37: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_credentials.py:178: requires the private native VM acceptance report and dedicated PostgreSQL
+SKIPPED [1] apps/api/tests/integration/test_postgres_execution.py:31: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident.py:61: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident.py:247: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:182: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:220: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:288: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:303: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:353: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:391: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:440: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:481: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:521: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:573: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:634: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:692: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:744: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_incident_full.py:786: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_ingestion.py:28: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_ingestion.py:55: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_provenance.py:108: requires dedicated PostgreSQL
+SKIPPED [1] apps/api/tests/integration/test_postgres_provenance.py:165: requires dedicated PostgreSQL
+SKIPPED [7] apps/api/tests/integration/test_postgres_provenance.py:213: requires dedicated PostgreSQL
+SKIPPED [1] apps/api/tests/integration/test_postgres_provenance.py:253: requires dedicated PostgreSQL
+SKIPPED [1] apps/api/tests/integration/test_postgres_provenance.py:283: requires dedicated PostgreSQL
+SKIPPED [4] apps/api/tests/integration/test_postgres_provenance.py:303: requires dedicated PostgreSQL
+SKIPPED [2] apps/api/tests/integration/test_postgres_retention.py:67: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_retention.py:182: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/integration/test_postgres_retention.py:286: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [2] apps/api/tests/operator/test_cli.py:411: AEGISX_TEST_POSTGRES_URL is not configured
+SKIPPED [1] apps/api/tests/operator/test_fd_summary.py:25: requires dedicated PostgreSQL
+SKIPPED [4] apps/api/tests/operator/test_provenance_query.py:115: requires dedicated PostgreSQL
+SKIPPED [8] apps/api/tests/operator/test_provenance_query.py:167: requires dedicated PostgreSQL
+SKIPPED [2] apps/api/tests/operator/test_provenance_query.py:190: requires dedicated PostgreSQL
+SKIPPED [1] apps/api/tests/operator/test_query.py:36: AEGISX_TEST_POSTGRES_URL is not configured
+1069 passed, 79 skipped in 182.62s (0:03:02)

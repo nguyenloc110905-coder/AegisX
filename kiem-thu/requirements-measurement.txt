@@ -1,0 +1,2 @@
+# Measurement tooling only; application dependency files remain unchanged.
+coverage==7.18.0

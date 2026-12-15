@@ -1,0 +1,9 @@
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: apps/agent/.venv
+   Building aegisx-agent @ file:///home/aegisx-test/aegisx-baseline/source/apps/agent
+error: Failed to build `aegisx-agent @ file:///home/aegisx-test/aegisx-baseline/source/apps/agent`
+  cause: Failed to install requirements from `build-system.requires`
+  cause: Failed to install build dependencies
+  cause: Failed to install: trove_classifiers-2026.9.21.13-py3-none-any.whl (trove-classifiers==2026.9.21.13)
+  cause: Failed to copy to `/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-cache/builds-v0/.tmpfwuFsr/lib/python3.12/site-packages/trove_classifiers-2026.9.21.13.dist-info/RECORD`
+  cause: failed to copy file from /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-cache/archive-v0/EYYx-fzh57Hll5i7/trove_classifiers-2026.9.21.13.dist-info/RECORD to /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-cache/builds-v0/.tmpfwuFsr/lib/python3.12/site-packages/trove_classifiers-2026.9.21.13.dist-info/RECORD: Operation not permitted (os error 1)

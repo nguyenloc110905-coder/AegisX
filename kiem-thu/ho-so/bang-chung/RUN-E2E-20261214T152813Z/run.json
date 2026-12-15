@@ -1,0 +1,17 @@
+{
+  "run_id": "RUN-E2E-20261214T152813Z",
+  "commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "uid": 1000,
+  "database": "aegisx_test_e2e_20261214t152813",
+  "api_endpoint": "http://127.0.0.1:56415",
+  "agent_state": "/home/aegisx-test/aegisx-baseline/e2e/RUN-E2E-20261214T152813Z/state",
+  "scope": "Actual Linux polling, SQLite journal, loopback HTTP, PostgreSQL; no eBPF or detection efficacy claim",
+  "cycles": {},
+  "checks": {
+    "http_readiness": true
+  },
+  "status": "FAIL",
+  "error_type": "RuntimeError",
+  "error": "Missing collector result",
+  "api_stopped": true
+}

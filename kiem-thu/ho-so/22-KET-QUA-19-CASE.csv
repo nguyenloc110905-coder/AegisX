@@ -1,0 +1,50 @@
+﻿test_id,suite,req_id,title,expected,first_result,first_run,retest_result,retest_run,finding_id,observations,message,first_junit,retest_junit
+AX-API-001,api,RQ-02,UUID mới xuất hiện hai lần,"HTTP 202; accepted=1, duplicates=1; DB có 1 Event",PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-API-001"", ""persisted_events"": ""1"", ""actual_response"": ""{'accepted': 1, 'duplicates': 1}"", ""expected_response"": ""{'accepted': 1, 'duplicates': 1}""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-002,api,RQ-02,Replay UUID đã lưu hai lần,"HTTP 202; accepted=0, duplicates=2; DB vẫn có 1 Event",FAIL,RUN-INDEPENDENT-20261215T062807.368647Z,FAIL,RUN-INDEPENDENT-20261215T062906.613274Z,QA-007,"{""case_id"": ""AX-API-002"", ""persisted_events"": ""1"", ""actual_response"": ""{'accepted': 0, 'duplicates': 1}"", ""expected_response"": ""{'accepted': 0, 'duplicates': 2}""}","AssertionError: input_count=2; persisted=1; actual={'accepted': 0, 'duplicates': 1}
+assert {'accepted': 0, 'duplicates': 1} == {'accepted': 0, 'duplicates': 2}
+  
+  Common items:
+  {'accepted': 0}
+  Differing items:
+  {'duplicates': 1} != {'duplicates': 2}
+  
+  Full diff:
+    {
+        'accepted': 0,
+  -     'duplicates': 2,
+  ?                   ^
+  +     'duplicates': 1,
+  ?                   ^
+    }",bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-003,api,RQ-02,Batch trộn replay lặp và Event mới,"HTTP 202; accepted=1, duplicates=2; DB có 2 Event",FAIL,RUN-INDEPENDENT-20261215T062807.368647Z,FAIL,RUN-INDEPENDENT-20261215T062906.613274Z,QA-007,"{""case_id"": ""AX-API-003"", ""persisted_events"": ""2"", ""actual_response"": ""{'accepted': 1, 'duplicates': 1}"", ""expected_response"": ""{'accepted': 1, 'duplicates': 2}""}","AssertionError: input_count=3; persisted=2; actual={'accepted': 1, 'duplicates': 1}
+assert {'accepted': 1, 'duplicates': 1} == {'accepted': 1, 'duplicates': 2}
+  
+  Common items:
+  {'accepted': 1}
+  Differing items:
+  {'duplicates': 1} != {'duplicates': 2}
+  
+  Full diff:
+    {
+        'accepted': 1,
+  -     'duplicates': 2,
+  ?                   ^
+  +     'duplicates': 1,
+  ?                   ^
+    }",bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-004,api,RQ-02,Batch trộn replay và Event mới không lặp,"HTTP 202; accepted=1, duplicates=1; DB có 2 Event",PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-API-004"", ""persisted_events"": ""2"", ""actual_response"": ""{'accepted': 1, 'duplicates': 1}"", ""expected_response"": ""{'accepted': 1, 'duplicates': 1}""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-005,api,RQ-01,Thiếu token,HTTP 401; 0 Event lưu,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-API-005"", ""actual_status"": ""401""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-006,api,RQ-01,Token sai,HTTP 401; 0 Event lưu,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-API-006"", ""actual_status"": ""401""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-007,api,RQ-01,Token hợp lệ bị nối hậu tố,HTTP 401; 0 Event lưu,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-API-007"", ""actual_status"": ""401""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-008,api,RQ-14,Batch có 0 phần tử với limit=3,HTTP 422; DB có 0 Event,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-API-008"", ""actual_status"": ""422""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-009,api,RQ-14,Batch có 3 phần tử với limit=3,HTTP 202; DB có 3 Event,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-API-009"", ""actual_status"": ""202""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-010,api,RQ-14,Batch có 4 phần tử với limit=3,HTTP 422; DB có 0 Event,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-API-010"", ""actual_status"": ""422""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-API-011,api,RQ-14,Một phần tử sai làm cả batch bị từ chối,"422 và không lưu phần tử nào; gửi lại Event tốt accepted=1, duplicates=0",PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-API-011"", ""actual_status"": ""422""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/api-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/api-junit.xml
+AX-AG-001,agent,RQ-02;RQ-10,Replay sau mở lại journal ở trạng thái PENDING,Giữ PENDING; không thêm row; payload/hash/sequence giữ nguyên; chỉ PENDING xuất hiện trong peek,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-AG-001""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/agent-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/agent-junit.xml
+AX-AG-002,agent,RQ-02;RQ-10,Replay sau mở lại journal ở trạng thái ACKED,Giữ ACKED; không thêm row; payload/hash/sequence giữ nguyên; chỉ PENDING xuất hiện trong peek,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-AG-002""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/agent-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/agent-junit.xml
+AX-AG-003,agent,RQ-02;RQ-10,Replay sau mở lại journal ở trạng thái QUARANTINED,Giữ QUARANTINED; không thêm row; payload/hash/sequence giữ nguyên; chỉ PENDING xuất hiện trong peek,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-AG-003""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/agent-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/agent-junit.xml
+AX-AG-004,agent,RQ-05,Batch xung đột UUID phải rollback Event mới,LocalStoreIntegrityError; B không tồn tại; A nguyên vẹn; verify hợp lệ,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-AG-004""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/agent-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/agent-junit.xml
+AX-AG-005,agent,RQ-15,Đầy backlog giữ PENDING và QUARANTINED,LocalStoreCapacityError; A/B còn nguyên; C không được lưu; verify hợp lệ,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-AG-005""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/agent-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/agent-junit.xml
+AX-AG-006,agent,RQ-15,Verify phát hiện sửa hash,valid=False; category=payload_hash_mismatch; first_bad_sequence=1,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-AG-006"", ""failure_category"": ""payload_hash_mismatch""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/agent-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/agent-junit.xml
+AX-AG-007,agent,RQ-15,Verify phát hiện sửa size,valid=False; category=payload_size_mismatch; first_bad_sequence=1,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-AG-007"", ""failure_category"": ""payload_size_mismatch""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/agent-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/agent-junit.xml
+AX-AG-008,agent,RQ-15,Verify phát hiện sửa identity,valid=False; category=event_id_mismatch; first_bad_sequence=1,PASS,RUN-INDEPENDENT-20261215T062807.368647Z,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,,"{""case_id"": ""AX-AG-008"", ""failure_category"": ""event_id_mismatch""}",,bang-chung/RUN-INDEPENDENT-20261215T062807.368647Z/agent-junit.xml,bang-chung/RUN-INDEPENDENT-20261215T062906.613274Z/agent-junit.xml

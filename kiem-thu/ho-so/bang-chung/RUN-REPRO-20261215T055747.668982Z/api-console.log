@@ -1,0 +1,427 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.6.0 -- /home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/aegisx-test/aegisx-baseline/source/apps/api
+configfile: pyproject.toml
+plugins: anyio-4.14.2, asyncio-0.26.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 3 items
+
+apps/api/tests/integration/test_postgres_execution.py::test_execution_pack_persists_idempotently_with_console_evidence_on_postgresql FAILED [ 33%]
+apps/api/tests/integration/test_postgres_ingestion.py::test_device_registration_and_event_ingestion_on_postgresql FAILED [ 66%]
+apps/api/tests/operator/test_fd_summary_cli.py::test_fd_summary_real_cli_empty_text_json_bounds_and_sanitized_failure PASSED [100%]
+
+=================================== FAILURES ===================================
+_ test_execution_pack_persists_idempotently_with_console_evidence_on_postgresql _
+
+    @pytest.mark.integration
+    @pytest.mark.asyncio
+    async def test_execution_pack_persists_idempotently_with_console_evidence_on_postgresql() -> None:
+        database_url = os.getenv("AEGISX_TEST_POSTGRES_URL")
+        if database_url is None:
+            pytest.skip("AEGISX_TEST_POSTGRES_URL is not configured")
+        assert database_url.startswith("postgresql+asyncpg://")
+        app = create_app(Settings(_env_file=None, environment="test", database_url=database_url))
+        now = datetime.now(UTC)
+        fixture_device_name = f"Benign execution fixture {uuid4()}"
+        fixtures = [
+            ("/usr/bin/true", 1000, None),
+            ("/tmp/developer-program", 1000, "EXEC_TEMP_PATH"),
+            ("/var/tmp/installer", 0, "EXEC_TEMP_PATH_UID0"),
+            ("/proc/self/fd/3", 1000, "EXEC_FD_PATH"),
+            ("/tmp/" + "'" * 4091, 1000, "EXEC_TEMP_PATH"),
+        ]
+        events = [
+            {
+                "id": str(uuid4()),
+                "schema_version": 1,
+                "timestamp": now.isoformat(),
+                "event_type": "process.exec_observed",
+                "source": "process_ebpf",
+                "severity_hint": "normal",
+                "metadata": {},
+                "data": {
+                    "pid": 4242 + index,
+                    "ppid": 1,
+                    "name": "true",
+                    "executable": path,
+                    "uid": uid,
+                    "executed_at": now.isoformat(),
+                    "boot_id": str(uuid4()),
+                    "process_start_time_ns": 1000,
+                    "kernel_event_time_ns": 2000,
+                },
+            }
+            for index, (path, uid, _) in enumerate(fixtures)
+        ]
+        async with app.router.lifespan_context(app):
+            device_id = None
+            try:
+                async with httpx.AsyncClient(
+                    transport=httpx.ASGITransport(app=app),
+                    base_url="http://test",
+                ) as client:
+                    registered = await client.post(
+                        "/api/v1/devices/register",
+                        json={
+                            "external_id": f"execution-pack-{uuid4()}",
+                            "name": fixture_device_name,
+                            "os": "Linux",
+                            "os_version": "test",
+                            "kernel": "test",
+                            "architecture": "x86_64",
+                        },
+                    )
+                    assert registered.status_code == 201
+                    headers = {"Authorization": f"Bearer {registered.json()['token']}"}
+                    device_id = UUID(registered.json()["device"]["id"])
+                    response = await client.post(
+                        "/api/v1/telemetry/events",
+                        headers=headers,
+                        json={"events": events},
+                    )
+                    assert response.status_code == 202, response.text
+                    assert response.json() == {"accepted": 5, "duplicates": 0}
+                    replay = await client.post(
+                        "/api/v1/telemetry/events",
+                        headers=headers,
+                        json={"events": events},
+                    )
+                    assert replay.json() == {"accepted": 0, "duplicates": 5}
+                async with app.state.session_factory() as session:
+                    persisted = list(
+                        await session.scalars(select(Detection).where(Detection.device_id == device_id))
+                    )
+                    assert len(persisted) == 4
+                    by_event = {str(row.source_event_id): row for row in persisted}
+                    for envelope, (path, _, rule_id) in zip(events, fixtures, strict=True):
+                        event_id = UUID(envelope["id"])
+                        event = await session.get(Event, event_id)
+                        assert event is not None and event.executable == path
+                        if rule_id is None:
+                            assert str(event_id) not in by_event
+                            continue
+                        row = by_event[str(event_id)]
+                        assert row.rule_id == rule_id
+                        assert row.evidence_event_ids == [str(event_id)]
+                        assert len(row.reason) <= 2048
+                        assert "not proof of malware" in row.reason
+                        expected = ("medium", 20) if rule_id == "EXEC_TEMP_PATH_UID0" else ("low", 10)
+>                       assert (row.severity, row.score_contribution) == expected
+E                       AssertionError: assert ('low', 20) == ('medium', 20)
+E                         
+E                         At index 0 diff: 'low' != 'medium'
+E                         
+E                         Full diff:
+E                           (
+E                         -     'medium',
+E                         +     'low',
+E                               20,
+E                           )
+
+apps/api/tests/integration/test_postgres_execution.py:119: AssertionError
+----------------------------- Captured stderr call -----------------------------
+HTTP Request: POST http://test/api/v1/devices/register "HTTP/1.1 201 Created"
+{"strategy_ids": [], "device_id": "5d023c4d-99f5-4a92-b45c-ec7e19d506da", "outcome": "no_candidate", "evidence_committed": true, "candidate_count": 0, "event": "correlation_outcome", "level": "info", "timestamp": "2026-12-15T05:57:55.700555Z"}
+HTTP Request: POST http://test/api/v1/telemetry/events "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://test/api/v1/telemetry/events "HTTP/1.1 202 Accepted"
+__________ test_device_registration_and_event_ingestion_on_postgresql __________
+
+    @pytest.mark.integration
+    @pytest.mark.asyncio
+    async def test_device_registration_and_event_ingestion_on_postgresql() -> None:
+        database_url = os.getenv("AEGISX_TEST_POSTGRES_URL")
+        if database_url is None:
+            pytest.skip("AEGISX_TEST_POSTGRES_URL is not configured")
+        assert database_url.startswith("postgresql+asyncpg://")
+    
+        external_id = f"postgres-integration-{uuid4()}"
+        process_event_id = uuid4()
+        listener_event_id = uuid4()
+        observed_listener_event_id = uuid4()
+        repeated_listener_event_id = uuid4()
+        realtime_exec_event_id = uuid4()
+        coverage_gap_event_id = uuid4()
+        process_boot_id = uuid4()
+        process_timestamp = datetime.now(UTC).replace(microsecond=0)
+        listener_timestamp = process_timestamp + timedelta(seconds=1)
+        app = create_app(Settings(_env_file=None, environment="test", database_url=database_url))
+        async with app.router.lifespan_context(app):
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                registration = await client.post(
+                    "/api/v1/devices/register",
+                    json={
+                        "external_id": external_id,
+                        "name": "PostgreSQL integration device",
+                        "os": "Linux",
+                        "os_version": "test",
+                        "kernel": "test",
+                        "architecture": "x86_64",
+                    },
+                )
+                assert registration.status_code == 201
+                token = registration.json()["token"]
+    
+                process_ingestion = await client.post(
+                    "/api/v1/telemetry/events",
+                    headers={"Authorization": f"Bearer {token}"},
+                    json={
+                        "events": [
+                            {
+                                "id": str(process_event_id),
+                                "schema_version": 1,
+                                "timestamp": process_timestamp.isoformat(),
+                                "event_type": "process.started",
+                                "source": "integration_test",
+                                "severity_hint": "normal",
+                                "data": {
+                                    "pid": 4242,
+                                    "ppid": 1,
+                                    "name": "python",
+                                    "executable": "/usr/bin/python3",
+                                    "user": "student",
+                                    "command_line": ["python3", "demo.py"],
+                                    "started_at": process_timestamp.isoformat(),
+                                },
+                                "metadata": {},
+                            }
+                        ]
+                    },
+                )
+                listener_ingestion = await client.post(
+                    "/api/v1/telemetry/events",
+                    headers={"Authorization": f"Bearer {token}"},
+                    json={
+                        "events": [
+                            {
+                                "id": str(listener_event_id),
+                                "schema_version": 1,
+                                "timestamp": listener_timestamp.isoformat(),
+                                "event_type": "network.listener_opened",
+                                "source": "integration_test",
+                                "severity_hint": "normal",
+                                "data": {
+                                    "pid": 4242,
+                                    "local_ip": "127.0.0.1",
+                                    "local_port": 8080,
+                                    "protocol": "tcp",
+                                    "state": "LISTEN",
+                                },
+                                "metadata": {},
+                            }
+                        ]
+                    },
+                )
+                assert process_ingestion.status_code == 202
+                assert process_ingestion.json() == {"accepted": 1, "duplicates": 0}
+                assert listener_ingestion.status_code == 202
+                assert listener_ingestion.json() == {"accepted": 1, "duplicates": 0}
+    
+                duplicate_listener_ingestion = await client.post(
+                    "/api/v1/telemetry/events",
+                    headers={"Authorization": f"Bearer {token}"},
+                    json={
+                        "events": [
+                            {
+                                "id": str(listener_event_id),
+                                "schema_version": 1,
+                                "timestamp": listener_timestamp.isoformat(),
+                                "event_type": "network.listener_opened",
+                                "source": "integration_test",
+                                "severity_hint": "normal",
+                                "data": {
+                                    "pid": 4242,
+                                    "local_ip": "127.0.0.1",
+                                    "local_port": 8080,
+                                    "protocol": "tcp",
+                                    "state": "LISTEN",
+                                },
+                                "metadata": {},
+                            }
+                        ]
+                    },
+                )
+                assert duplicate_listener_ingestion.status_code == 202
+                assert duplicate_listener_ingestion.json() == {"accepted": 0, "duplicates": 1}
+    
+                observed_listener_ingestion = await client.post(
+                    "/api/v1/telemetry/events",
+                    headers={"Authorization": f"Bearer {token}"},
+                    json={
+                        "events": [
+                            {
+                                "id": str(observed_listener_event_id),
+                                "schema_version": 1,
+                                "timestamp": listener_timestamp.isoformat(),
+                                "event_type": "network.listener_observed",
+                                "source": "integration_test",
+                                "severity_hint": "normal",
+                                "data": {
+                                    "pid": 4242,
+                                    "local_ip": "127.0.0.1",
+                                    "local_port": 9000,
+                                    "protocol": "tcp",
+                                    "state": "LISTEN",
+                                },
+                                "metadata": {},
+                            }
+                        ]
+                    },
+                )
+                assert observed_listener_ingestion.status_code == 202
+                assert observed_listener_ingestion.json() == {"accepted": 1, "duplicates": 0}
+    
+                realtime_ingestion = await client.post(
+                    "/api/v1/telemetry/events",
+                    headers={"Authorization": f"Bearer {token}"},
+                    json={
+                        "events": [
+                            {
+                                "id": str(realtime_exec_event_id),
+                                "schema_version": 1,
+                                "timestamp": listener_timestamp.isoformat(),
+                                "event_type": "process.exec_observed",
+                                "source": "process_ebpf",
+                                "severity_hint": "normal",
+                                "data": {
+                                    "pid": 4242,
+                                    "ppid": 1,
+                                    "name": "python",
+                                    "executable": "/usr/bin/python3",
+                                    "executed_at": listener_timestamp.isoformat(),
+                                    "uid": 1000,
+                                    "boot_id": str(process_boot_id),
+                                    "process_start_time_ns": 9_223_372_036_854_000_000,
+                                    "kernel_event_time_ns": 9_223_372_036_854_000_100,
+                                },
+                                "metadata": {},
+                            },
+                            {
+                                "id": str(coverage_gap_event_id),
+                                "schema_version": 1,
+                                "timestamp": listener_timestamp.isoformat(),
+                                "event_type": "telemetry.coverage_gap",
+                                "source": "coverage_reporter",
+                                "severity_hint": "normal",
+                                "data": {
+                                    "gap_id": str(uuid4()),
+                                    "component": "realtime_process",
+                                    "category": "HELPER_DISCONNECTED",
+                                    "started_at": process_timestamp.isoformat(),
+                                    "ended_at": listener_timestamp.isoformat(),
+                                    "dropped_event_count": None,
+                                    "recovery_mode": "realtime",
+                                    "reason": "helper disconnected",
+                                },
+                                "metadata": {},
+                            },
+                        ]
+                    },
+                )
+                duplicate_realtime_ingestion = await client.post(
+                    "/api/v1/telemetry/events",
+                    headers={"Authorization": f"Bearer {token}"},
+                    json={
+                        "events": [
+                            {
+                                "id": str(realtime_exec_event_id),
+                                "schema_version": 1,
+                                "timestamp": listener_timestamp.isoformat(),
+                                "event_type": "process.exec_observed",
+                                "source": "process_ebpf",
+                                "data": {
+                                    "pid": 4242,
+                                    "ppid": 1,
+                                    "name": "python",
+                                    "executable": "/usr/bin/python3",
+                                    "executed_at": listener_timestamp.isoformat(),
+                                    "uid": 1000,
+                                    "boot_id": str(process_boot_id),
+                                    "process_start_time_ns": 9_223_372_036_854_000_000,
+                                    "kernel_event_time_ns": 9_223_372_036_854_000_100,
+                                },
+                            }
+                        ]
+                    },
+                )
+                assert realtime_ingestion.status_code == 202
+                assert realtime_ingestion.json() == {"accepted": 2, "duplicates": 0}
+                assert duplicate_realtime_ingestion.status_code == 202
+                assert duplicate_realtime_ingestion.json() == {"accepted": 0, "duplicates": 1}
+    
+            async with app.state.session_factory() as session:
+                listener_event = await session.scalar(
+                    select(Event).where(Event.id == listener_event_id)
+                )
+                assert listener_event is not None
+                assert listener_event.local_port == 8080
+                assert listener_event.event_type == "network.listener_opened"
+                observed_listener_event = await session.get(Event, observed_listener_event_id)
+                assert observed_listener_event is not None
+                assert observed_listener_event.event_type == "network.listener_observed"
+                realtime_exec_event = await session.get(Event, realtime_exec_event_id)
+                assert realtime_exec_event is not None
+                assert realtime_exec_event.process_boot_id == process_boot_id
+                assert realtime_exec_event.process_start_time_ns == 9_223_372_036_854_000_000
+                assert realtime_exec_event.kernel_event_time_ns == 9_223_372_036_854_000_100
+                assert await session.get(Event, coverage_gap_event_id) is not None
+                assert (
+                    await session.scalar(
+                        select(func.count())
+                        .select_from(Detection)
+                        .where(Detection.source_event_id == coverage_gap_event_id)
+                    )
+                    == 0
+                )
+                assert (
+                    await session.scalar(
+                        select(func.count())
+                        .select_from(Detection)
+                        .where(Detection.source_event_id == observed_listener_event_id)
+                    )
+                    == 0
+                )
+    
+                detections = (
+                    await session.scalars(
+                        select(Detection).where(
+                            Detection.source_event_id.in_((process_event_id, listener_event_id))
+                        )
+                    )
+                ).all()
+                assert {detection.rule_id for detection in detections} == {"LISTENER_OPENED"}
+                listener_detection = detections[0]
+>               assert listener_detection.severity == "low"
+E               AssertionError: assert 'informational' == 'low'
+E                 
+E                 - low
+E                 + informational
+
+apps/api/tests/integration/test_postgres_ingestion.py:315: AssertionError
+----------------------------- Captured stderr call -----------------------------
+HTTP Request: POST http://test/api/v1/devices/register "HTTP/1.1 201 Created"
+HTTP Request: POST http://test/api/v1/telemetry/events "HTTP/1.1 202 Accepted"
+{"strategy_ids": ["PROCESS_LISTENER_ACTIVITY"], "device_id": "c1dac335-b5c7-4749-960a-8062e1c8662c", "outcome": "candidate_created", "evidence_committed": true, "candidate_count": 1, "event": "correlation_outcome", "level": "info", "timestamp": "2026-12-15T05:57:56.269458Z"}
+HTTP Request: POST http://test/api/v1/telemetry/events "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://test/api/v1/telemetry/events "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://test/api/v1/telemetry/events "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://test/api/v1/telemetry/events "HTTP/1.1 202 Accepted"
+HTTP Request: POST http://test/api/v1/telemetry/events "HTTP/1.1 202 Accepted"
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-REPRO-20261215T055747.668982Z/api-junit.xml -
+=========================== short test summary info ============================
+FAILED apps/api/tests/integration/test_postgres_execution.py::test_execution_pack_persists_idempotently_with_console_evidence_on_postgresql - AssertionError: assert ('low', 20) == ('medium', 20)
+  
+  At index 0 diff: 'low' != 'medium'
+  
+  Full diff:
+    (
+  -     'medium',
+  +     'low',
+        20,
+    )
+FAILED apps/api/tests/integration/test_postgres_ingestion.py::test_device_registration_and_event_ingestion_on_postgresql - AssertionError: assert 'informational' == 'low'
+  
+  - low
+  + informational
+========================= 2 failed, 1 passed in 37.52s =========================

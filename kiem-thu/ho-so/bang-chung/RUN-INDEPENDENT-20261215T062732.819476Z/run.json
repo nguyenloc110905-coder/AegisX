@@ -1,0 +1,11 @@
+{
+  "run_id": "RUN-INDEPENDENT-20261215T062732.819476Z",
+  "status": "setup_failed",
+  "recorded_retrospectively": true,
+  "tests_executed": 0,
+  "junit_available": false,
+  "failure_stage": "Archive test source before launching pytest",
+  "observed_error": "shutil.Error: Operation not permitted while copying file/directory metadata from WSL to /mnt/d with shutil.copytree",
+  "resolution": "Runner now copies contents using mkdir/copyfile, without chmod/copystat",
+  "resolved_in_run": "RUN-INDEPENDENT-20261215T062807.368647Z"
+}

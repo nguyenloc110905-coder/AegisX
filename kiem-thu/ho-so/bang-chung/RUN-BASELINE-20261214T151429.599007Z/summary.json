@@ -1,0 +1,42 @@
+{
+  "run_id": "RUN-BASELINE-20261214T151429.599007Z",
+  "uid": 1000,
+  "commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "postgres_enabled": false,
+  "suites": {
+    "api": {
+      "status": "setup_failed",
+      "exit_code": null,
+      "junit": null
+    },
+    "agent": {
+      "status": "setup_failed",
+      "exit_code": null,
+      "junit": null
+    },
+    "launcher": {
+      "status": "setup_failed",
+      "exit_code": null,
+      "junit": null
+    }
+  },
+  "case_results": [],
+  "artifact_hashes": [
+    {
+      "file": "agent-sync.log",
+      "sha256": "807bb7a530a238626e184ccbd0cf936751c62ab43d40d9704fa65add6518909b"
+    },
+    {
+      "file": "api-sync.log",
+      "sha256": "218350a69a72ac722647453eb1b12b260f1c570a04816e13849328e22abd9e3e"
+    },
+    {
+      "file": "launcher-sync.log",
+      "sha256": "db32559bfb7af9160ac2f177b00e72ba94c16fd6758f0325fc34a055dcdf4909"
+    },
+    {
+      "file": "run.json",
+      "sha256": "9d15a521b6f3b0bb430babd9924617656e2b21b72964bbfb4d2a35e89e4b1423"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+....                                                                     [100%]
+==================================== PASSES ====================================
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-REP-20261214T150859.149413Z/agent-junit.xml -
+=========================== short test summary info ============================
+PASSED apps/agent/tests/test_runner.py::test_collect_once_retains_offline_events_and_flushes_later
+PASSED apps/agent/tests/test_runner.py::test_collect_once_does_not_send_when_local_append_fails
+PASSED apps/agent/tests/test_local_store.py::test_acknowledge_rolls_back_complete_transition_on_sqlite_failure
+PASSED apps/agent/tests/test_runner.py::test_collect_once_quarantines_permanently_invalid_event
+4 passed in 4.03s

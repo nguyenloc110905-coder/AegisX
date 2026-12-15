@@ -1,0 +1,20 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.4.2, pluggy-1.6.0 -- /home/aegisx-test/aegisx-baseline/source/apps/agent/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/aegisx-test/aegisx-baseline/independent-runs/RUN-INDEPENDENT-20261215T062906.613274Z/tests
+configfile: pytest.ini
+plugins: anyio-4.14.2, asyncio-0.26.0
+asyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collecting ... collected 8 items
+
+../independent-runs/RUN-INDEPENDENT-20261215T062906.613274Z/tests/agent/test_journal_risks.py::test_replay_after_reopen_keeps_state[AX-AG-001] PASSED [ 12%]
+../independent-runs/RUN-INDEPENDENT-20261215T062906.613274Z/tests/agent/test_journal_risks.py::test_replay_after_reopen_keeps_state[AX-AG-002] PASSED [ 25%]
+../independent-runs/RUN-INDEPENDENT-20261215T062906.613274Z/tests/agent/test_journal_risks.py::test_replay_after_reopen_keeps_state[AX-AG-003] PASSED [ 37%]
+../independent-runs/RUN-INDEPENDENT-20261215T062906.613274Z/tests/agent/test_journal_risks.py::test_conflicting_batch_rolls_back_new_event[AX-AG-004] PASSED [ 50%]
+../independent-runs/RUN-INDEPENDENT-20261215T062906.613274Z/tests/agent/test_journal_risks.py::test_full_backlog_keeps_pending_and_quarantine[AX-AG-005] PASSED [ 62%]
+../independent-runs/RUN-INDEPENDENT-20261215T062906.613274Z/tests/agent/test_journal_risks.py::test_verify_reports_injected_corruption[AX-AG-006] PASSED [ 75%]
+../independent-runs/RUN-INDEPENDENT-20261215T062906.613274Z/tests/agent/test_journal_risks.py::test_verify_reports_injected_corruption[AX-AG-007] PASSED [ 87%]
+../independent-runs/RUN-INDEPENDENT-20261215T062906.613274Z/tests/agent/test_journal_risks.py::test_verify_reports_injected_corruption[AX-AG-008] PASSED [100%]
+
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-INDEPENDENT-20261215T062906.613274Z/agent-junit.xml -
+============================== 8 passed in 1.12s ===============================

@@ -1,0 +1,50 @@
+﻿test_id,suite,result,run_id,name,message,observations,junit,log
+AX-API-001,api,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_retry_accounting[AX-API-001],,"{""case_id"": ""AX-API-001"", ""persisted_events"": ""1"", ""actual_response"": ""{'accepted': 1, 'duplicates': 1}"", ""expected_response"": ""{'accepted': 1, 'duplicates': 1}""}",api-junit.xml,api-console.log
+AX-API-002,api,FAIL,RUN-INDEPENDENT-20261215T062906.613274Z,test_retry_accounting[AX-API-002],"AssertionError: input_count=2; persisted=1; actual={'accepted': 0, 'duplicates': 1}
+assert {'accepted': 0, 'duplicates': 1} == {'accepted': 0, 'duplicates': 2}
+  
+  Common items:
+  {'accepted': 0}
+  Differing items:
+  {'duplicates': 1} != {'duplicates': 2}
+  
+  Full diff:
+    {
+        'accepted': 0,
+  -     'duplicates': 2,
+  ?                   ^
+  +     'duplicates': 1,
+  ?                   ^
+    }","{""case_id"": ""AX-API-002"", ""persisted_events"": ""1"", ""actual_response"": ""{'accepted': 0, 'duplicates': 1}"", ""expected_response"": ""{'accepted': 0, 'duplicates': 2}""}",api-junit.xml,api-console.log
+AX-API-003,api,FAIL,RUN-INDEPENDENT-20261215T062906.613274Z,test_retry_accounting[AX-API-003],"AssertionError: input_count=3; persisted=2; actual={'accepted': 1, 'duplicates': 1}
+assert {'accepted': 1, 'duplicates': 1} == {'accepted': 1, 'duplicates': 2}
+  
+  Common items:
+  {'accepted': 1}
+  Differing items:
+  {'duplicates': 1} != {'duplicates': 2}
+  
+  Full diff:
+    {
+        'accepted': 1,
+  -     'duplicates': 2,
+  ?                   ^
+  +     'duplicates': 1,
+  ?                   ^
+    }","{""case_id"": ""AX-API-003"", ""persisted_events"": ""2"", ""actual_response"": ""{'accepted': 1, 'duplicates': 1}"", ""expected_response"": ""{'accepted': 1, 'duplicates': 2}""}",api-junit.xml,api-console.log
+AX-API-004,api,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_retry_accounting[AX-API-004],,"{""case_id"": ""AX-API-004"", ""persisted_events"": ""2"", ""actual_response"": ""{'accepted': 1, 'duplicates': 1}"", ""expected_response"": ""{'accepted': 1, 'duplicates': 1}""}",api-junit.xml,api-console.log
+AX-API-005,api,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_rejected_token_writes_nothing[AX-API-005],,"{""case_id"": ""AX-API-005"", ""actual_status"": ""401""}",api-junit.xml,api-console.log
+AX-API-006,api,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_rejected_token_writes_nothing[AX-API-006],,"{""case_id"": ""AX-API-006"", ""actual_status"": ""401""}",api-junit.xml,api-console.log
+AX-API-007,api,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_rejected_token_writes_nothing[AX-API-007],,"{""case_id"": ""AX-API-007"", ""actual_status"": ""401""}",api-junit.xml,api-console.log
+AX-API-008,api,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_batch_boundaries[AX-API-008],,"{""case_id"": ""AX-API-008"", ""actual_status"": ""422""}",api-junit.xml,api-console.log
+AX-API-009,api,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_batch_boundaries[AX-API-009],,"{""case_id"": ""AX-API-009"", ""actual_status"": ""202""}",api-junit.xml,api-console.log
+AX-API-010,api,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_batch_boundaries[AX-API-010],,"{""case_id"": ""AX-API-010"", ""actual_status"": ""422""}",api-junit.xml,api-console.log
+AX-API-011,api,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_invalid_member_rejects_whole_batch[AX-API-011],,"{""case_id"": ""AX-API-011"", ""actual_status"": ""422""}",api-junit.xml,api-console.log
+AX-AG-001,agent,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_replay_after_reopen_keeps_state[AX-AG-001],,"{""case_id"": ""AX-AG-001""}",agent-junit.xml,agent-console.log
+AX-AG-002,agent,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_replay_after_reopen_keeps_state[AX-AG-002],,"{""case_id"": ""AX-AG-002""}",agent-junit.xml,agent-console.log
+AX-AG-003,agent,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_replay_after_reopen_keeps_state[AX-AG-003],,"{""case_id"": ""AX-AG-003""}",agent-junit.xml,agent-console.log
+AX-AG-004,agent,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_conflicting_batch_rolls_back_new_event[AX-AG-004],,"{""case_id"": ""AX-AG-004""}",agent-junit.xml,agent-console.log
+AX-AG-005,agent,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_full_backlog_keeps_pending_and_quarantine[AX-AG-005],,"{""case_id"": ""AX-AG-005""}",agent-junit.xml,agent-console.log
+AX-AG-006,agent,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_verify_reports_injected_corruption[AX-AG-006],,"{""case_id"": ""AX-AG-006"", ""failure_category"": ""payload_hash_mismatch""}",agent-junit.xml,agent-console.log
+AX-AG-007,agent,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_verify_reports_injected_corruption[AX-AG-007],,"{""case_id"": ""AX-AG-007"", ""failure_category"": ""payload_size_mismatch""}",agent-junit.xml,agent-console.log
+AX-AG-008,agent,PASS,RUN-INDEPENDENT-20261215T062906.613274Z,test_verify_reports_injected_corruption[AX-AG-008],,"{""case_id"": ""AX-AG-008"", ""failure_category"": ""event_id_mismatch""}",agent-junit.xml,agent-console.log

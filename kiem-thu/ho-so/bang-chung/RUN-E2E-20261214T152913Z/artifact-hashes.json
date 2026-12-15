@@ -1,0 +1,30 @@
+[
+  {
+    "file": "api-server.log",
+    "sha256": "6a49c6b0ac57928f2c09c236cb403ef952916f1af19790e01fc68d779c722302"
+  },
+  {
+    "file": "local-verify.log",
+    "sha256": "ce4a311f6d89b8318a0fd73f3a5de547275f270b524f79aa4664d871f2bff4fe"
+  },
+  {
+    "file": "migration.log",
+    "sha256": "1f03cea56ddd8e839d7b08721b35434df1cb2674e482448d2683b9fcea5f3d39"
+  },
+  {
+    "file": "offline.log",
+    "sha256": "1387d863ad693e36c0125941324dc0cae0138ab911d8f54d285422e1095edad7"
+  },
+  {
+    "file": "online.log",
+    "sha256": "7a6f548de79d56eb6a14f24c0e5653d889d005ebef665bcf06c746c7d9ace27b"
+  },
+  {
+    "file": "recovered.log",
+    "sha256": "c9f6e3200e5af1cce7e1d8cf6f2ce837b20d8fff57cda741bd167974106ce7f9"
+  },
+  {
+    "file": "run.json",
+    "sha256": "80454a41459f94f17e0b9840dd65665e2f1d1c380c85c04aac6caf94c0f2bf81"
+  }
+]

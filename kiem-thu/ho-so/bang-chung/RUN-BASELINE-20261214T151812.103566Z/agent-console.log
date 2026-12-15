@@ -1,0 +1,15 @@
+........................................................................ [ 15%]
+.......s................................................................ [ 31%]
+.................................................................s...... [ 47%]
+sss..................................................................... [ 63%]
+........................................................................ [ 79%]
+........................................................................ [ 95%]
+....................                                                     [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-BASELINE-20261214T151812.103566Z/agent-junit.xml -
+=========================== short test summary info ============================
+SKIPPED [1] apps/agent/tests/realtime/test_credentials_native.py:24: requires authorized disposable VM
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_fault_native.py:21: requires authorized VM and separately built native fault artifacts
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_native.py:33: requires authorized disposable provenance VM and isolated backend
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_pid_reuse_native.py:21: requires authorized disposable VM with temporarily bounded PID allocator
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_pressure_native.py:20: requires explicit bounded pressure consent in authorized disposable VM
+447 passed, 5 skipped in 23.24s

@@ -1,0 +1,18 @@
+[
+  {
+    "file": "api-server.log",
+    "sha256": "9fcf14a59f5e1b12283991b69a67e02538dfb7757b408c6b835be4a6178169ba"
+  },
+  {
+    "file": "migration.log",
+    "sha256": "1f03cea56ddd8e839d7b08721b35434df1cb2674e482448d2683b9fcea5f3d39"
+  },
+  {
+    "file": "online.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "run.json",
+    "sha256": "19f000edb3d470a0b8df2ca4a2875a0721c573723d06c003654ae72cb76f25bd"
+  }
+]

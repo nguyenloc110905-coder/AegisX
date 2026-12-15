@@ -1,0 +1,50 @@
+.........                                                                [100%]
+==================================== PASSES ====================================
+_______ test_enable_has_no_default_and_polling_or_cancel_do_not_mutate[] _______
+----------------------------- Captured stdout call -----------------------------
+Enhanced realtime observes Linux process fork/exec/exit using eBPF.
+It grants only CAP_BPF and CAP_PERFMON to a small root-owned helper.
+The Python agent remains unprivileged; this does not block or kill processes.
+  1  Enhanced realtime
+  2  Standard polling only (no change)
+  q  Cancel (no change)
+[refused] no selection was made
+______ test_enable_has_no_default_and_polling_or_cancel_do_not_mutate[2] _______
+----------------------------- Captured stdout call -----------------------------
+Enhanced realtime observes Linux process fork/exec/exit using eBPF.
+It grants only CAP_BPF and CAP_PERFMON to a small root-owned helper.
+The Python agent remains unprivileged; this does not block or kill processes.
+  1  Enhanced realtime
+  2  Standard polling only (no change)
+  q  Cancel (no change)
+[ok] no host changes were made; Standard polling remains selected
+______ test_enable_has_no_default_and_polling_or_cancel_do_not_mutate[q] _______
+----------------------------- Captured stdout call -----------------------------
+Enhanced realtime observes Linux process fork/exec/exit using eBPF.
+It grants only CAP_BPF and CAP_PERFMON to a small root-owned helper.
+The Python agent remains unprivileged; this does not block or kill processes.
+  1  Enhanced realtime
+  2  Standard polling only (no change)
+  q  Cancel (no change)
+[ok] no host changes were made; Standard polling remains selected
+____ test_enable_has_no_default_and_polling_or_cancel_do_not_mutate[cancel] ____
+----------------------------- Captured stdout call -----------------------------
+Enhanced realtime observes Linux process fork/exec/exit using eBPF.
+It grants only CAP_BPF and CAP_PERFMON to a small root-owned helper.
+The Python agent remains unprivileged; this does not block or kill processes.
+  1  Enhanced realtime
+  2  Standard polling only (no change)
+  q  Cancel (no change)
+[ok] no host changes were made; Standard polling remains selected
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-REP-20261214T150859.149413Z/launcher-junit.xml -
+=========================== short test summary info ============================
+PASSED tools/launcher/tests/test_operator.py::test_reads_stream_directly_without_runtime_or_lock[args0]
+PASSED tools/launcher/tests/test_operator.py::test_reads_stream_directly_without_runtime_or_lock[args1]
+PASSED tools/launcher/tests/test_operator.py::test_reads_stream_directly_without_runtime_or_lock[args2]
+PASSED tools/launcher/tests/test_operator.py::test_reads_stream_directly_without_runtime_or_lock[args3]
+PASSED tools/launcher/tests/test_operator.py::test_reads_stream_directly_without_runtime_or_lock[args4]
+PASSED tools/launcher/tests/test_realtime.py::test_enable_has_no_default_and_polling_or_cancel_do_not_mutate[]
+PASSED tools/launcher/tests/test_realtime.py::test_enable_has_no_default_and_polling_or_cancel_do_not_mutate[2]
+PASSED tools/launcher/tests/test_realtime.py::test_enable_has_no_default_and_polling_or_cancel_do_not_mutate[q]
+PASSED tools/launcher/tests/test_realtime.py::test_enable_has_no_default_and_polling_or_cancel_do_not_mutate[cancel]
+9 passed in 0.81s

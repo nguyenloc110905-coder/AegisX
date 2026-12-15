@@ -1,0 +1,52 @@
+{
+  "run_id": "RUN-BASELINE-20261214T151429.599007Z",
+  "utc_start": "20261214T151429.599007Z",
+  "commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "uid": 1000,
+  "user": "aegisx-test",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Jul 15 2026, 23:46:41) [GCC 13.3.0]",
+  "source": "/home/aegisx-test/aegisx-baseline/source",
+  "postgres_enabled": false,
+  "native_opt_in": false,
+  "coverage": "line and branch; Python process only",
+  "suites": {
+    "api": {
+      "status": "setup_failed",
+      "sync_command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "sync",
+        "--frozen",
+        "--all-groups",
+        "--project",
+        "apps/api"
+      ],
+      "sync_exit_code": 2
+    },
+    "agent": {
+      "status": "setup_failed",
+      "sync_command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "sync",
+        "--frozen",
+        "--all-groups",
+        "--project",
+        "apps/agent"
+      ],
+      "sync_exit_code": 2
+    },
+    "launcher": {
+      "status": "setup_failed",
+      "sync_command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "sync",
+        "--frozen",
+        "--all-groups",
+        "--project",
+        "tools/launcher"
+      ],
+      "sync_exit_code": 2
+    }
+  },
+  "utc_end": "2026-12-14T15:14:47.505964+00:00"
+}

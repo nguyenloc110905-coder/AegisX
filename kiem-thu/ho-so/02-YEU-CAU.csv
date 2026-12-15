@@ -1,0 +1,16 @@
+﻿req_id,requirement,priority,source,basis
+RQ-01,Chỉ chấp nhận ingestion với token thiết bị hợp lệ,P0,apps/api/tests/test_telemetry_api.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-02,Gửi lại cùng Event không sinh bản ghi trùng,P0,apps/api/tests/test_telemetry_api.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-03,Mất mạng giữ Event và gửi lại sau phục hồi,P0,apps/agent/tests/test_runner.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-04,Không gửi Event khi lưu journal thất bại,P0,apps/agent/tests/test_runner.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-05,Rollback khi cập nhật journal thất bại,P0,apps/agent/tests/test_local_store.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-06,Điểm severity đúng miền và đúng ngưỡng,P1,apps/api/tests/detection/test_severity.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-07,Lệnh CLI đọc không tự khởi động runtime hoặc lock,P0,tools/launcher/tests/test_operator.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-08,Không tự bật realtime khi chưa có lựa chọn rõ ràng,P0,tools/launcher/tests/test_realtime.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-09,Biến thể lành tính không khớp rule hành vi tương ứng,P1,apps/api/tests/detection/test_command_line.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-10,Sự kiện bị từ chối vĩnh viễn được giữ ở quarantine,P0,apps/agent/tests/test_runner.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-11,Luồng HTTP/PostgreSQL lưu incident và chống replay trùng,P0,apps/api/tests/integration/test_postgres_behavior_v2.py,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-12,Native capture và hiệu năng có bằng chứng độc lập,P1,README.md; docs/validation.md; docs/validation/2026-11-22-kernel-argv-capture.md,Suy ra từ tài liệu/code hiện tại; chưa có đặc tả bên ngoài được duyệt
+RQ-13,"CLI fd-summary trả text/JSON đúng, bounded và lỗi được làm sạch trong timeout kiểm thử",P1,docs/aegisx-cli-manual.md; apps/api/tests/operator/test_fd_summary_cli.py,Suy ra từ tài liệu/code và assertion gốc; chưa có đặc tả bên ngoài được duyệt
+RQ-14,Batch ingestion đúng giới hạn cấu hình và không ghi dở request không hợp lệ,P0,docs/api.md; apps/api/src/aegisx_api/schemas/event.py,"Suy ra từ typed batch và validation; tính nguyên khối được chốt trong thiết kế test độc lập, chưa có đặc tả ngoài được duyệt"
+RQ-15,Journal bảo toàn dữ liệu khi đầy và verify phát hiện sai identity/size/checksum,P0,docs/agent.md; docs/aegisx-cli-manual.md,Hợp đồng local-first và local-verify; category cụ thể theo giao diện hiện tại
