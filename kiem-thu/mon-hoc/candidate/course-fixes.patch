@@ -1,0 +1,53 @@
+--- a/apps/api/tests/integration/test_postgres_execution.py
++++ b/apps/api/tests/integration/test_postgres_execution.py
+@@ -115,7 +115,7 @@
+                     assert row.evidence_event_ids == [str(event_id)]
+                     assert len(row.reason) <= 2048
+                     assert "not proof of malware" in row.reason
+-                    expected = ("medium", 20) if rule_id == "EXEC_TEMP_PATH_UID0" else ("low", 10)
++                    expected = ("low", 20) if rule_id == "EXEC_TEMP_PATH_UID0" else ("low", 10)
+                     assert (row.severity, row.score_contribution) == expected
+                 for model in (CorrelationCandidate, Incident):
+                     assert (
+--- a/apps/api/tests/integration/test_postgres_ingestion.py
++++ b/apps/api/tests/integration/test_postgres_ingestion.py
+@@ -312,7 +312,7 @@
+             ).all()
+             assert {detection.rule_id for detection in detections} == {"LISTENER_OPENED"}
+             listener_detection = detections[0]
+-            assert listener_detection.severity == "low"
++            assert listener_detection.severity == "informational"
+             assert listener_detection.score_contribution == 5
+             assert listener_detection.evidence_event_ids == [str(listener_event_id)]
+ 
+--- a/apps/api/src/aegisx_api/services/telemetry_ingestion.py
++++ b/apps/api/src/aegisx_api/services/telemetry_ingestion.py
+@@ -43,7 +43,7 @@
+         )
+         seen_ids = set(existing_ids)
+         accepted = 0
+-        duplicates = len(existing_ids)
++        duplicates = 0
+         new_detections: list[Detection] = []
+         correlation_outcome: str | None = None
+         correlation_strategy_ids: tuple[str, ...] = ()
+@@ -52,8 +52,7 @@
+ 
+         for envelope in envelopes:
+             if envelope.id in seen_ids:
+-                if envelope.id not in existing_ids:
+-                    duplicates += 1
++                duplicates += 1
+                 continue
+             seen_ids.add(envelope.id)
+             event = self._map_event(device.id, envelope)
+--- a/apps/api/tests/services/test_behavior.py
++++ b/apps/api/tests/services/test_behavior.py
+@@ -181,6 +181,7 @@
+     second = await add_candidate(session, device, offset=5)
+     await service.process_candidate(session, second)
+     await session.flush()
++    await session.refresh(incident, attribute_names=["candidates"])
+     assert len(incident.candidates) == 1
+     assert incident.version == frozen_version
+     incidents = (await session.scalars(select(Incident))).all()

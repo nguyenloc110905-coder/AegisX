@@ -1,0 +1,26 @@
+........................................................................ [ 15%]
+.......s................................................................ [ 31%]
+.................................................................s...... [ 47%]
+sss..................................................................... [ 63%]
+........................................................................ [ 79%]
+........................................................................ [ 95%]
+....................                                                     [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-MEASURE-20261216T183345.297173Z/agent-junit.xml -
+============================= slowest 10 durations =============================
+2.41s call     tests/test_payload_usage_cache.py::test_quota_pruning_stops_reading_after_enough_space_is_found
+1.34s call     tests/realtime/test_provenance_coordinator.py::test_session_failure_failed_restarts_and_recovery_do_not_reuse_active_context[protocol]
+1.14s call     tests/realtime/test_provenance_coordinator.py::test_session_failure_failed_restarts_and_recovery_do_not_reuse_active_context[journal]
+1.11s call     tests/realtime/test_provenance_coordinator.py::test_session_failure_failed_restarts_and_recovery_do_not_reuse_active_context[disconnect]
+1.11s call     tests/realtime/test_provenance_consent.py::test_service_forwards_only_verified_provenance_opt_in[False]
+0.83s call     tests/realtime/test_provenance_journal.py::test_journal_failure_does_not_ack_exec_metadata
+0.68s call     tests/realtime/test_provenance_consent.py::test_service_forwards_only_verified_provenance_opt_in[True]
+0.46s call     tests/realtime/test_provenance_journal.py::test_offline_retry_sends_exact_reopened_evidence_before_ack
+0.31s call     tests/realtime/test_provenance_journal.py::test_journal_rejects_changed_replay_without_overwriting_first_payload[False]
+0.30s call     tests/realtime/test_provenance_journal.py::test_repeated_exec_and_pid_reuse_have_distinct_durable_ids
+=========================== short test summary info ============================
+SKIPPED [1] apps/agent/tests/realtime/test_credentials_native.py:24: requires authorized disposable VM
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_fault_native.py:21: requires authorized VM and separately built native fault artifacts
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_native.py:33: requires authorized disposable provenance VM and isolated backend
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_pid_reuse_native.py:21: requires authorized disposable VM with temporarily bounded PID allocator
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_pressure_native.py:20: requires explicit bounded pressure consent in authorized disposable VM
+447 passed, 5 skipped in 44.78s

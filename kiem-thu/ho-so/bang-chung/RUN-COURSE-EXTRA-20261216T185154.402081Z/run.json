@@ -1,0 +1,71 @@
+{
+  "run_id": "RUN-COURSE-EXTRA-20261216T185154.402081Z",
+  "phase": "extra",
+  "base_commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
+  "source": "/home/aegisx-test/aegisx-course-20261215/source",
+  "utc_start": "2026-12-16T18:51:54.406142+00:00",
+  "uid": 1000,
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "coverage_mode": "parent",
+  "status": "completed",
+  "suites": {
+    "api": {
+      "command": [
+        "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "coverage",
+        "run",
+        "-m",
+        "pytest",
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/tests-course/api",
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/tests-independent/api",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--durations=10",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261216T185154.402081Z/api-junit.xml",
+        "-o",
+        "asyncio_mode=auto",
+        "-o",
+        "asyncio_default_fixture_loop_scope=function"
+      ],
+      "cwd": "/home/aegisx-test/aegisx-course-20261215/source",
+      "status": "completed",
+      "exit_code": 0,
+      "junit": {
+        "tests": 93,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 93
+      },
+      "coverage_combine_exit": 0,
+      "coverage_json_exit": 0,
+      "coverage_xml_exit": 0,
+      "coverage_html_exit": 0
+    }
+  },
+  "test_source_files": {
+    "tests-course/conftest.py": "a04ef90c374a0dda8b72121808290e70b41ceb6a19dade3a7f9423d8460f220f",
+    "tests-course/pytest.ini": "4f2478cdf42d7e2a9493090e9aa62a058ee3a368ba396f03c1fe464728f089bc",
+    "tests-course/agent/test_course_journal_boundaries.py": "1f59f1a09166c5c65f9b5db95ba194510adfd39501801a8a292fc0b1e4b43e28",
+    "tests-course/agent/test_course_legacy_delivery.py": "dc9b314c0e99637bb611b85c024cf2f7a89db4922e8c7f0ef1278a0b3c9bfded",
+    "tests-course/agent/test_course_transport_boundaries.py": "b780b359f363e57f69e1b9be04af06842a13392dcb7cd4353f2756f5c5f9101b",
+    "tests-course/api/test_course_command_validation.py": "2015ec7c716ade70e421f373e250029a682c1319913ddeb2f58e9160c4ee61ff",
+    "tests-course/api/test_course_ingestion_resilience.py": "f0543d50b1a3ba5f8cd0f0942cd4f63c647a5ab0d12dc5806185623ffdc26f43",
+    "tests-course/api/test_course_response_safety.py": "7ebd95753433b3d0da2cd17c5e5b1bde103c9df825d44125dda6567f8fb902f1",
+    "tests-course/api/test_course_scan_presentation.py": "ec322a2bc0c83228c6f771e686d53f6e276616f44d271bd19318f682eba73079",
+    "tests-course/launcher/test_course_feature_consent.py": "68b782633ef0c1457d07b77704791f9d9ab35b82030fb470de539fa6cb6f8362",
+    "tests-course/launcher/test_course_installer_contracts.py": "d1bdf8228d11bca652c70831a610df78919880120d13be98ee923ed20773386d",
+    "tests-course/launcher/test_course_runtime_failures.py": "5457348b7dfa8e920a396ce11c56bea9e3a21056142b25d75ac31f481519a2df",
+    "tests-independent/pytest.ini": "50c399ef9a9ba39ec33022ca71278346a6b5d1b0d0704a6a15fb122687b6219a",
+    "tests-independent/agent/test_journal_risks.py": "99a73ab58d3509136927e4ead6cf421b8b4e079cc9c4ac2dded2fb28fa650a4f",
+    "tests-independent/api/test_ingestion_risks.py": "afcf835b1739d856bbe186fae5731df8cf3f68ba03c3bbe310c374a2bdc24917"
+  },
+  "exit_code": 0,
+  "utc_end": "2026-12-16T18:52:45.563228+00:00"
+}

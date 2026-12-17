@@ -1,0 +1,15 @@
+........................................................................ [ 77%]
+.....................                                                    [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261216T185154.402081Z/api-junit.xml -
+============================= slowest 10 durations =============================
+1.58s setup    test_ingestion_risks.py::test_retry_accounting[AX-API-003]
+1.19s setup    api/test_course_ingestion_resilience.py::test_evidence_survives_optional_processing_failures[no_detection]
+1.15s setup    api/test_course_ingestion_resilience.py::test_service_duplicate_counter_preserves_persisted_identity[True-pattern2-expected2]
+1.09s setup    test_ingestion_risks.py::test_retry_accounting[AX-API-004]
+1.08s setup    api/test_course_ingestion_resilience.py::test_service_duplicate_counter_preserves_persisted_identity[True-pattern1-expected1]
+1.00s setup    test_ingestion_risks.py::test_retry_accounting[AX-API-002]
+0.99s setup    api/test_course_ingestion_resilience.py::test_service_duplicate_counter_preserves_persisted_identity[False-pattern0-expected0]
+0.94s setup    test_ingestion_risks.py::test_batch_boundaries[AX-API-008]
+0.89s setup    api/test_course_ingestion_resilience.py::test_service_duplicate_counter_preserves_persisted_identity[True-pattern3-expected3]
+0.85s setup    test_ingestion_risks.py::test_batch_boundaries[AX-API-009]
+93 passed in 31.68s

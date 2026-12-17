@@ -1,0 +1,45 @@
+{
+  "run_id": "RUN-COURSE-API-20261215T174728.686954Z",
+  "phase": "api",
+  "utc_start": "2026-12-15T17:47:31.586549+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "server": {
+    "database": "aegisx_course_http_20261215t174558_test",
+    "base_url": "http://127.0.0.1:8765",
+    "source": "/home/aegisx-test/aegisx-course-20261215/source",
+    "started_utc": "2026-12-15T17:46:05.726633+00:00",
+    "batch_limit": 100,
+    "coverage": false
+  },
+  "tool_version": "6.2.3",
+  "command": [
+    "node",
+    "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\work\\course-tools\\node_modules\\newman\\bin\\newman.js",
+    "run",
+    "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\mon-hoc\\api\\AegisX.postman_collection.json",
+    "-e",
+    "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\mon-hoc\\api\\local.postman_environment.json",
+    "--bail",
+    "-r",
+    "cli,junit",
+    "--reporter-junit-export",
+    "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\results\\RUN-COURSE-API-20261215T174728.686954Z\\newman-junit.xml"
+  ],
+  "status": "completed",
+  "suites": {
+    "newman": {
+      "status": "completed",
+      "exit_code": 0,
+      "junit": {
+        "tests": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 19
+      }
+    }
+  },
+  "candidate_manifest_sha256": "3c3d229cdba1d174816ce25390906e6dafbdc4358dbfca99487aae81ebe72484",
+  "exit_code": 0,
+  "utc_end": "2026-12-15T17:47:36.673417+00:00"
+}

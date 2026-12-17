@@ -1,0 +1,17 @@
+{
+  "utc_checked": "2026-12-15T16:16:01.959434+00:00",
+  "pr_number": 1,
+  "trigger_commit": "d9643355effd53948d921839d8002f0ea4527b7a",
+  "empty_commit": true,
+  "source_tree_unchanged": true,
+  "main_unchanged": true,
+  "pr_run_id": 49586592251,
+  "push_run_id": 49586576772,
+  "github_conclusion": "failure",
+  "jobs_defined": 8,
+  "jobs_with_executed_steps": 0,
+  "test_cases_executed": 0,
+  "annotation": "The job was not started because your account is locked due to a billing issue.",
+  "reason_source": "GitHub REST check-run annotations for the NEW run",
+  "user_reported_billing_handled": true
+}

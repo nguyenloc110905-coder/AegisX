@@ -1,0 +1,8 @@
+{
+  "confirmed_by": "Người dùng cung cấp trong hội thoại ngày 17/12/2026",
+  "members": [
+    {"name": "Nguyễn Lộc", "student_id": "6451071043", "role": "Nhóm trưởng"},
+    {"name": "Nguyễn Vương Khang", "student_id": "6451071032", "role": "Thành viên"}
+  ],
+  "assignment_status": "Chưa xác nhận phân công kỹ thuật theo người; không suy diễn ai đã thực hiện test lịch sử."
+}

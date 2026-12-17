@@ -1,0 +1,11 @@
+{
+  "utc": "2026-12-16T19:17:20.888534+00:00",
+  "database": "aegisx_course_http_20261216t190430_test",
+  "devices": 1,
+  "events": 200,
+  "distinct_event_ids": 200,
+  "expected_devices": 1,
+  "expected_events": 200,
+  "scope": "Read-only DB verification after Postman Desktop run; not additional HTTP requests",
+  "status": "PASS"
+}

@@ -1,0 +1,26 @@
+........................................................................ [ 15%]
+.......s................................................................ [ 31%]
+.................................................................s...... [ 47%]
+sss..................................................................... [ 63%]
+........................................................................ [ 79%]
+........................................................................ [ 95%]
+....................                                                     [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-MEASURE-20261215T173926.909015Z/agent-junit.xml -
+============================= slowest 10 durations =============================
+1.26s call     tests/test_payload_usage_cache.py::test_quota_pruning_stops_reading_after_enough_space_is_found
+0.56s call     tests/realtime/test_provenance_coordinator.py::test_session_failure_failed_restarts_and_recovery_do_not_reuse_active_context[protocol]
+0.45s call     tests/realtime/test_provenance_coordinator.py::test_session_failure_failed_restarts_and_recovery_do_not_reuse_active_context[journal]
+0.37s call     tests/realtime/test_provenance_consent.py::test_service_forwards_only_verified_provenance_opt_in[False]
+0.28s call     tests/realtime/test_provenance_coordinator.py::test_session_failure_failed_restarts_and_recovery_do_not_reuse_active_context[disconnect]
+0.16s call     tests/realtime/test_credentials_journal.py::test_credential_outage_spans_retry_and_closes_only_at_real_recovery_or_shutdown[False-failed]
+0.16s call     tests/test_outbox.py::test_async_open_falls_back_to_legacy_delivery_only_after_migration_failure
+0.16s call     tests/integration/test_realtime_pipeline.py::test_fake_helper_journal_delivery_gap_and_restart_are_one_idempotent_pipeline
+0.15s call     tests/test_coverage.py::test_v2_database_migrates_transactionally_and_preserves_rows
+0.15s call     tests/test_runner.py::test_collect_once_acknowledges_command_fingerprint_only_after_journaling
+=========================== short test summary info ============================
+SKIPPED [1] apps/agent/tests/realtime/test_credentials_native.py:24: requires authorized disposable VM
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_fault_native.py:21: requires authorized VM and separately built native fault artifacts
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_native.py:33: requires authorized disposable provenance VM and isolated backend
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_pid_reuse_native.py:21: requires authorized disposable VM with temporarily bounded PID allocator
+SKIPPED [1] apps/agent/tests/realtime/test_provenance_pressure_native.py:20: requires explicit bounded pressure consent in authorized disposable VM
+447 passed, 5 skipped in 20.42s

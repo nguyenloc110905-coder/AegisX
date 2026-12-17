@@ -1,0 +1,68 @@
+{
+  "review_id": "RUN-CI-REVIEW-20261215T104524.730316Z",
+  "utc_end": "2026-12-15T10:49:22.029465+00:00",
+  "repository": "nguyenloc110905-coder/AegisX",
+  "pr_number": 1,
+  "head_sha": "dfb74a7ba1288ff129a3081b51804dd05265cfb0",
+  "base_ref": "spike/dropper-file-write-host",
+  "base_sha": "2a38d209fbb77e6036e7bd064f6915cf8658bbcf",
+  "github_run": 48784284460,
+  "github_status": "startup_failure",
+  "github_jobs_executed": 0,
+  "startup_reason_source": "user-reported authenticated GitHub message",
+  "startup_reason": "Account payments/spending-limit restriction",
+  "rerun_http_status": 403,
+  "automation": {
+    "original": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "proposed": {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "actionlint": {
+    "original": {
+      "exit_code": 0,
+      "shellcheck_enabled": false,
+      "pyflakes_enabled": false
+    },
+    "proposed": {
+      "exit_code": 0,
+      "shellcheck_enabled": false,
+      "pyflakes_enabled": false
+    }
+  },
+  "static_checks": {
+    "api-ruff": 0,
+    "api-mypy": 0,
+    "agent-ruff": 0,
+    "agent-mypy": 0,
+    "launcher-ruff": 0,
+    "launcher-mypy": 0
+  },
+  "release_version_check": {
+    "tag_input": "v0.1.0",
+    "exit_code": 0,
+    "tag_created": false
+  },
+  "not_run": [
+    "Full Python pytest suites on PR",
+    "PostgreSQL integration on PR",
+    "Rust fmt/clippy/test/build",
+    "Compose/pre-commit",
+    "release asset build/publish",
+    "native probes"
+  ],
+  "original_main_source_modified": false,
+  "proposal_pushed": false,
+  "proposal_files": [
+    ".github/workflows/ci.yml"
+  ],
+  "tool_environment": "Existing baseline WSL Python venvs; not a fresh CI environment"
+}

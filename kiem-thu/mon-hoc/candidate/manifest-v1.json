@@ -1,0 +1,2014 @@
+{
+  "base_commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "created_utc": "2026-12-15T16:46:11.911175+00:00",
+  "source": "/home/aegisx-test/aegisx-course-20261215/source",
+  "changes": [
+    {
+      "path": "apps/api/tests/integration/test_postgres_execution.py",
+      "reason": "QA-004: align integration oracle with severity policy 10..29=low",
+      "old": "(\"medium\", 20)",
+      "new": "(\"low\", 20)"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_ingestion.py",
+      "reason": "QA-005: align listener score 5 with policy 0..9=informational",
+      "old": "listener_detection.severity == \"low\"",
+      "new": "listener_detection.severity == \"informational\""
+    },
+    {
+      "path": "apps/api/src/aegisx_api/services/telemetry_ingestion.py",
+      "reason": "QA-007: count each duplicate request item, including repeated pre-existing UUIDs",
+      "old": "duplicates = len(existing_ids)",
+      "new": "duplicates = 0"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/services/telemetry_ingestion.py",
+      "reason": "QA-007: per-item duplicate accounting",
+      "old": "                if envelope.id not in existing_ids:\n                    duplicates += 1",
+      "new": "                duplicates += 1"
+    }
+  ],
+  "contract": "severity follows existing central policy; duplicate count per request element; accepted+duplicates=N for valid batch",
+  "files": [
+    {
+      "path": ".editorconfig",
+      "sha256": "08076982bd2f7ea043d842d42fd1c0aaf99d254639d280cb489cc9a3506a2c97"
+    },
+    {
+      "path": ".env.example",
+      "sha256": "cbb711834f683217b7200793642ef95285fe3f13412e5487ac4968b25229d196"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "cebd412038ad8f2f4607964cb3f009f42269873218ab639ecf79c82973c0cb0a"
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "sha256": "f2c55503dbd2af743decfe2a723cad8c61e8dfcca238772672f00c7dae6e4b2b"
+    },
+    {
+      "path": ".tool-versions",
+      "sha256": "8a24afec6a02f509a8c3893619acc1020b4ac0d3fe0f7f94d587b26705a94fcf"
+    },
+    {
+      "path": "Makefile",
+      "sha256": "a02d56612061d46e319ed6c16d178e28508b5fbd831572322baa298762e84235"
+    },
+    {
+      "path": "README.md",
+      "sha256": "8fcad227a949bab5f6f3de715fb1c0115c44e7d1c40f15def28afdf322a328fc"
+    },
+    {
+      "path": "apps/agent/README.md",
+      "sha256": "f1b27d76d4a96d0205b0bb381241ae0024412860dc593032e82ec73b04cbec55"
+    },
+    {
+      "path": "apps/agent/pyproject.toml",
+      "sha256": "6005b56797bfef6be2fff18369676a3c9eac9fdbe7f0863af3040ec1af92b433"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/__init__.py",
+      "sha256": "e144cba36ac02c85ea2a48793872db7a8c3c6902b3a0742e8d9bb6a9f2f63cbf"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/api_client.py",
+      "sha256": "a714b8607545523ded0a4edbb2e75bbd72f5d6d37e62f7ecab833e4384c30319"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/cli.py",
+      "sha256": "0625281e0594b43b3a2c7ea23e0f0cfd9c26b02ff3b4d67a0eadb5a754217fd4"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/collectors/__init__.py",
+      "sha256": "0b95d3039d7f9ab643567e611f9e615986c06ae90a32d573db9717dc84186704"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/collectors/base.py",
+      "sha256": "5d8d3501fcf5dfaa996df95d8d2b1d882ba4430ce4402a02f6bb53d203d3e7ec"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/collectors/network.py",
+      "sha256": "a1f63a3bff82db5924579dfbb936e9120c09522a0051e73e531e4e729bf01503"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/collectors/process.py",
+      "sha256": "4e25ca50d73784d9fce0622a8a30a77909e3764fe208710dc28e99c53c79cc7e"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/collectors/system.py",
+      "sha256": "98cbe91404d703ac84bd2ab8c66152ccd9e00d13f22ab0be3c9971a80e30b006"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/command_line_observations.py",
+      "sha256": "bea71215338fa2e638a2b55eb78b963a18abfc2fcd64d2abfce4052ee73456e8"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/config.py",
+      "sha256": "757afc8b143a5e73fc900ffcfadf8593fe3955c43e5bf2dd4afa55f95eec4d4e"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/coverage.py",
+      "sha256": "95427ef62a900e598abd9482c184208a979bde7efd092a11d5f924046374bc0a"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/credentials.py",
+      "sha256": "bc49d354d23a1a84eafefe74dbec8869817e37843c0286cda102cb125afade1b"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/events.py",
+      "sha256": "0f11dbc8e6edb4179fb270bc33cd596a9a7cfdd17f01d8f3537d475d1544b6ea"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/identity.py",
+      "sha256": "e2f046ae0ed0c6934ff688f5b6da931e59ef3eb4e9e80a14a48744d9c4768cc6"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/local_policy.py",
+      "sha256": "b213a061706ec6b01ccb643dc00049358ba94ba42e0cdfdace41fdef981d4057"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/local_store.py",
+      "sha256": "f679b9002f7892d82f7b447d184377c09692ed0da6f5f68c5460d5c71957d440"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/local_types.py",
+      "sha256": "a40dce7d050ddec7ac66e4e7b73e63325abf74865f7e2dab97c6fa23cb1a884c"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/logging.py",
+      "sha256": "3d967e19a7940d2d69ec68de9a02b1c70d8ce3ba7749a1de8268c65a56cea4bd"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/outbox.py",
+      "sha256": "99e1d545a4966c3b690f778a947601f058477afa9474c23ba7d9d258e16b9509"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/__init__.py",
+      "sha256": "5d43b1d42c8fbb373db268b2007fabc7e4048a101d03c26ce85526d8b395e5bf"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/coordinator.py",
+      "sha256": "bbb097e4175e73cdf99291afe41246c26cf0dc5048e1569e52fca6ecaf369ef7"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/credentials.py",
+      "sha256": "f289e4bb87487eac2ee5ac40eed8314abe515a30c1e1c76722ed2a2c280d55ec"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/install_state.py",
+      "sha256": "0ad052204aab87ac301396a07ff95cd431b449398db15e2e1034f784e4f2c7bd"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/normalization.py",
+      "sha256": "fea5d1a7d66ff9b0f5c6f78e1e15cde397b4546b0956903413db0baa7b961f52"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/protocol.py",
+      "sha256": "d2c66dc385042776c0c9afe70adf45152edf75c4fe0dcc4871fbc99cb16a03ab"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/provenance.py",
+      "sha256": "7f1bc483fc820faabd5a0c88b371ec953a3f483653346e19256b9ea10a4269a9"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/reconciliation.py",
+      "sha256": "1012e30d3568ba0b70d059bf8802a06a8fd84cbdcfb31e248acd29de68654f24"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/source.py",
+      "sha256": "bf0ca835cb23722bb8dfc3ed7ea44106f11586b99443340795bef9bfc3570d26"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/realtime/types.py",
+      "sha256": "213a9d40a9090bdc952b86e8f2ceb0c65cb0967daeffe4d40249ab93c026cf21"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/runner.py",
+      "sha256": "14a8a2edea1df5d6712fba694bd575d9c698111dfee4c78764e082c94e3d0026"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/runtime_status.py",
+      "sha256": "1ec82525884e4a0ac3f643c58df0010f6fff011b82e77ac2783dcf915b14b345"
+    },
+    {
+      "path": "apps/agent/src/aegisx_agent/service.py",
+      "sha256": "618d3fd40c1e2e6f78ace196d254c4fcaf8f84fa08f33bf1113d2dae75723845"
+    },
+    {
+      "path": "apps/agent/tests/integration/test_realtime_pipeline.py",
+      "sha256": "a3a59c6f49b89e51ba44a5da29b1136c31b278f35ffa6f73253a94470bf6cb41"
+    },
+    {
+      "path": "apps/agent/tests/realtime/__init__.py",
+      "sha256": "9109385e300b9a2188c9afb4a6df8dc40a9aac63a36be58fb4bb507471a439e6"
+    },
+    {
+      "path": "apps/agent/tests/realtime/fakes.py",
+      "sha256": "bb65eb7251fe56fc843b613e101028ad39228eb4deffebd42b052111ccf288f4"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_command_snapshot_coordinator.py",
+      "sha256": "ce6592444d6ae0805b537a88e1988c68257f68107aa119345a709ca2172b68ae"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_coordinator.py",
+      "sha256": "823972d7c77e6701c2d36231c8d3dd365b8e2560a08e25abe4090d3848adf51c"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_credentials.py",
+      "sha256": "aafff840fcb362e8d2f62ac633ebb5ca9b09795ca22efb4215f34c40182bbd3d"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_credentials_consent.py",
+      "sha256": "3edcd0af1e8e036fb45e32135b3e93c6b529ba6411a1cf852aace518ddd4a66d"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_credentials_coordinator.py",
+      "sha256": "24e392bb65ff53f1a6068fdc6eaee0da09ec533ffeeb365981256e9a32e94ecb"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_credentials_journal.py",
+      "sha256": "e1984b50776d23a39835900c8880d99fba87a84210e5eebccb038b4f182e1847"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_credentials_native.py",
+      "sha256": "6f97256cee11d3d5a51ee023041fb611b09f5899c6dfcb0ef8a7d716ae40ea76"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_credentials_protocol.py",
+      "sha256": "cdcdd05ca5acbd8cb47fa744b285385d07681c4b9bdcd4aac0a0742566830e2d"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_credentials_source.py",
+      "sha256": "bbb23ebc595af9d4e10ba42b5bc6f55410b3d506456ba957210cb2f4365d2640"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_exec_trigger_coordinator.py",
+      "sha256": "0cac3495cb5dbd0be091b0136a5643e9c43790bdfae3701c41fc2c3a7fdc76e8"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_normalization.py",
+      "sha256": "e84416d6eae74721fe46fc5e35fc9179a24797c39d4c13554ca573143175b822"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_protocol.py",
+      "sha256": "c380f90992bd74aefef943193ad4e6aa1a8a17bcd9dc7a33641de40bad63781a"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance.py",
+      "sha256": "3cc759b331fa90348006d097adda96c5a9031ec90262b06eb08a2bf4c75c64eb"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_consent.py",
+      "sha256": "584b0fcd52ed639f9c4655669c98e180bae69d367b484c9bb6d1e82a665c8f1e"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_coordinator.py",
+      "sha256": "3558f52e30acf1a03207d2c28bae400e2ac1cfcf5daa171779fda40857ce85a7"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_fault_native.py",
+      "sha256": "7cdfe95d4c9474f876aa763220824878ce2a81af3ac0de3965765664884ff749"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_journal.py",
+      "sha256": "880f490afa00b54a5096e9a6186b076bc34604a20bdaa6a1d0f60dde18728591"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_native.py",
+      "sha256": "fb25d4dc689aba91d5145429b76ec8d73ae82c28a709d26d122cfc39cd1ea34b"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_pid_reuse_native.py",
+      "sha256": "618ceb9576a2603b38881754098a14d89eb4e08de4c66452bc225e158f596be6"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_pressure_native.py",
+      "sha256": "28ea210393782d2128eebdb8cafc3a2d96607a98ee149ed52792abf8d07fc0a5"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_protocol.py",
+      "sha256": "b639743be50000e49b7b967226212b43ac02f1efc202a851ed5a025c36075bf5"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_source.py",
+      "sha256": "dec63a77ad6758614773d9ba3049870faf2a1f5fd833a91259923351c110dd5a"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_reconciliation.py",
+      "sha256": "ac37711ac2f9f589accd8c558e7cd3670de9c735590a702b6791846014e97473"
+    },
+    {
+      "path": "apps/agent/tests/realtime/test_source.py",
+      "sha256": "97a39747f6aae6da7b742560222b07266c5d71a6e54d37ef645556a605f7ce93"
+    },
+    {
+      "path": "apps/agent/tests/test_api_client.py",
+      "sha256": "ca22627338e72d3804ab1fedef43666590a669f9cfcf5debd7c66e8830d1694e"
+    },
+    {
+      "path": "apps/agent/tests/test_cli.py",
+      "sha256": "38f0595d7ea07eed5efe4b92c386fb7896c67275da963dadba17f4d4bafd54dd"
+    },
+    {
+      "path": "apps/agent/tests/test_command_line_observations.py",
+      "sha256": "da7a2441beab96b662c535804be315caf1e8b78a5056466f75ed3ff10d66c86e"
+    },
+    {
+      "path": "apps/agent/tests/test_config.py",
+      "sha256": "57b57bcb0ca800f02f8ced71aa930819f62efc9171714afe66812872d0418400"
+    },
+    {
+      "path": "apps/agent/tests/test_coverage.py",
+      "sha256": "5a6451373cadae94b58211f4f397efe5164288bf049de905cd5eada58a42aaee"
+    },
+    {
+      "path": "apps/agent/tests/test_exec_capture.py",
+      "sha256": "c34736a4fb856902914a71eb2366e41d5a4fc56b44a5bcbb4223bb7079510bf4"
+    },
+    {
+      "path": "apps/agent/tests/test_identity.py",
+      "sha256": "8931d49d57aae45cc28a6c44820b6de51bb5750f2ee209bae4b2de7e804372d9"
+    },
+    {
+      "path": "apps/agent/tests/test_local_policy.py",
+      "sha256": "ac1b3d7da5e3ceb3eb46fd3cfd686d14fdd59fad5435b2f35cee7d17819647b6"
+    },
+    {
+      "path": "apps/agent/tests/test_local_store.py",
+      "sha256": "c9671ce0ec4d09bf5f82f96874574804a2087e897cfbe77eee26a4eb4c38c9fa"
+    },
+    {
+      "path": "apps/agent/tests/test_network_collector.py",
+      "sha256": "fdfd86639a6fe867c87a363bcfb71b1467273541b6fed0e064ff6ac5ce9aab37"
+    },
+    {
+      "path": "apps/agent/tests/test_outbox.py",
+      "sha256": "88933f80baa659466608ccf12710a46beb01050beed612393579e720b274d500"
+    },
+    {
+      "path": "apps/agent/tests/test_payload_usage_cache.py",
+      "sha256": "71f2423e1e8c7e4ec2d90c5f48632f4030dc27dbfcdcf793a8d2ae7a66d1159d"
+    },
+    {
+      "path": "apps/agent/tests/test_process_collector.py",
+      "sha256": "af098252edc6049c76390cb99739c675f987ba139f31afbb82580df403db44a7"
+    },
+    {
+      "path": "apps/agent/tests/test_runner.py",
+      "sha256": "37c1cd2d2aef4751aa95d140efdc1d9fc74e01d77a1b6366a98dfbdb9a9d22ce"
+    },
+    {
+      "path": "apps/agent/tests/test_runtime_status.py",
+      "sha256": "7b38dec03685cf795d4a08b4103e4cc4e4bd247ef96727f4471ebd85488395db"
+    },
+    {
+      "path": "apps/agent/tests/test_service.py",
+      "sha256": "f3f8a5c6f994857e1a2077650974392b5aed66db3e636f408aecf6b8736a8593"
+    },
+    {
+      "path": "apps/agent/tests/test_system_collector.py",
+      "sha256": "19b0ba72da9084bd2ed812f55a077cd0f07bcd25c45d3e053ef38c34fd1b09ee"
+    },
+    {
+      "path": "apps/agent/uv.lock",
+      "sha256": "106344fca9ea27abb41b9ac130c3252d12dbb1df3d71c35cf796452539ccac8c"
+    },
+    {
+      "path": "apps/api/README.md",
+      "sha256": "6c6e7d1d15bbe63e65f04979f1f9eda4af2f2519ba9220a295129b0037b608e6"
+    },
+    {
+      "path": "apps/api/alembic.ini",
+      "sha256": "d5a8773e29584316ed71dd2a72c83f803438efcd46e9f3e5ba427f4767b84e08"
+    },
+    {
+      "path": "apps/api/alembic/env.py",
+      "sha256": "2dfaac51029c9371429dadfb7f820c75b37ef1511d673c84faa3d27fafff1166"
+    },
+    {
+      "path": "apps/api/alembic/script.py.mako",
+      "sha256": "9c72f2b9aa664f849982dd50ae87f788bd81a5270898624dfd0a6b2703da561e"
+    },
+    {
+      "path": "apps/api/alembic/versions/0001_device_event.py",
+      "sha256": "419d2dd47a3b80945e643751e7e9d1c2ddda69081da2bdc67670a36a85b3d21e"
+    },
+    {
+      "path": "apps/api/alembic/versions/0002_network_fields.py",
+      "sha256": "bd76c49ee39c47c870761bcf46db82138c9652187826caa62afde0891de300c7"
+    },
+    {
+      "path": "apps/api/alembic/versions/0003_detection_foundation.py",
+      "sha256": "ad1d78db586f683b9a0966b74383e66bfb661a6c5298dfa2e470737abf1b191b"
+    },
+    {
+      "path": "apps/api/alembic/versions/0004_correlation_foundation.py",
+      "sha256": "89db2144cef330daab56616b54c1a76ba146bdc54cde82fc2fa918a849e5e9ca"
+    },
+    {
+      "path": "apps/api/alembic/versions/0005_incident_foundation.py",
+      "sha256": "bfa20b5e6c8656fbc52eb6bced0ae591362f8a2c006ce2826ab8c2163fccdc03"
+    },
+    {
+      "path": "apps/api/alembic/versions/0006_event_retention_index.py",
+      "sha256": "da4c031d698546d1f6b7b2b491894f077fe2e62b238a813d946fc8f138c6637f"
+    },
+    {
+      "path": "apps/api/alembic/versions/0007_realtime_process_identity.py",
+      "sha256": "e5775637b55ee68161644eff02a5cec04365a1a1b3551e9f130dc0ecb7c68a39"
+    },
+    {
+      "path": "apps/api/alembic/versions/0008_realtime_check_names.py",
+      "sha256": "9000cb7063aa68329e7e0c996dc4f9865c264929a39e82c764274bcdb24d7272"
+    },
+    {
+      "path": "apps/api/pyproject.toml",
+      "sha256": "4ff1c685c0fd459eb6583fe02e0fbdc411108ab475bcc7029899d5536c4e93c0"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/__init__.py",
+      "sha256": "5aa590fb8aaeb61005784bccc7ac2d58c2bc5eadb2078a560aee955d498ca41b"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/api/__init__.py",
+      "sha256": "91a71aff4bd3390524cba41ba5284ae26d52d957909f8b364c0014752d5c2d2c"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/api/dependencies.py",
+      "sha256": "3eb508f02969cac6db94741bc3beb2b3cd4446902479aef3589ef84aa0d7a28c"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/api/devices.py",
+      "sha256": "6453687d55111bda2566c7a126f11af99a6b414da74dbfa5f950ac673814d722"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/api/health.py",
+      "sha256": "3618c55005fabd401c64998b8dbf0d27e48f895525f0a90fe80459724db913e1"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/api/router.py",
+      "sha256": "5a15548a036c46d28e442b7c2a9e00352e6f5bb285c5cc1104556a3ccfd9593f"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/api/telemetry.py",
+      "sha256": "4c25119b1b6e9001e179f609baec0bde6aac356f641071f6205db3c0ea91a1a5"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/config.py",
+      "sha256": "4477da562fd380647a03a057a20f679f0798afc13e29e91f43844bd8769feef1"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/correlation/__init__.py",
+      "sha256": "8f694975ec4f4edf65be1e3bd675722d143c9ef87138e5282c8b0743dfe150fd"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/correlation/defaults.py",
+      "sha256": "8e771e1805257f3ab7a8b9292a9dc0c25f61bf84e04ffe8c3af4ea0b9c78b083"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/correlation/engine.py",
+      "sha256": "671d6fa47e47ec762f2c4f20ca64160c0eed07943dfb9409b7a4812c839e8390"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/correlation/registry.py",
+      "sha256": "a82a79bd08c8b86f5782d5dcf26565db34f39029025bd6cb4bc7c9ae19ae1cba"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/correlation/strategies/__init__.py",
+      "sha256": "774e1b41b74b193dae1866e0ac1a798e8266d613f4c4e7ca4e7470b0d7f6067b"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/correlation/strategies/base.py",
+      "sha256": "71afdf7cc42aa755bb3c83536b4f265b3a2f58073f119c7ba5dbbc3ded9cb121"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/correlation/strategies/process_listener_activity.py",
+      "sha256": "17cf1b74b824e80ccff0cb2fec4e517f7655c6c6cd9fbfb7f27f591622eb1725"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/correlation/types.py",
+      "sha256": "1159234fad7a5b1d88a936f8eca03d706a4c875b803dd1adfc21e111b57b9327"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/db/__init__.py",
+      "sha256": "c09a1e9998915d9671218296afef3f96b9f15103be130e8dada009f9ddbdf1ef"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/db/base.py",
+      "sha256": "a6b114ee424c1266402f1378c8e1fad90367625b696eecc03560e8676ddece0e"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/db/session.py",
+      "sha256": "11d5ceb02165e20423359af88512f5586222395b870d1ecc14269577c8856116"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/__init__.py",
+      "sha256": "f8a2c721e46c3bd9fbe4a8523a03a89e6057456557f3a62c657e55de0f2ad95e"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/behavior_risk.py",
+      "sha256": "927152f952e109c664caa8fa2549e3a1e7e5c19bb2af6bdebf6a519bab0a47e1"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/defaults.py",
+      "sha256": "4f8e059ad5b91f99f3910f447d4ea04d8efa4f1d5b3284eb08254eaf587326d9"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/engine.py",
+      "sha256": "4ee663d2574d68610ac56b38d3a655da0c559f22db7bc52c93a5a041e22b1526"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/registry.py",
+      "sha256": "065e7f83b0e8b2788f56d8e6e8eaa4eb543c7ce6a0ccdac8fa6a10dcb7a46d22"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/rules/__init__.py",
+      "sha256": "fa18e350c08857039c209e5a975c1ded4bdc6c085e2c0a2ec4e62a933f37c3e2"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/rules/base.py",
+      "sha256": "2be26604b515dfbcac2c374237474a4b45f500d7684bf1c14ce92c9b5a3c5bac"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/rules/command_line.py",
+      "sha256": "d268ce83c09cc8bc7e94061ae06270810e5b9bec2c771e1b6c443e6ae449e26d"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/rules/credentials.py",
+      "sha256": "3a2490aa1e52250e28a969e3357c93f0e13f4701d8a97c098d7e92ec018fff7a"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/rules/exec_file.py",
+      "sha256": "8a40a25f40287fa9627b0bd84dd4069aa02050f422bdced928721d488ecd8774"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/rules/execution.py",
+      "sha256": "b371d6e619219c366ae914f8add592f921897b89a9daedc556951e5e25da6089"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/rules/listener_opened.py",
+      "sha256": "351825c582c5381ef798bb28c2784c0092d2b71c4ea22dc2969edb508db62973"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/rules/process_started.py",
+      "sha256": "a92e0ed4fb0f79021911c921e43a48da422aefb902dafc8ea0e7c5512fc42474"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/scoring.py",
+      "sha256": "f2f6d30bc3e8af4592cc921cad5c1f5c40d950df8daaae1be93bc2774d3bb281"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/severity.py",
+      "sha256": "fea573836ae0a5e531b9652af89be1f9def96fb9975bb46aca86c900675ea373"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/detection/types.py",
+      "sha256": "2d739ef30885f52a5a2bb34ad9df503e1e5e28e5796a6507f3e6dabf89900f1b"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/incident/behavior_policy.py",
+      "sha256": "cb049cb9a23bb60f9370fc4f55a7adf31dc28bcb87e477f172944a3557d9d5fa"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/incident/policies.py",
+      "sha256": "2f391dd32aa0e70e84104c7aba504e8fc5d796a6a8e327685358a28d99aebcab"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/logging.py",
+      "sha256": "07b7fffeff00e75025fdc61b4120effb3c4da33b89d34ff633e500f9759bf4fe"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/main.py",
+      "sha256": "9d2ade0c9e459678602060fabb7833fbcef71021ac22fd561f77ceec82411e9b"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/maintenance/__init__.py",
+      "sha256": "9b974b528db6b87702d6bfd8ef98598ac3520bdef570f32ad8a0e112fa47a9f7"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/maintenance/cli.py",
+      "sha256": "c87fd255f491e9c71a239a08a4324f8e4a7fd0012755741eff9a3ffb72f057b2"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/maintenance/retention_policy.py",
+      "sha256": "df03de8265779bea8a0de336dedc694d572f7c2b269d7e52ac4a2b6de73dd623"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/maintenance/retention_service.py",
+      "sha256": "1eade5e0ad1322928e44afe5f54d853120823799b7ead8fe9a16a083e34dc162"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/maintenance/types.py",
+      "sha256": "0f5aec395d4a034face003ad2eb4e2586ea6da7ae8befad5a58aee40827594ab"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/models/__init__.py",
+      "sha256": "b829e06e1034f1c972880989091ce90c4bc44195ec56ff0dbb782d5f2ee5ec62"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/models/correlation.py",
+      "sha256": "f1735fc7ed28dddc39dd7f3c06db291f955dacaf8117dc1b839d47e2e8d4e850"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/models/detection.py",
+      "sha256": "e8d8152f2994f437a919cc92ddcc13bd8984d1ecab21ebd80397c47009135d10"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/models/device.py",
+      "sha256": "744076fdde5f8b4732e6e171f640cd62806c81a1d5b5fce865c640ae8afdb8ae"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/models/event.py",
+      "sha256": "1c84c7254efcc31efe143c34ebbeaac099ebab01082aec53d5fa41bd5ce95a21"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/models/incident.py",
+      "sha256": "2ef2ce8439f97e7464b2a07ad12fa3b0aa0ac12ea7669a57e0a905a140c516c6"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/__init__.py",
+      "sha256": "a7dcae6e2c443c3613ca57f3e819ca33dd1ed2625c65eb2fda604c639a029db1"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/cli.py",
+      "sha256": "684071094062169fd49bebd758e5c2cccf2d96c3f756386c752833e8b8fff7f4"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/correlate.py",
+      "sha256": "08238207eb4da3baf7b0a9c348cddc1b437d48de9ee7479e447cebc6000ebcff"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/fd_summary.py",
+      "sha256": "c5b485e70bf6a6eef72c0eecc0378804f54df209c8ff7beab69f97d95fc620c2"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/live.py",
+      "sha256": "6dc6140502f45d03184a509787f6e02a9331f91b50da876a8ec6d0cbda013e0a"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/notify.py",
+      "sha256": "0b41cbb05a3a8fdd4881a9ac5bc348568f264f48bfc5db5d2e11c78b4c934e50"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/presentation.py",
+      "sha256": "53e5419a0e75eb7140f65c6c396f73a20b4af9acbc2cc7faefeb546a655fa10b"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/provenance.py",
+      "sha256": "311cc2e8b6ee73fbadf6e35cb5e4168c82f60a322e0bbfba2e081a751f9e77c0"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/query.py",
+      "sha256": "c933a0a81191441a860a1a363dafe5fa0f51d21eeb22e14bb7b5649556dbbc7e"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/repository.py",
+      "sha256": "492a9839fe8dc2751e0b637efaac1731379c13275e42163fe7a4d457b5ad2839"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/respond.py",
+      "sha256": "107fe7bec73f4d41b07d24ad4b8e68dcaf881a6f1e49dece32afb0c2f0f013a4"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/runtime.py",
+      "sha256": "da494af7398d46b9d45059da1bd43540cbeadb9f8d95b8e2f3cb6dfa457d18be"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/scan.py",
+      "sha256": "39ab4e40ed447b130aa6cca1898b59a00f5f364df6d630f75d1ac4445065d0bf"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/settings.py",
+      "sha256": "0073cfb3132ffe926d9cfc55bb672dba945397b95180721fb72f81261c97fc97"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/operator/types.py",
+      "sha256": "6df00c343108cbf63b803264619eccbc79abb214a2e308fb8d68f11cc23ac5ce"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/schemas/__init__.py",
+      "sha256": "67e2d12442c40eebabe5ec1fd4bf971810be0be5f859de8a4d228a5caf38bec1"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/schemas/device.py",
+      "sha256": "f15f156cd1a0a15b902a44274a2dd9b4b6cea3db57136fc0e5e23117fa09363d"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/schemas/event.py",
+      "sha256": "82e4e2ca9d585b3229fc2d2501cfc3907cff7b6f5cf832c7b7e96931cf24766f"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/schemas/provenance.py",
+      "sha256": "4a1cf1bfbb7773221ec180481b94ed9c05c998ce59c714f775eb187140d3417d"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/security.py",
+      "sha256": "5528ece93cda202f1569770ba8fdacb9e89d82bef247db650db818985e6dae88"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/services/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/services/behavior.py",
+      "sha256": "97f97845408c301b6547eab2d68765d4f033c29b060a4003209c260954432240"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/services/correlation.py",
+      "sha256": "2d054135360b00e4e9d5a31a51d4e7c94042a68065640fcc8646a8581f94fcf7"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/services/incident.py",
+      "sha256": "a57ee486a33253547ff3f4e213b5cea04aecac2def2534ad497923c00e48c9b6"
+    },
+    {
+      "path": "apps/api/src/aegisx_api/services/telemetry_ingestion.py",
+      "sha256": "43ffb55b7c2199ca07330affcec4eafc2470e88bb795f5bbfd871247a80404af"
+    },
+    {
+      "path": "apps/api/tests/conftest.py",
+      "sha256": "1445eea1283ad5645c1e8122a7efa248bd3c85b9e8c7ca40ae34912df338df00"
+    },
+    {
+      "path": "apps/api/tests/correlation/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "apps/api/tests/correlation/factories.py",
+      "sha256": "0f825c2fb11595394fa889c30863c1d9b534a3fd8b6834adcef2e13cd6c5a060"
+    },
+    {
+      "path": "apps/api/tests/correlation/test_engine.py",
+      "sha256": "f06564eb77df482feb6b12a0b7ea5dcbcac9f9b14ca89fb7a20290548fce2c46"
+    },
+    {
+      "path": "apps/api/tests/correlation/test_process_listener_activity.py",
+      "sha256": "52b57fff7440f7d6084e6c7bf221d5a55f05b756ebd9229cb07b7c851a4af3c7"
+    },
+    {
+      "path": "apps/api/tests/detection/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "apps/api/tests/detection/test_behavior_defaults.py",
+      "sha256": "ebf9073b94e107e37c6c40b96e7eb252709a22d5b463ea63914e1a2736e2cab6"
+    },
+    {
+      "path": "apps/api/tests/detection/test_behavior_risk.py",
+      "sha256": "8189ff8893df4be8e224c2733cd53318d6d9ac07d844027f7b53be8f90d23932"
+    },
+    {
+      "path": "apps/api/tests/detection/test_command_line.py",
+      "sha256": "f6f7e2b80606e93b2f1b4765ca2d13d64b3c30ff38ba37e2424b1f60c4cbfd73"
+    },
+    {
+      "path": "apps/api/tests/detection/test_command_line_families.py",
+      "sha256": "7b1e1a8343a5e1e3a886ccc33bbc7a284d2477e46a3452987046cd32689a0a29"
+    },
+    {
+      "path": "apps/api/tests/detection/test_credentials.py",
+      "sha256": "d457970d0a36b79434f2b06abecffee1f956f699a337e797f32b4d1c52c615a0"
+    },
+    {
+      "path": "apps/api/tests/detection/test_engine.py",
+      "sha256": "50e2f32c27d8df82bcb4d4ee159a9c195ab55b8efbd7b09c2e133fb440fec153"
+    },
+    {
+      "path": "apps/api/tests/detection/test_exec_file.py",
+      "sha256": "05fc481ad2aa76000ac9aef6b9c3f9cb668f2d3be726ab46ad360e518f69c2dd"
+    },
+    {
+      "path": "apps/api/tests/detection/test_execution.py",
+      "sha256": "fbe0ea639d9c5aac000c48dacf6582a7efe4a0d97adcb71be0e438c95f7a0c44"
+    },
+    {
+      "path": "apps/api/tests/detection/test_rules.py",
+      "sha256": "db24d8fa71319c6f02130a0d80bced4b86e04c6613400af35f9360a911809661"
+    },
+    {
+      "path": "apps/api/tests/detection/test_scoring.py",
+      "sha256": "2f4be863a0129331d826b2e997c79f6f77168a3f50dfd0345f580aeb06a43804"
+    },
+    {
+      "path": "apps/api/tests/detection/test_severity.py",
+      "sha256": "373da91608e587bdc1013a952720ffe0d5b0f73d4688a3c8daa0c27af7e99cfd"
+    },
+    {
+      "path": "apps/api/tests/detection/test_severity_policy.py",
+      "sha256": "4e4b0c98258f2e2d02d74f43f59bf14d3566d57b1adb5a2eceb0db63547c76d3"
+    },
+    {
+      "path": "apps/api/tests/incident/test_behavior_policy.py",
+      "sha256": "6fa07e25b3168fd0fc98e1683ffec30afd4deb5cce1ddc9e288d4ecd34b71497"
+    },
+    {
+      "path": "apps/api/tests/incident/test_incident_service.py",
+      "sha256": "e83754fedc0fd3747aa0e08812aac7a25cc04b02f32b114a1fd6d5388b3448ee"
+    },
+    {
+      "path": "apps/api/tests/integration/test_credential_validator.py",
+      "sha256": "5c3cfb05c4a4004335435e6724844fce9d1227831c394c707673801ba1b51047"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_behavior_v2.py",
+      "sha256": "15d327388cccc6c4f50e7978147eae7147d542795c336a7a8b8e7fcc4a74b096"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_check_names.py",
+      "sha256": "df7401888cf6176d922245fdb8a055d509de2656015faad49da092e335d6b55a"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_console.py",
+      "sha256": "4ff01ea9e37b3911540aba92cac4fa7d73358328572b9ab50541e72230030d21"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_credentials.py",
+      "sha256": "726955fea549b59a6b142a22a4e711cd0f434aa9b283132d8e03161cb310441a"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_execution.py",
+      "sha256": "a989f6b2a9281b3dcb25ff78426c99423e6a82ee4d41a49b1de540251efaa19c"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_incident.py",
+      "sha256": "87ee265e19e2d785b7f6a305b727522059c5dda66cc3cfd7f5182029b1a816ed"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_incident_full.py",
+      "sha256": "7ec585a2fd9927a82edf37d7d811ad15fa30ce8c5209ad051073e7f64779a07d"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_ingestion.py",
+      "sha256": "0a8a1fde532f02b7cfe97362ec09ae4cabc706d6b56a19d686739271849d0bab"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_provenance.py",
+      "sha256": "781d1476f9b32149f632633ff9a2c66c3ef8267ec08f87d12c0d1ac5aeb028cb"
+    },
+    {
+      "path": "apps/api/tests/integration/test_postgres_retention.py",
+      "sha256": "d9cdc6b49247791c117c4cdd51f3348fbc2412871e265d6b8238286cd2715f6d"
+    },
+    {
+      "path": "apps/api/tests/maintenance/__init__.py",
+      "sha256": "28d22bd1f149073cca818cc1e8a8f988adabca5ecf56d07ef0e55f2817e55070"
+    },
+    {
+      "path": "apps/api/tests/maintenance/test_cli.py",
+      "sha256": "da92eeddb510e78f49999d5fde2b322e7bb8590b945d1fb135f0520002301b4d"
+    },
+    {
+      "path": "apps/api/tests/maintenance/test_retention_policy.py",
+      "sha256": "c0cfbe49a81db44d33ccb9e8351b8bcd6d5c1018adc3aa15042d368e624c97ea"
+    },
+    {
+      "path": "apps/api/tests/maintenance/test_retention_service.py",
+      "sha256": "5497a33672a428b3989130c3a5354ddc9aff77515654dae9bb22773fd539812b"
+    },
+    {
+      "path": "apps/api/tests/operator/test_behavior_presentation.py",
+      "sha256": "46f239c39cc69fd62b83e72f8ddf85134365ab68ef18352a14bf29b7c5e8fcfe"
+    },
+    {
+      "path": "apps/api/tests/operator/test_cli.py",
+      "sha256": "42d9a28dcfe517cb6728ed96e4e500a72f6d0d8712c359d7c8f598a3801b4898"
+    },
+    {
+      "path": "apps/api/tests/operator/test_correlate.py",
+      "sha256": "77e1d45ec1b8143dfd4b5f56e4d3bfb712cdfc8e4eaeafb18c03ca11760750ce"
+    },
+    {
+      "path": "apps/api/tests/operator/test_credentials_query.py",
+      "sha256": "07637a1e171a52fbf83902f7776b339bcf583c4dc8235876a343c593257302ce"
+    },
+    {
+      "path": "apps/api/tests/operator/test_fd_summary.py",
+      "sha256": "8c786cc0a6a6ef8e57846bc069a1f33f263c60b26fc973b16dce084e1fdb8c2b"
+    },
+    {
+      "path": "apps/api/tests/operator/test_fd_summary_cli.py",
+      "sha256": "c6cca3c0befee592db7932387a7a1105b029dfc39e69be3c5c74487097da26cd"
+    },
+    {
+      "path": "apps/api/tests/operator/test_live.py",
+      "sha256": "4182e66aa330ed9bd89d5fc957eb17b911b8d6872e92cb09f0a6a974e0d6bbd7"
+    },
+    {
+      "path": "apps/api/tests/operator/test_notify.py",
+      "sha256": "7d72f4cc14114445397440f6a058e4fa039dc61850f609a0e42f3162495c9ccb"
+    },
+    {
+      "path": "apps/api/tests/operator/test_presentation.py",
+      "sha256": "f5be87f710fdf026adea4d8762ce73ce060bb3ab5f099e360c6a29469a98b896"
+    },
+    {
+      "path": "apps/api/tests/operator/test_provenance_query.py",
+      "sha256": "1d96caf83fe4205d6a07aec1aa51f4d402fdf16bb7944127d8520dfde5481a45"
+    },
+    {
+      "path": "apps/api/tests/operator/test_query.py",
+      "sha256": "b8b98468bf7b955c28c1f5909d80cbe6fcf6ad342e466252a644f462208cb68d"
+    },
+    {
+      "path": "apps/api/tests/operator/test_repository.py",
+      "sha256": "52558696198e212ddd364c7d293eddd0971a3df9c6bfd06261926d9a7e1e8d60"
+    },
+    {
+      "path": "apps/api/tests/operator/test_respond.py",
+      "sha256": "672f9eeffa2e1f9cd89ba6006805e8d6b95fbbc4c5e5388f9d10277f7ca3a4a9"
+    },
+    {
+      "path": "apps/api/tests/operator/test_runtime.py",
+      "sha256": "c84fd20721545250857d7dd7961bdc1a938990101da6f507b0497892b9b16a8e"
+    },
+    {
+      "path": "apps/api/tests/operator/test_scan.py",
+      "sha256": "9ce329a99cc01e234a8ca941c040b208ec4780d1cd0843d7c6246978bef2e213"
+    },
+    {
+      "path": "apps/api/tests/services/test_behavior.py",
+      "sha256": "2d7a83e26da1934787b649e79d9e1e1233e68b4bfae7c51227b9650a3d0946ce"
+    },
+    {
+      "path": "apps/api/tests/test_command_line_observation.py",
+      "sha256": "ef69c64ec0b7df0818d50c583eca35f89d33140cc64a3dd2443fc65d7eaa7ca7"
+    },
+    {
+      "path": "apps/api/tests/test_config.py",
+      "sha256": "6697325f1575f92a131c2dfcc96974b1a97589a1168991558c71f80948081602"
+    },
+    {
+      "path": "apps/api/tests/test_device_api.py",
+      "sha256": "2cf4f9d05aa0d43fc244f9f94e112a4cccaadf327feebc0e88d3b5fd0c83389e"
+    },
+    {
+      "path": "apps/api/tests/test_exec_command_line_schema.py",
+      "sha256": "cceef281a1d157da2c8eace319607a8dd76120123b327e81caf1b5f84d21ca58"
+    },
+    {
+      "path": "apps/api/tests/test_exec_provenance.py",
+      "sha256": "a461de9d3f934239d65bcdf06db1f7c87cf12be112ec1230d4fcb649846f890b"
+    },
+    {
+      "path": "apps/api/tests/test_exec_provenance_v2.py",
+      "sha256": "b14076798a14af067d2c2c6ffc2e202447105729047d027f7bddd66f4939a8bc"
+    },
+    {
+      "path": "apps/api/tests/test_health.py",
+      "sha256": "5c2718765a02d7eaf8f754cc2414f1dbd7cc124474c9ff0bbb3566b1595325ea"
+    },
+    {
+      "path": "apps/api/tests/test_integration_database_guard.py",
+      "sha256": "9780f06225f6a7be5439db9badf1e1145b177251662f843a1a424782816bcf54"
+    },
+    {
+      "path": "apps/api/tests/test_lifespan.py",
+      "sha256": "8b68ccd69b09f7aea107aa2e98135e229472234ae7651516bdac300daa39418e"
+    },
+    {
+      "path": "apps/api/tests/test_migrations.py",
+      "sha256": "6c114db20eca09b57fea686c31e11fe54cdb0ad66e9862a0752f353d5f625893"
+    },
+    {
+      "path": "apps/api/tests/test_models.py",
+      "sha256": "0a80aa80af9c916b9b5dfaa1a3ebed1b059b331e63a01ce010a95febdd03e626"
+    },
+    {
+      "path": "apps/api/tests/test_telemetry_api.py",
+      "sha256": "af72689b6c70d992e036219c39102f336717682d9fbe841632f767ad96bcebca"
+    },
+    {
+      "path": "apps/api/uv.lock",
+      "sha256": "5ee9c8bac67972dcdfed9e259c2d22dca82f1a190c5edbe534fb529efa80e1a8"
+    },
+    {
+      "path": "apps/web/README.md",
+      "sha256": "8337ea7540458b3e8a737e0bb5b7f21d120843d7fef528b962224be109ecdb77"
+    },
+    {
+      "path": "components/ebpf-helper/Cargo.lock",
+      "sha256": "037e434fc9a26cce7b3b0640378b03349cd2b7dc5161d0ecd04f0fb3458b39e0"
+    },
+    {
+      "path": "components/ebpf-helper/Cargo.toml",
+      "sha256": "039bbea22d3069a104a9bc61ce1158faa9f44943f2f421aa343c57015c83c5d9"
+    },
+    {
+      "path": "components/ebpf-helper/bpf/credential_changes.bpf.c",
+      "sha256": "5e92e98b6e4770290138b9e575ca5d0c0c0e615ce25f26519bc50ecf02ea34b8"
+    },
+    {
+      "path": "components/ebpf-helper/bpf/credential_changes.h",
+      "sha256": "1fa69febb1ad8caf826cd8f95bcd1126000cb864cd4260a81174cfa8f6dc5df4"
+    },
+    {
+      "path": "components/ebpf-helper/bpf/process_exec_provenance.bpf.c",
+      "sha256": "1d180bf1b86c379cd988cf5fb72474ad62ecb0301326b3f214f6c81f2585170b"
+    },
+    {
+      "path": "components/ebpf-helper/bpf/process_exec_provenance.h",
+      "sha256": "60120f7e16a60df1ad5185b3331a58b08de23e484676ec18d28d3f17c6ac5592"
+    },
+    {
+      "path": "components/ebpf-helper/bpf/process_lifecycle.bpf.c",
+      "sha256": "68538a8f70e1326f61ffb4d09dcd88a80938c1baab2e4e9e005b80cd23e75772"
+    },
+    {
+      "path": "components/ebpf-helper/bpf/process_lifecycle.h",
+      "sha256": "50f31ce1e801b5864d6e4716b966f13cbfebfdef66e4e93735d04c81414fd88c"
+    },
+    {
+      "path": "components/ebpf-helper/build.rs",
+      "sha256": "be94fd1b016dc1170269e9b29efdaa53e660876a9129d70e18933bab5b6b899c"
+    },
+    {
+      "path": "components/ebpf-helper/protocol/golden-v1.json",
+      "sha256": "5f00430c0e305cc98c5c459a13bcfcb317e298fa6f06e05595c15ffef145109e"
+    },
+    {
+      "path": "components/ebpf-helper/protocol/golden-v2.json",
+      "sha256": "5e1fd5dcf521fbcd060c6f0acff64c2e015d53fff70762f4a17a4e28865aa3e8"
+    },
+    {
+      "path": "components/ebpf-helper/protocol/golden-v3.json",
+      "sha256": "c0339a1ce0be7cfe3abf2350aeed58ada891dc2db48342a54bb496aa7a4c45a7"
+    },
+    {
+      "path": "components/ebpf-helper/src/bpf.rs",
+      "sha256": "7f46ef5cba8962e4fa82a82506db71207325a6a747a0b632417ea5410981bf0e"
+    },
+    {
+      "path": "components/ebpf-helper/src/credentials.rs",
+      "sha256": "3d21398fb60ee275aa1c9c56f94fb3f9c12c228644f955e7529325736f673354"
+    },
+    {
+      "path": "components/ebpf-helper/src/lib.rs",
+      "sha256": "c25a630d55d833ce0cbc09837b084f7a63c0bf3495da535a0f3d57ceb55b31b1"
+    },
+    {
+      "path": "components/ebpf-helper/src/main.rs",
+      "sha256": "bab67b3198064f9744629d9a728d59250392a67433efb718f7eb27b5a0862386"
+    },
+    {
+      "path": "components/ebpf-helper/src/probe.rs",
+      "sha256": "cb3f260d94d8dff34192616fe179e3506d4928e9767a45d03c945b1ef651781c"
+    },
+    {
+      "path": "components/ebpf-helper/src/protocol.rs",
+      "sha256": "e37579bf429271d578874ee362115ecda98fbd6e638fa5424883e80b101b00cd"
+    },
+    {
+      "path": "components/ebpf-helper/src/provenance.rs",
+      "sha256": "1cc8c72073b4594a17a84df2566fbc23aa94cd1fffb38329e5ab36a6758a28d2"
+    },
+    {
+      "path": "components/ebpf-helper/src/security.rs",
+      "sha256": "2f7b37925de4fea56f7a52faa1ad2ca5372d9e6b229c5ab8fb851bffcd1ab99c"
+    },
+    {
+      "path": "components/ebpf-helper/src/session.rs",
+      "sha256": "6602300628be9bccde849c240a41dbd13efbcc42f7a171cf6d0121a20fdb0b63"
+    },
+    {
+      "path": "components/ebpf-helper/tests/credential_fixture.c",
+      "sha256": "93b069dbf689369a1b1356811a8c7f13f80e95817bef858883cba96d31ba9ab7"
+    },
+    {
+      "path": "components/ebpf-helper/tests/credentials.rs",
+      "sha256": "c8bbae6f0ea804f2a06d7ba3a3eff352ba5eb93288ea83179bc440ffe8634a8e"
+    },
+    {
+      "path": "components/ebpf-helper/tests/helper_process.rs",
+      "sha256": "8ae417162aee7298cf0cb34fb7421197a7859413c2b3eb55244ee74bf23b07f3"
+    },
+    {
+      "path": "components/ebpf-helper/tests/native-faults/README.md",
+      "sha256": "4588abbcdaa0034738f1486d4cc0617183738bf48a7c89d4e5f84d39c5edf54f"
+    },
+    {
+      "path": "components/ebpf-helper/tests/native-faults/read-fault.patch",
+      "sha256": "bb7ade9e1fda8455e809256ef88f6b48e9329942c5b35e0f72e6a7469439a4f1"
+    },
+    {
+      "path": "components/ebpf-helper/tests/native-faults/unsupported.patch",
+      "sha256": "2fcce03e38383a3aaaa4628e342cc6bd799f0e663439ef7a571126eeccd3691a"
+    },
+    {
+      "path": "components/ebpf-helper/tests/probe.rs",
+      "sha256": "fe4eb98c08fff18eaddee40869b2e6f9b850cf1f6a23e64e1006c2ec0e6b9aa9"
+    },
+    {
+      "path": "components/ebpf-helper/tests/protocol_vectors.rs",
+      "sha256": "9068ca872b07e8c7f92056eb07f63b6ca360c1ffdedec0f0f08e604eb3b965c9"
+    },
+    {
+      "path": "components/ebpf-helper/tests/provenance-faults/README.md",
+      "sha256": "8f9accc431466da6c727697df79d47de18369e2c027b09733dffa7e76825226e"
+    },
+    {
+      "path": "components/ebpf-helper/tests/provenance-faults/load-fault.patch",
+      "sha256": "fa1e67ea8747b2e7c599db74b5dd3787c48a762b2488b67feb53036ed43abf42"
+    },
+    {
+      "path": "components/ebpf-helper/tests/provenance-faults/read-fault.patch",
+      "sha256": "9ef27f187968e3b32ceef941d72443e1d5be62a7e6861fd7060c68a94c272d73"
+    },
+    {
+      "path": "components/ebpf-helper/tests/provenance.rs",
+      "sha256": "f991450f9cc5e9df38e78d60a7818e23187dccc12bbba9825fe322ca3510e108"
+    },
+    {
+      "path": "components/ebpf-helper/tests/provenance_native.rs",
+      "sha256": "32108c17194c4575d12393f833ecf97bd685831d0f390d73757db1c6ec4ecd99"
+    },
+    {
+      "path": "components/ebpf-helper/tests/provenance_oracle.rs",
+      "sha256": "3b5f3bfd3a97a102de3486dafab3e4896556d09bbe65aed0a22d85892ff65b72"
+    },
+    {
+      "path": "components/ebpf-helper/tests/session.rs",
+      "sha256": "4ae466c0957883916bd4c9a4ff64129782d2df9fb7529b588db97b77ffe387f4"
+    },
+    {
+      "path": "components/ebpf-helper/tests/support/provenance_oracle.rs",
+      "sha256": "83555ea8a4c24724933b3e214a34c425656ce1308f0645f4a60014ea53bf966a"
+    },
+    {
+      "path": "compose.yaml",
+      "sha256": "470e2c8e466e587fe16aafa6c1cb101c232d73ab32fdc81eed3de6bf1b6e50d8"
+    },
+    {
+      "path": "docs/BaoCao-AegisX.docx",
+      "sha256": "08752877177151d3bb4c426d1d85570f028a9aa404eeec7404680208ed2180d2"
+    },
+    {
+      "path": "docs/BaoCao-AegisX.pdf",
+      "sha256": "2528dc2f8d411cbc7fc2d33a7aecfb72842805f57dea0938a542ecaa6b76cb8a"
+    },
+    {
+      "path": "docs/aegisx-cli-manual.md",
+      "sha256": "04bfa2203655b326c4cf78408746a35dc59d9d831bc1306fcd745145b76a6b94"
+    },
+    {
+      "path": "docs/aegisx-system-map.md",
+      "sha256": "ea0a73fa1222a8dd65647a9ff3fca2b21c2d3baa916e01ae5c1973280f1985d0"
+    },
+    {
+      "path": "docs/agent.md",
+      "sha256": "795220819da2adbed13b9709b7851d503f86791f4bbc3cf4414d752f99bf93c7"
+    },
+    {
+      "path": "docs/api.md",
+      "sha256": "38b1397644ae0ae58b9cecbf072f6ad0fc87ec92ba242dddcff952e2bca576da"
+    },
+    {
+      "path": "docs/architecture.md",
+      "sha256": "7d2f66e75949892c14207ae63fd724c03eed26b94a433d25ebd415e9a4ddbd17"
+    },
+    {
+      "path": "docs/bao-cao-tien-do-2026-11-14.md",
+      "sha256": "f04b690952b5030c2fba4bfb3c30f9309c0daae8ffc07b055ee64e2e376c3be8"
+    },
+    {
+      "path": "docs/behavior-detection-v2.md",
+      "sha256": "ce9c03bfc728fa9c9ab5eee9129aa81a370a6bd6d419dc41bc73112c8bca9cae"
+    },
+    {
+      "path": "docs/branch-status.md",
+      "sha256": "63d91772c5a14a4f780974a68d3371071d0f54b003c3c0d514c938f608a79335"
+    },
+    {
+      "path": "docs/cau-hoi-trien-khai-thuc-te.md",
+      "sha256": "75df7547ad081a987e9faf2c666af035b2bc40e00ae6a5013c98b82459db8c9c"
+    },
+    {
+      "path": "docs/correlation-engine.md",
+      "sha256": "a0e160ae0828aa7e16bc44a94d341dd141feb95fa5381f17d054caa578a27cd8"
+    },
+    {
+      "path": "docs/detection-backlog.md",
+      "sha256": "35023774d63cd47a59e7b102a977a3bf72fe4ce2c5d5d96a6e68c62acc76ea7d"
+    },
+    {
+      "path": "docs/detection-engine.md",
+      "sha256": "bcbad1581daa613f064c48867bf6b77588335074bd05b7d83ca1aeddbb8c5b22"
+    },
+    {
+      "path": "docs/detection-v1-roadmap.md",
+      "sha256": "8ffd06ef6765db2ad3e7e8a7064733e33b285c68eb37228d4097cf19e63d01c7"
+    },
+    {
+      "path": "docs/development.md",
+      "sha256": "148f49c5a8e2c6d9252164fa3d265f578a5abf9f365acf4db7c07b9d00cfd099"
+    },
+    {
+      "path": "docs/event-model.md",
+      "sha256": "22f28b245b6fbd6479f06c73d84c56e9715ca994fe63f4b4340430ae42a36c93"
+    },
+    {
+      "path": "docs/exec-trigger-capture.md",
+      "sha256": "e245778a094b9dd96dbb1c02f7dfa67d09ca74f79e3243ea87ba222b91859a80"
+    },
+    {
+      "path": "docs/execution-behavior.md",
+      "sha256": "3d6af4b1b8614226eb2de09a829065d5ab1454fa909c94e795d8d8ca3adb71a1"
+    },
+    {
+      "path": "docs/giai-thich-cho-thay-co-che-va-sai-so.md",
+      "sha256": "359fd1035a3b4c7ce889be97bfd2e15db4fde06f5bc9613dbad587ca78622832"
+    },
+    {
+      "path": "docs/giai-thich-kien-truc-va-kich-ban-bao-cao.md",
+      "sha256": "7b3f3cde4e415a951e9fc243660f1ad12d5abdfecc242b031b93426363dc47ab"
+    },
+    {
+      "path": "docs/gioi-han-va-pham-vi.md",
+      "sha256": "9a44207afebb21e2b67bedbfc7a957f7e1c9d3b1a7d377d68a6666d27c58ace3"
+    },
+    {
+      "path": "docs/implementation-map.md",
+      "sha256": "195060319d7a8ceef9264aef99f53e3466ab9d3ea3210863f2c2a1bbbc3a6308"
+    },
+    {
+      "path": "docs/malware-behavior-coverage.md",
+      "sha256": "7f55d4c19fac13b9578478fdc58bf91cc11aaee09fe4a603b7c1d1507f7d8a42"
+    },
+    {
+      "path": "docs/progress.md",
+      "sha256": "f3f1a05c5090cf8a92ad86897513d2352786d075fb1ea4127b25fb073c094068"
+    },
+    {
+      "path": "docs/report-assets/diagrams_a.py",
+      "sha256": "13cc6e3c1c5023cf9c978fae23aa0040f7570386ff24e15fae696fbc69ff3af8"
+    },
+    {
+      "path": "docs/report-assets/diagrams_b.py",
+      "sha256": "771f1b8542f13184e47a6518cbc5d3703423e56dc40ec2595b309844d5682ea5"
+    },
+    {
+      "path": "docs/report-assets/ebpf.png",
+      "sha256": "a260d3f7a1a4819420272b793f7ebca59054a2393bb7e9b63ed41f8af1c7f29e"
+    },
+    {
+      "path": "docs/report-assets/fastapi.png",
+      "sha256": "b2a7ba592eee35681bd034b3d8ab85b82e594e1dd796c6e98d86d6c0b7764103"
+    },
+    {
+      "path": "docs/report-assets/postgresql.png",
+      "sha256": "24f4d96d66cb4a471c1dd8f9dd63283a13e9503279cc620d858325c3ee800373"
+    },
+    {
+      "path": "docs/report-assets/python.png",
+      "sha256": "524da862b8507d3082b19f24dc5f68b6b98346517c9cbbe64d5da8d6be07118e"
+    },
+    {
+      "path": "docs/report-assets/render_shots.py",
+      "sha256": "0349e8be62f3ffca7beb7a37d8a3d4eda64d753b662aa24428206c68bca49d06"
+    },
+    {
+      "path": "docs/report-assets/shots/live.txt",
+      "sha256": "aaa109bcd5dc892fe75126780e09cb9810dc96f6202511b12c7e2851afca1b8c"
+    },
+    {
+      "path": "docs/report-assets/shots/live_full.txt",
+      "sha256": "57988f17791917d26196538f97c25a926ad03d1d0f84d2a023d57a9032e3f391"
+    },
+    {
+      "path": "docs/report-assets/shots/measure.txt",
+      "sha256": "342090632a6df9c08105ad0b2451ed76f9f770d39f5b075f21edfd9ba2bb8430"
+    },
+    {
+      "path": "docs/report-assets/shots/scan.txt",
+      "sha256": "7ca2725bd2c2cae6a2e1aba396771038b624c995a25b85ea90fa9f595aa05fa8"
+    },
+    {
+      "path": "docs/report-assets/shots/sequence.txt",
+      "sha256": "cbbd49d8286eac24818ce730501cef52f321b7587b7c7fd1fb7140bb80db7abf"
+    },
+    {
+      "path": "docs/report-assets/shots/shot_live.png",
+      "sha256": "397f17964ddaa1740cc7edfc3e9cbe7ace9b446ced4ca6df9d0ed542709db963"
+    },
+    {
+      "path": "docs/report-assets/shots/shot_measure.png",
+      "sha256": "e140c10a4824f7574c2eeca9424b71245c978fabfab18aa08a1bbcf8f429c1e6"
+    },
+    {
+      "path": "docs/report-assets/shots/shot_scan.png",
+      "sha256": "32323f3c2cbf6e2eef2b1cfcb6361f533c00ba96393ef50382d953d5196a15fd"
+    },
+    {
+      "path": "docs/report-assets/shots/shot_sequence.png",
+      "sha256": "7665881a3b06b1bb6e75bbf645e43cff97b148742fb5a34f0d88c6f795f0b241"
+    },
+    {
+      "path": "docs/report-assets/svg/h10_erd.png",
+      "sha256": "92a1a1398c1ba55f6004c79e3554eab9255dbbcc0d78af6021c108a74f362d6b"
+    },
+    {
+      "path": "docs/report-assets/svg/h10_erd.svg",
+      "sha256": "b1d04d4eee38f8d1a163cb9f0ad8cc1a5d55c20af7749d27037530afbc72dd47"
+    },
+    {
+      "path": "docs/report-assets/svg/h1_kientruc.png",
+      "sha256": "36b5c5b6e54583a9025990f099b0847b4220c96588794f90f69342ca321145e9"
+    },
+    {
+      "path": "docs/report-assets/svg/h1_kientruc.svg",
+      "sha256": "93f68a4ab187b72de3d5fd2f94b456cfb0511eeeb1d4a7c17fdaf89d160ee134"
+    },
+    {
+      "path": "docs/report-assets/svg/h2_hai_duong.png",
+      "sha256": "2ea242e864e3ca0cf74bc3f1dc37d1478eb8aa5a65f506803c28c3f5c032bd22"
+    },
+    {
+      "path": "docs/report-assets/svg/h2_hai_duong.svg",
+      "sha256": "41046704fbf26a1cd7c17767bcf3ddc2abc998d43bfd2db67e8911bde98ef51d"
+    },
+    {
+      "path": "docs/report-assets/svg/h3_luong_dulieu.png",
+      "sha256": "351bee3c3749bb483709c94f49bd88ca3eb495bd277fb7774d96868b4c45ce1e"
+    },
+    {
+      "path": "docs/report-assets/svg/h3_luong_dulieu.svg",
+      "sha256": "82ec924badee91c18b0fd1430c12e5140934d350ec7a17d557c251dc9386ccd0"
+    },
+    {
+      "path": "docs/report-assets/svg/h4_lop_engine.png",
+      "sha256": "ddb9b435d661e90702b07bc558753a7bb8b317026d3fafd70b1f29e276f47485"
+    },
+    {
+      "path": "docs/report-assets/svg/h4_lop_engine.svg",
+      "sha256": "f682eb3e1b3f64ca04c830c870704add55cfab8f06384cc76dd23147dda1669a"
+    },
+    {
+      "path": "docs/report-assets/svg/h5_chamdiem.png",
+      "sha256": "adc5135b771cf46d67cf213ab8a962617c2e5aca866d38bf208e3d5d7510867b"
+    },
+    {
+      "path": "docs/report-assets/svg/h5_chamdiem.svg",
+      "sha256": "ff8ef9e6dac24aeee10af229a77ed932bb852c50165deef7d8ff4069e4991606"
+    },
+    {
+      "path": "docs/report-assets/svg/h6_killchain.png",
+      "sha256": "28235c6eeb509912e7b52a5fe055c589a3a365a1ebdb4fffe451a46ae30c68c3"
+    },
+    {
+      "path": "docs/report-assets/svg/h6_killchain.svg",
+      "sha256": "96b6a50f96f8ae74a12ad5667798c6fd6b7f9fc1273c2fc48015fc00a775271a"
+    },
+    {
+      "path": "docs/report-assets/svg/h7_live.png",
+      "sha256": "3b7cdfe2a5dc20bd11e710bcc96f197dfd42a9cd8fb4756e2feeadf64a7d4e96"
+    },
+    {
+      "path": "docs/report-assets/svg/h7_live.svg",
+      "sha256": "fae9f7b2d8e736ee78042c7724635f054b1d4429a98d6dab192695d58469c718"
+    },
+    {
+      "path": "docs/report-assets/svg/h8_scan.png",
+      "sha256": "746b7eb0f749f5c76ff89fd99c78c8bc20684cba27449297ee959f953d23d1ed"
+    },
+    {
+      "path": "docs/report-assets/svg/h8_scan.svg",
+      "sha256": "2542311eeaeccd48c6f0808e34655c68fb2e9d6a54cb6d6de404ecef5146b6f8"
+    },
+    {
+      "path": "docs/report-assets/svg/h9_tuantu.png",
+      "sha256": "620a545b4e816f7471571b4d1e599306f7f2ff4baa250b066ebf0cd8244c3f09"
+    },
+    {
+      "path": "docs/report-assets/svg/h9_tuantu.svg",
+      "sha256": "46f7f38c21b0b4b584ec86d95d1f28e2db9f98e2b8ab4f75194f34ab63f0c16d"
+    },
+    {
+      "path": "docs/report-assets/svgkit.py",
+      "sha256": "c7529b6d39b5bafc76a262fdb5d4537876bd5a14c89358b45eb98ae0fe966d76"
+    },
+    {
+      "path": "docs/report-assets/utc-logo.png",
+      "sha256": "411a1fcb0889e371b4b21845d2b315023f5caf70dee4ca63e79e45d35b6f2ead"
+    },
+    {
+      "path": "docs/report-build/.gitignore",
+      "sha256": "abe985b3e3c2f104eb4c6d6581ec87b3df7f0fc41fb336caf183649029b8e04d"
+    },
+    {
+      "path": "docs/report-build/find_pages.py",
+      "sha256": "8196fbe34f39fd91524f8391dfb357015c036668adbb7b1252b29927df6bc640"
+    },
+    {
+      "path": "docs/report-build/report.js",
+      "sha256": "c22afb8f85f457aa811b53fe550db355c820e4fa3ba242e95860808694b685af"
+    },
+    {
+      "path": "docs/research/2026-11-09-linux-malware-behavior-catalog.md",
+      "sha256": "8b07f8cdd7b0cc8ac6417cd49c9365985edcc0eec506030d6bf0959b1d0718d0"
+    },
+    {
+      "path": "docs/roadmap-to-submission.md",
+      "sha256": "3fc1911c56b97cf662ca276590802a7674a8ce9f92ce1ff6fdaa7484aa2a1b3b"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-08-28-detection-engine-foundation.md",
+      "sha256": "8b14b9d08e37ba9bb0930820f1308f796b82f549c435b0251412fa393515076a"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-08-28-milestone-0-repository-foundation.md",
+      "sha256": "980e7cab606d98081c62c7665e46a58f4b0f3dc0d93cfa31a1d18452778659a7"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-08-28-milestone-1-backend-foundation.md",
+      "sha256": "31fd9ca8f2b636d6fd3b621113183071164144b16bd88c16608fe1b502f5d181"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-08-28-milestone-2-linux-agent-foundation.md",
+      "sha256": "029d8ea87ef7aa2611cfc7da9ebc1bb9d47d8c0349848dc312cb84bd62ed596c"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-08-28-milestone-3-network-telemetry.md",
+      "sha256": "17a9c9f0815e637406532f15fffcf895b2881e3979428f9eba96a379a02b4108"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-09-03-correlation-engine-foundation.md",
+      "sha256": "c317e1365b200324cf49340701276600442c7047120c214615337c398256d1c9"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-09-03-telemetry-fidelity-operational-hardening.md",
+      "sha256": "c197529c28e1528118c4d33f46bb2d50b673af2486b486fe92d98038625b0257"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-09-10-one-command-developer-bundle.md",
+      "sha256": "dade8891d3d0d2d5b3546d9e3d5341728c4e0890e5504cf6401dc8608477cca6"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-09-10-telemetry-signal-quality-hardening.md",
+      "sha256": "01ba93947370d9fdf047211fc047bd20a82539e95da531be1dc2ff8177349003"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-09-10-terminal-operator-console.md",
+      "sha256": "f4affcc26e2bdcd7ddfff0d0e203254049ded17f0289870b6d1695da50078d02"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-09-11-data-retention-foundation.md",
+      "sha256": "a32f8a5fdecdf0073cf7e2f7e96db08b89c427e770b7a16c35cac0ed9989827c"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-09-12-local-telemetry-journal-foundation.md",
+      "sha256": "89878031de33a477d079a1a389d96bf2aeffc531a03e16f9a49835127f684ab1"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-09-13-operator-triage.md",
+      "sha256": "3fb35625a66f9424a430f38d68a9594302c399f110f824cdebf319f92d370cab"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-09-28-realtime-process-telemetry-foundation.md",
+      "sha256": "9846791147947012455b620d76b81961d41796e1bc492a7fc8b215036ec43914"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-10-09-persistence-evidence-foundation.md",
+      "sha256": "5d70515bc5e3a92bc39817625005362f926ec1ec8b526904b98f62df7eeb6818"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-10-23-background-service.md",
+      "sha256": "f66692bbeebeaede3753bda59688b44c04cadc51bde751a8748c3a278508e12c"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-10-23-cli-first.md",
+      "sha256": "8fbedb81eae33855a5dcc2c583756b08b5da54e7554023ba0e2c39db3932aef1"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-10-27-credential-change-foundation.md",
+      "sha256": "132d487741ee9a926e89b0f4efec0971e36b6935b431ebcc473802fffa39003c"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-10-28-exec-file-provenance-foundation.md",
+      "sha256": "20dd4707249cdfa3ade5ec652ce1b53422e2e22c0b5c2f8402478d61a3a0f1a0"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-10-28-fd-context-summary.md",
+      "sha256": "da9a63a8d07dd50eadce7012c9c98eb74b8adbc92dc7a695faed8ac4d9e1de08"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-10-28-schema-alignment.md",
+      "sha256": "061d0aece1e0f4c40a225b9344cc9df7225bd5c25bc7236cb71bb53276d144b9"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-03-exec-unlinked-detection.md",
+      "sha256": "ee199fb90241f92a1250651293b0930062fcfab472ed313d2e6a99340596cd2f"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-09-readable-detection-output.md",
+      "sha256": "550269ca0e7f1b0757616136b2dce75d64ab4054de771c35c96e5c05284e996c"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-14-behavior-detection-v2.md",
+      "sha256": "49c87e2996292041bc0f573e7ac9e391501b64f65567f5a85ed5358c8b1e4ded"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-08-28-aegisx-platform-design.md",
+      "sha256": "f0f2e3354c5dea78f1f2212adeefa02a02cdf1c04e6ecfb9a3bc7e2d2aeb55dc"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-08-28-detection-engine-foundation-design.md",
+      "sha256": "29cdae2cb9b96371bee145cd078761eb75a8dd1a14fda4e3c3d1940fc65d28c1"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-09-03-correlation-engine-foundation-design.md",
+      "sha256": "3123b105d9787642199159ed6445fc91af5a1066475e3e677e31ea27971f7f48"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-09-03-incident-foundation-design.md",
+      "sha256": "db0a471d2a4ce91255521b82b28863e7df64396284228c339316a195a45ca21a"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-09-10-one-command-developer-bundle-design.md",
+      "sha256": "daadcaba8de802dd6e4ebb6d304dcdc47ff9dcdefe84cb57827398e7e74f4972"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-09-10-telemetry-signal-quality-hardening-design.md",
+      "sha256": "ff5a7b8202fdbf0ee0cbddb2f0d3583a449b5c0238dfb95a9af176cea722428d"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-09-10-terminal-operator-console-design.md",
+      "sha256": "1b50042eb0b7fcb94571e551fcd6e8c890a687cebad17d32786e33fc085cddf8"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-09-11-data-retention-foundation-design.md",
+      "sha256": "176abca1f1a7719895c5a2cd9430f2df63488750cb4f8cc95d25228362d5c0fd"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-09-12-local-telemetry-journal-foundation-design.md",
+      "sha256": "ced8dc33883cfc826bd63f21e980400aa0567f28cef3acfeb57b667ec7b48c43"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-09-13-operator-triage-design.md",
+      "sha256": "2c25f39e259eff74c15c47e3feb0bab4564c97642a4592cc4635dc831b943421"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-09-28-realtime-process-telemetry-foundation-design.md",
+      "sha256": "12007a1402646169df1795892b94e618e962383ef6683e75e311889a174df49c"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-10-09-persistence-evidence-foundation-design.md",
+      "sha256": "9da16a07f121dc7235b152b238fc0d6b0b0ceb516eb4d28ff0346af3fd0bdf3c"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-10-23-background-service-design.md",
+      "sha256": "5d87a3e09321ef3f94c30a81a183207922eee8a004a027d7d8eaad94805a3ba1"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-10-23-cli-first-design.md",
+      "sha256": "15d081bd2f16194ba5fd8f8d177f61b3a0f52015e143c03753ae69290d3e0a4a"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-10-27-credential-change-foundation-design.md",
+      "sha256": "b9e3f648486b134f35b5e2dd7f01b42c5e8f0a8843cee95ef01b90da2e032e98"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-10-28-exec-file-provenance-foundation-design.md",
+      "sha256": "855dfadf4c447cf90f0f0c35d99a117e655629dacd81506f7dea58df72e8f39d"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-10-28-fd-context-summary-design.md",
+      "sha256": "c8a137bd7d251b2d7732dbc5dc19536262af864cb81d77578255ec632dbe7061"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-03-exec-unlinked-detection-design.md",
+      "sha256": "8c174400bd41866125071d8270cd2c5abdaef8f0cc4506db81606ea15b4b6fb9"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-09-readable-detection-output-design.md",
+      "sha256": "530efc4e8dec9e11321a578351945f2e7bd68426fd20df5a70189311fdebfe99"
+    },
+    {
+      "path": "docs/superpowers/specs/2026-11-14-behavior-detection-v2-design.md",
+      "sha256": "31ca8bbd1b1f72daad46bcf132371c558129e73c73b5ee3553b454fef2c0a583"
+    },
+    {
+      "path": "docs/threat-model.md",
+      "sha256": "607e962a5f1665056c910a4df3b81aade59e80035a5b2bb4c26335d082fccd59"
+    },
+    {
+      "path": "docs/validation.md",
+      "sha256": "9eab68b6fa32fee3bb3f0806c5b3b230e34aadd7c25c28f49bf6b62d230267be"
+    },
+    {
+      "path": "docs/validation/2026-10-06-safe-host-validation.md",
+      "sha256": "4501e6385643a07bd171d794091ee78f0e6ce3eeb3ae0c30749b66b00035809b"
+    },
+    {
+      "path": "docs/validation/2026-10-07-reconciliation-repair.md",
+      "sha256": "b029806f57bbff9dd300b70d534c843d18ad62cea99f8885279119a4c21e40fc"
+    },
+    {
+      "path": "docs/validation/2026-10-09-baseline.md",
+      "sha256": "bde765f572011401fa81f5cdd333a91fdd6aecb80e5acd56b14995b6e78df5f0"
+    },
+    {
+      "path": "docs/validation/2026-10-09-execution-behavior.md",
+      "sha256": "5e7d389432339f9903b8cd47462f668a21836b5a2255bcc64f0728b23a7461b0"
+    },
+    {
+      "path": "docs/validation/2026-10-09-realtime-throughput-diagnosis.md",
+      "sha256": "13c3f5e970ef6425c8626390ec9c11392555ff99e24586ec70cdd14b424a8612"
+    },
+    {
+      "path": "docs/validation/2026-10-23-background-runtime-acceptance.md",
+      "sha256": "669fb6473f9256eb5da8196630976d5d223cd8bca5c925de1a832db6000efde3"
+    },
+    {
+      "path": "docs/validation/2026-10-23-background-service.md",
+      "sha256": "66ed6daaf46ecdffba9d71910820b35ec984cbe09704112a2974c138567b5220"
+    },
+    {
+      "path": "docs/validation/2026-10-23-cli-first.md",
+      "sha256": "6b281823348b0cfeb22985461bbfc6b0d3f9ed72eccdf0ee7eeba58e20490278"
+    },
+    {
+      "path": "docs/validation/2026-10-28-credential-change.md",
+      "sha256": "c61ab2c179e561df1487d7bd36cef57146cb2983a76b6a0f875ee2678895aa1e"
+    },
+    {
+      "path": "docs/validation/2026-10-28-credential-helper-acceptance.md",
+      "sha256": "9900f6ff7392f2906db6be842348e4f7ba6fa0c92424324c05feb2b0fed0a8b6"
+    },
+    {
+      "path": "docs/validation/2026-10-28-credential-native-slice.md",
+      "sha256": "751bfd03f8d37859d53c0030c535dd8a4c062202056efa1e00c97db8ec07442f"
+    },
+    {
+      "path": "docs/validation/2026-10-28-credential-preflight.md",
+      "sha256": "32e84370f53a1a93d46e0523d96ba8681fc78e4db69dd7f50081c867fae70895"
+    },
+    {
+      "path": "docs/validation/2026-10-28-exec-file-provenance.md",
+      "sha256": "9109e20664889fd4df54d4cc89caefd6e248afd351827300233270ff8e7271f0"
+    },
+    {
+      "path": "docs/validation/2026-10-28-fd-context-summary.md",
+      "sha256": "8be46e3e0389f413e7ca54254fadc7a12e792b1d1997d2f231ec0047ba845e90"
+    },
+    {
+      "path": "docs/validation/2026-10-28-operational-portability.md",
+      "sha256": "97015d6aa0a4fe9844d6b5cec93f919180d9b061c04a1d2dc1abf4e9a900215a"
+    },
+    {
+      "path": "docs/validation/2026-10-29-exec-provenance-api.md",
+      "sha256": "d71ffba93b9129f7ea98cfd45cfc1888f415b8369264853f36cd6015990d3536"
+    },
+    {
+      "path": "docs/validation/2026-10-29-exec-provenance-native-gate.md",
+      "sha256": "df74e5066ae275e78b3bfc9d0f650ac9fc6c243271c5469ff4e0ab1946d1d230"
+    },
+    {
+      "path": "docs/validation/2026-10-30-exec-context-r2.md",
+      "sha256": "3e15a5154781d58884157408ae0241a11dd78a3972993df8f729da77f5f2ce42"
+    },
+    {
+      "path": "docs/validation/2026-10-30-exec-context-transport.md",
+      "sha256": "7a7c4e4b708efd14d3c39aa2ecfa7c2a3a04fece47c2c56c06ab43d31bdb1670"
+    },
+    {
+      "path": "docs/validation/2026-10-31-exec-provenance-cli.md",
+      "sha256": "4c20b75642a11999eec84fae11edd750bc63819bc14dbc14f368edeadd4312df"
+    },
+    {
+      "path": "docs/validation/2026-10-31-provenance-consent-consumer.md",
+      "sha256": "8ac6d6186cd3d42403de2f740b32c260710343ee28867ea91dc631e1d823f096"
+    },
+    {
+      "path": "docs/validation/2026-10-31-provenance-consent-installer.md",
+      "sha256": "60bf96063c6a2bc98adc6e238ff8f45d39103d25af59e640d29753eda995dfda"
+    },
+    {
+      "path": "docs/validation/2026-11-03-provenance-decisions.md",
+      "sha256": "0269ee070532626e2db228612217551e8b7c5827208f8ab5cb370c4a314e78ee"
+    },
+    {
+      "path": "docs/validation/2026-11-03-provenance-installer-acceptance.md",
+      "sha256": "f3d0b2dcaaaa9780d37ec458c9bd9102781352f5fbf3d41c1368e4e32966c259"
+    },
+    {
+      "path": "docs/validation/2026-11-03-zero-link-exec.md",
+      "sha256": "e2ef32afbb4e29e4a626124fc646dc04cf4b0023e51aef7e079e66e7e5394bf4"
+    },
+    {
+      "path": "docs/validation/2026-11-04-reconciliation-progress-deadline.md",
+      "sha256": "963100718795257b21afdb61aed611b1f2124645bdf823926550f89c38725180"
+    },
+    {
+      "path": "docs/validation/2026-11-06-daily-realtime-integration.md",
+      "sha256": "b270787de5d220c989008423deab1db50bf66cd444a64d6f0163c14b0791d27f"
+    },
+    {
+      "path": "docs/validation/2026-11-06-zero-link-integration.md",
+      "sha256": "ff3725730cf21cb6fdd2bcdc07d53b160d3bb0843762cb2d338664fc1deea751"
+    },
+    {
+      "path": "docs/validation/2026-11-09-readable-detection-feedback.md",
+      "sha256": "85ae658e20ddc51b16d73c7bb54ee70e94001ae183d71ded78390a5e3670f2a2"
+    },
+    {
+      "path": "docs/validation/2026-11-14-behavior-detection-v2.md",
+      "sha256": "be8c3a05d3da16436fd91d9dec27c7e9dd6f921a56ab0606cb4aa067f0854aef"
+    },
+    {
+      "path": "docs/validation/2026-11-16-detection-measurement.md",
+      "sha256": "5ac48e6fd7fe8a67e007714ee7d6baada642f1652bd8b8d74811b73b098ac2e5"
+    },
+    {
+      "path": "docs/validation/2026-11-22-kernel-argv-capture.md",
+      "sha256": "3bd495ea4c188f4b80b2a687a3dce713e394ed7ebe110b4f722a2ba1660363d4"
+    },
+    {
+      "path": "docs/validation/baseline-comparison.md",
+      "sha256": "d0fca910ffbdb0f1d83644bf3de4882109cdacda6f780565a4d2805aa56c7c7b"
+    },
+    {
+      "path": "docs/validation/data/2026-11-22-detector-n100.json",
+      "sha256": "1840f69bd172ea3c5d06551481fddd8e4eae20ef4d8cda3d7899714b9b7e59a2"
+    },
+    {
+      "path": "docs/validation/data/2026-11-22-kernel-argv-capture.json",
+      "sha256": "12365e9fe9c6ddeb4299fba1bceb519e0eee03e440adadd798bbb6e3f5641ede"
+    },
+    {
+      "path": "docs/validation/data/2026-11-22-recall-vs-lifetime-n60.json",
+      "sha256": "501988e618bce7dafde88d1fe81440967074b9f1fe67aca3dbfa72f7f7bcad76"
+    },
+    {
+      "path": "docs/validation/real-malware-vm-playbook.md",
+      "sha256": "8c0a5e919b1ac1415cd56994750e30eb915d89537645db0adae8c2e4f5217b4c"
+    },
+    {
+      "path": "docs/vertical-slice-dropper.md",
+      "sha256": "9ba4974f7479c8d6d67e07654ec4aee227a27ba1868cbbed9cea3972a3c5ab6b"
+    },
+    {
+      "path": "infrastructure/docker/postgres/init/.gitkeep",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "labs/detection-measure/README.md",
+      "sha256": "d782830915544c0637789ebf4bd644bc35ac1ca39d5feaf352f408b3f6414485"
+    },
+    {
+      "path": "labs/detection-measure/measure.py",
+      "sha256": "6041af149204763a5393262e7b1f6945a5d4c4b0346d4a9670f1a4fc4320435f"
+    },
+    {
+      "path": "labs/detection-measure/measure_kernel_argv.py",
+      "sha256": "23fabe415c9b169c4a4fbbbe5d0555ee54712bb4c3684fa624333fb949fa3f2f"
+    },
+    {
+      "path": "labs/safe-behaviors/01-normal.sh",
+      "sha256": "7ec1064239e6b917edbe13f8187ae9482093feadfe4fa45d09110de23f48e610"
+    },
+    {
+      "path": "labs/safe-behaviors/02-temp-exec.sh",
+      "sha256": "7619c4b7f2d7cd30149be5a7d3e1aa95796f5e4192ae2b28b76d22ff90838ba7"
+    },
+    {
+      "path": "labs/safe-behaviors/03-fd-linked.sh",
+      "sha256": "495be2fb2dd93da7555d0eb3153514969e72882cecb994d54ec3a81c00f59969"
+    },
+    {
+      "path": "labs/safe-behaviors/04-fd-unlinked.sh",
+      "sha256": "90eba65bb1cf6ef71f832ed85f97424be6b433cef59da01f9d83ffa67fbab718"
+    },
+    {
+      "path": "labs/safe-behaviors/05-loopback-listener.sh",
+      "sha256": "4565e1133a0158675f68d33168624d531ce7d36af4a4d45dc6b57839c9df18c9"
+    },
+    {
+      "path": "labs/safe-behaviors/README.md",
+      "sha256": "20b6d48839d1a60711f76998d341978ea36c4f8a5529349c14e270bd1157205d"
+    },
+    {
+      "path": "labs/safe-behaviors/high_priority.py",
+      "sha256": "a5ef38495a64cef53a90e082716acad27a313e3e5febb9c179195a9bb481d952"
+    },
+    {
+      "path": "labs/safe-behaviors/run.py",
+      "sha256": "7a37494176c8419d31a4d9182469fb4833ca8702151457632eb8c92df8b43ae5"
+    },
+    {
+      "path": "labs/safe-behaviors/test_high_priority.py",
+      "sha256": "afd49e53630955c828755bb88435e486d382cfeb6cd39935046149b5b624f9a4"
+    },
+    {
+      "path": "labs/safe-behaviors/test_lab.py",
+      "sha256": "6831a31761b7049dec6a842dfcce18330b223b38edc1dcb545d74ff18f12f01c"
+    },
+    {
+      "path": "packages/shared/README.md",
+      "sha256": "99938615ef546bf85637b77891924e3a7e0943ad88e68fe450665b467935721c"
+    },
+    {
+      "path": "scripts/check-foundation.sh",
+      "sha256": "d1a78a1485dfc68c35849168983de8a13fcfe31ac4b73bf93dde9f60bd7f28a3"
+    },
+    {
+      "path": "scripts/demo-concurrent.py",
+      "sha256": "f09beb4e627fb5ec29b5fc96f7312852c3bac3345654865eb201da30da4e2836"
+    },
+    {
+      "path": "scripts/install-aegisx",
+      "sha256": "79565280e306a9ef89b156aadccb64dacb6a48d1210f9f176ff35378ba313fc0"
+    },
+    {
+      "path": "scripts/reproduce-realtime-reconciliation-race.py",
+      "sha256": "5be0cf6cc2aa4f2a2a35b4a4ab4cac468dc4c0b2f9f5f05cb6eca416fb56f797"
+    },
+    {
+      "path": "scripts/spike/README.md",
+      "sha256": "97391ab37fcea449a973ebe3bb66807721ae833f792ad914471a33b1b47b3eb2"
+    },
+    {
+      "path": "scripts/spike/host_file_write.c",
+      "sha256": "7ea35ff0c7b5d1a431ab036e6d06cec8936da80b397a8a3f775e7a21406dfbb5"
+    },
+    {
+      "path": "scripts/spike/host_file_write.py",
+      "sha256": "bddca8d7e1b0884f24626da16a941d95503671fb719ea7571edc27a85a4684e4"
+    },
+    {
+      "path": "scripts/test-credential-helper.sh",
+      "sha256": "376e06450af728dc3b39651fea83ced37997e45ba3ae9aabc65717387cd2b0bf"
+    },
+    {
+      "path": "scripts/test-credential-support.py",
+      "sha256": "1b6d0324925a7bfa6514f4e36a370992371b0114df87638d8436bfa165eb461a"
+    },
+    {
+      "path": "scripts/test-provenance-support.py",
+      "sha256": "16a005b088a3936bfcf13d887b5c6b0dad9168782cbfcf0d180b5c2a1d2db685"
+    },
+    {
+      "path": "scripts/test-realtime-helper.sh",
+      "sha256": "880f66df617e69e9a0838d121d989ec3fd1bb338eb0f6ad64df58f4a01056b0e"
+    },
+    {
+      "path": "scripts/test_watch_processes.py",
+      "sha256": "1f9aeb8eda18aa89c4e78a46aec63089634428c65de4db22cd42f35dba4327a1"
+    },
+    {
+      "path": "scripts/validate-credentials-safely.py",
+      "sha256": "1e0301e301e45f98eb1157855a0860e9b260933cd9f36d81c22ead6fb4a5b7cf"
+    },
+    {
+      "path": "scripts/validate-exec-provenance-safely.py",
+      "sha256": "d1c8510533eae61275880a2cb6b151124c159652acc5b6b88bede00fd3656587"
+    },
+    {
+      "path": "scripts/validate-execution-safely.py",
+      "sha256": "5d55e3c5b09b3fd9d83d572f0f40bda6d1657301f51445030fc8a47929a14da6"
+    },
+    {
+      "path": "scripts/validate-realtime-safely.py",
+      "sha256": "7a28a6ec5a43c28b8da418dd77a92002e0427aa9238f2d0e74921e55128e282a"
+    },
+    {
+      "path": "scripts/watch-processes.py",
+      "sha256": "999a5cc798a3de93296e69aacc5e3f16b1b406900edbe2334c2ded7a12c1bf1e"
+    },
+    {
+      "path": "tools/launcher/pyproject.toml",
+      "sha256": "476acad74c7480da057782c45c70d0bc3fd5de48f337e9f02344a13bff712d62"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/__init__.py",
+      "sha256": "b3ee5135c6c230cb594c6ec1fd503103f61dd02880bc3591e8f57edbe82509d2"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/cli.py",
+      "sha256": "8fec898d5e889a5eae4d916112671b7be7eebbec5ceef9d8cf0f217276db75a2"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/commands.py",
+      "sha256": "b270857e9dc49c0095e78b5132e6dc587499da1fb0354d64f24ff9029e41e1aa"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/compose.py",
+      "sha256": "32975352d13060f840f98ad08491efce6b76c8c8da93d08e3956fb86d6af8563"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/credentials.py",
+      "sha256": "8626557a3ff7e812292340623fc0008ca9ea77c75c48d5f97f2137bd2621cc7a"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/installer.py",
+      "sha256": "83953a251d19553aabe209d1de1c6424d54421be7befa7d840b06041f3f89f95"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/operator.py",
+      "sha256": "bcf39ababe8fbf05bb4c27fc6b1c1cbd6542b01fc931ca39e0cbdbebf300f353"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/project.py",
+      "sha256": "090f502e4283e6271b289c0be3d80e6da2985f367a489522925a236c71f1551a"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/provenance.py",
+      "sha256": "b574513903931a8cd12e85a681e8fecfbe0421bbebca67c70353b79f2f1dacfb"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/realtime.py",
+      "sha256": "4e895b71377ff4377a83e944cff34b8baaec39823300cc4d8ef35dc62d05e238"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/runtime.py",
+      "sha256": "de1b26ab803eedebd3a70c8182234b3d8a78375f0e7ce35712b18bd27823cc59"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/service.py",
+      "sha256": "c129d8e021198ded0d8955c74386cc363ed52d121f8d950a0afd865b4dbdd127"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/service_worker.py",
+      "sha256": "57a85d96489a8dbe4e537f01559f5c57f921986acadba3ee5da8278134217e4d"
+    },
+    {
+      "path": "tools/launcher/src/aegisx_launcher/state.py",
+      "sha256": "a31ef8ecb51d83b6489915174df7f32ddda05b6c6c7d77f3116322573ccda56c"
+    },
+    {
+      "path": "tools/launcher/tests/test_compose.py",
+      "sha256": "d748889a5fdb0384cf2103e19d5daa21196aa33f330b960969de0814593ebc53"
+    },
+    {
+      "path": "tools/launcher/tests/test_credentials.py",
+      "sha256": "c6b09eee4e32a0a1a17ff088b0fced7bad5f6f02e5c7dc4e16424651ff2e3e3d"
+    },
+    {
+      "path": "tools/launcher/tests/test_credentials_install.py",
+      "sha256": "8fd864135348b67345e23fe3e14f5cbf5f77b1619fd43d72d6dd3a1c863b8f08"
+    },
+    {
+      "path": "tools/launcher/tests/test_install_script.py",
+      "sha256": "b75114b55ff9bf02f010e800cee89fa30cd3f1d2b7523d5d76936b25f342a04d"
+    },
+    {
+      "path": "tools/launcher/tests/test_installer.py",
+      "sha256": "28240564ce7a4a113da398feda4940fbeb69cef348ba171bda60043b9674a460"
+    },
+    {
+      "path": "tools/launcher/tests/test_operator.py",
+      "sha256": "05a330b4cb2ae73d8fffe8941acd9cbd1a31297ce9a63f76d990c3a0cef5252a"
+    },
+    {
+      "path": "tools/launcher/tests/test_project.py",
+      "sha256": "2276fe624764cacb23a32616e7f5e81b378cbee9c55984868c4467e528aec93c"
+    },
+    {
+      "path": "tools/launcher/tests/test_provenance.py",
+      "sha256": "8ddfce637de001fd8e412f0bc3316a63e492fe3410657d8a5e1c4c42d8cb6b4f"
+    },
+    {
+      "path": "tools/launcher/tests/test_provenance_install.py",
+      "sha256": "26463877e04c7a6f347e4b2c3292006adbac314d61fc46cc514acd2fd6f230af"
+    },
+    {
+      "path": "tools/launcher/tests/test_provenance_install_native.py",
+      "sha256": "8699a53468508f01d62a9ac74f59c4caef8900481c9bbbc16d36e296f06eb8c3"
+    },
+    {
+      "path": "tools/launcher/tests/test_provenance_proof.py",
+      "sha256": "0e6b7086a2ca7bf1a53cb17699a646b1dbb41025acaef306ddadb4220eb0ce03"
+    },
+    {
+      "path": "tools/launcher/tests/test_provenance_validator.py",
+      "sha256": "2b57421b107e994f390a0faa09298547cbd80f3cc9bedc2a0ebc6ccd4c094539"
+    },
+    {
+      "path": "tools/launcher/tests/test_realtime.py",
+      "sha256": "00f123d4740262e071877715f861c1faa720f79d4133bd76e78b3894c81f1c55"
+    },
+    {
+      "path": "tools/launcher/tests/test_runtime.py",
+      "sha256": "e7213a1cc6d25325578edf4d7bc422ef4ab8aaca1e71f41523d0c124ade99034"
+    },
+    {
+      "path": "tools/launcher/tests/test_service.py",
+      "sha256": "20a47620941037cf67f2b1c67b02f5cf35cbdc7337fabef8b32df4045e08492a"
+    },
+    {
+      "path": "tools/launcher/tests/test_service_cli.py",
+      "sha256": "050e4fc4eb57f7b9997a5de8348fbf54986d7d761dbb1875a3b2f8c3952b7dcd"
+    },
+    {
+      "path": "tools/launcher/tests/test_service_worker.py",
+      "sha256": "92b281dd9d067a320b49b5cbc39fc3de7c4a3cc38ffc3311552a766878dc3c1a"
+    },
+    {
+      "path": "tools/launcher/tests/test_state.py",
+      "sha256": "82774722179d5ba9a24934b561c8e1f7d913311fd8b61ef898bd1c50289eb644"
+    },
+    {
+      "path": "tools/launcher/uv.lock",
+      "sha256": "781ebf7da44d3d2aae1939268b40e419edfb10e385572d8c7aef5c0f76a318ae"
+    }
+  ]
+}

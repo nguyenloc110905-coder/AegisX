@@ -1,0 +1,22 @@
+INFO:     Started server process [455]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:44807 (Press CTRL+C to quit)
+INFO:     127.0.0.1:36892 - "GET /health/ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:36900 - "POST /api/v1/devices/register HTTP/1.1" 201 Created
+INFO:     127.0.0.1:36900 - "POST /api/v1/telemetry/events HTTP/1.1" 202 Accepted
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [455]
+INFO:     Started server process [467]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:44807 (Press CTRL+C to quit)
+INFO:     127.0.0.1:56174 - "GET /health/ready HTTP/1.1" 200 OK
+{"strategy_ids": ["PROCESS_LISTENER_ACTIVITY"], "device_id": "0c7c9add-dec7-4319-b721-0b955a4e1a73", "outcome": "candidate_created", "evidence_committed": true, "candidate_count": 1, "event": "correlation_outcome", "level": "info", "timestamp": "2026-12-15T17:48:17.255500Z"}
+INFO:     127.0.0.1:56190 - "POST /api/v1/telemetry/events HTTP/1.1" 202 Accepted
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [467]

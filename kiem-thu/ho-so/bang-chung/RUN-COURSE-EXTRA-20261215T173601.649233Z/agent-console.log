@@ -1,0 +1,14 @@
+.....................................                                    [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261215T173601.649233Z/agent-junit.xml -
+============================= slowest 10 durations =============================
+0.06s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[negative-count]
+0.05s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[naive-date]
+0.05s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[oversized]
+0.05s setup    agent/test_course_journal_boundaries.py::test_pending_payload_corruption_is_detected
+0.04s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[symlink]
+0.04s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[bad-category]
+0.04s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[bad-json]
+0.04s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[directory]
+0.04s setup    test_journal_risks.py::test_replay_after_reopen_keeps_state[AX-AG-001]
+0.04s setup    test_journal_risks.py::test_verify_reports_injected_corruption[AX-AG-006]
+37 passed in 3.20s

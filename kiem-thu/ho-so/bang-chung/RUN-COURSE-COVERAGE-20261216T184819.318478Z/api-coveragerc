@@ -1,0 +1,4 @@
+[run]
+branch = True
+source = /home/aegisx-test/aegisx-course-20261215/source/apps/api/src
+data_file = /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-COVERAGE-20261216T184819.318478Z/.coverage-api

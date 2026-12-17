@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="AegisX course API - NOT RUN until recorded" tests="10" time="1.940">
+  <testsuite name="COURSE-API-01 Liveness" id="5d17a2af-344f-4f4b-97f5-24e0459f246d" timestamp="2026-12-15T17:47:33.481Z" tests="2" failures="0" errors="0" time="0.263">
+    <testcase name="COURSE-API-01: HTTP 200" time="0.263" classname="CourseApi01Liveness"/>
+    <testcase name="Live body" time="0.263" classname="CourseApi01Liveness"/>
+  </testsuite>
+  <testsuite name="COURSE-API-02 Readiness" id="4a2b20c4-0944-4c85-b690-515899ac315b" timestamp="2026-12-15T17:47:33.481Z" tests="2" failures="0" errors="0" time="0.348">
+    <testcase name="COURSE-API-02: HTTP 200" time="0.348" classname="CourseApi02Readiness"/>
+    <testcase name="Ready body" time="0.348" classname="CourseApi02Readiness"/>
+  </testsuite>
+  <testsuite name="COURSE-API-03 Register" id="989fb98a-44cc-467e-92a3-3f39cd16903d" timestamp="2026-12-15T17:47:33.481Z" tests="2" failures="0" errors="0" time="0.362">
+    <testcase name="COURSE-API-03: HTTP 201" time="0.362" classname="CourseApi03Register"/>
+    <testcase name="Token issued" time="0.362" classname="CourseApi03Register"/>
+  </testsuite>
+  <testsuite name="COURSE-API-04 Invalid token" id="57e80c50-55e1-4b5f-a476-922d673a2cb7" timestamp="2026-12-15T17:47:33.481Z" tests="2" failures="0" errors="0" time="0.057">
+    <testcase name="COURSE-API-04: HTTP 401" time="0.057" classname="CourseApi04InvalidToken"/>
+    <testcase name="Auth error" time="0.057" classname="CourseApi04InvalidToken"/>
+  </testsuite>
+  <testsuite name="COURSE-API-05 Ingest new UUID" id="1410a234-72aa-4559-a428-1a0ddc1e71fd" timestamp="2026-12-15T17:47:33.481Z" tests="2" failures="0" errors="0" time="0.256">
+    <testcase name="COURSE-API-05: HTTP 202" time="0.256" classname="CourseApi05IngestNewUuid"/>
+    <testcase name="One accepted" time="0.256" classname="CourseApi05IngestNewUuid"/>
+  </testsuite>
+  <testsuite name="COURSE-API-06 Replay UUID" id="08c19faf-3670-4c91-a0cf-c9c50b5e8197" timestamp="2026-12-15T17:47:33.481Z" tests="2" failures="0" errors="0" time="0.040">
+    <testcase name="COURSE-API-06: HTTP 202" time="0.040" classname="CourseApi06ReplayUuid"/>
+    <testcase name="Idempotent replay" time="0.040" classname="CourseApi06ReplayUuid"/>
+  </testsuite>
+  <testsuite name="COURSE-API-07 BVA size=99" id="b52d560f-2912-45ce-92af-1c35f3662f3b" timestamp="2026-12-15T17:47:33.481Z" tests="2" failures="0" errors="0" time="0.192">
+    <testcase name="COURSE-API-07: HTTP 202" time="0.192" classname="CourseApi07BvaSize99"/>
+    <testcase name="All accepted" time="0.192" classname="CourseApi07BvaSize99"/>
+  </testsuite>
+  <testsuite name="COURSE-API-08 BVA size=100" id="fee95909-dfd5-451e-bd69-9d60426cd8de" timestamp="2026-12-15T17:47:33.481Z" tests="2" failures="0" errors="0" time="0.310">
+    <testcase name="COURSE-API-08: HTTP 202" time="0.310" classname="CourseApi08BvaSize100"/>
+    <testcase name="All accepted" time="0.310" classname="CourseApi08BvaSize100"/>
+  </testsuite>
+  <testsuite name="COURSE-API-09 BVA size=101" id="2cd6987b-f54f-4786-97fd-08dfd8c9622d" timestamp="2026-12-15T17:47:33.481Z" tests="2" failures="0" errors="0" time="0.043">
+    <testcase name="COURSE-API-09: HTTP 422" time="0.043" classname="CourseApi09BvaSize101"/>
+    <testcase name="Batch limit error" time="0.043" classname="CourseApi09BvaSize101"/>
+  </testsuite>
+  <testsuite name="COURSE-API-10 Empty batch" id="dae677d8-7e1a-48be-be39-ce991d8262ab" timestamp="2026-12-15T17:47:33.481Z" tests="1" failures="0" errors="0" time="0.069">
+    <testcase name="COURSE-API-10: HTTP 422" time="0.069" classname="CourseApi10EmptyBatch"/>
+  </testsuite>
+</testsuites>

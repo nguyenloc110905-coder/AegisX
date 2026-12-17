@@ -1,0 +1,8 @@
+{
+  "http_status": 404,
+  "data": {
+    "message": "Not Found",
+    "documentation_url": "https://docs.github.com/rest/actions/workflows#create-a-workflow-dispatch-event",
+    "status": "404"
+  }
+}

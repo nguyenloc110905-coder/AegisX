@@ -1,0 +1,72 @@
+newman
+
+AegisX course API - NOT RUN until recorded
+
+→ COURSE-API-01 Liveness
+  GET http://127.0.0.1:8765/health/live [200 OK, 140B, 263ms]
+  √  COURSE-API-01: HTTP 200
+  √  Live body
+
+→ COURSE-API-02 Readiness
+  GET http://127.0.0.1:8765/health/ready [200 OK, 143B, 348ms]
+  √  COURSE-API-02: HTTP 200
+  √  Ready body
+
+→ COURSE-API-03 Register
+  POST http://127.0.0.1:8765/api/v1/devices/register [201 Created, 467B, 362ms]
+  √  COURSE-API-03: HTTP 201
+  √  Token issued
+
+→ COURSE-API-04 Invalid token
+  POST http://127.0.0.1:8765/api/v1/telemetry/events [401 Unauthorized, 203B, 57ms]
+  √  COURSE-API-04: HTTP 401
+  √  Auth error
+
+→ COURSE-API-05 Ingest new UUID
+  POST http://127.0.0.1:8765/api/v1/telemetry/events [202 Accepted, 160B, 256ms]
+  √  COURSE-API-05: HTTP 202
+  √  One accepted
+
+→ COURSE-API-06 Replay UUID
+  POST http://127.0.0.1:8765/api/v1/telemetry/events [202 Accepted, 160B, 40ms]
+  √  COURSE-API-06: HTTP 202
+  √  Idempotent replay
+
+→ COURSE-API-07 BVA size=99
+  POST http://127.0.0.1:8765/api/v1/telemetry/events [202 Accepted, 161B, 192ms]
+  √  COURSE-API-07: HTTP 202
+  √  All accepted
+
+→ COURSE-API-08 BVA size=100
+  POST http://127.0.0.1:8765/api/v1/telemetry/events [202 Accepted, 162B, 310ms]
+  √  COURSE-API-08: HTTP 202
+  √  All accepted
+
+→ COURSE-API-09 BVA size=101
+  POST http://127.0.0.1:8765/api/v1/telemetry/events [422 Unprocessable Entity, 202B, 43ms]
+  √  COURSE-API-09: HTTP 422
+  √  Batch limit error
+
+→ COURSE-API-10 Empty batch
+  POST http://127.0.0.1:8765/api/v1/telemetry/events [422 Unprocessable Entity, 338B, 69ms]
+  √  COURSE-API-10: HTTP 422
+
+┌─────────────────────────┬────────────────────┬────────────────────┐
+│                         │           executed │             failed │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              iterations │                  1 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│                requests │                 10 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│            test-scripts │                 10 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│      prerequest-scripts │                  6 │                  0 │
+├─────────────────────────┼────────────────────┼────────────────────┤
+│              assertions │                 19 │                  0 │
+├─────────────────────────┴────────────────────┴────────────────────┤
+│ total run duration: 2.9s                                          │
+├───────────────────────────────────────────────────────────────────┤
+│ total data received: 783B (approx)                                │
+├───────────────────────────────────────────────────────────────────┤
+│ average response time: 194ms [min: 40ms, max: 362ms, s.d.: 124ms] │
+└───────────────────────────────────────────────────────────────────┘

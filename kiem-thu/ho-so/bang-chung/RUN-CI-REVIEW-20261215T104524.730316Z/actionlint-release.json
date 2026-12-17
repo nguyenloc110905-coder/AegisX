@@ -1,0 +1,13 @@
+{
+  "version": "v1.7.12",
+  "assets": [
+    {
+      "name": "actionlint_1.7.12_checksums.txt",
+      "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_checksums.txt"
+    },
+    {
+      "name": "actionlint_1.7.12_windows_amd64.zip",
+      "url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_amd64.zip"
+    }
+  ]
+}

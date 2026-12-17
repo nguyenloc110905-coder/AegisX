@@ -1,0 +1,190 @@
+Vuowng Khang Nguyeenx (Tichj Thuj)'s Workspace
+Search
+(
+Ctrl+K
+)
+Invite
+Upgrade
+Vuowng Khang Nguyeenx (Tichj Thuj)'s Team
+COLLECTIONS
+ENVIRONMENTS
+AegisX local synthetic test
+DJ
+DOCUMENTS
+SPECS
+MOCKS
+DATASETS
+TOOLSETS
+FLOWS
+GET
+Get data
+GET
+A4 - GET /auth/me (Khong token)
+DJ-6451071032
+DJ-6451071032
+POST
+A1 - POST /auth/login (Dung)
+AegisX course API - NOT RUN until recorded
+AegisX course API - NOT RUN until recorded
+Environment
+AegisX local synthetic test
+AegisX course API - NOT RUN... - Run results
+Rerun
+New Run
+Schedule
+Postman CLI
+Configure CI/CD
+Share
+Ran today at 02:12:44 AM
+View all runs
+Source
+Runner
+Environment
+AegisX local synthetic test
+Iterations
+1
+Duration
+4s 174ms
+All tests
+19
+Errors
+0
+Avg. Resp. Time
+217 ms
+All19
+Passed19
+Failed0
+Skipped0
+Errors0
+Console log
+List
+Grid
+Iteration 1
+GET
+COURSE-API-01 Liveness
+http://127.0.0.1:8765/health/live
+200
+262 ms
+140 B
+2
+PASS
+COURSE-API-01: HTTP 200
+PASS
+Live body
+GET
+COURSE-API-02 Readiness
+http://127.0.0.1:8765/health/ready
+200
+579 ms
+143 B
+2
+PASS
+COURSE-API-02: HTTP 200
+PASS
+Ready body
+POST
+COURSE-API-03 Register
+http://127.0.0.1:8765/api/v1/devices/register
+201
+620 ms
+467 B
+2
+PASS
+COURSE-API-03: HTTP 201
+PASS
+Token issued
+POST
+COURSE-API-04 Invalid token
+http://127.0.0.1:8765/api/v1/telemetry/events
+401
+155 ms
+203 B
+2
+PASS
+COURSE-API-04: HTTP 401
+PASS
+Auth error
+POST
+COURSE-API-05 Ingest new UUID
+http://127.0.0.1:8765/api/v1/telemetry/events
+202
+106 ms
+160 B
+2
+PASS
+COURSE-API-05: HTTP 202
+PASS
+One accepted
+POST
+COURSE-API-06 Replay UUID
+http://127.0.0.1:8765/api/v1/telemetry/events
+202
+34 ms
+160 B
+2
+PASS
+COURSE-API-06: HTTP 202
+PASS
+Idempotent replay
+POST
+COURSE-API-07 BVA size=99
+http://127.0.0.1:8765/api/v1/telemetry/events
+202
+134 ms
+161 B
+2
+PASS
+COURSE-API-07: HTTP 202
+PASS
+All accepted
+POST
+COURSE-API-08 BVA size=100
+http://127.0.0.1:8765/api/v1/telemetry/events
+202
+171 ms
+162 B
+2
+PASS
+COURSE-API-08: HTTP 202
+PASS
+All accepted
+POST
+COURSE-API-09 BVA size=101
+http://127.0.0.1:8765/api/v1/telemetry/events
+422
+33 ms
+202 B
+2
+PASS
+COURSE-API-09: HTTP 422
+PASS
+Batch limit error
+POST
+COURSE-API-10 Empty batch
+http://127.0.0.1:8765/api/v1/telemetry/events
+422
+80 ms
+338 B
+1
+PASS
+COURSE-API-10: HTTP 422
+1
+Response
+Headers
+Request
+
+This response doesn't have a body.
+
+Open Folder
+Terminal
+Console
+Need help with the next steps?
+Globals
+Vault
+Tools
+Run on every push
+
+Generate a CI/CD configuration to run this collection in your pipeline and catch breaking API changes.
+
+Configure CI/CD
+View more actions

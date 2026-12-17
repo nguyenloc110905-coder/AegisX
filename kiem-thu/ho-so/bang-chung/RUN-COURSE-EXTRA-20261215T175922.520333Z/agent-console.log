@@ -1,0 +1,86 @@
+..............................................................E/home/aegisx-test/aegisx-baseline/source/apps/agent/.venv/lib/python3.12/site-packages/_pytest/unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored in: <function BaseEventLoop.__del__ at 0x744e67cee2a0>
+
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 728, in __del__
+    self.close()
+  File "/usr/lib/python3.12/asyncio/unix_events.py", line 68, in close
+    super().close()
+  File "/usr/lib/python3.12/asyncio/selector_events.py", line 104, in close
+    self._close_self_pipe()
+  File "/usr/lib/python3.12/asyncio/selector_events.py", line 111, in _close_self_pipe
+    self._remove_reader(self._ssock.fileno())
+  File "/usr/lib/python3.12/asyncio/selector_events.py", line 298, in _remove_reader
+    key = self._selector.get_key(fd)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/selectors.py", line 190, in get_key
+    return mapping[fileobj]
+           ~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.12/selectors.py", line 71, in __getitem__
+    fd = self._selector._fileobj_lookup(fileobj)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/selectors.py", line 225, in _fileobj_lookup
+    return _fileobj_to_fd(fileobj)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/selectors.py", line 42, in _fileobj_to_fd
+    raise ValueError("Invalid file descriptor: {}".format(fd))
+ValueError: Invalid file descriptor: -1
+
+Enable tracemalloc to get traceback where the object was allocated.
+See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+  warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+==================================== ERRORS ====================================
+____ ERROR at teardown of test_failed_launcher_closes_both_socket_endpoints ____
+
+    def _provide_clean_event_loop() -> None:
+        # At this point, the event loop for the current thread is closed.
+        # When a user calls asyncio.get_event_loop(), they will get a closed loop.
+        # In order to avoid this side effect from pytest-asyncio, we need to replace
+        # the current loop with a fresh one.
+        # Note that we cannot set the loop to None, because get_event_loop only creates
+        # a new loop, when set_event_loop has not been called.
+        policy = asyncio.get_event_loop_policy()
+        try:
+            old_loop = _get_event_loop_no_warn(policy)
+        except RuntimeError:
+            old_loop = None
+        if old_loop is not None and not _is_pytest_asyncio_loop(old_loop):
+>           new_loop = policy.new_event_loop()
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+
+../../aegisx-baseline/source/apps/agent/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:984: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/events.py:720: in new_event_loop
+    return self._loop_factory()
+           ^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/unix_events.py:64: in __init__
+    super().__init__(selector)
+/usr/lib/python3.12/asyncio/selector_events.py:66: in __init__
+    self._make_self_pipe()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_UnixSelectorEventLoop running=False closed=False debug=False>
+
+    def _make_self_pipe(self):
+        # A self-socket, really. :-)
+        self._ssock, self._csock = socket.socketpair()
+>       self._ssock.setblocking(False)
+E       OSError: [Errno 9] Bad file descriptor
+
+/usr/lib/python3.12/asyncio/selector_events.py:121: OSError
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261215T175922.520333Z/agent-junit.xml -
+============================= slowest 10 durations =============================
+0.06s setup    agent/test_course_legacy_delivery.py::test_legacy_peek_detects_malformed_authoritative_evidence[invalid-json]
+0.06s setup    agent/test_course_legacy_delivery.py::test_delivery_only_store_refuses_new_telemetry_and_gaps
+0.06s setup    agent/test_course_legacy_delivery.py::test_legacy_peek_detects_malformed_authoritative_evidence[wrong-uuid]
+0.06s setup    agent/test_course_journal_boundaries.py::test_readonly_storage_failure_rolls_back_without_losing_evidence[close-gap]
+0.06s setup    agent/test_course_legacy_delivery.py::test_legacy_readonly_write_failure_preserves_pending[acknowledge]
+0.06s setup    agent/test_course_legacy_delivery.py::test_legacy_quarantine_and_ack_are_idempotent
+0.06s setup    agent/test_course_journal_boundaries.py::test_readonly_storage_failure_rolls_back_without_losing_evidence[acknowledge]
+0.05s setup    agent/test_course_legacy_delivery.py::test_legacy_readonly_write_failure_preserves_pending[quarantine]
+0.05s setup    agent/test_course_journal_boundaries.py::test_naive_clock_is_rejected[close]
+0.05s setup    agent/test_course_journal_boundaries.py::test_naive_clock_is_rejected[dry-run]
+=========================== short test summary info ============================
+ERROR ../../../../mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/tests-course/agent/test_course_transport_boundaries.py::test_failed_launcher_closes_both_socket_endpoints
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+62 passed, 1 error in 5.44s

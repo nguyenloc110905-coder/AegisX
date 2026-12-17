@@ -1,0 +1,458 @@
+{
+  "created_utc": "2026-12-16T18:22:17.938425+00:00",
+  "algorithm": "sha256",
+  "scope": "Course handoff revision 17/12/2026; original historical seal retained separately",
+  "previous_seal": "baseline/course-evidence-manifest-20261215T182757.093842Z.json",
+  "files": [
+    {
+      "path": "mon-hoc/AEGISX-TEST-MANAGEMENT.xlsx",
+      "bytes": 810866,
+      "sha256": "0b42121b7f426ba24640e176ed1e0a786d4f57c1ac68e77ea90ae346792dfce3"
+    },
+    {
+      "path": "mon-hoc/BAN-GIAO.md",
+      "bytes": 4809,
+      "sha256": "460ac82440aa2b782deb8b1cd7dad72f5013946f199594f1b01f233a9560d498"
+    },
+    {
+      "path": "mon-hoc/BAO-CAO-KIEM-THU.md",
+      "bytes": 6658,
+      "sha256": "3aa02b0cf475fd7304dd20a7b54e24172b0e043c4d83fb0dba18489b5177e67d"
+    },
+    {
+      "path": "mon-hoc/BAO-CAO-KIEM-THU.pdf",
+      "bytes": 90543,
+      "sha256": "b66e39a6be424e3669e71e770e0752cacadea9565c0330a7f492c501946201d0"
+    },
+    {
+      "path": "mon-hoc/BAO-CAO-VA-DEMO.md",
+      "bytes": 5638,
+      "sha256": "cf4086fb72fea844884760755af60b01af13fccebeadbdf7fea42c8cc61f7600"
+    },
+    {
+      "path": "mon-hoc/CHAY-LAI-DOT-HOAN-THIEN.md",
+      "bytes": 7719,
+      "sha256": "b05411cda8826e3a276fb2a72edd6c93e8942ae5c8f69b8266054ca836390c2a"
+    },
+    {
+      "path": "mon-hoc/CHUAN-BI-CHOT-MA.md",
+      "bytes": 4619,
+      "sha256": "fbf9f368901117623cd038453c524699eed08e8a8dfd2fb4f3ba2b4bbb08b7ca"
+    },
+    {
+      "path": "mon-hoc/COVERAGE-VA-CONG-VIEC-CON-LAI.md",
+      "bytes": 4447,
+      "sha256": "5c0d6f175b303fe35b613d61313cb7c0325edee20f47e9149aa8d0508e8a8ee2"
+    },
+    {
+      "path": "mon-hoc/GIAI-THICH-CHON-CASE.md",
+      "bytes": 9401,
+      "sha256": "9f56330a1d8c8adeb7566e6d7da3fb3646c80521a199c9e542018a641d3bd8ad"
+    },
+    {
+      "path": "mon-hoc/KIEM-TRA-BO-SUNG.md",
+      "bytes": 2262,
+      "sha256": "cf3e088a3d69624e8abbee6e2d796be159b5b6bf4b34b9ae87998b138c97cac5"
+    },
+    {
+      "path": "mon-hoc/README.md",
+      "bytes": 11249,
+      "sha256": "d13d47e2d3eb4660c5c4bae015803093aef778c5c23f0b64011ffe3131e26e90"
+    },
+    {
+      "path": "mon-hoc/RUNBOOK.md",
+      "bytes": 11247,
+      "sha256": "18a6e18d4a8f225ac011a57affd36127467afbeda1fac8f8588dee0aa994f875"
+    },
+    {
+      "path": "mon-hoc/SLIDE-BAO-CAO-12-TRANG.pptx",
+      "bytes": 43040,
+      "sha256": "141d3f90531a5a36ba82323aaa8f88a2d937426d05d1da4f14cbecfffef197cc"
+    },
+    {
+      "path": "mon-hoc/THANH-VIEN.json",
+      "bytes": 427,
+      "sha256": "909f155a358e68342fa5e5a7f4a1deda2b5c7515b2f93d9e1540c412e5a682e0"
+    },
+    {
+      "path": "mon-hoc/api/AegisX.postman_collection.json",
+      "bytes": 13627,
+      "sha256": "6f35c71800b76074ed8653719362ab2956a9da7ddaea88da83ba762eb0ad74e6"
+    },
+    {
+      "path": "mon-hoc/api/local.postman_environment.json",
+      "bytes": 297,
+      "sha256": "90f66222db28d2e2616d0ab711a4f84a60acc5b9cce2f94d8e07c36a8f4973cb"
+    },
+    {
+      "path": "mon-hoc/approval.json",
+      "bytes": 399,
+      "sha256": "c45d94833eb29a14541cd2bc9983451c38fb9de950fff234fa8a71b511bd4129"
+    },
+    {
+      "path": "mon-hoc/artifact-validation.json",
+      "bytes": 418,
+      "sha256": "988a626d7dd1a91eeedbbc6aab94eca6217a1809b1bb4c391abfb8229dbbd4f5"
+    },
+    {
+      "path": "mon-hoc/candidate/AEGISX-CANDIDATE-RC1.zip",
+      "bytes": 6887468,
+      "sha256": "5db6aa50b284c85f2ec19bd8a02fe30cbc3f0466e2a4c092d54e792d603030d7"
+    },
+    {
+      "path": "mon-hoc/candidate/course-fixes-v1.patch",
+      "bytes": 2042,
+      "sha256": "8b249449f9dd1a70fc0174d29e71f49b9e66a2cb08f0fdfb8c94e6337bb3b828"
+    },
+    {
+      "path": "mon-hoc/candidate/course-fixes.patch",
+      "bytes": 2521,
+      "sha256": "2ebf950eae4302bbb23bd407a069a5cdc8dda9d7c706e080619353dba4e2f4f9"
+    },
+    {
+      "path": "mon-hoc/candidate/manifest-v1.json",
+      "bytes": 79334,
+      "sha256": "3c3d229cdba1d174816ce25390906e6dafbdc4358dbfca99487aae81ebe72484"
+    },
+    {
+      "path": "mon-hoc/candidate/manifest.json",
+      "bytes": 79879,
+      "sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759"
+    },
+    {
+      "path": "mon-hoc/candidate/release-readiness.json",
+      "bytes": 1340,
+      "sha256": "dbbbc11cd0e1bad8859ee7e80ef910e0592b9139c14cf1ee32fe235041428171"
+    },
+    {
+      "path": "mon-hoc/course-summary.json",
+      "bytes": 6047,
+      "sha256": "4ae1fe1ae2e06dd666878c547d938ac9f65c910f1bbcd2ab4fc52caadfb9890c"
+    },
+    {
+      "path": "mon-hoc/environment-proof.json",
+      "bytes": 703,
+      "sha256": "507bd1a54d672378c84683989b1da9c005265f821bea1179da875a6667d18cca"
+    },
+    {
+      "path": "mon-hoc/http-server.json",
+      "bytes": 257,
+      "sha256": "fa8265621ff31fc96f29289ddd6038cae90abcc6ed8774ef087fb005204e7ec3"
+    },
+    {
+      "path": "mon-hoc/k6-tool-proof.json",
+      "bytes": 277,
+      "sha256": "ee144137c3a838857a542290e26286d0c58d277f80089e4ea9eb998b240dc6c1"
+    },
+    {
+      "path": "mon-hoc/latest-cli-measure-api.json",
+      "bytes": 1503,
+      "sha256": "026ac8aa241c3fd58cef152715722b2c4fe972344b5468f0341e0bffb1e501a3"
+    },
+    {
+      "path": "mon-hoc/latest-cli-measure.json",
+      "bytes": 1554,
+      "sha256": "ef5d32f2c319e5bc8d32b9a4ed80d54bf2fc7738c31c6005a8ff83db383722cb"
+    },
+    {
+      "path": "mon-hoc/latest-coverage.json",
+      "bytes": 3747,
+      "sha256": "8d83de185fcb6557676ecaf8bf08366b3e8a7400c37629868214762b393953ff"
+    },
+    {
+      "path": "mon-hoc/latest-e2e.json",
+      "bytes": 4414,
+      "sha256": "28ad658428930ab50422da79fd0e04193a87381c18a9ffe688a93732bd8c7f57"
+    },
+    {
+      "path": "mon-hoc/latest-extra-agent.json",
+      "bytes": 1647,
+      "sha256": "b140a45d3612f879e4c637dad064fd9842c235196c1aac6d7548b37f263bb729"
+    },
+    {
+      "path": "mon-hoc/latest-extra-api.json",
+      "bytes": 3232,
+      "sha256": "3e513c69d03fa038058424165d7f9552108e39e1c320910eafa0aa79fb2f7c77"
+    },
+    {
+      "path": "mon-hoc/latest-extra-launcher.json",
+      "bytes": 3072,
+      "sha256": "d9f3d9b235464424c4dfd06daf5f00dc3e7436a1e9b1d494bfbdfb5cbe7241b2"
+    },
+    {
+      "path": "mon-hoc/latest-extra.json",
+      "bytes": 3118,
+      "sha256": "954f3a8c486fb3324fb46ce10f3fbd06710b30e569170d509b8c66bfab63a671"
+    },
+    {
+      "path": "mon-hoc/latest-full-agent.json",
+      "bytes": 1989,
+      "sha256": "971e794caec7dda79c346b917c44bb63d23bf8f9b31f7fabc6cdcbca0fa02b64"
+    },
+    {
+      "path": "mon-hoc/latest-full-api.json",
+      "bytes": 1285,
+      "sha256": "3c129a8773212982747ba8457562d89199175b30c76c415819601fae2fdc8c73"
+    },
+    {
+      "path": "mon-hoc/latest-full-launcher.json",
+      "bytes": 2708,
+      "sha256": "f136b899b5c298d00e1902c6fec11a9ee05a91cedacf014f9da749a6ace34ae2"
+    },
+    {
+      "path": "mon-hoc/latest-full.json",
+      "bytes": 2754,
+      "sha256": "3ca799aa70a083296f185b6d339050506565d804364915a3a32ca5f82a222ec2"
+    },
+    {
+      "path": "mon-hoc/latest-http.json",
+      "bytes": 1489,
+      "sha256": "a887a5b2718031bc1762f0c12a7e6e53914fc6eba2e55de60b605ed946e20dc5"
+    },
+    {
+      "path": "mon-hoc/latest-load.json",
+      "bytes": 2153,
+      "sha256": "0a4d4117156834588418a36ff75fda8f738f316fec5cdc6df50d435a3a33152b"
+    },
+    {
+      "path": "mon-hoc/latest-measure-agent.json",
+      "bytes": 1424,
+      "sha256": "9476240da16bc570010f1efdea269a4bfa4e708cd7e801537798700a0ec3acfb"
+    },
+    {
+      "path": "mon-hoc/latest-measure-api.json",
+      "bytes": 23542,
+      "sha256": "9c2ff9ff1477f79eddb1e1e34d96889f39881278df46387e8b0393789c5ef69b"
+    },
+    {
+      "path": "mon-hoc/latest-measure-launcher.json",
+      "bytes": 2321,
+      "sha256": "374422d08908cd3dab99f1eef7a327ec7f2d7ce6d94d40e8adaaa4766c45b8e4"
+    },
+    {
+      "path": "mon-hoc/latest-measure.json",
+      "bytes": 23593,
+      "sha256": "c83737f329ba3f42f4d74c907d9f9d749163940c1af4596b770cd7a88dd75816"
+    },
+    {
+      "path": "mon-hoc/latest-smoke.json",
+      "bytes": 2156,
+      "sha256": "600409c4f1db3e0f987c087a678f24588f8a5c2ebcdeb6b71e3cc810a713652d"
+    },
+    {
+      "path": "mon-hoc/latest-unit.json",
+      "bytes": 3185,
+      "sha256": "bfe1c511769ecd0630978cf657eb270d772966a780300b31c63e9ed61dbebdc9"
+    },
+    {
+      "path": "mon-hoc/performance/ingestion.js",
+      "bytes": 5060,
+      "sha256": "31993d76b745fcb1e10881b9bb203472c90bf9b65e7f4762d0b770ef0e54806d"
+    },
+    {
+      "path": "mon-hoc/preclose-validation.json",
+      "bytes": 941,
+      "sha256": "c7a71c14602bc2790e90a621f1a68d2ab803acbc5f2a110c60ac1c39f24b1679"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/agent/test_course_journal_boundaries.py",
+      "bytes": 7579,
+      "sha256": "1f59f1a09166c5c65f9b5db95ba194510adfd39501801a8a292fc0b1e4b43e28"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/agent/test_course_legacy_delivery.py",
+      "bytes": 4171,
+      "sha256": "dc9b314c0e99637bb611b85c024cf2f7a89db4922e8c7f0ef1278a0b3c9bfded"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/agent/test_course_transport_boundaries.py",
+      "bytes": 10017,
+      "sha256": "b780b359f363e57f69e1b9be04af06842a13392dcb7cd4353f2756f5c5f9101b"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/api/test_course_command_validation.py",
+      "bytes": 2906,
+      "sha256": "2015ec7c716ade70e421f373e250029a682c1319913ddeb2f58e9160c4ee61ff"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/api/test_course_scan_presentation.py",
+      "bytes": 3928,
+      "sha256": "ec322a2bc0c83228c6f771e686d53f6e276616f44d271bd19318f682eba73079"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/conftest.py",
+      "bytes": 397,
+      "sha256": "a04ef90c374a0dda8b72121808290e70b41ceb6a19dade3a7f9423d8460f220f"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/launcher/test_course_feature_consent.py",
+      "bytes": 6770,
+      "sha256": "68b782633ef0c1457d07b77704791f9d9ab35b82030fb470de539fa6cb6f8362"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/launcher/test_course_installer_contracts.py",
+      "bytes": 18823,
+      "sha256": "d1bdf8228d11bca652c70831a610df78919880120d13be98ee923ed20773386d"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/launcher/test_course_runtime_failures.py",
+      "bytes": 9070,
+      "sha256": "5457348b7dfa8e920a396ce11c56bea9e3a21056142b25d75ac31f481519a2df"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-course/pytest.ini",
+      "bytes": 31,
+      "sha256": "4f2478cdf42d7e2a9493090e9aa62a058ee3a368ba396f03c1fe464728f089bc"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-independent/agent/test_journal_risks.py",
+      "bytes": 4730,
+      "sha256": "99a73ab58d3509136927e4ead6cf421b8b4e079cc9c4ac2dded2fb28fa650a4f"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-independent/api/test_ingestion_risks.py",
+      "bytes": 6085,
+      "sha256": "afcf835b1739d856bbe186fae5731df8cf3f68ba03c3bbe310c374a2bdc24917"
+    },
+    {
+      "path": "mon-hoc/test-source/tests-independent/pytest.ini",
+      "bytes": 144,
+      "sha256": "50c399ef9a9ba39ec33022ca71278346a6b5d1b0d0704a6a15fb122687b6219a"
+    },
+    {
+      "path": "mon-hoc/tooling/package-lock.json",
+      "bytes": 63450,
+      "sha256": "10bd4d103b3a6150cc4ea358cc3140396f3e697f7758459e74549a3364187386"
+    },
+    {
+      "path": "mon-hoc/tooling/package.json",
+      "bytes": 56,
+      "sha256": "52ac437ebd8e7400c9c0540bd00ea073349cb917b848b81c31df89b5e1e1ce5e"
+    },
+    {
+      "path": "requirements-course-tools.txt",
+      "bytes": 139,
+      "sha256": "ec175086a1a094371bf631837f35d823c1c28d4ee6d8e0b7fef8338b747dc0e0"
+    },
+    {
+      "path": "scripts/build_course_api.py",
+      "bytes": 5862,
+      "sha256": "9d4fb33545fa1a3c3007d75e93c124fea7d844b8a708fb0391c68215ba68a857"
+    },
+    {
+      "path": "scripts/build_course_workbook.py",
+      "bytes": 14426,
+      "sha256": "56dab741a4e6dbb8b7f0346242b0ebf654b3989d590e1afc29911e65f4cff0e7"
+    },
+    {
+      "path": "scripts/combine_course_coverage.py",
+      "bytes": 5018,
+      "sha256": "f9147d762faa4cc205b35f28848755c1cc3cdb3ffff150f2f919937d47abef40"
+    },
+    {
+      "path": "scripts/finalize_course.py",
+      "bytes": 27692,
+      "sha256": "a7a3f6c690d8b331361fc832e595c121e4cb37782044e1d2d70b25ca3fe2e6e4"
+    },
+    {
+      "path": "scripts/prepare_code_handoff.py",
+      "bytes": 5243,
+      "sha256": "b100da22ea8cb74bfbd93a722467d1b18696cc508453f3662785d77ea0e3aa66"
+    },
+    {
+      "path": "scripts/prepare_course_run.py",
+      "bytes": 4243,
+      "sha256": "6b2c70f86ed59300efa14235b5c5a4f15c6103456eeddedc409dd9a7995982d0"
+    },
+    {
+      "path": "scripts/run_course_external.py",
+      "bytes": 4172,
+      "sha256": "904e1a876cb532b1b307cf9f90a2656dbb90f6ace016d55b0f3f2fea8d546141"
+    },
+    {
+      "path": "scripts/run_course_http.py",
+      "bytes": 2593,
+      "sha256": "3107dac9f2d3259487fb6f2ec6325ebeb6df3d604c2b1dc3d93bf42fddb42651"
+    },
+    {
+      "path": "scripts/run_course_tests.py",
+      "bytes": 10150,
+      "sha256": "695e4ea5610b85ead16152ae7478d7a492de2412251d92cdb0e5f0597709177d"
+    },
+    {
+      "path": "scripts/run_polling_e2e.py",
+      "bytes": 9707,
+      "sha256": "cef658f717d9baac2934f05b094f687560f18624d3ec1f74bc23c69d1ead908b"
+    },
+    {
+      "path": "scripts/setup_course_postgres.ps1",
+      "bytes": 2065,
+      "sha256": "607a26f24fb8aaebe1adebbed6ab5f417abb8deb1e704cfb14dbb544718e70d6"
+    },
+    {
+      "path": "scripts/update_course_members_and_rationale.py",
+      "bytes": 8785,
+      "sha256": "85921f5b1d674adb124701908a85f29e619038d355aeb311d39f3267985c91ba"
+    },
+    {
+      "path": "scripts/update_course_workbook.py",
+      "bytes": 7619,
+      "sha256": "c1272f5b230957a6a0906e0d1a2f8ccdd0d168fcf4b65ef625e9d2105fe71aa6"
+    },
+    {
+      "path": "scripts/upgrade_course_fixture.py",
+      "bytes": 1987,
+      "sha256": "6622b459af0bac2eba7e01d8ed33bd82e5ae233d4338330eef8bdd7f1d2e27f6"
+    },
+    {
+      "path": "tests-course/agent/test_course_journal_boundaries.py",
+      "bytes": 7579,
+      "sha256": "1f59f1a09166c5c65f9b5db95ba194510adfd39501801a8a292fc0b1e4b43e28"
+    },
+    {
+      "path": "tests-course/agent/test_course_legacy_delivery.py",
+      "bytes": 4171,
+      "sha256": "dc9b314c0e99637bb611b85c024cf2f7a89db4922e8c7f0ef1278a0b3c9bfded"
+    },
+    {
+      "path": "tests-course/agent/test_course_transport_boundaries.py",
+      "bytes": 10017,
+      "sha256": "b780b359f363e57f69e1b9be04af06842a13392dcb7cd4353f2756f5c5f9101b"
+    },
+    {
+      "path": "tests-course/api/test_course_command_validation.py",
+      "bytes": 2906,
+      "sha256": "2015ec7c716ade70e421f373e250029a682c1319913ddeb2f58e9160c4ee61ff"
+    },
+    {
+      "path": "tests-course/api/test_course_scan_presentation.py",
+      "bytes": 3928,
+      "sha256": "ec322a2bc0c83228c6f771e686d53f6e276616f44d271bd19318f682eba73079"
+    },
+    {
+      "path": "tests-course/conftest.py",
+      "bytes": 397,
+      "sha256": "a04ef90c374a0dda8b72121808290e70b41ceb6a19dade3a7f9423d8460f220f"
+    },
+    {
+      "path": "tests-course/launcher/test_course_feature_consent.py",
+      "bytes": 6770,
+      "sha256": "68b782633ef0c1457d07b77704791f9d9ab35b82030fb470de539fa6cb6f8362"
+    },
+    {
+      "path": "tests-course/launcher/test_course_installer_contracts.py",
+      "bytes": 18823,
+      "sha256": "d1bdf8228d11bca652c70831a610df78919880120d13be98ee923ed20773386d"
+    },
+    {
+      "path": "tests-course/launcher/test_course_runtime_failures.py",
+      "bytes": 9070,
+      "sha256": "5457348b7dfa8e920a396ce11c56bea9e3a21056142b25d75ac31f481519a2df"
+    },
+    {
+      "path": "tests-course/pytest.ini",
+      "bytes": 31,
+      "sha256": "4f2478cdf42d7e2a9493090e9aa62a058ee3a368ba396f03c1fe464728f089bc"
+    }
+  ]
+}

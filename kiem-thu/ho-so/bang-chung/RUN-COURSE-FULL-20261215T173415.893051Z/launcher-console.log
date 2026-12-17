@@ -1,0 +1,20 @@
+........................................................................ [ 28%]
+...............................................s........................ [ 56%]
+........................................................................ [ 84%]
+...s....................................                                 [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-FULL-20261215T173415.893051Z/launcher-junit.xml -
+============================= slowest 10 durations =============================
+0.35s call     tests/test_provenance_install.py::test_failure_restores_helper_and_all_receipts_exactly[rename]
+0.27s call     tests/test_provenance_install.py::test_install_only_renews_explicitly_consented_feature[False-True]
+0.24s call     tests/test_provenance_install.py::test_failure_restores_helper_and_all_receipts_exactly[sync]
+0.23s call     tests/test_provenance_install.py::test_failure_restores_helper_and_all_receipts_exactly[cleanup]
+0.23s call     tests/test_provenance_install.py::test_failure_restores_helper_and_all_receipts_exactly[stage]
+0.22s call     tests/test_provenance_install.py::test_install_only_renews_explicitly_consented_feature[True-True]
+0.20s call     tests/test_provenance_install.py::test_additional_commit_boundaries_restore_all_old_evidence[file_sync]
+0.20s call     tests/test_provenance_install.py::test_additional_commit_boundaries_restore_all_old_evidence[hash]
+0.13s call     tests/test_provenance_install.py::test_ambiguous_provenance_status_is_not_accepted
+0.12s call     tests/test_provenance_install.py::test_additional_commit_boundaries_restore_all_old_evidence[lifecycle_receipt]
+=========================== short test summary info ============================
+SKIPPED [1] tools/launcher/tests/test_provenance_install_native.py:25: requires authorized installer VM, separate admin account and sudo authentication
+SKIPPED [1] tools/launcher/tests/test_service.py:111: host has no reviewed vendor override
+254 passed, 2 skipped in 8.19s

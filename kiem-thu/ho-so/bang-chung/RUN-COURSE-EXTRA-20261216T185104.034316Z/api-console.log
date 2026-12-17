@@ -1,0 +1,51 @@
+...................................................F
+=================================== FAILURES ===================================
+______ test_evidence_survives_optional_processing_failures[no_detection] _______
+
+storage = (<sqlalchemy.ext.asyncio.session.AsyncSession object at 0x75391f8bbda0>, <aegisx_api.models.device.Device object at 0x75391f0349e0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x75391f0373e0>
+outcome = 'no_detection'
+
+    @pytest.mark.parametrize("outcome", ["no_detection", "no_candidate", "candidate", "correlation_error", "promotion_error"])
+    async def test_evidence_survives_optional_processing_failures(storage, monkeypatch, outcome):
+        """Real Event/Detection commits survive optional correlation/promotion faults; failures are disclosed, not fabricated as candidates."""
+        session, device = storage
+>       item = envelope()
+               ^^^^^^^^^^
+
+/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/tests-course/api/test_course_ingestion_resilience.py:50: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/tests-course/api/test_course_ingestion_resilience.py:22: in envelope
+    return TelemetryEvent.model_validate({
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/typing.py:2028: in __getattr__
+    return super().__getattr__(attr)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = typing.Annotated[aegisx_api.schemas.event.ProcessStartedEvent | aegisx_api.schemas.event.ProcessCommandLineObservedEve...api.schemas.event.TelemetryCoverageGapEvent, FieldInfo(annotation=NoneType, required=True, discriminator='event_type')]
+attr = 'model_validate'
+
+    def __getattr__(self, attr):
+        if attr in {'__name__', '__qualname__'}:
+            return self._name or self.__origin__.__name__
+    
+        # We are careful for copy and pickle.
+        # Also for simplicity we don't relay any dunder names
+        if '__origin__' in self.__dict__ and not _is_dunder(attr):
+>           return getattr(self.__origin__, attr)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'types.UnionType' object has no attribute 'model_validate'
+
+/usr/lib/python3.12/typing.py:1185: AttributeError
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261216T185104.034316Z/api-junit.xml -
+============================= slowest 10 durations =============================
+1.23s setup    api/test_course_ingestion_resilience.py::test_evidence_survives_optional_processing_failures[no_detection]
+0.01s teardown api/test_course_ingestion_resilience.py::test_evidence_survives_optional_processing_failures[no_detection]
+0.01s call     api/test_course_command_validation.py::test_malformed_process_evidence_never_becomes_authoritative[command_line-value18]
+
+(7 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+FAILED ../../../../mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/tests-course/api/test_course_ingestion_resilience.py::test_evidence_survives_optional_processing_failures[no_detection]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 51 passed in 8.56s

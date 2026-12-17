@@ -1,0 +1,12 @@
+.......                                                                  [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-UNIT-20261216T183249.384067Z/launcher-junit.xml -
+============================= slowest 10 durations =============================
+0.12s call     tests/test_state.py::test_installer_invokes_uv_tool_install_with_absolute_launcher_path
+0.03s call     tests/test_state.py::test_state_is_private_and_records_current_owner
+0.02s call     tests/test_state.py::test_stale_owner_is_replaced_atomically
+0.01s call     tests/test_state.py::test_release_does_not_remove_state_owned_by_another_instance
+0.01s call     tests/test_state.py::test_context_manager_removes_its_own_state
+0.01s setup    tests/test_state.py::test_state_is_private_and_records_current_owner
+
+(4 durations < 0.005s hidden.  Use -vv to show these durations.)
+7 passed in 0.40s

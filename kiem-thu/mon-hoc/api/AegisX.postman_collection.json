@@ -1,0 +1,420 @@
+{
+  "info": {
+    "name": "AegisX course API - NOT RUN until recorded",
+    "description": "Run in order against dedicated test server; default batch limit 100. Runtime token is kept only in collection variables; do not export runtime environment or unsanitized reports.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "COURSE-API-01 Liveness",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/health/live"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.unset('deviceToken');",
+              "pm.collectionVariables.unset('singlePayload');",
+              "if (pm.environment.get('expectedBatchLimit') !== '100') throw new Error('Suite requires verified server default batch limit=100');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-01: HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Live body', () => pm.expect(pm.response.json()).to.eql({status:'ok'}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COURSE-API-02 Readiness",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/health/ready"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-02: HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Ready body', () => pm.expect(pm.response.json()).to.eql({status:'ready'}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COURSE-API-03 Register",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/devices/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"external_id\": \"course-{{$guid}}\", \"name\": \"Course synthetic device\", \"os\": \"Linux\", \"os_version\": \"test\", \"kernel\": \"test\", \"architecture\": \"x86_64\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-03: HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Token issued', () => pm.expect(pm.response.json().token).to.be.a('string').and.not.empty);",
+              "if (pm.response.code === 201) pm.collectionVariables.set('deviceToken', pm.response.json().token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COURSE-API-04 Invalid token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer invalid-course-token"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{{payload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "function makeEvent() {\n  const now = new Date().toISOString();\n  return {id: pm.variables.replaceIn('{{$guid}}'), schema_version: 1, timestamp: now,\n    event_type: 'process.started', source: 'process_collector', severity_hint: 'normal',\n    data: {pid: 4242, ppid: 1, name: 'python', executable: '/usr/bin/python3',\n      user: 'student', command_line: ['python3', 'course_demo.py'], started_at: now}, metadata: {}};\n}",
+              "pm.variables.set('payload', JSON.stringify({events:[makeEvent()]}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-04: HTTP 401', () => pm.response.to.have.status(401));",
+              "pm.test('Auth error', () => pm.expect(pm.response.json().detail.code).to.eql('invalid_device_token'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COURSE-API-05 Ingest new UUID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{deviceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{{payload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "function makeEvent() {\n  const now = new Date().toISOString();\n  return {id: pm.variables.replaceIn('{{$guid}}'), schema_version: 1, timestamp: now,\n    event_type: 'process.started', source: 'process_collector', severity_hint: 'normal',\n    data: {pid: 4242, ppid: 1, name: 'python', executable: '/usr/bin/python3',\n      user: 'student', command_line: ['python3', 'course_demo.py'], started_at: now}, metadata: {}};\n}",
+              "const p = JSON.stringify({events:[makeEvent()]}); pm.collectionVariables.set('singlePayload',p); pm.variables.set('payload',p);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-05: HTTP 202', () => pm.response.to.have.status(202));",
+              "pm.test('One accepted', () => pm.expect(pm.response.json()).to.eql({accepted:1,duplicates:0}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COURSE-API-06 Replay UUID",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{deviceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{{singlePayload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-06: HTTP 202', () => pm.response.to.have.status(202));",
+              "pm.test('Idempotent replay', () => pm.expect(pm.response.json()).to.eql({accepted:0,duplicates:1}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COURSE-API-07 BVA size=99",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{deviceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{{payload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "function makeEvent() {\n  const now = new Date().toISOString();\n  return {id: pm.variables.replaceIn('{{$guid}}'), schema_version: 1, timestamp: now,\n    event_type: 'process.started', source: 'process_collector', severity_hint: 'normal',\n    data: {pid: 4242, ppid: 1, name: 'python', executable: '/usr/bin/python3',\n      user: 'student', command_line: ['python3', 'course_demo.py'], started_at: now}, metadata: {}};\n}",
+              "pm.variables.set('payload',JSON.stringify({events:Array.from({length:99},makeEvent)}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-07: HTTP 202', () => pm.response.to.have.status(202));",
+              "pm.test('All accepted', () => pm.expect(pm.response.json()).to.eql({accepted:99,duplicates:0}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COURSE-API-08 BVA size=100",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{deviceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{{payload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "function makeEvent() {\n  const now = new Date().toISOString();\n  return {id: pm.variables.replaceIn('{{$guid}}'), schema_version: 1, timestamp: now,\n    event_type: 'process.started', source: 'process_collector', severity_hint: 'normal',\n    data: {pid: 4242, ppid: 1, name: 'python', executable: '/usr/bin/python3',\n      user: 'student', command_line: ['python3', 'course_demo.py'], started_at: now}, metadata: {}};\n}",
+              "pm.variables.set('payload',JSON.stringify({events:Array.from({length:100},makeEvent)}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-08: HTTP 202', () => pm.response.to.have.status(202));",
+              "pm.test('All accepted', () => pm.expect(pm.response.json()).to.eql({accepted:100,duplicates:0}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COURSE-API-09 BVA size=101",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{deviceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{{payload}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "function makeEvent() {\n  const now = new Date().toISOString();\n  return {id: pm.variables.replaceIn('{{$guid}}'), schema_version: 1, timestamp: now,\n    event_type: 'process.started', source: 'process_collector', severity_hint: 'normal',\n    data: {pid: 4242, ppid: 1, name: 'python', executable: '/usr/bin/python3',\n      user: 'student', command_line: ['python3', 'course_demo.py'], started_at: now}, metadata: {}};\n}",
+              "pm.variables.set('payload',JSON.stringify({events:Array.from({length:101},makeEvent)}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-09: HTTP 422', () => pm.response.to.have.status(422));",
+              "pm.test('Batch limit error', () => pm.expect(pm.response.json().detail).to.eql({code:'telemetry_batch_too_large',limit:100}));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "COURSE-API-10 Empty batch",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{deviceToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"events\":[]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('COURSE-API-10: HTTP 422', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "run_id": "RUN-COURSE-COVERAGE-20261215T180551.931744Z",
+  "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
+  "scope": "complete Python src of API/agent/launcher; branch instrumentation; product bytes verified identical across test-only fixture revisions",
+  "components": {
+    "api": {
+      "line_percent": 89.40058479532163,
+      "branch_percent": 80.90128755364807,
+      "line_above_90": false,
+      "branch_above_90": false,
+      "totals": {
+        "covered_lines": 3669,
+        "num_statements": 4104,
+        "percent_covered": 87.24100327153762,
+        "percent_covered_display": "87",
+        "missing_lines": 435,
+        "excluded_lines": 50,
+        "percent_statements_covered": 89.40058479532163,
+        "percent_statements_covered_display": "89",
+        "num_branches": 1398,
+        "num_partial_branches": 149,
+        "covered_branches": 1131,
+        "missing_branches": 267,
+        "percent_branches_covered": 80.90128755364807,
+        "percent_branches_covered_display": "81"
+      },
+      "inputs": [
+        "RUN-COURSE-UNIT-20261215T164720.207886Z",
+        "RUN-COURSE-MEASURE-20261215T180344.480449Z",
+        "RUN-COURSE-MEASURE-20261215T175016.269395Z",
+        "RUN-COURSE-EXTRA-20261215T175316.612643Z"
+      ],
+      "evidence": "results/RUN-COURSE-COVERAGE-20261215T180551.931744Z"
+    },
+    "agent": {
+      "line_percent": 91.50885766646304,
+      "branch_percent": 79.88505747126437,
+      "line_above_90": true,
+      "branch_above_90": false,
+      "totals": {
+        "covered_lines": 2996,
+        "num_statements": 3274,
+        "percent_covered": 89.06853281853282,
+        "percent_covered_display": "89",
+        "missing_lines": 278,
+        "excluded_lines": 40,
+        "percent_statements_covered": 91.50885766646304,
+        "percent_statements_covered_display": "92",
+        "num_branches": 870,
+        "num_partial_branches": 151,
+        "covered_branches": 695,
+        "missing_branches": 175,
+        "percent_branches_covered": 79.88505747126437,
+        "percent_branches_covered_display": "80"
+      },
+      "inputs": [
+        "RUN-COURSE-UNIT-20261215T164720.207886Z",
+        "RUN-COURSE-MEASURE-20261215T173926.909015Z",
+        "RUN-COURSE-EXTRA-20261215T180016.026574Z"
+      ],
+      "evidence": "results/RUN-COURSE-COVERAGE-20261215T180551.931744Z"
+    },
+    "launcher": {
+      "line_percent": 90.10989010989012,
+      "branch_percent": 85.11326860841424,
+      "line_above_90": true,
+      "branch_above_90": false,
+      "totals": {
+        "covered_lines": 1640,
+        "num_statements": 1820,
+        "percent_covered": 88.84331419196063,
+        "percent_covered_display": "89",
+        "missing_lines": 180,
+        "excluded_lines": 42,
+        "percent_statements_covered": 90.10989010989012,
+        "percent_statements_covered_display": "90",
+        "num_branches": 618,
+        "num_partial_branches": 82,
+        "covered_branches": 526,
+        "missing_branches": 92,
+        "percent_branches_covered": 85.11326860841424,
+        "percent_branches_covered_display": "85"
+      },
+      "inputs": [
+        "RUN-COURSE-UNIT-20261215T164720.207886Z",
+        "RUN-COURSE-MEASURE-20261215T173926.909015Z",
+        "RUN-COURSE-EXTRA-20261215T175316.612643Z"
+      ],
+      "evidence": "results/RUN-COURSE-COVERAGE-20261215T180551.931744Z"
+    }
+  },
+  "resolved_fixture_measurement": {
+    "partial": "RUN-COURSE-MEASURE-20261215T175016.269395Z",
+    "remaining_and_retest": "RUN-COURSE-MEASURE-20261215T180344.480449Z",
+    "test_fix": "TEST-011 explicit await session.refresh before len(candidates)",
+    "old_failure_retained": true
+  }
+}

@@ -1,0 +1,15 @@
+........................................................................ [ 51%]
+.....................................................................    [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261215T174713.515363Z/launcher-junit.xml -
+============================= slowest 10 durations =============================
+0.04s call     launcher/test_course_feature_consent.py::test_feature_activation_is_atomic_and_preserves_previous_environment[install-failure-provenance]
+0.04s call     launcher/test_course_installer_contracts.py::test_provenance_removal_failure_restores_previous_consent
+0.03s call     launcher/test_course_feature_consent.py::test_feature_activation_is_atomic_and_preserves_previous_environment[install-failure-credential]
+0.03s call     launcher/test_course_installer_contracts.py::test_provenance_status_requires_safe_matching_consent[missing]
+0.03s setup    launcher/test_course_feature_consent.py::test_feature_check_and_status_are_explicit[True-credential]
+0.03s call     launcher/test_course_installer_contracts.py::test_feature_install_status_and_disable_preserve_unrelated_evidence[False-True]
+0.03s call     launcher/test_course_installer_contracts.py::test_feature_install_status_and_disable_preserve_unrelated_evidence[True-False]
+0.02s call     launcher/test_course_installer_contracts.py::test_install_transaction_rolls_back_to_existing_helper[cleanup]
+0.02s call     launcher/test_course_installer_contracts.py::test_install_transaction_rolls_back_to_existing_helper[proof]
+0.02s call     launcher/test_course_installer_contracts.py::test_helper_shutdown_matches_inode_and_never_signals_other_processes[graceful]
+141 passed in 3.09s

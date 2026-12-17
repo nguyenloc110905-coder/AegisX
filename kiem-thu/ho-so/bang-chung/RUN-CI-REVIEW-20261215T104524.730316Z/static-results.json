@@ -1,0 +1,77 @@
+{
+  "api-ruff": {
+    "exit_code": 0,
+    "command": [
+      "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+      "-B",
+      "-m",
+      "ruff",
+      "check",
+      "src",
+      "tests",
+      "--cache-dir",
+      "/home/aegisx-test/ci-review-cache/ruff-api"
+    ]
+  },
+  "api-mypy": {
+    "exit_code": 0,
+    "command": [
+      "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+      "-B",
+      "-m",
+      "mypy",
+      "--cache-dir",
+      "/home/aegisx-test/ci-review-cache/mypy-api"
+    ]
+  },
+  "agent-ruff": {
+    "exit_code": 0,
+    "command": [
+      "/home/aegisx-test/aegisx-baseline/source/apps/agent/.venv/bin/python",
+      "-B",
+      "-m",
+      "ruff",
+      "check",
+      "src",
+      "tests",
+      "--cache-dir",
+      "/home/aegisx-test/ci-review-cache/ruff-agent"
+    ]
+  },
+  "agent-mypy": {
+    "exit_code": 0,
+    "command": [
+      "/home/aegisx-test/aegisx-baseline/source/apps/agent/.venv/bin/python",
+      "-B",
+      "-m",
+      "mypy",
+      "--cache-dir",
+      "/home/aegisx-test/ci-review-cache/mypy-agent"
+    ]
+  },
+  "launcher-ruff": {
+    "exit_code": 0,
+    "command": [
+      "/home/aegisx-test/aegisx-baseline/source/tools/launcher/.venv/bin/python",
+      "-B",
+      "-m",
+      "ruff",
+      "check",
+      "src",
+      "tests",
+      "--cache-dir",
+      "/home/aegisx-test/ci-review-cache/ruff-launcher"
+    ]
+  },
+  "launcher-mypy": {
+    "exit_code": 0,
+    "command": [
+      "/home/aegisx-test/aegisx-baseline/source/tools/launcher/.venv/bin/python",
+      "-B",
+      "-m",
+      "mypy",
+      "--cache-dir",
+      "/home/aegisx-test/ci-review-cache/mypy-launcher"
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+........................................................................ [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261215T181636.512679Z/api-junit.xml -
+============================= slowest 10 durations =============================
+1.45s setup    test_ingestion_risks.py::test_retry_accounting[AX-API-003]
+1.27s setup    test_ingestion_risks.py::test_batch_boundaries[AX-API-008]
+1.25s setup    test_ingestion_risks.py::test_retry_accounting[AX-API-004]
+1.20s setup    test_ingestion_risks.py::test_batch_boundaries[AX-API-009]
+1.20s setup    test_ingestion_risks.py::test_batch_boundaries[AX-API-010]
+1.15s setup    test_ingestion_risks.py::test_retry_accounting[AX-API-001]
+1.10s setup    test_ingestion_risks.py::test_invalid_member_rejects_whole_batch[AX-API-011]
+1.10s setup    test_ingestion_risks.py::test_rejected_token_writes_nothing[AX-API-007]
+1.05s setup    test_ingestion_risks.py::test_rejected_token_writes_nothing[AX-API-005]
+0.88s setup    test_ingestion_risks.py::test_retry_accounting[AX-API-002]
+72 passed in 21.18s

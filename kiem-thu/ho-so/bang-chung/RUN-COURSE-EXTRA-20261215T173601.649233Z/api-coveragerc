@@ -1,0 +1,7 @@
+[run]
+branch = True
+parallel = True
+source = /home/aegisx-test/aegisx-course-20261215/source/apps/api/src
+data_file = /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261215T173601.649233Z/.coverage-api
+[report]
+show_missing = True

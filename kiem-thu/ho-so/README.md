@@ -53,3 +53,5 @@ Sau mỗi lần chạy mới cần tổng hợp JUnit vào sổ lần chạy/RTM
 Tra cứu phục vụ viết báo cáo: [nơi lưu case, kết quả và bằng chứng](17-LUU-TRU-VA-SU-DUNG-HO-SO.md); có phiếu chi tiết ba case FAIL và cách kiểm tra SHA-256 của hồ sơ.
 
 Phần trình bày: [bản thảo chọn lọc tám ví dụ](24-NOI-DUNG-TRINH-BAY.md), [hướng dẫn chụp ảnh](25-HUONG-DAN-ANH-BAO-CAO.md) và [checklist ảnh chưa chụp](26-DANH-SACH-ANH.csv). Đây là nội dung biên soạn từ bằng chứng có sẵn, không phải lượt chạy mới.
+
+CI/CD: [rà soát PR #1 và bằng chứng](27-RA-SOAT-PR-CI.md), [bản vá CI đề xuất](28-DE-XUAT-CI.patch). Startup bị chặn bởi thông báo billing/spending limit; kiểm tra cục bộ không đồng nghĩa GitHub pipeline đã PASS.

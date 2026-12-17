@@ -1,0 +1,15 @@
+........................................................................ [ 84%]
+.............                                                            [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261216T184629.029264Z/agent-junit.xml -
+============================= slowest 10 durations =============================
+0.11s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[naive-date]
+0.10s setup    agent/test_course_legacy_delivery.py::test_legacy_readonly_write_failure_preserves_pending[quarantine]
+0.10s setup    agent/test_course_legacy_delivery.py::test_legacy_readonly_write_failure_preserves_pending[acknowledge]
+0.08s setup    agent/test_course_legacy_delivery.py::test_delivery_only_store_refuses_new_telemetry_and_gaps
+0.08s setup    test_journal_risks.py::test_full_backlog_keeps_pending_and_quarantine[AX-AG-005]
+0.08s setup    agent/test_course_journal_boundaries.py::test_unknown_gap_and_unjournaled_report_are_rejected
+0.08s setup    test_journal_risks.py::test_replay_after_reopen_keeps_state[AX-AG-003]
+0.08s setup    agent/test_course_journal_boundaries.py::test_readonly_storage_failure_rolls_back_without_losing_evidence[mark-gap]
+0.08s setup    agent/test_course_journal_boundaries.py::test_readonly_storage_failure_rolls_back_without_losing_evidence[prune]
+0.07s setup    agent/test_course_journal_boundaries.py::test_readonly_storage_failure_rolls_back_without_losing_evidence[report-gap]
+85 passed in 7.15s

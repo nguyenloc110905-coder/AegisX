@@ -66,3 +66,7 @@ Mã thoát 0: các tệp được liệt kê còn khớp. Mã 1: thiếu tệp h
 ## Chuẩn bị nội dung và ảnh cho báo cáo
 
 Dùng [bản thảo tám ví dụ](24-NOI-DUNG-TRINH-BAY.md) làm phần thuyết minh; theo [hướng dẫn ảnh](25-HUONG-DAN-ANH-BAO-CAO.md) và cập nhật [checklist](26-DANH-SACH-ANH.csv) khi có file thật. Hiện checklist ghi CHUA_CHUP. Mỗi ảnh trích log phải ghi đúng nguồn/Run ID; chạy lại tạo Run ID mới.
+
+## Bằng chứng CI/CD
+
+[Rà soát PR CI #1](27-RA-SOAT-PR-CI.md) lưu riêng workflow, JUnit automation, static-check log và phản hồi GitHub. Đây là PR trên nhánh khác, không thay thế kết quả baseline main. Job GitHub hiện chưa khởi động do thông báo billing/spending limit; không ghi CI PASS dựa vào kết quả cục bộ.

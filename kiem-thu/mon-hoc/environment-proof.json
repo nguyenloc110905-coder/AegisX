@@ -1,0 +1,15 @@
+﻿{
+    "recorded_utc":  "2026-12-15T17:50:43.4076668Z",
+    "cpu":  {
+                "Name":  "Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz",
+                "NumberOfCores":  4,
+                "NumberOfLogicalProcessors":  8
+            },
+    "other_workloads":  "Existing unrelated applications were left running; results do not establish capacity.",
+    "os":  {
+               "Caption":  "Microsoft Windows 11 Pro",
+               "Version":  "10.0.26300",
+               "TotalVisibleMemorySize":  8303672
+           },
+    "measurement":  "Windows Newman/k6 -\u003e loopback-forwarded WSL candidate FastAPI -\u003e PostgreSQL 17.12 Docker; no coverage or pytest during k6 load"
+}

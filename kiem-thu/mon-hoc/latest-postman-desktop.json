@@ -1,0 +1,52 @@
+{
+  "run_id": "RUN-POSTMAN-DESKTOP-20261216T191241.454476Z",
+  "phase": "api-desktop",
+  "execution_surface": "Postman Desktop Collection Runner",
+  "tool_version": "12.40.3",
+  "status": "completed",
+  "utc_start": "2026-12-16T19:12:41.455482+00:00",
+  "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
+  "unit_integration_coverage_gate": "RUN-COURSE-COVERAGE-20261216T185259.739106Z",
+  "server": {
+    "database": "aegisx_course_http_20261216t190430_test",
+    "base_url": "http://127.0.0.1:8765",
+    "source": "/home/aegisx-test/aegisx-course-20261215/source",
+    "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
+    "unit_integration_coverage_gate": "RUN-COURSE-COVERAGE-20261216T185259.739106Z",
+    "started_utc": "2026-12-16T19:04:37.932636+00:00",
+    "batch_limit": 100,
+    "coverage": false
+  },
+  "collection_sha256": "6f35c71800b76074ed8653719362ab2956a9da7ddaea88da83ba762eb0ad74e6",
+  "environment_sha256": "90f66222db28d2e2616d0ab711a4f84a60acc5b9cce2f94d8e07c36a8f4973cb",
+  "run_type": "Functional",
+  "method": "Local",
+  "iterations": 1,
+  "expected_requests": 10,
+  "expected_assertions": 19,
+  "persist_responses": false,
+  "keep_variable_values": false,
+  "cookies": "disabled; not persisted",
+  "automation_note": "Postman Desktop buttons and DOM through its Chromium renderer; no Newman or CLI API runner used for this execution",
+  "exit_code": 0,
+  "utc_end": "2026-12-16T19:18:40.808064+00:00",
+  "result": "PASS",
+  "observed_requests": 10,
+  "observed_assertions": 19,
+  "native_export": false,
+  "export_limitation": "Postman displayed an upgrade requirement for native run JSON export",
+  "evidence_format": "Original Desktop UI screenshots/text + our derived CSV/JSON/JUnit; not native Postman export",
+  "suites": {
+    "postman-desktop": {
+      "status": "completed",
+      "exit_code": 0,
+      "junit": {
+        "tests": 19,
+        "passed": 19,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  }
+}

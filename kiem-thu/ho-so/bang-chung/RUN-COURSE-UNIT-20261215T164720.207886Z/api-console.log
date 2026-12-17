@@ -1,0 +1,22 @@
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 36%]
+........................................................................ [ 48%]
+........................................................................ [ 60%]
+........................................................................ [ 72%]
+........................................................................ [ 84%]
+........................................................................ [ 96%]
+.......................                                                  [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-UNIT-20261215T164720.207886Z/api-junit.xml -
+============================= slowest 10 durations =============================
+0.14s call     tests/detection/test_behavior_defaults.py::test_default_engine_evaluates_realistic_shell_command_evidence
+0.03s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]
+0.01s call     tests/detection/test_execution.py::test_long_reported_path_keeps_full_evidence_but_bounds_persisted_reason
+0.01s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]
+0.01s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]
+0.01s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]
+0.01s call     tests/detection/test_command_line.py::test_socket_shell_accepts_explicit_and_restored_bidirectional_socket_mapping[bash -i > /dev/tcp/127.0.0.1/4444 0<&1 1>/dev/null 1>&0]
+0.01s call     tests/detection/test_command_line.py::test_benign_help_comments_strings_and_missing_operations_are_quiet[argv2]
+0.01s call     tests/detection/test_command_line.py::test_safe_loopback_fixture_syntax_is_recognized_from_observed_commands
+0.01s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[STRATUM_MINER_V1-argv14-benign14-60-high-resource_abuse]
+599 passed in 9.84s

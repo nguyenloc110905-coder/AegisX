@@ -1,0 +1,10 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_device_event, Create device and event tables.
+INFO  [alembic.runtime.migration] Running upgrade 0001_device_event -> 0002_network_fields, Add promoted network event fields.
+INFO  [alembic.runtime.migration] Running upgrade 0002_network_fields -> 0003_detection_foundation, Create detection foundation storage.
+INFO  [alembic.runtime.migration] Running upgrade 0003_detection_foundation -> 0004_correlation_foundation, Create correlation candidate storage.
+INFO  [alembic.runtime.migration] Running upgrade 0004_correlation_foundation -> 0005_incident_foundation, incident_foundation
+INFO  [alembic.runtime.migration] Running upgrade 0005_incident_foundation -> 0006_event_retention_index, Add the Event retention scan index.
+INFO  [alembic.runtime.migration] Running upgrade 0006_event_retention_index -> 0007_realtime_process_identity, Add promoted realtime process identity to Events.
+INFO  [alembic.runtime.migration] Running upgrade 0007_realtime_process_identity -> 0008_realtime_check_names, Align historical realtime check names without replacing checks or evidence.

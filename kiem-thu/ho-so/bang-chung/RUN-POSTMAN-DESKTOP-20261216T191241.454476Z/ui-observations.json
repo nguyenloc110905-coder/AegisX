@@ -1,0 +1,152 @@
+{
+  "format": "UI observation derived by our recorder; NOT a native Postman run export",
+  "source": "Visible Postman Desktop Collection Runner, plus original screenshots/text",
+  "native_export": "BLOCKED_BY_PLAN_UPGRADE_DIALOG",
+  "requests": [
+    {
+      "case_id": "COURSE-API-01",
+      "title": "Liveness",
+      "method": "GET",
+      "url": "http://127.0.0.1:8765/health/live",
+      "http_status": 200,
+      "response_ms": 262,
+      "assertions": [
+        "COURSE-API-01: HTTP 200",
+        "Live body"
+      ],
+      "assertions_passed": 2,
+      "result": "PASS"
+    },
+    {
+      "case_id": "COURSE-API-02",
+      "title": "Readiness",
+      "method": "GET",
+      "url": "http://127.0.0.1:8765/health/ready",
+      "http_status": 200,
+      "response_ms": 579,
+      "assertions": [
+        "COURSE-API-02: HTTP 200",
+        "Ready body"
+      ],
+      "assertions_passed": 2,
+      "result": "PASS"
+    },
+    {
+      "case_id": "COURSE-API-03",
+      "title": "Register",
+      "method": "POST",
+      "url": "http://127.0.0.1:8765/api/v1/devices/register",
+      "http_status": 201,
+      "response_ms": 620,
+      "assertions": [
+        "COURSE-API-03: HTTP 201",
+        "Token issued"
+      ],
+      "assertions_passed": 2,
+      "result": "PASS"
+    },
+    {
+      "case_id": "COURSE-API-04",
+      "title": "Invalid token",
+      "method": "POST",
+      "url": "http://127.0.0.1:8765/api/v1/telemetry/events",
+      "http_status": 401,
+      "response_ms": 155,
+      "assertions": [
+        "COURSE-API-04: HTTP 401",
+        "Auth error"
+      ],
+      "assertions_passed": 2,
+      "result": "PASS"
+    },
+    {
+      "case_id": "COURSE-API-05",
+      "title": "Ingest new UUID",
+      "method": "POST",
+      "url": "http://127.0.0.1:8765/api/v1/telemetry/events",
+      "http_status": 202,
+      "response_ms": 106,
+      "assertions": [
+        "COURSE-API-05: HTTP 202",
+        "One accepted"
+      ],
+      "assertions_passed": 2,
+      "result": "PASS"
+    },
+    {
+      "case_id": "COURSE-API-06",
+      "title": "Replay UUID",
+      "method": "POST",
+      "url": "http://127.0.0.1:8765/api/v1/telemetry/events",
+      "http_status": 202,
+      "response_ms": 34,
+      "assertions": [
+        "COURSE-API-06: HTTP 202",
+        "Idempotent replay"
+      ],
+      "assertions_passed": 2,
+      "result": "PASS"
+    },
+    {
+      "case_id": "COURSE-API-07",
+      "title": "BVA size=99",
+      "method": "POST",
+      "url": "http://127.0.0.1:8765/api/v1/telemetry/events",
+      "http_status": 202,
+      "response_ms": 134,
+      "assertions": [
+        "COURSE-API-07: HTTP 202",
+        "All accepted"
+      ],
+      "assertions_passed": 2,
+      "result": "PASS"
+    },
+    {
+      "case_id": "COURSE-API-08",
+      "title": "BVA size=100",
+      "method": "POST",
+      "url": "http://127.0.0.1:8765/api/v1/telemetry/events",
+      "http_status": 202,
+      "response_ms": 171,
+      "assertions": [
+        "COURSE-API-08: HTTP 202",
+        "All accepted"
+      ],
+      "assertions_passed": 2,
+      "result": "PASS"
+    },
+    {
+      "case_id": "COURSE-API-09",
+      "title": "BVA size=101",
+      "method": "POST",
+      "url": "http://127.0.0.1:8765/api/v1/telemetry/events",
+      "http_status": 422,
+      "response_ms": 33,
+      "assertions": [
+        "COURSE-API-09: HTTP 422",
+        "Batch limit error"
+      ],
+      "assertions_passed": 2,
+      "result": "PASS"
+    },
+    {
+      "case_id": "COURSE-API-10",
+      "title": "Empty batch",
+      "method": "POST",
+      "url": "http://127.0.0.1:8765/api/v1/telemetry/events",
+      "http_status": 422,
+      "response_ms": 80,
+      "assertions": [
+        "COURSE-API-10: HTTP 422"
+      ],
+      "assertions_passed": 1,
+      "result": "PASS"
+    }
+  ],
+  "requests_total": 10,
+  "assertions_passed": 19,
+  "failures": 0,
+  "errors": 0,
+  "ui_duration": "4s 174ms",
+  "ui_average_response_ms": 217
+}

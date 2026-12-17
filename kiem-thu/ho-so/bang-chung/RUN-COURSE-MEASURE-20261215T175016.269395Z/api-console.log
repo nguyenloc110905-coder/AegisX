@@ -1,0 +1,130 @@
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+........................................................................ [ 43%]
+........................................................................ [ 50%]
+........................................................................ [ 56%]
+....................................s................................... [ 62%]
+........................................................................ [ 68%]
+........................................................................ [ 75%]
+........................................................................ [ 81%]
+.........................F
+=================================== FAILURES ===================================
+_ test_frozen_incident_gets_no_new_evidence_and_new_candidate_creates_open_incident _
+
+db = (<sqlalchemy.ext.asyncio.session.AsyncSession object at 0x793fb5d61250>, <aegisx_api.models.device.Device object at 0x793fb6180bf0>)
+
+    async def test_frozen_incident_gets_no_new_evidence_and_new_candidate_creates_open_incident(db):
+        session, device = db
+        service = IncidentService()
+        first = await add_candidate(session, device)
+        await service.process_candidate(session, first)
+        await session.flush()
+        incident = await session.scalar(select(Incident))
+        assert incident is not None
+        incident.status = "RESOLVED"
+        incident.disposition = "BENIGN"
+        incident.closed_at = TS
+        await session.flush()
+        frozen_version = incident.version
+        second = await add_candidate(session, device, offset=5)
+        await service.process_candidate(session, second)
+        await session.flush()
+>       assert len(incident.candidates) == 1
+                   ^^^^^^^^^^^^^^^^^^^
+
+apps/api/tests/services/test_behavior.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/attributes.py:569: in __get__
+    return self.impl.get(state, dict_)  # type: ignore[no-any-return]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/attributes.py:1096: in get
+    value = self._fire_loader_callables(state, key, passive)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/attributes.py:1131: in _fire_loader_callables
+    return self.callable_(state, passive)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/strategies.py:978: in _load_for_state
+    return self._emit_lazyload(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/strategies.py:1141: in _emit_lazyload
+    result = session.execute(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2373: in execute
+    return self._execute_internal(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/session.py:2271: in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/orm/context.py:306: in orm_execute_statement
+    result = conn.execute(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1421: in execute
+    return meth(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/sql/elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1848: in _execute_context
+    return self._exec_single_context(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2368: in _handle_dbapi_exception
+    raise exc_info[1].with_traceback(exc_info[2])
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:952: in do_execute
+    cursor.execute(statement, parameters)
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/aiosqlite.py:213: in execute
+    self._adapt_connection._handle_exception(error)
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/aiosqlite.py:373: in _handle_exception
+    raise error
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/aiosqlite.py:190: in execute
+    _cursor: AsyncIODBAPICursor = self.await_(self._connection.cursor())  # type: ignore[arg-type] # noqa: E501
+                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+awaitable = <aiosqlite.context.Result object at 0x793fb5b17d10>
+
+    def await_only(awaitable: Awaitable[_T]) -> _T:
+        """Awaits an async function in a sync method.
+    
+        The sync method must be inside a :func:`greenlet_spawn` context.
+        :func:`await_only` calls cannot be nested.
+    
+        :param awaitable: The coroutine to call.
+    
+        """
+        # this is called in the context greenlet while running fn
+        current = getcurrent()
+        if not getattr(current, "__sqlalchemy_greenlet_provider__", False):
+            _safe_cancel_awaitable(awaitable)
+    
+>           raise exc.MissingGreenlet(
+                "greenlet_spawn has not been called; can't call await_only() "
+                "here. Was IO attempted in an unexpected place?"
+            )
+E           sqlalchemy.exc.MissingGreenlet: greenlet_spawn has not been called; can't call await_only() here. Was IO attempted in an unexpected place? (Background on this error at: https://sqlalche.me/e/20/xd2s)
+
+../../aegisx-baseline/source/apps/api/.venv/lib/python3.12/site-packages/sqlalchemy/util/_concurrency_py3k.py:123: MissingGreenlet
+----------------------------- Captured stderr call -----------------------------
+{"candidate_id": "0710a751-ab64-4ef8-8d78-3d9fef0609de", "policy_id": "STRONG_COMMAND_POLICY", "grouping_key": "b18cb6a0a478e193320b0386be2a9074bbefd2247c8add229c56bba1f4e9c560", "outcome": "created", "incident_key": "da4151de9ab2ba51100a765f9e2f02cd1a3f70369ea442d3470409361449b1d2", "evidence_committed": true, "event": "incident_promotion_success", "level": "info", "timestamp": "2026-12-15T18:00:14.373778Z"}
+{"candidate_id": "51e6ad22-5c0b-4afa-aaf6-93326bd2dcfd", "policy_id": "STRONG_COMMAND_POLICY", "grouping_key": "b18cb6a0a478e193320b0386be2a9074bbefd2247c8add229c56bba1f4e9c560", "outcome": "created", "incident_key": "abef2da3950b94901a982c59566b53b7ec2ae954885ee534c737db117c70c063", "evidence_committed": true, "event": "incident_promotion_success", "level": "info", "timestamp": "2026-12-15T18:00:14.481090Z"}
+------------------------------ Captured log call -------------------------------
+INFO     aegisx_api.services.incident:incident.py:218 {"candidate_id": "0710a751-ab64-4ef8-8d78-3d9fef0609de", "policy_id": "STRONG_COMMAND_POLICY", "grouping_key": "b18cb6a0a478e193320b0386be2a9074bbefd2247c8add229c56bba1f4e9c560", "outcome": "created", "incident_key": "da4151de9ab2ba51100a765f9e2f02cd1a3f70369ea442d3470409361449b1d2", "evidence_committed": true, "event": "incident_promotion_success", "level": "info", "timestamp": "2026-12-15T18:00:14.373778Z"}
+INFO     aegisx_api.services.incident:incident.py:218 {"candidate_id": "51e6ad22-5c0b-4afa-aaf6-93326bd2dcfd", "policy_id": "STRONG_COMMAND_POLICY", "grouping_key": "b18cb6a0a478e193320b0386be2a9074bbefd2247c8add229c56bba1f4e9c560", "outcome": "created", "incident_key": "abef2da3950b94901a982c59566b53b7ec2ae954885ee534c737db117c70c063", "evidence_committed": true, "event": "incident_promotion_success", "level": "info", "timestamp": "2026-12-15T18:00:14.481090Z"}
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-MEASURE-20261215T175016.269395Z/api-junit.xml -
+============================= slowest 10 durations =============================
+33.70s call     tests/operator/test_fd_summary_cli.py::test_fd_summary_real_cli_empty_text_json_bounds_and_sanitized_failure
+30.93s call     tests/integration/test_postgres_check_names.py::test_alignment_rejects_incompatible_named_constraints[predicate-False-upgrade]
+29.50s call     tests/integration/test_postgres_check_names.py::test_alignment_rejects_incompatible_named_constraints[unique-True-upgrade]
+29.35s call     tests/operator/test_cli.py::test_real_readable_detection_and_status_preserve_json_contract
+29.01s call     tests/integration/test_postgres_check_names.py::test_alignment_rejects_incompatible_named_constraints[predicate-True-upgrade]
+28.61s call     tests/operator/test_cli.py::test_real_cli_json_text_watch_and_not_found
+23.87s call     tests/integration/test_postgres_check_names.py::test_alignment_lock_wait_is_bounded_and_rolls_back
+22.92s call     tests/integration/test_postgres_check_names.py::test_alignment_rejects_incompatible_named_constraints[unvalidated-True-upgrade]
+22.32s call     tests/integration/test_postgres_check_names.py::test_check_name_upgrade_preserves_evidence_and_downgrade_is_reversible
+22.22s call     tests/integration/test_postgres_check_names.py::test_alignment_rejects_incompatible_named_constraints[predicate-False-downgrade]
+=========================== short test summary info ============================
+SKIPPED [1] apps/api/tests/integration/test_postgres_credentials.py:178: requires the private native VM acceptance report and dedicated PostgreSQL
+FAILED apps/api/tests/services/test_behavior.py::test_frozen_incident_gets_no_new_evidence_and_new_candidate_creates_open_incident
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 960 passed, 1 skipped in 605.06s (0:10:05)

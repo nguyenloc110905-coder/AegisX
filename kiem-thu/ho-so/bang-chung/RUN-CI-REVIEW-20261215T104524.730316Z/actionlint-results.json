@@ -1,0 +1,12 @@
+{
+  "original": {
+    "exit_code": 0,
+    "shellcheck_enabled": false,
+    "pyflakes_enabled": false
+  },
+  "proposed": {
+    "exit_code": 0,
+    "shellcheck_enabled": false,
+    "pyflakes_enabled": false
+  }
+}

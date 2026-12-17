@@ -1,0 +1,45 @@
+{
+  "run_id": "RUN-COURSE-FULL-20261215T164837.677140Z",
+  "phase": "full",
+  "base_commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "candidate_manifest_sha256": "3c3d229cdba1d174816ce25390906e6dafbdc4358dbfca99487aae81ebe72484",
+  "source": "/home/aegisx-test/aegisx-course-20261215/source",
+  "utc_start": "2026-12-15T16:48:37.683389+00:00",
+  "uid": 1000,
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "status": "completed",
+  "suites": {
+    "api": {
+      "command": [
+        "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "coverage",
+        "run",
+        "-m",
+        "pytest",
+        "apps/api/tests",
+        "-q",
+        "-ra",
+        "--durations=10",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-FULL-20261215T164837.677140Z/api-junit.xml"
+      ],
+      "cwd": "/home/aegisx-test/aegisx-course-20261215/source",
+      "status": "completed",
+      "exit_code": 2,
+      "junit": {
+        "tests": 676,
+        "failures": 8,
+        "errors": 0,
+        "skipped": 0,
+        "passed": 668
+      },
+      "coverage_combine_exit": 0,
+      "coverage_json_exit": 0,
+      "coverage_xml_exit": 0,
+      "coverage_html_exit": 0
+    }
+  },
+  "exit_code": 2,
+  "utc_end": "2026-12-15T16:53:05.219309+00:00"
+}

@@ -1,5 +1,7 @@
 # Không gian kiểm thử AegisX
 
+**Đợt hoàn thiện 16/12/2026:** CLI/E2E đã được thầy duyệt thay UI. Đã chạy regression candidate **1.848 PASS/8 SKIP**, bộ bổ sung/độc lập **315 PASS**, Newman **19 assertion PASS**, E2E outage/recovery PASS và k6 load PASS. Coverage.py tổng hợp API/agent/launcher đều **>90%**, nhánh riêng được báo trung thực và chưa đạt >90%. Bắt đầu từ [đợt thực thi và lệnh chạy lại](mon-hoc/CHAY-LAI-DOT-HOAN-THIEN.md), [Excel](mon-hoc/AEGISX-TEST-MANAGEMENT.xlsx), [PDF](mon-hoc/BAO-CAO-KIEM-THU.pdf), [slide 12 trang](mon-hoc/SLIDE-BAO-CAO-12-TRANG.pptx) và [báo cáo Markdown](mon-hoc/BAO-CAO-KIEM-THU.md). Kết quả candidate dùng patch/manifest riêng; hồ sơ baseline cũ bên dưới được giữ nguyên làm lịch sử.
+
 Thư mục riêng phục vụ nghiên cứu và báo cáo kiểm thử phần mềm. Toàn bộ mã nguồn, test, cấu hình và tài liệu có sẵn được giữ nguyên. Chỉ bổ sung nội dung trong `kiem-thu/`.
 
 ## Bắt đầu

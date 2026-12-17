@@ -1,0 +1,16 @@
+........................................................................ [ 38%]
+........................................................................ [ 77%]
+...........................................                              [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-MEASURE-20261215T180344.480449Z/api-junit.xml -
+============================= slowest 10 durations =============================
+1.35s setup    tests/test_telemetry_api.py::test_irrelevant_event_persists_without_detection
+1.27s setup    tests/test_telemetry_api.py::test_realtime_process_event_correlates_without_process_detection
+1.26s setup    tests/test_telemetry_api.py::test_ingestion_is_typed_and_idempotent
+1.16s setup    tests/test_telemetry_api.py::test_coverage_gap_rejects_invalid_counts_recovery_and_time_range[ended_at-2026-09-28T07:59:59+00:00]
+1.15s setup    tests/test_telemetry_api.py::test_ingestion_accepts_typed_network_transition[network.connection_closed-data3-0]
+1.14s setup    tests/test_telemetry_api.py::test_ingestion_persists_one_immutable_candidate_for_repeated_evidence
+1.13s setup    tests/test_telemetry_api.py::test_ingestion_accepts_typed_network_transition[network.listener_opened-data0-1]
+1.11s setup    tests/test_telemetry_api.py::test_ingestion_accepts_typed_process_exit_without_detection
+1.07s setup    tests/test_telemetry_api.py::test_ingestion_rejects_payload_for_wrong_event_type
+1.06s setup    tests/test_telemetry_api.py::test_coverage_gap_rejects_invalid_counts_recovery_and_time_range[dropped_event_count--1]
+187 passed in 51.03s

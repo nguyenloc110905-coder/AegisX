@@ -1,0 +1,26 @@
+{
+  "prepared_utc": "2026-12-16T18:19:10.889715+00:00",
+  "status": "PREPARED_RC1_NOT_CLEAN_MACHINE_VALIDATED",
+  "base_commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
+  "patch_sha256": "2ebf950eae4302bbb23bd407a069a5cdc8dda9d7c706e080619353dba4e2f4f9",
+  "archive_patch_sha256": "2ebf950eae4302bbb23bd407a069a5cdc8dda9d7c706e080619353dba4e2f4f9",
+  "patch_line_endings": "Archive patch is LF, matching Linux source; original patch retained as-is",
+  "archive": "AEGISX-CANDIDATE-RC1.zip",
+  "archive_sha256": "5db6aa50b284c85f2ec19bd8a02fe30cbc3f0466e2a4c092d54e792d603030d7",
+  "verified_candidate_files": 495,
+  "original_baseline_unchanged": true,
+  "delivered_patch_applies_to_clean_base": true,
+  "python_ast": "PASS",
+  "verification_note": "Static reconstruction and hash checks; not a new test execution or clean-machine run",
+  "supplemental_tests": [
+    "kiem-thu/tests-course",
+    "kiem-thu/tests-independent"
+  ],
+  "runbook": "../CHAY-LAI-DOT-HOAN-THIEN.md",
+  "remaining": [
+    "Fresh environment dependency installation and Unit/Integration execution",
+    "Re-run five layers on the final submission environment",
+    "Branch coverage remains below 90%; native SKIPs remain separate"
+  ]
+}

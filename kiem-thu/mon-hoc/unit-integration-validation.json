@@ -1,0 +1,40 @@
+{
+  "verified_utc": "2026-12-16T18:56:55.540613+00:00",
+  "gate": "PASS",
+  "gate_run": "RUN-COURSE-COVERAGE-20261216T185259.739106Z",
+  "threshold": "statement >90 and combined >90 per package",
+  "coverage": {
+    "api": {
+      "statement": 92.44639376218323,
+      "branch": 84.62088698140201,
+      "combined": 90.45801526717557
+    },
+    "agent": {
+      "statement": 92.42516799022603,
+      "branch": 81.72413793103448,
+      "combined": 90.17857142857143
+    },
+    "launcher": {
+      "statement": 91.20879120879121,
+      "branch": 86.73139158576052,
+      "combined": 90.07383100902379
+    }
+  },
+  "unit_pass": 657,
+  "regression_pass": 1848,
+  "regression_skip": 8,
+  "extra_pass": 336,
+  "product_case_total": 2192,
+  "tooling_gate_tests_pass": 8,
+  "excel_sheets": 23,
+  "unique_current_design_ids": 336,
+  "rationale_rows": 384,
+  "pdf_slides_demo_unchanged": [
+    "mon-hoc/BAO-CAO-KIEM-THU.pdf",
+    "mon-hoc/BAO-CAO-VA-DEMO.md",
+    "mon-hoc/SLIDE-BAO-CAO-12-TRANG.pptx"
+  ],
+  "downstream_new_runs": 0,
+  "clean_machine_run": false,
+  "python_ast": "PASS"
+}

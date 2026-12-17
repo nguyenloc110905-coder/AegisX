@@ -1,0 +1,31 @@
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+........................................................................ [ 43%]
+........................................................................ [ 50%]
+........................................................................ [ 56%]
+....................................s................................... [ 62%]
+........................................................................ [ 68%]
+........................................................................ [ 75%]
+........................................................................ [ 81%]
+........................................................................ [ 87%]
+........................................................................ [ 94%]
+....................................................................     [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-MEASURE-20261216T183453.772955Z/api-junit.xml -
+============================= slowest 10 durations =============================
+34.83s call     tests/operator/test_fd_summary_cli.py::test_fd_summary_real_cli_empty_text_json_bounds_and_sanitized_failure
+33.78s call     tests/operator/test_cli.py::test_real_readable_detection_and_status_preserve_json_contract
+27.10s call     tests/operator/test_cli.py::test_real_cli_json_text_watch_and_not_found
+25.40s call     tests/integration/test_postgres_check_names.py::test_alignment_lock_wait_is_bounded_and_rolls_back
+23.74s call     tests/integration/test_postgres_check_names.py::test_check_name_upgrade_preserves_evidence_and_downgrade_is_reversible
+20.75s call     tests/integration/test_postgres_check_names.py::test_alignment_rejects_incompatible_named_constraints[predicate-False-upgrade]
+19.80s call     tests/integration/test_postgres_check_names.py::test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema[missing]
+19.64s call     tests/integration/test_postgres_check_names.py::test_alignment_rejects_incompatible_named_constraints[unique-False-upgrade]
+18.47s call     tests/integration/test_postgres_check_names.py::test_alignment_rejects_incompatible_named_constraints[unvalidated-True-upgrade]
+18.32s call     tests/operator/test_cli.py::test_real_cli_exec_context_is_exact_bounded_and_explicit_about_legacy
+=========================== short test summary info ============================
+SKIPPED [1] apps/api/tests/integration/test_postgres_credentials.py:178: requires the private native VM acceptance report and dedicated PostgreSQL
+1147 passed, 1 skipped in 600.61s (0:10:00)

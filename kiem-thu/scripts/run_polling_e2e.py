@@ -4,6 +4,7 @@ import argparse
 import asyncio
 from datetime import datetime, timezone
 import json
+import hashlib
 import os
 from pathlib import Path
 import runpy
@@ -48,14 +49,29 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--destination", type=Path, required=True)
     parser.add_argument("--postgres-url-file", type=Path, required=True)
+    parser.add_argument("--candidate-manifest", type=Path)
     args = parser.parse_args()
+    if args.candidate_manifest:
+        from course_coverage_gate import require_coverage_gate, require_postman_desktop_gate
+        coverage_gate=require_coverage_gate()
+        if hashlib.sha256(args.candidate_manifest.read_bytes()).hexdigest() != coverage_gate["candidate_manifest_sha256"]:
+            parser.error("E2E candidate differs from the coverage gate")
+        api_gate=require_postman_desktop_gate(coverage_gate=coverage_gate)
     if os.getuid() == 0:
         parser.error("Use the ordinary test user")
     source = args.destination / "source"
     manifest = json.loads((LAB / "baseline/source-manifest.json").read_text(encoding="utf-8"))
     verifier = runpy.run_path(str(LAB / "scripts/workspace.py"))["verify"]
     verifier(LAB.parent, manifest)
-    verifier(source, manifest, canonical=True)
+    if args.candidate_manifest:
+        candidate = json.loads(args.candidate_manifest.read_text(encoding="utf-8"))
+        if Path(candidate["source"]).resolve() != source.resolve():
+            parser.error("Candidate manifest belongs to another source directory")
+        for item in candidate["files"]:
+            if hashlib.sha256((source/item["path"]).read_bytes()).hexdigest() != item["sha256"]:
+                parser.error("Candidate hash mismatch: " + item["path"])
+    else:
+        verifier(source, manifest, canonical=True)
     original_url = args.postgres_url_file.read_text().strip()
     parsed = urlsplit(original_url)
     if parsed.path != "/aegisx_test":
@@ -71,6 +87,8 @@ def main():
     url = urlunsplit(parsed._replace(path="/" + name))
     environment = {key: value for key, value in os.environ.items()
                    if not key.startswith("AEGISX_") and key not in ("DATABASE_URL", "VIRTUAL_ENV")}
+    environment["PYTHONPATH"] = os.pathsep.join(str(source/project/"src") for project in
+                                               ("apps/api", "apps/agent", "tools/launcher"))
     api_env = {**environment, "DATABASE_URL": url, "AEGISX_ENV": "test", "PYTHONDONTWRITEBYTECODE": "1"}
     agent_cli = source / "apps/agent/.venv/bin/aegisx-agent"
     with socket.socket() as probe:
@@ -84,6 +102,10 @@ def main():
               "database": name, "api_endpoint": endpoint, "agent_state": str(state),
               "scope": "Actual Linux polling, SQLite journal, loopback HTTP, PostgreSQL; no eBPF or detection efficacy claim",
               "cycles": {}, "checks": {}, "status": "started"}
+    if args.candidate_manifest:
+        record["unit_integration_coverage_gate"] = coverage_gate["run_id"]
+        record["postman_desktop_api_run"] = api_gate["run_id"]
+        record["candidate_manifest_sha256"] = hashlib.sha256(args.candidate_manifest.read_bytes()).hexdigest()
     server = None
     api_log = (output / "api-server.log").open("w", encoding="utf-8")
 

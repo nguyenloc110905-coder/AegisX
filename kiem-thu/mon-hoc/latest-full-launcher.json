@@ -1,0 +1,94 @@
+{
+  "run_id": "RUN-COURSE-FULL-20261215T173415.893051Z",
+  "phase": "full",
+  "base_commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
+  "candidate_manifest_sha256": "3c3d229cdba1d174816ce25390906e6dafbdc4358dbfca99487aae81ebe72484",
+  "source": "/home/aegisx-test/aegisx-course-20261215/source",
+  "utc_start": "2026-12-15T17:34:15.898789+00:00",
+  "uid": 1000,
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "coverage_mode": "off",
+  "status": "running",
+  "suites": {
+    "api": {
+      "command": [
+        "/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "apps/api/tests",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--durations=10",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-FULL-20261215T173415.893051Z/api-junit.xml"
+      ],
+      "cwd": "/home/aegisx-test/aegisx-course-20261215/source",
+      "status": "completed",
+      "exit_code": 0,
+      "junit": {
+        "tests": 1148,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1,
+        "passed": 1147
+      }
+    },
+    "agent": {
+      "command": [
+        "/home/aegisx-test/aegisx-baseline/source/apps/agent/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "apps/agent/tests",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--durations=10",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-FULL-20261215T173415.893051Z/agent-junit.xml"
+      ],
+      "cwd": "/home/aegisx-test/aegisx-course-20261215/source",
+      "status": "completed",
+      "exit_code": 0,
+      "junit": {
+        "tests": 452,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 5,
+        "passed": 447
+      }
+    },
+    "launcher": {
+      "command": [
+        "/home/aegisx-test/aegisx-baseline/source/tools/launcher/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "tools/launcher/tests",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--durations=10",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-FULL-20261215T173415.893051Z/launcher-junit.xml"
+      ],
+      "cwd": "/home/aegisx-test/aegisx-course-20261215/source",
+      "status": "completed",
+      "exit_code": 0,
+      "junit": {
+        "tests": 256,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 2,
+        "passed": 254
+      }
+    }
+  },
+  "database": "aegisx_course_20261215t173415_893051z_test",
+  "suite": "launcher"
+}

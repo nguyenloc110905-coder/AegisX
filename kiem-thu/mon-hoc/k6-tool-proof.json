@@ -1,0 +1,6 @@
+﻿{
+    "source":  "https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-windows-amd64.zip",
+    "sha256":  "aaa90b3afc336faf90172c7addf45c4f41305f6f188e3d564f79466e80ac68e3",
+    "verified_against":  "GitHub release asset digest",
+    "version":  "2.4.0"
+}

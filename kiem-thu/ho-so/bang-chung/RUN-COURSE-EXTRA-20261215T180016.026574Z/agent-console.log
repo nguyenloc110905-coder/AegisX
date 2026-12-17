@@ -1,0 +1,15 @@
+........................................................................ [ 97%]
+..                                                                       [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261215T180016.026574Z/agent-junit.xml -
+============================= slowest 10 durations =============================
+0.06s call     agent/test_course_journal_boundaries.py::test_unknown_schema_does_not_destroy_database[1]
+0.06s setup    agent/test_course_legacy_delivery.py::test_legacy_peek_detects_malformed_authoritative_evidence[wrong-uuid]
+0.05s setup    agent/test_course_legacy_delivery.py::test_legacy_peek_detects_malformed_authoritative_evidence[invalid-json]
+0.05s setup    agent/test_course_legacy_delivery.py::test_delivery_only_store_refuses_new_telemetry_and_gaps
+0.05s setup    agent/test_course_legacy_delivery.py::test_legacy_readonly_write_failure_preserves_pending[acknowledge]
+0.05s call     test_journal_risks.py::test_conflicting_batch_rolls_back_new_event[AX-AG-004]
+0.05s setup    agent/test_course_legacy_delivery.py::test_legacy_readonly_write_failure_preserves_pending[quarantine]
+0.05s setup    agent/test_course_legacy_delivery.py::test_legacy_quarantine_and_ack_are_idempotent
+0.05s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[symlink]
+0.05s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[bad-category]
+74 passed in 5.70s

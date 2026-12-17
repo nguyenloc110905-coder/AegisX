@@ -1,0 +1,15 @@
+........................................................................ [ 84%]
+.............                                                            [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261215T181007.438272Z/agent-junit.xml -
+============================= slowest 10 durations =============================
+0.18s setup    agent/test_course_journal_boundaries.py::test_invalid_quarantine_reason_preserves_pending[]
+0.16s setup    agent/test_course_journal_boundaries.py::test_naive_clock_is_rejected[mark]
+0.11s setup    agent/test_course_legacy_delivery.py::test_legacy_readonly_write_failure_preserves_pending[acknowledge]
+0.09s setup    agent/test_course_legacy_delivery.py::test_legacy_quarantine_and_ack_are_idempotent
+0.09s call     agent/test_course_journal_boundaries.py::test_unknown_schema_does_not_destroy_database[4]
+0.09s setup    agent/test_course_journal_boundaries.py::test_invalid_quarantine_reason_preserves_pending[422]
+0.09s setup    test_journal_risks.py::test_verify_reports_injected_corruption[AX-AG-006]
+0.09s call     agent/test_course_journal_boundaries.py::test_invalid_gap_sidecar_fails_closed[directory]
+0.09s call     agent/test_course_journal_boundaries.py::test_unknown_schema_does_not_destroy_database[99]
+0.08s setup    test_journal_risks.py::test_verify_reports_injected_corruption[AX-AG-008]
+85 passed in 7.42s

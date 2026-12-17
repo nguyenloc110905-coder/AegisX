@@ -1,0 +1,14 @@
+....................                                                     [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-CLI-MEASURE-20261215T180659.701784Z/api-junit.xml -
+============================= slowest 10 durations =============================
+47.84s call     tests/operator/test_cli.py::test_real_readable_detection_and_status_preserve_json_contract
+45.49s call     tests/operator/test_fd_summary_cli.py::test_fd_summary_real_cli_empty_text_json_bounds_and_sanitized_failure
+35.62s call     tests/operator/test_cli.py::test_real_cli_json_text_watch_and_not_found
+26.83s call     tests/operator/test_cli.py::test_real_cli_exec_context_is_exact_bounded_and_explicit_about_legacy
+0.63s call     tests/operator/test_cli.py::test_bad_arguments_refuse_before_database[args0]
+0.42s call     tests/operator/test_cli.py::test_real_postgresql_startup_errors_are_sanitized_json[database]
+0.10s call     tests/operator/test_cli.py::test_real_postgresql_startup_errors_are_sanitized_json[role]
+0.06s call     tests/operator/test_cli.py::test_database_error_is_failure_not_empty_success_and_never_leaks_url
+0.03s call     tests/operator/test_cli.py::test_bad_arguments_refuse_before_database[args9]
+0.02s call     tests/operator/test_cli.py::test_bad_arguments_refuse_before_database[args7]
+20 passed in 161.53s (0:02:41)

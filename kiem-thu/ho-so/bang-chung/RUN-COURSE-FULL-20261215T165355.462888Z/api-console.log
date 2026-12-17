@@ -1,0 +1,119 @@
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+........................................................................ [ 37%]
+........................................................................ [ 43%]
+........................................................................ [ 50%]
+........................................................................ [ 56%]
+.................F
+=================================== FAILURES ===================================
+_ test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema[ambiguous] _
+
+state = 'ambiguous'
+
+    @pytest.mark.integration
+    @pytest.mark.parametrize("state", ["canonical", "ambiguous", "missing"])
+    def test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema(state: str) -> None:
+        url = os.getenv("AEGISX_TEST_POSTGRES_URL")
+        if not url:
+            pytest.skip("requires dedicated PostgreSQL")
+        assert_dedicated_test_database(url)
+        assert migrate(url, "upgrade", "head").returncode == 0
+        assert migrate(url, "downgrade", "0007_realtime_process_identity").returncode == 0
+    
+        async def execute(*statements: str):
+            engine = create_async_engine(url)
+            try:
+                async with engine.begin() as connection:
+                    for statement in statements:
+                        await connection.execute(text(statement))
+                    return (
+                        await connection.execute(
+                            text(
+                                "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint "
+                                "WHERE conrelid = 'events'::regclass ORDER BY conname"
+                            )
+                        )
+                    ).all()
+            finally:
+                await engine.dispose()
+    
+        if state == "canonical":
+            asyncio.run(
+                execute(
+                    "ALTER TABLE events RENAME CONSTRAINT "
+                    '"ck_events_ck_events_non_negative_process_start_time_ns" '
+                    'TO "ck_events_non_negative_process_start_time_ns"',
+                    "ALTER TABLE events RENAME CONSTRAINT "
+                    '"ck_events_ck_events_non_negative_kernel_event_time_ns" '
+                    'TO "ck_events_non_negative_kernel_event_time_ns"',
+                )
+            )
+        elif state == "ambiguous":
+            asyncio.run(
+                execute(
+                    "ALTER TABLE events ADD CONSTRAINT "
+                    '"ck_events_non_negative_kernel_event_time_ns" CHECK (kernel_event_time_ns >= 0)'
+                )
+            )
+        else:
+            asyncio.run(
+                execute(
+                    "ALTER TABLE events DROP CONSTRAINT "
+                    '"ck_events_ck_events_non_negative_kernel_event_time_ns"'
+                )
+            )
+        before = asyncio.run(execute())
+        try:
+>           result = migrate(url, "upgrade", "head")
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+apps/api/tests/integration/test_postgres_check_names.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+apps/api/tests/integration/test_postgres_check_names.py:28: in migrate
+    return subprocess.run(  # noqa: S603 -- fixed interpreter/module, test-controlled args
+/usr/lib/python3.12/subprocess.py:550: in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/subprocess.py:1209: in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/subprocess.py:2116: in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Popen: returncode: -9 args: ['/home/aegisx-test/aegisx-baseline/source/apps...>
+endtime = 26566.915384429, orig_timeout = 40, stdout_seq = [], stderr_seq = []
+skip_check_and_raise = False
+
+    def _check_timeout(self, endtime, orig_timeout, stdout_seq, stderr_seq,
+                       skip_check_and_raise=False):
+        """Convenience for checking if a timeout has expired."""
+        if endtime is None:
+            return
+        if skip_check_and_raise or _time() > endtime:
+>           raise TimeoutExpired(
+                    self.args, orig_timeout,
+                    output=b''.join(stdout_seq) if stdout_seq else None,
+                    stderr=b''.join(stderr_seq) if stderr_seq else None)
+E           subprocess.TimeoutExpired: Command '['/home/aegisx-test/aegisx-baseline/source/apps/api/.venv/bin/python', '-m', 'alembic', '-c', '/home/aegisx-test/aegisx-course-20261215/source/apps/api/alembic.ini', 'upgrade', 'head']' timed out after 40 seconds
+
+/usr/lib/python3.12/subprocess.py:1253: TimeoutExpired
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-FULL-20261215T165355.462888Z/api-junit.xml -
+============================= slowest 10 durations =============================
+86.31s call     tests/integration/test_postgres_check_names.py::test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema[ambiguous]
+42.88s call     tests/integration/test_postgres_check_names.py::test_check_name_upgrade_preserves_evidence_and_downgrade_is_reversible
+32.50s call     tests/integration/test_postgres_check_names.py::test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema[canonical]
+0.87s call     tests/integration/test_postgres_behavior_v2.py::test_behavior_http_ingestion_creates_high_incidents_and_replay_is_idempotent
+0.48s call     tests/integration/test_postgres_behavior_v2.py::test_incident_failure_preserves_authoritative_command_event_and_detection
+0.10s call     tests/detection/test_command_line.py::test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[pid-RECURSIVE_ROOT_DELETE_V1-argv13-benign13-100-critical-destructive_command]
+0.09s call     tests/correlation/test_engine.py::test_engine_returns_no_result_when_new_detections_do_not_match_a_strategy
+0.04s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]
+0.03s call     tests/detection/test_behavior_defaults.py::test_default_engine_evaluates_realistic_shell_command_evidence
+0.02s teardown tests/integration/test_postgres_check_names.py::test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema[ambiguous]
+=========================== short test summary info ============================
+FAILED apps/api/tests/integration/test_postgres_check_names.py::test_alignment_handles_canonical_names_and_rejects_unsafe_partial_schema[ambiguous]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 665 passed in 182.92s (0:03:02)

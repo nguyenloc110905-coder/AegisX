@@ -1,0 +1,45 @@
+.........................................................F
+=================================== FAILURES ===================================
+__ test_scan_cli_parser_and_output_work_without_executing_sample[False-False] __
+
+tmp_path = PosixPath('/tmp/pytest-of-aegisx-test/pytest-0/test_scan_cli_parser_and_outpu1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f33ca9c15e0>
+capsys = <_pytest.capture.CaptureFixture object at 0x7f33ca9c12e0>
+as_json = False, notify = False
+
+    @pytest.mark.parametrize("as_json,notify", [(True,False),(False,False),(True,True)])
+    def test_scan_cli_parser_and_output_work_without_executing_sample(tmp_path,monkeypatch,capsys,as_json,notify):
+        """CLI parses options, renders stable output and delegates notifications only through a fake notifier."""
+        path=tmp_path/"sample.svg";path.write_bytes(b"<svg><script>void(0)</script></svg>")
+        parser=argparse.ArgumentParser();scan.add_scan_arguments(parser)
+        args=parser.parse_args([str(path)]+(["--json"] if as_json else [])+(["--notify"] if notify else []))
+        calls=[]
+        class FakeNotifier:
+            def __init__(self,**kw):pass
+            def notify(self,*args):calls.append(args)
+        monkeypatch.setattr(scan,"AlertNotifier",FakeNotifier)
+        result=scan.run_from_arguments(args);output=capsys.readouterr().out
+        assert result == 3
+        if as_json:
+            body=json.loads(output);assert len(body) == 1 and body[0]["score"] == 70
+>       else:assert "HIGH" in output and "SVG_SCRIPT" in output
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert ('HIGH' in '\x1b[1m\x1b[35m● HIGH  score=70\x1b[0m  /tmp/pytest-of-aegisx-test/pytest-0/test_scan_cli_parser_and_outpu1/sample.sv... matched (static):\x1b[0m\n    \x1b[35mSVG_EMBEDDED_SCRIPT score=70 HIGH\x1b[0m  \x1b[2m← <script> inside SVG\x1b[0m\n' and 'SVG_SCRIPT' in '\x1b[1m\x1b[35m● HIGH  score=70\x1b[0m  /tmp/pytest-of-aegisx-test/pytest-0/test_scan_cli_parser_and_outpu1/sample.sv... matched (static):\x1b[0m\n    \x1b[35mSVG_EMBEDDED_SCRIPT score=70 HIGH\x1b[0m  \x1b[2m← <script> inside SVG\x1b[0m\n')
+
+/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/tests-course/api/test_course_scan_presentation.py:57: AssertionError
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-EXTRA-20261215T181254.588077Z/api-junit.xml -
+============================= slowest 10 durations =============================
+0.10s call     api/test_course_scan_presentation.py::test_static_scan_text_json_preserve_evidence_and_limits[plain]
+0.08s call     api/test_course_scan_presentation.py::test_static_scan_text_json_preserve_evidence_and_limits[binary]
+0.06s call     api/test_course_scan_presentation.py::test_static_scan_text_json_preserve_evidence_and_limits[archive]
+0.02s call     api/test_course_scan_presentation.py::test_scan_cli_parser_and_output_work_without_executing_sample[True-False]
+0.01s call     api/test_course_scan_presentation.py::test_static_scan_text_json_preserve_evidence_and_limits[script]
+0.01s call     api/test_course_scan_presentation.py::test_scan_cli_parser_and_output_work_without_executing_sample[False-False]
+0.01s call     api/test_course_scan_presentation.py::test_static_scan_text_json_preserve_evidence_and_limits[svg]
+0.01s setup    api/test_course_scan_presentation.py::test_static_scan_text_json_preserve_evidence_and_limits[plain]
+0.01s setup    api/test_course_scan_presentation.py::test_static_scan_text_json_preserve_evidence_and_limits[archive]
+0.01s setup    api/test_course_scan_presentation.py::test_scan_cli_parser_and_output_work_without_executing_sample[True-False]
+=========================== short test summary info ============================
+FAILED ../../../../mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/tests-course/api/test_course_scan_presentation.py::test_scan_cli_parser_and_output_work_without_executing_sample[False-False]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 57 passed in 11.34s

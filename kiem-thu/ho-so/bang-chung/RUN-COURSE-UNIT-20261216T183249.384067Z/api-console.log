@@ -1,0 +1,22 @@
+........................................................................ [ 12%]
+........................................................................ [ 24%]
+........................................................................ [ 36%]
+........................................................................ [ 48%]
+........................................................................ [ 60%]
+........................................................................ [ 72%]
+........................................................................ [ 84%]
+........................................................................ [ 96%]
+.......................                                                  [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-UNIT-20261216T183249.384067Z/api-junit.xml -
+============================= slowest 10 durations =============================
+0.08s call     tests/detection/test_behavior_defaults.py::test_default_engine_evaluates_realistic_shell_command_evidence
+0.03s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[PERL_SOCKET_SHELL_V1-argv4-benign4-90-critical-network_shell]
+0.01s call     tests/detection/test_execution.py::test_long_reported_path_keeps_full_evidence_but_bounds_persisted_reason
+0.01s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[RUBY_SOCKET_SHELL_V1-argv6-benign6-90-critical-network_shell]
+0.01s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[PHP_SOCKET_SHELL_V1-argv5-benign5-90-critical-network_shell]
+0.01s call     tests/detection/test_command_line.py::test_explicit_command_matches_with_exact_evidence_and_priority[RAW_DEVICE_OVERWRITE_V1-argv12-benign12-100-critical-destructive_command]
+0.01s call     tests/detection/test_command_line.py::test_safe_loopback_fixture_syntax_is_recognized_from_observed_commands
+0.01s call     tests/detection/test_credentials.py::test_wire_contract_preserves_exact_credential_data_and_rejects_unknown_fields
+0.01s call     tests/detection/test_command_line.py::test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-BASH_SOCKET_SHELL_V1-argv0-benign0-90-critical-network_shell]
+0.01s call     tests/detection/test_command_line.py::test_every_rule_rejects_incomplete_irrelevant_or_forged_dispatch[dispatch-SETUID_SHELL_V1-argv11-benign11-80-critical-privilege_configuration]
+599 passed in 7.25s

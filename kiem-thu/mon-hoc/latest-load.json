@@ -1,0 +1,68 @@
+{
+  "run_id": "RUN-COURSE-LOAD-20261215T174911.592363Z",
+  "phase": "load",
+  "utc_start": "2026-12-15T17:49:11.827491+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "server": {
+    "database": "aegisx_course_http_20261215t174558_test",
+    "base_url": "http://127.0.0.1:8765",
+    "source": "/home/aegisx-test/aegisx-course-20261215/source",
+    "started_utc": "2026-12-15T17:46:05.726633+00:00",
+    "batch_limit": 100,
+    "coverage": false
+  },
+  "tool_version": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+  "command": [
+    "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\work\\course-tools\\k6-2.4.0\\k6-v2.4.0-windows-amd64\\k6.exe",
+    "run",
+    "-e",
+    "VUS=5",
+    "-e",
+    "DURATION=30s",
+    "-e",
+    "REPORT_DIR=D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\results\\RUN-COURSE-LOAD-20261215T174911.592363Z",
+    "--out",
+    "json=D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\results\\RUN-COURSE-LOAD-20261215T174911.592363Z\\metrics.json",
+    "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\mon-hoc\\performance\\ingestion.js"
+  ],
+  "status": "completed",
+  "suites": {
+    "k6": {
+      "status": "completed",
+      "exit_code": 0
+    }
+  },
+  "candidate_manifest_sha256": "3c3d229cdba1d174816ce25390906e6dafbdc4358dbfca99487aae81ebe72484",
+  "metrics": {
+    "scope": "synthetic process.started ingestion, batch=1, closed workload",
+    "workload": {
+      "vus": 5,
+      "duration": "30s",
+      "think_time_seconds": 0.2
+    },
+    "p95_ms": 158.70929999999998,
+    "completed_iterations": 529,
+    "ingestion_requests_per_second": 17.44450775947039,
+    "http_error_percent": 0,
+    "thresholds": [
+      {
+        "name": "http_req_failed{workload:ingest}",
+        "rule": "rate<0.01",
+        "ok": true
+      },
+      {
+        "name": "business_errors",
+        "rule": "rate<0.01",
+        "ok": true
+      },
+      {
+        "name": "http_req_duration{workload:ingest}",
+        "rule": "p(95)<500",
+        "ok": true
+      }
+    ],
+    "passed": true
+  },
+  "exit_code": 0,
+  "utc_end": "2026-12-15T17:49:42.595047+00:00"
+}

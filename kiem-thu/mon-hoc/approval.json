@@ -1,0 +1,9 @@
+{
+  "decision": "APPROVED",
+  "replacement": "Automation UI replaced by automated CLI and agent-HTTP-PostgreSQL E2E",
+  "reported_by": "User",
+  "reported_on": "2026-12-15",
+  "timezone": "Asia/Bangkok",
+  "evidence": "User message: thay duyet roi, thay the luon va thuc hien hoan thien kiem thu",
+  "scope": "Approval of UI replacement only; no waiver of coverage or remaining test requirements"
+}

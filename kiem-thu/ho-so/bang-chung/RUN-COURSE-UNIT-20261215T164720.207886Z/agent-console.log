@@ -1,0 +1,11 @@
+...................................................                      [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-UNIT-20261215T164720.207886Z/agent-junit.xml -
+============================= slowest 10 durations =============================
+0.01s call     tests/test_config.py::test_auto_requires_a_valid_versioned_consent_receipt
+0.01s call     tests/test_config.py::test_realtime_numeric_bounds_and_power_of_two_ring
+0.01s call     tests/test_config.py::test_exec_provenance_defaults_off_and_parses_independent_setting
+0.01s call     tests/test_config.py::test_realtime_helper_path_must_be_absolute_and_not_a_symlink
+0.01s setup    tests/test_config.py::test_realtime_helper_path_must_be_absolute_and_not_a_symlink
+
+(5 durations < 0.005s hidden.  Use -vv to show these durations.)
+51 passed in 1.68s

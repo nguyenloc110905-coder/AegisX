@@ -1,0 +1,20 @@
+........................................................................ [ 28%]
+...............................................s........................ [ 56%]
+........................................................................ [ 84%]
+...s....................................                                 [100%]
+- generated xml file: /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-MEASURE-20261215T173926.909015Z/launcher-junit.xml -
+============================= slowest 10 durations =============================
+1.59s call     tests/test_provenance_install.py::test_additional_commit_boundaries_restore_all_old_evidence[hash]
+1.51s call     tests/test_provenance_install.py::test_additional_commit_boundaries_restore_all_old_evidence[credential_receipt]
+1.29s call     tests/test_provenance_install.py::test_additional_commit_boundaries_restore_all_old_evidence[file_sync]
+1.24s call     tests/test_provenance_install.py::test_install_only_renews_explicitly_consented_feature[True-True]
+1.23s call     tests/test_provenance_install.py::test_additional_commit_boundaries_restore_all_old_evidence[lifecycle_receipt]
+1.17s call     tests/test_provenance_install.py::test_additional_commit_boundaries_restore_all_old_evidence[helper_swap]
+0.89s call     tests/test_provenance_install.py::test_ambiguous_provenance_status_is_not_accepted
+0.78s call     tests/test_provenance_install.py::test_failure_restores_helper_and_all_receipts_exactly[rename]
+0.78s call     tests/test_provenance_install.py::test_install_only_renews_explicitly_consented_feature[False-True]
+0.78s call     tests/test_credentials_install.py::test_credential_install_failure_restores_binary_and_both_receipts[receipt]
+=========================== short test summary info ============================
+SKIPPED [1] tools/launcher/tests/test_provenance_install_native.py:25: requires authorized installer VM, separate admin account and sudo authentication
+SKIPPED [1] tools/launcher/tests/test_service.py:111: host has no reviewed vendor override
+254 passed, 2 skipped in 20.10s

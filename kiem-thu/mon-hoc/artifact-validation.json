@@ -1,0 +1,14 @@
+{
+  "pdf_pages": 3,
+  "slides": 12,
+  "excel_sheets": 21,
+  "current_cases": 315,
+  "unique_ids": true,
+  "current_cases_all_pass": true,
+  "combined_coverage_all_above_90": true,
+  "code_ast": "PASS",
+  "local_links": "PASS",
+  "known_test_database_password_scan": "no matches in deliverables/evidence",
+  "excel_desktop_visual_review": "not performed",
+  "slide_desktop_visual_review": "not performed"
+}

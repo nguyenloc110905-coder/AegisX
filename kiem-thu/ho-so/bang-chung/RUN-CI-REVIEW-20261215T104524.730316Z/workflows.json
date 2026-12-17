@@ -1,0 +1,20 @@
+{
+  "http_status": 200,
+  "data": {
+    "total_count": 1,
+    "workflows": [
+      {
+        "id": 417194773,
+        "node_id": "W_kwDOUGxOJM4Y3eMV",
+        "name": "Dependency Graph",
+        "path": "dynamic/dependabot/update-graph",
+        "state": "active",
+        "created_at": "2026-11-13T18:25:53.000+07:00",
+        "updated_at": "2026-11-13T18:25:53.000+07:00",
+        "url": "https://api.github.com/repos/nguyenloc110905-coder/AegisX/actions/workflows/417194773",
+        "html_url": "https://github.com/nguyenloc110905-coder/AegisX/actions/workflows/dependabot/update-graph",
+        "badge_url": "https://github.com/nguyenloc110905-coder/AegisX/actions/workflows/dependabot/update-graph/badge.svg"
+      }
+    ]
+  }
+}

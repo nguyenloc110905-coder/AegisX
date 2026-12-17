@@ -1,0 +1,8 @@
+[run]
+branch = True
+parallel = True
+patch = subprocess
+source = /home/aegisx-test/aegisx-course-20261215/source/apps/agent/src
+data_file = /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-COURSE-MEASURE-20261216T183345.297173Z/.coverage-agent
+[report]
+show_missing = True

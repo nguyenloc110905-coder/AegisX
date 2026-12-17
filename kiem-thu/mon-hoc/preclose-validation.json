@@ -1,0 +1,38 @@
+{
+  "verified_utc": "2026-12-16T18:22:17.910586+00:00",
+  "members": 2,
+  "excel_sheets": 22,
+  "rationale_rows": 363,
+  "current_design_unique_ids": 315,
+  "preserved_sheets": [
+    "Guide",
+    "TestCases",
+    "CourseRTM",
+    "Requirements",
+    "RTM",
+    "Inherited",
+    "Results_1856",
+    "IndependentRuns",
+    "Runs",
+    "Defects",
+    "Coverage",
+    "NewExecutions",
+    "NewDefects",
+    "CourseRuns",
+    "CourseExecutions",
+    "CourseDesign",
+    "CurrentCoverage",
+    "CurrentDefects",
+    "CurrentDesign"
+  ],
+  "pdf_slides_demo_verified_unchanged_from_seal": [
+    "mon-hoc/BAO-CAO-KIEM-THU.pdf",
+    "mon-hoc/BAO-CAO-VA-DEMO.md",
+    "mon-hoc/SLIDE-BAO-CAO-12-TRANG.pptx"
+  ],
+  "demo_plan_sha256": "cf4086fb72fea844884760755af60b01af13fccebeadbdf7fea42c8cc61f7600",
+  "release_files_verified": 495,
+  "new_test_run": false,
+  "clean_machine_run": false,
+  "python_ast": "PASS"
+}
