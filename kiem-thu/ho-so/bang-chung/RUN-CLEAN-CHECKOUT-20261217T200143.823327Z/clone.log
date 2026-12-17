@@ -1,0 +1,9 @@
+Cloning into '/home/aegisx-test/aegisx-clean-20261218-r2/checkout'...
+fatal: detected dubious ownership in repository at '/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/.git'
+To add an exception for this directory, call:
+
+	git config --global --add safe.directory /mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/.git
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.

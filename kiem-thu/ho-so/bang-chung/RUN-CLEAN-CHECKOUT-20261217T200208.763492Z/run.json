@@ -1,0 +1,362 @@
+{
+  "run_id": "RUN-CLEAN-CHECKOUT-20261217T200208.763492Z",
+  "status": "PASS",
+  "utc_start": "2026-12-17T20:02:08.771945+00:00",
+  "scope": "Fresh local Git clone, empty uv cache, three new venvs and new PostgreSQL database on existing WSL host; not a fresh OS",
+  "destination": "/home/aegisx-test/aegisx-clean-20261218-r3",
+  "uid": 1000,
+  "steps": [
+    {
+      "name": "clone",
+      "command": [
+        "git",
+        "clone",
+        "--no-local",
+        "--no-hardlinks",
+        "--upload-pack=git -c safe.directory=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/.git upload-pack",
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/checkout"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "apply-candidate",
+      "command": [
+        "git",
+        "apply",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/checkout/kiem-thu/mon-hoc/candidate/course-fixes.patch"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "sync-api",
+      "command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "sync",
+        "--frozen",
+        "--all-groups",
+        "--project",
+        "apps/api"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "freeze-api",
+      "command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "pip",
+        "freeze",
+        "--python",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api/.venv/bin/python"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "sync-agent",
+      "command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "sync",
+        "--frozen",
+        "--all-groups",
+        "--project",
+        "apps/agent"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "freeze-agent",
+      "command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "pip",
+        "freeze",
+        "--python",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/agent/.venv/bin/python"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "sync-launcher",
+      "command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "sync",
+        "--frozen",
+        "--all-groups",
+        "--project",
+        "tools/launcher"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "freeze-launcher",
+      "command": [
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/audit-tools/bin/uv",
+        "pip",
+        "freeze",
+        "--python",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/tools/launcher/.venv/bin/python"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "create-database",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api/.venv/bin/python",
+        "-c",
+        "import asyncio,asyncpg,os\nasync def main():\n c=await asyncpg.connect(os.environ['COURSE_ADMIN_URL'].replace('postgresql+asyncpg://','postgresql://'))\n assert await c.fetchval('SELECT current_database()')=='aegisx_test'\n await c.execute('CREATE DATABASE \"'+os.environ['COURSE_DB_NAME']+'\"')\n await c.close()\nasyncio.run(main())\n"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "unit-api",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "apps/api/tests/detection",
+        "apps/api/tests/correlation/test_engine.py",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/unit-api-junit.xml"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "unit-agent",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/agent/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "apps/agent/tests/test_config.py",
+        "apps/agent/tests/test_local_policy.py",
+        "apps/agent/tests/realtime/test_protocol.py",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/unit-agent-junit.xml"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "unit-launcher",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/tools/launcher/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "tools/launcher/tests/test_state.py",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/unit-launcher-junit.xml"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "migration",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api/.venv/bin/python",
+        "-m",
+        "alembic",
+        "-c",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api/alembic.ini",
+        "upgrade",
+        "head"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "full-api",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "apps/api/tests",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/full-api-junit.xml"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "full-agent",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/agent/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "apps/agent/tests",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/full-agent-junit.xml"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "full-launcher",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/tools/launcher/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "tools/launcher/tests",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/full-launcher-junit.xml"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "extra-api",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/checkout/kiem-thu/tests-course/api",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/checkout/kiem-thu/tests-independent/api",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/extra-api-junit.xml",
+        "-o",
+        "asyncio_mode=auto",
+        "-o",
+        "asyncio_default_fixture_loop_scope=function"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "extra-agent",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/apps/agent/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/checkout/kiem-thu/tests-course/agent",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/checkout/kiem-thu/tests-independent/agent",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/extra-agent-junit.xml",
+        "-o",
+        "asyncio_mode=auto",
+        "-o",
+        "asyncio_default_fixture_loop_scope=function"
+      ],
+      "exit_code": 0
+    },
+    {
+      "name": "extra-launcher",
+      "command": [
+        "/home/aegisx-test/aegisx-clean-20261218-r3/source/tools/launcher/.venv/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "/home/aegisx-test/aegisx-clean-20261218-r3/checkout/kiem-thu/tests-course/launcher",
+        "-q",
+        "-ra",
+        "-p",
+        "no:cacheprovider",
+        "--maxfail=1",
+        "--junitxml=/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/results/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/extra-launcher-junit.xml"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "suites": {
+    "unit-api": {
+      "tests": 599,
+      "failure": 0,
+      "error": 0,
+      "skipped": 0,
+      "passed": 599
+    },
+    "unit-agent": {
+      "tests": 51,
+      "failure": 0,
+      "error": 0,
+      "skipped": 0,
+      "passed": 51
+    },
+    "unit-launcher": {
+      "tests": 7,
+      "failure": 0,
+      "error": 0,
+      "skipped": 0,
+      "passed": 7
+    },
+    "full-api": {
+      "tests": 1148,
+      "failure": 0,
+      "error": 0,
+      "skipped": 1,
+      "passed": 1147
+    },
+    "full-agent": {
+      "tests": 452,
+      "failure": 0,
+      "error": 0,
+      "skipped": 5,
+      "passed": 447
+    },
+    "full-launcher": {
+      "tests": 256,
+      "failure": 0,
+      "error": 0,
+      "skipped": 2,
+      "passed": 254
+    },
+    "extra-api": {
+      "tests": 93,
+      "failure": 0,
+      "error": 0,
+      "skipped": 0,
+      "passed": 93
+    },
+    "extra-agent": {
+      "tests": 85,
+      "failure": 0,
+      "error": 0,
+      "skipped": 0,
+      "passed": 85
+    },
+    "extra-launcher": {
+      "tests": 158,
+      "failure": 0,
+      "error": 0,
+      "skipped": 0,
+      "passed": 158
+    }
+  },
+  "checkout_commit": "74b1052f9fa14561e23c41d724424cec83a5e963",
+  "checkout_clean": true,
+  "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
+  "verified_candidate_files": 495,
+  "uv_version": "uv 0.13.15 (x86_64-unknown-linux-gnu)",
+  "database": "aegisx_clean_20261217t200208_763492z_test",
+  "exit_code": 0,
+  "utc_end": "2026-12-17T20:13:24.834050+00:00"
+}

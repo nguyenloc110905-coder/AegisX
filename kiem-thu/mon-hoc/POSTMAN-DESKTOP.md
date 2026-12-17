@@ -56,4 +56,4 @@ Tham khảo [hướng dẫn Collection Runner chính thức](https://learning.po
 
 ## Cổng các tầng sau
 
-E2E candidate và k6 giờ kiểm `latest-postman-desktop.json`: Desktop phải PASS sau đúng cổng coverage hiện hành; hash collection/environment phải khớp. Newman bổ sung được ghi vào `latest-newman.json`, không thay bằng chứng Desktop. Chưa chạy lại E2E/performance trong đợt Desktop này. PDF, slide và demo plan giữ nguyên theo yêu cầu trước.
+E2E candidate và k6 kiểm `latest-postman-desktop.json`: Desktop phải PASS sau đúng cổng coverage hiện hành; hash collection/environment phải khớp. Newman bổ sung được ghi vào `latest-newman.json`, không thay bằng chứng Desktop. Đã chạy tiếp E2E `RUN-E2E-20261217T195757Z` → k6 smoke `RUN-COURSE-SMOKE-20261217T195922.533012Z` → load `RUN-COURSE-LOAD-20261217T200038.002515Z`, đều PASS trên cùng candidate/cổng. PDF, slide và demo plan giữ nguyên theo yêu cầu trước.

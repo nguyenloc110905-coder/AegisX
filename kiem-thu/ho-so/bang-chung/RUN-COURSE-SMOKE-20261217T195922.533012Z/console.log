@@ -1,0 +1,49 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: D:\IT\ITCLASS\KTPM\BTL\AegisX\kiem-thu\mon-hoc\performance\ingestion.js
+        output: json (D:\IT\ITCLASS\KTPM\BTL\AegisX\kiem-thu\results\RUN-COURSE-SMOKE-20261217T195922.533012Z\metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 1 max VUs, 40s max duration (incl. graceful stop):
+              * default: 1 looping VUs for 10s (gracefulStop: 30s)
+
+
+running (01.0s), 1/1 VUs, 1 complete and 0 interrupted iterations
+default   [   5% ] 1 VUs  00.5s/10s
+
+running (02.0s), 1/1 VUs, 5 complete and 0 interrupted iterations
+default   [  15% ] 1 VUs  01.5s/10s
+
+running (03.0s), 1/1 VUs, 9 complete and 0 interrupted iterations
+default   [  25% ] 1 VUs  02.5s/10s
+
+running (04.0s), 1/1 VUs, 12 complete and 0 interrupted iterations
+default   [  35% ] 1 VUs  03.5s/10s
+
+running (05.0s), 1/1 VUs, 15 complete and 0 interrupted iterations
+default   [  45% ] 1 VUs  04.5s/10s
+
+running (06.0s), 1/1 VUs, 19 complete and 0 interrupted iterations
+default   [  55% ] 1 VUs  05.5s/10s
+
+running (07.0s), 1/1 VUs, 23 complete and 0 interrupted iterations
+default   [  65% ] 1 VUs  06.5s/10s
+
+running (08.0s), 1/1 VUs, 27 complete and 0 interrupted iterations
+default   [  75% ] 1 VUs  07.5s/10s
+
+running (09.0s), 1/1 VUs, 31 complete and 0 interrupted iterations
+default   [  85% ] 1 VUs  08.5s/10s
+
+running (10.0s), 1/1 VUs, 35 complete and 0 interrupted iterations
+default   [  95% ] 1 VUs  09.5s/10s
+p95=124.67469999999994ms; ingest requests/s=3.456412056331445; HTTP errors=0%; thresholds=PASS
+
+running (10.7s), 0/1 VUs, 37 complete and 0 interrupted iterations
+default ✓ [ 100% ] 1 VUs  10s

@@ -11,7 +11,7 @@ Cập nhật sau cổng coverage: đã thêm và chạy PASS 21 case về ingest
 | Nguyễn Lộc | 6451071043 | Nhóm trưởng |
 | Nguyễn Vương Khang | 6451071032 | Thành viên |
 
-Vai trò do người dùng xác nhận. Phân công kỹ thuật chi tiết và người thực thi từng run chưa được xác nhận; không gán lại tác giả hoặc công việc lịch sử cho hai thành viên.
+Vai trò do người dùng xác nhận. Phân công phụ trách từ đợt chốt được ghi ở `THANH-VIEN.json` và sheet `Assignments`: Nguyễn Lộc phụ trách kế hoạch/RTM, Unit/Integration API, coverage và tổng hợp defect; Nguyễn Vương Khang phụ trách Postman/API, CLI/E2E, k6 và kiểm chứng checkout sạch/bằng chứng. Đây là phân công cho việc rà soát, bàn giao từ đợt này; không gán lại tác giả hoặc người thao tác run lịch sử.
 
 ## Quy tắc chọn và cách giải thích một case
 
@@ -40,7 +40,7 @@ Khi giải thích một Case ID, nêu lần lượt: yêu cầu → rủi ro →
 | Scanner / CLI | Cùng evidence ở text/JSON; mẫu tĩnh và archive/metadata hỏng | Bắt mất hash/size/finding khi trình bày, bịa evidence hoặc parser không giới hạn. Mẫu không được thực thi; không có finding không phải chứng nhận file an toàn. |
 | Ingestion resilience (9 case) | Correlation/promotion tùy chọn thành công, rỗng hoặc ném lỗi; kiểm replay trực tiếp ở service | SQLite thật kiểm Event/Detection vẫn commit, log không bịa candidate, duplicate theo phần tử và DB không tăng trùng. Dependency correlation/promotion giả, không kết luận engine thật được kiểm bởi nhóm này. |
 | Response safety (12 case) | Chuỗi parent PID, vòng lặp, /proc không đọc được, tên có khoảng trắng, lỗi signal và audit log | Bắt báo freeze/thaw thành công giả, mất trạng thái frozen hay bỏ sót PID bảo vệ. Proc và signaller giả; không có tín hiệu thật tới host. |
-| `COURSE-E2E-01` | Online → API ngừng → Event tồn journal → phục hồi → đối chiếu UUID DB | Bắt mất Event trong outage và sai chuyển trạng thái end-to-end. 45 ACKED là số Event trong một kịch bản, không phải 45 test case. |
+| `COURSE-E2E-01` | Online → API ngừng → Event tồn journal → phục hồi → đối chiếu UUID DB | Bắt mất Event trong outage và sai chuyển trạng thái end-to-end. Run mới có 44 ACKED, run lịch sử có 45; đây là số Event trong một kịch bản và phụ thuộc hoạt động máy, không phải số test case. Oracle là bảo toàn UUID/checksum và ACK đã có trong DB. |
 | `COURSE-PERF-01` | Sau chức năng, workload xác định 5 VU/30s, batch=1, think time 0,2s | Đo p95, request/s, HTTP và business error. Ngưỡng nhóm đề xuất trước khi chạy: p95<500ms, lỗi<1%; chưa phải SLO thầy ban hành hoặc công suất tối đa. |
 
 ## Bảng quyết định lưu và gửi
@@ -58,7 +58,7 @@ Khi giải thích một Case ID, nêu lần lượt: yêu cầu → rủi ro →
 
 Đọc CFG theo điều kiện thật: đầu vào hợp lệ? lưu thành công? gửi thành công? có thể retry? Mỗi nhánh cần ít nhất một đầu vào dẫn tới nhánh và assertion kiểm kết quả/side effect. Fault injection chỉ thay dependency để đi vào nhánh khó tái hiện, không thay hàm đang được kiểm hoặc expected.
 
-Coverage dòng hiện >90% ở API/agent/launcher; nhánh tương ứng 84,91% / 81,72% / 86,73%. Không tuyên bố branch >90%, MC/DC, đủ mọi tổ hợp hay đủ native. Khi được hỏi nhánh nào chưa phủ, mở HTML/JSON của `RUN-COURSE-COVERAGE-20261215T182027.617947Z`, chỉ file/dòng và hai đích nhánh cụ thể rồi giải thích rủi ro. Không dùng tổng số case thay câu trả lời này.
+Coverage dòng hiện >90% ở API/agent/launcher; nhánh tương ứng 84,62% / 81,72% / 86,73%. Không tuyên bố branch >90%, MC/DC, đủ mọi tổ hợp hay đủ native. Khi được hỏi nhánh nào chưa phủ, mở HTML/JSON của cổng Unit/Integration `RUN-COURSE-COVERAGE-20261216T185259.739106Z`, chỉ file/dòng và hai đích nhánh cụ thể rồi giải thích rủi ro. Không dùng tổng số case thay câu trả lời này.
 
 ## Tra cứu trong Excel
 

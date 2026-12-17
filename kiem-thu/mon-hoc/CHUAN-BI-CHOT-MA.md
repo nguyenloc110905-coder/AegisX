@@ -1,10 +1,10 @@
 # Chuẩn bị chốt mã — candidate RC1
 
-Ngày chuẩn bị: 17/12/2026. Trạng thái **đã đóng gói mã trùng manifest đã đo kiểm; chưa xác minh chạy từ môi trường sạch**. Không thay đổi source/test sản phẩm ở workspace gốc, không commit, merge hoặc gắn tag ở đợt chuẩn bị này.
+Ngày cập nhật: 18/12/2026. Trạng thái hiện tại và bằng chứng xác minh ở [BAN-GIAO.md](BAN-GIAO.md) và [KET-QUA-CHOT-KY-THUAT.md](KET-QUA-CHOT-KY-THUAT.md). Source/test sản phẩm ở workspace gốc giữ nguyên; candidate được tái tạo riêng từ base + patch. PDF/slide/demo plan tiếp tục hoãn theo yêu cầu.
 
-API đã chạy tiếp bằng **Postman Desktop 12.40.3 Collection Runner**, 10 request / 19 assertion PASS sau cổng coverage mới; xem [ảnh và hồ sơ Desktop](POSTMAN-DESKTOP.md). Native run JSON export bị yêu cầu nâng gói; giữ ảnh/văn bản gốc và dữ liệu ghi nhận từ UI, không khai là native export. E2E/performance chưa chạy lại trong lượt này; Newman riêng lẻ không thay cổng Desktop.
+API đã chạy bằng **Postman Desktop 12.40.3 Collection Runner**, 10 request / 19 assertion PASS sau cổng coverage; xem [ảnh và hồ sơ Desktop](POSTMAN-DESKTOP.md). Native run JSON export bị yêu cầu nâng gói; giữ ảnh/văn bản gốc và dữ liệu ghi nhận từ UI, không khai là native export. CLI/E2E → k6 smoke → load đã chạy lại PASS sau cùng cổng này; Newman riêng lẻ không thay Desktop.
 
-Cập nhật cổng mới: Unit 657 PASS, toàn bộ regression measurement trên v2 1.848 PASS/8 SKIP, bổ sung 336 PASS. [Coverage Unit/Integration](CONG-COVERAGE-UNIT-INTEGRATION.md) đã >90% statement và tổng hợp ở cả ba package. Đã có full measurement v2 trên môi trường hiện hữu; yêu cầu chạy từ môi trường sạch vẫn còn. Candidate 495 file và ZIP RC1 không đổi; 21 case thêm nằm trong `kiem-thu/tests-course`, cần bàn giao cùng repo. Newman/E2E/k6 chưa chạy lại theo cổng mới.
+Cổng hiện hành: Unit 657 PASS, regression measurement v2 1.848 PASS/8 SKIP, bổ sung 336 PASS. [Coverage Unit/Integration](CONG-COVERAGE-UNIT-INTEGRATION.md) >90% statement và tổng hợp ở cả ba package. Xác minh checkout sạch được ghi riêng trong `latest-clean-checkout.json`: clone mới, cache rỗng, ba venv và DB mới trên WSL hiện có; không phải cài OS mới. Candidate 495 file và ZIP RC1 không đổi; 21 case thêm nằm trong `kiem-thu/tests-course`, cần bàn giao cùng repo.
 
 ## Nhận diện bản mã
 
@@ -23,16 +23,16 @@ Cập nhật cổng mới: Unit 657 PASS, toàn bộ regression measurement trê
 | `apps/api/tests/integration/test_postgres_ingestion.py` | Sửa oracle score 5 → informational theo policy trung tâm | QA-005; không sửa rule sản phẩm |
 | `apps/api/tests/services/test_behavior.py` | V2 await refresh quan hệ ORM trước khi đọc | TEST-011; giữ nguyên assertion `len == 1` |
 
-Functional regression đầy đủ chạy v1: 1.848 PASS/8 SKIP. V2 chỉ bổ sung refresh trong test; file sản phẩm v1/v2 trùng byte. Coverage API có run partial lỗi fixture, 187 case remainder/retest và 20 CLI case; lịch sử được giữ riêng. 315 case bổ sung/độc lập PASS. Đây là bằng chứng đã có, không phải lượt chạy mới ngày đóng gói.
+Lịch sử v1: full regression 1.848 PASS/8 SKIP, bổ sung/độc lập lúc đó 315 PASS. V2 thêm refresh trong test; file sản phẩm v1/v2 trùng byte. Các run partial lỗi fixture, 187-case remainder/retest và CLI-measure cũ được giữ riêng, không dùng cho cổng Unit/Integration mới. Bộ bổ sung hiện tại 336 PASS; xem run hiện hành và lần xác minh sạch ở BAN-GIAO.
 
-## Cần hoàn tất trước khi gọi là bản nộp cuối
+## Cách kiểm lại trước mỗi lần đóng gói
 
 1. Dùng checkout/môi trường mới, dependency frozen và DB test riêng theo [runbook](CHAY-LAI-DOT-HOAN-THIEN.md). Đối chiếu candidate sau chuẩn bị với manifest v2; metadata thời gian/source trong manifest mới có thể khác, nhưng nội dung 495 file phải khớp. Không ghi đè manifest hoặc Run ID lịch sử để giả cùng phiên bản.
-2. Chạy Unit → full Integration/regression → extra → Newman → CLI/E2E → k6 smoke/load; giữ Run ID/exit/JUnit và log mới. Đo coverage riêng sau performance. Lượt full mới trên v2 sẽ bổ sung bằng chứng nhất quán một revision thay cho việc dựa vào hồi quy v1 và retest v2.
+2. Chạy Unit → full Integration/regression → extra → đo/gộp coverage Unit/Integration >90% → Postman Desktop → CLI/E2E → k6 smoke → load; giữ Run ID/exit/JUnit và log mới. Newman là bước bổ sung, không thay Desktop. Không dời cổng coverage sang sau performance.
 3. Rà kết quả, giải thích 8 SKIP theo môi trường/phạm vi. Nhánh hiện <90% phải giữ là giới hạn hoặc bổ sung test nếu chốt mục tiêu branch >90%. Không đổi expected, timeout hay exclusions chỉ để vượt gate.
 4. Khi đổi mã hay test, tạo revision/gói mới và đo lại phần bị ảnh hưởng; không sửa ZIP RC1 tại chỗ. Chốt manifest và hash của bản thực sự nộp sau lượt xác minh.
 
-Thông tin nhóm đã xác nhận ở [THANH-VIEN.json](THANH-VIEN.json). Phân công kỹ thuật theo từng người chưa được xác nhận. PDF, slide và demo plan ngoài phạm vi cập nhật lần này.
+Thông tin nhóm đã xác nhận ở [THANH-VIEN.json](THANH-VIEN.json). Đã lập phân công phụ trách kỹ thuật cho đợt rà soát/bàn giao; không gán người đã thực hiện run lịch sử. PDF, slide và demo plan ngoài phạm vi cập nhật lần này; cần hoàn thiện riêng trước khi gọi là bản nộp cuối.
 
 ## Duy trì Excel
 

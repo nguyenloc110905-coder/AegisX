@@ -77,6 +77,11 @@ def main():
             assignment.cell(existing, 1, person["name"])
             assignment.cell(existing, 2, person["role"])
             assignment.cell(existing, 7, person["student_id"])
+        if person.get("technical_assignment"):
+            target_row = existing or assignment.max_row
+            assignment.cell(target_row, 3, person["technical_assignment"])
+            assignment.cell(target_row, 8, person["technical_assignment"])
+            assignment.cell(target_row, 6, "PLANNED_CLOSEOUT_RESPONSIBILITY; NOT_HISTORICAL_OPERATOR")
     # CaseRationale is a derived sheet. Source sheets, IDs, executions and results are unchanged.
     if "CaseRationale" in book:
         del book["CaseRationale"]
@@ -101,8 +106,9 @@ def main():
     check = book["DeliveryChecklist"]
     for row in check.iter_rows(min_row=2):
         if "Names/assignments" in str(row[0].value):
-            row[1].value = "IDENTITY_CONFIRMED; ASSIGNMENT_PENDING"
-            row[2].value = "THANH-VIEN.json; hai thành viên đã xác nhận, phân công kỹ thuật chưa được cung cấp"
+            assigned = all(p.get("technical_assignment") for p in roster["members"])
+            row[1].value = "IDENTITIES_CONFIRMED; CLOSEOUT_RESPONSIBILITIES_PLANNED" if assigned else "IDENTITY_CONFIRMED; ASSIGNMENT_PENDING"
+            row[2].value = roster["assignment_status"]
     book.save(path)
     verified = load_workbook(path)
     assert [row[0] for row in list(verified["CurrentDesign"].values)[1:]] == expected_ids
@@ -113,7 +119,7 @@ def main():
     summary["team"] = roster
     summary["limitations"] = [v for v in summary["limitations"] if v != "Team names and assignments must be supplied by the user"]
     pending = "Team identities confirmed; technical assignments and historical run operators are not established"
-    if pending not in summary["limitations"]:
+    if not all(p.get("technical_assignment") for p in roster["members"]) and pending not in summary["limitations"]:
         summary["limitations"].append(pending)
     summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"workbook_backup": str(backup), "confirmed_members": 2,

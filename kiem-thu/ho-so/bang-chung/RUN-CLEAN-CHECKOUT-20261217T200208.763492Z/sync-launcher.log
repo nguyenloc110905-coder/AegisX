@@ -1,0 +1,20 @@
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: tools/launcher/.venv
+   Building aegisx-launcher @ file:///home/aegisx-test/aegisx-clean-20261218-r3/source/tools/launcher
+Downloading ruff (9.8MiB)
+      Built aegisx-launcher @ file:///home/aegisx-test/aegisx-clean-20261218-r3/source/tools/launcher
+ Downloaded ruff
+Prepared 2 packages in 4.22s
+Installed 12 packages in 112ms
+ + aegisx-launcher==0.1.0 (from file:///home/aegisx-test/aegisx-clean-20261218-r3/source/tools/launcher)
+ + iniconfig==2.3.0
+ + librt==0.15.0
+ + mypy==1.20.2
+ + mypy-extensions==1.1.0
+ + packaging==26.3
+ + pathspec==1.1.1
+ + pluggy==1.6.0
+ + pygments==2.21.0
+ + pytest==8.4.2
+ + ruff==0.16.6
+ + typing-extensions==4.16.0

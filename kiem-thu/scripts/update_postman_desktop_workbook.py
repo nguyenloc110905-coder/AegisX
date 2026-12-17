@@ -15,6 +15,17 @@ from openpyxl.styles import Alignment, Font, PatternFill
 def main():
     info=require_postman_desktop_gate()
     course=LAB/"mon-hoc"
+    downstream = []
+    for name in ["e2e", "smoke", "load"]:
+        file = course / ("latest-" + name + ".json")
+        if file.exists():
+            item = json.loads(file.read_text(encoding="utf-8"))
+            if (item.get("unit_integration_coverage_gate") == info["unit_integration_coverage_gate"]
+                    and item.get("candidate_manifest_sha256") == info["candidate_manifest_sha256"]
+                    and (item.get("status") == "PASS" if name == "e2e" else item.get("exit_code") == 0)
+                    and (name != "e2e" or item.get("postman_desktop_api_run") == info["run_id"])):
+                downstream.append(item["run_id"])
+    downstream_status = "PASS: DESKTOP -> E2E -> SMOKE -> LOAD" if len(downstream) == 3 else "API_DESKTOP_PASS; E2E/PERF_PENDING"
     folder=LAB/"ho-so/bang-chung"/info["run_id"]
     observed=json.loads((folder/"ui-observations.json").read_text(encoding="utf-8"))
     path=course/"AEGISX-TEST-MANAGEMENT.xlsx"
@@ -46,10 +57,11 @@ def main():
         if row[0].value=="COURSE-04-API":
             row[4].value="PASS: POSTMAN DESKTOP AFTER COVERAGE GATE"
             row[6].value=info["run_id"]
+            row[3].value="Đã chạy HTTP thật; collection/environment export; bằng chứng UI gốc"
     for row in book["DeliveryChecklist"].iter_rows(min_row=2):
         if row[0].value=="Downstream execution under new gate":
-            row[1].value="API_DESKTOP_PASS; E2E/PERF_PENDING"
-            row[2].value=info["run_id"]
+            row[1].value=downstream_status
+            row[2].value="; ".join([info["run_id"], *downstream])
     if "Postman Desktop execution" not in [r[0] for r in list(book["DeliveryChecklist"].values)[1:]]:
         book["DeliveryChecklist"].append(["Postman Desktop execution","PASS: 10 requests / 19 assertions",info["run_id"]+"; original screenshots/text; native run export requires plan upgrade"])
     sheet.freeze_panes="A2";sheet.auto_filter.ref=sheet.dimensions
@@ -66,7 +78,7 @@ def main():
     summary["api_desktop"]={"run_id":info["run_id"],"status":"PASS","requests":10,"assertions_passed":19,
                             "tool":"Postman Desktop 12.40.3","native_export":False,
                             "evidence":"Original Desktop UI screenshots/text; derived CSV/JSON/JUnit; native export blocked by upgrade dialog"}
-    summary["unit_integration_gate"]["downstream_under_new_gate"]="API_DESKTOP_PASS; E2E/PERFORMANCE_NOT_RERUN"
+    summary["unit_integration_gate"]["downstream_under_new_gate"]=downstream_status
     summary_path.write_text(json.dumps(summary,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print("Desktop evidence appended; Excel sheets:",len(book.sheetnames),"; PDF/slides/demo unchanged")
 

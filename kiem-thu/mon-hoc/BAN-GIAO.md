@@ -1,59 +1,58 @@
-# Bàn giao kiểm thử học phần — 16/12/2026
+# Bàn giao kiểm thử học phần
 
-**Đã chạy Postman Desktop ngày 17/12/2026:** Collection Runner Functional/Local, **10 request, 19/19 assertion PASS, 0 lỗi**, sau cổng coverage >90%. Xem [hồ sơ Desktop và ảnh thật](POSTMAN-DESKTOP.md), sheet `PostmanDesktop` trong Excel hiện **24 sheet**. Native run JSON export bị ứng dụng yêu cầu nâng gói; hồ sơ giữ ảnh/văn bản UI gốc cùng CSV/JSON/JUnit ghi nhận từ UI, ghi rõ không phải native export. E2E/performance chưa chạy lại trong đợt này.
+Cập nhật sau đợt chốt kỹ thuật ngày 18/12/2026. Đã hoàn tất **chạy lại CLI/E2E → k6 smoke → k6 load sau coverage/Postman Desktop**, **xác minh checkout sạch với venv/cache/DB mới**, và **đồng bộ Excel/RTM/checklist/phân công phụ trách từ đợt chốt**. PDF, slide và demo plan giữ nguyên theo yêu cầu; chưa coi là bản nộp cuối.
 
-**Cổng mới từ 17/12/2026:** Unit → Integration → coverage hai tầng **>90%** ở từng package rồi mới API → CLI/E2E → Performance. Xem [quy tắc và thông tin Postman](CONG-COVERAGE-UNIT-INTEGRATION.md). Kết quả coverage tổng hợp lịch sử bên dưới không tự thay được bằng chứng cổng mới; kiểm bằng `course_coverage_gate.py`.
+## Kết quả hiện tại
 
-**Đã PASS cổng mới:** `RUN-COURSE-COVERAGE-20261216T185259.739106Z`, cùng candidate v2. API statement **92,45%** / tổng hợp **90,46%**; agent **92,43% / 90,18%**; launcher **91,21% / 90,07%**. Unit 657 PASS; full measurement 1.848 PASS/8 SKIP; bổ sung hiện **336 PASS** (19 độc lập + 317 bổ sung). Pytest không cộng lặp Unit: **2.192 case = 2.184 PASS + 8 SKIP**. Xem sheet `UnitIntegrationGate` và `CurrentDesign` trong Excel hiện có **24 sheet**. Newman/E2E/k6 bên dưới là kết quả lịch sử; chưa chạy lại sau cổng mới.
+| Hạng mục | Kết quả | Bằng chứng |
+|---|---|---|
+| Unit | 657 PASS; tập con của full regression, không cộng lặp | `RUN-CLEAN-CHECKOUT-20261217T200208.763492Z` |
+| Full regression có Integration PostgreSQL | 1.848 PASS / 8 SKIP / 0 FAIL hoặc ERROR | Cùng run clean checkout |
+| Test bổ sung/độc lập | 336 PASS, gồm 19 độc lập + 317 bổ sung | Cùng run clean checkout |
+| Tổng pytest duy nhất | **2.192 = 2.184 PASS + 8 SKIP** | JUnit lưu riêng từng phase/package |
+| API | **Postman Desktop 12.40.3: 10 request, 19/19 assertion PASS** | `RUN-POSTMAN-DESKTOP-20261216T191241.454476Z` |
+| CLI/E2E đã duyệt thay UI | PASS; 8 event giữ lúc offline; 44 ACK đều có UUID trong PostgreSQL; checksum hợp lệ | `RUN-E2E-20261217T195757Z` |
+| k6 smoke | PASS, 1 VU/10s | `RUN-COURSE-SMOKE-20261217T195922.533012Z` |
+| k6 load | PASS, 5 VU/30s; p95 **199.53 ms**, **15.04 request/s**, HTTP Error **0%** | `RUN-COURSE-LOAD-20261217T200038.002515Z` |
 
-Cập nhật hồ sơ chuẩn bị chốt mã ngày **17/12/2026**: Nguyễn Lộc — MSSV **6451071043**, nhóm trưởng; Nguyễn Vương Khang — MSSV **6451071032**, thành viên. Xem [căn cứ chọn case](GIAI-THICH-CHON-CASE.md), sheet `CaseRationale` và [chuẩn bị chốt bản mã](CHUAN-BI-CHOT-MA.md). PDF, slide và demo plan giữ nguyên theo yêu cầu người dùng; các placeholder trong ba tài liệu đó chưa được cập nhật ở đợt này.
+Newman lịch sử cũng có 10 request/19 assertion PASS; giữ riêng, không dùng thay Postman Desktop. Kết quả HTTP 401/422 ở case âm là expected PASS. Native run-results JSON của Desktop bị giới hạn gói; collection/environment đã export, ảnh/văn bản UI gốc và CSV/JSON/JUnit chuyển đổi được ghi rõ định dạng tại [POSTMAN-DESKTOP.md](POSTMAN-DESKTOP.md).
 
-Thầy đã duyệt **Automation CLI/E2E thay UI** theo xác nhận người dùng; đã thực thi đủ Unit, Integration, API, CLI/E2E và Performance. Toàn bộ kết quả sau sửa thuộc **candidate có patch**, không phải main nguyên trạng.
+## Coverage trước API
 
-## Mở các file này trước
+Cổng `RUN-COURSE-COVERAGE-20261216T185259.739106Z` chỉ dùng Unit/full regression/component trên cùng candidate v2; không dùng Newman, E2E hoặc k6 để bù độ phủ. Statement và coverage.py tổng hợp phải **>90% ở từng package**; đúng 90% chưa đạt.
 
-| Mục đích | File |
+| Package Python | Statement | Nhánh riêng | Tổng hợp | Cổng |
+|---|---:|---:|---:|---|
+| api | 92.45% | 84.62% | 90.46% | PASS |
+| agent | 92.43% | 81.72% | 90.18% | PASS |
+| launcher | 91.21% | 86.73% | 90.07% | PASS |
+
+Phạm vi đủ ba Python `src`; không thêm exclusions để nâng số. **Nhánh riêng chưa >90%**. 8 SKIP/native không được tính PASS; không tuyên bố Rust/eBPF/native đã được đo kiểm. Lượt checkout sạch kiểm lại chức năng, không phải phép đo coverage mới và không thay cổng đã dùng trước API.
+
+## Phiên bản và khả năng tái tạo
+
+Kết quả thuộc **candidate có patch**, không phải main sản phẩm nguyên trạng. Base `fc2c43f98ed027cc354e995fa9657bedc85e0652`, manifest v2 `de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759`; 495 file được đối chiếu trước/sau thực thi. [ZIP RC1](candidate/AEGISX-CANDIDATE-RC1.zip) chỉ có source candidate/manifest/patch; phải bàn giao cả repo chứa `kiem-thu` để có test bổ sung và runner.
+
+Checkout mới từ commit `74b1052f9fa14561e23c41d724424cec83a5e963`; ba venv không symlink, cache rỗng, dependency frozen, DB rỗng riêng. Đã chạy Unit → full regression → extra thành công. Đây là **checkout/môi trường Python sạch trên WSL hiện có**, chưa phải cài hệ điều hành mới hoặc kiểm chứng trên máy vật lý thứ hai. Hai lỗi bootstrap Git ownership ban đầu được giữ log, không coi là lỗi sản phẩm.
+
+## Thành viên và phụ trách từ đợt chốt
+
+- **Nguyễn Lộc — 6451071043 — Nhóm trưởng:** Test Plan/RTM, Unit/Integration API, coverage, rà defect và tích hợp hồ sơ.
+- **Nguyễn Vương Khang — 6451071032 — Thành viên:** Postman/API, CLI/E2E, k6, xác minh checkout sạch và bằng chứng.
+
+Đây là phân công rà soát/bàn giao từ đợt này, không xác nhận người đã thao tác các run lịch sử. Chi tiết ở [THANH-VIEN.json](THANH-VIEN.json) và sheet `Assignments`.
+
+## Mở file và lưu trữ
+
+| Mục đích | Nơi lưu |
 |---|---|
-| Báo cáo đủ 6 phần, có bảng case/CFG/kết quả | [PDF 3 trang](BAO-CAO-KIEM-THU.pdf), [bản Markdown](BAO-CAO-KIEM-THU.md) |
-| Quản lý test case và bằng chứng | [Excel 21 sheet](AEGISX-TEST-MANAGEMENT.xlsx) |
-| Trình bày | [PowerPoint 12 trang](SLIDE-BAO-CAO-12-TRANG.pptx), [demo plan 15 phút](BAO-CAO-VA-DEMO.md) |
-| Chạy lại theo đúng tầng | [Hướng dẫn đợt hoàn thiện](CHAY-LAI-DOT-HOAN-THIEN.md) |
-| Phạm vi sửa và nhận diện phiên bản | [Patch candidate](candidate/course-fixes.patch), [manifest v2](candidate/manifest.json), [manifest v1](candidate/manifest-v1.json) |
-| Số liệu máy đọc được | [Tổng hợp](course-summary.json), [coverage](latest-coverage.json), [k6](latest-load.json) |
+| Quản lý test, truy vết, kết quả | [Excel 25 sheet](AEGISX-TEST-MANAGEMENT.xlsx) |
+| Giải thích EP/BVA/decision/CFG và oracle | [GIAI-THICH-CHON-CASE.md](GIAI-THICH-CHON-CASE.md), `CaseRationale`, `CurrentDesign` |
+| Thực thi lại theo tầng / checkout mới | [CHAY-LAI-DOT-HOAN-THIEN.md](CHAY-LAI-DOT-HOAN-THIEN.md) |
+| Tổng kết chất lượng/giới hạn/bài học | [KET-QUA-CHOT-KY-THUAT.md](KET-QUA-CHOT-KY-THUAT.md) |
+| Số liệu máy đọc | [Tổng hợp](course-summary.json), [cổng coverage](latest-unit-integration-coverage.json), [chốt kỹ thuật](latest-closeout.json) |
+| Log, JUnit, raw metrics, report, ảnh | `ho-so/bang-chung/<RunID>/` |
 
-## Kết quả chốt
+Excel: `CurrentCoverage` và `UnitIntegrationGate` dùng cổng mới; `CoverageHistory` giữ bảng tổng hợp cũ. `CourseRuns`/`CourseExecutions` giữ cả lịch sử và lần xác minh mới; `CurrentDefects` là disposition hiện tại, `Defects` giữ phát hiện gốc. 384 dòng `CaseRationale` có overlap, không phải 384 case thêm. Số event E2E không phải số case.
 
-| Nhóm | Kết quả |
-|---|---|
-| Unit đã phân loại | 657 PASS; là tập con của regression, không cộng lặp |
-| Regression kế thừa | 1.856 case: **1.848 PASS, 8 SKIP, 0 FAIL/ERROR** |
-| Bổ sung/độc lập hiện tại | **336 PASS**: 19 case độc lập + 317 case biên/hộp trắng mới |
-| Pytest không đếm lặp hai nhóm trên | 2.192 case: **2.184 PASS, 8 SKIP** |
-| Newman | **10 request, 19 assertion PASS** |
-| Postman Desktop (sau cổng mới) | **10 request, 19 assertion PASS**, 0 lỗi; Functional/Local, 1 iteration |
-| CLI/E2E outage/recovery | **PASS**; 8 Event offline giữ lại, 45 ACKED đều có UUID trên PostgreSQL |
-| k6 load | **PASS**; 5 VU/30s, p95 **158,71 ms**, **17,44 request/s**, HTTP Error **0%** |
-
-| Package Python | Dòng/statement | Nhánh | Coverage.py tổng hợp |
-|---|---:|---:|---:|
-| API (cổng Unit/Integration mới) | 92,45% | 84,62% | **90,46%** |
-| Agent | 92,43% | 81,72% | **90,18%** |
-| Launcher | 91,21% | 86,73% | **90,07%** |
-
-Phạm vi giữ đủ ba thư mục Python `src`, không loại module khó để nâng số. **Coverage nhánh riêng chưa >90%**; không dùng tỷ lệ tổng hợp để khai thành nhánh >90%. Kết quả không đại diện Rust/eBPF hoặc VM native; SKIP được giữ riêng.
-
-## Dùng Excel thế nào?
-
-- `CurrentDesign`: 336 case mới/độc lập với ID, input, expected, kỹ thuật, source và kết quả.
-- `Inherited`/`Results_1856`: inventory và kết quả baseline lịch sử; `CourseExecutions`/`CourseRuns`: thực thi đợt mới, bao gồm cả run FAIL trước retest.
-- `TestCases`: các thiết kế/đại diện/API/E2E/performance; có overlap với hai nhóm trên, không cộng tổng số dòng các sheet.
-- `CourseRTM`, `RTM`, `CurrentCoverage`, `CurrentDefects`: truy vết học phần/sản phẩm, coverage và trạng thái sai lệch.
-- `Assignments`: đã điền hai tên/MSSV/vai trò được xác nhận; phân công kỹ thuật theo người chưa được cung cấp, không gán tác giả các run lịch sử.
-- `CaseRationale`: 384 dòng giải thích cho 48 thiết kế/đại diện và 336 case bổ sung/độc lập; không cộng số dòng này vào số case thực thi. Excel hiện có 24 sheet.
-- `UnitIntegrationGate`: coverage riêng của hai tầng trước API, PASS >90% statement và tổng hợp ở từng package. Bảng `CurrentCoverage` phía trước giữ số liệu lịch sử; không nhầm hai đợt.
-
-Các FAIL do oracle/fixture mới được lưu và retest, không đổi nhãn run cũ. V2 chỉ thêm await nạp quan hệ trong một test; file sản phẩm v1/v2 byte-identical. Coverage API lịch sử từng gồm run partial, 187 case remainder/retest và 20 case CLI đo subprocess; cổng mới dùng full measurement v2 cùng Unit/component và không dùng các dataset partial/CLI-measure riêng đó. Không cộng số lượt chạy vào số case duy nhất.
-
-## Trước khi nộp
-
-Đã xác nhận thông tin hai thành viên. Phần PDF/slide/demo plan tạm ngoài phạm vi cập nhật theo yêu cầu mới. Candidate RC1 đã đóng gói và đối chiếu đủ 495 file với manifest, patch áp dụng được lên base sạch; đây là xác minh mã và hash, chưa phải chạy test từ máy sạch. Chưa có bằng chứng clone/máy sạch mới hoặc buổi demo trực tiếp, nên hồ sơ không tự ghi hai việc đó đã PASS. Mã/test gốc vẫn được bảo toàn; trạng thái chuẩn bị chốt và các bước còn lại ở [CHUAN-BI-CHOT-MA.md](CHUAN-BI-CHOT-MA.md).
+Chỉ đưa artifact đã rà soát vào hồ sơ; URL DB, token runtime, venv/cache nằm ở vùng ignored. Seal SHA-256 tạo sau mọi chỉnh sửa. Phần kỹ thuật trong phạm vi trên đã có bằng chứng; PDF/slide/demo và diễn tập vẫn hoãn riêng.

@@ -10,6 +10,17 @@ Mã/test/config gốc được giữ nguyên. Source thực thi nằm trong `~/a
 
 ## Chuẩn bị trên máy sạch
 
+Để xác minh khả năng tái tạo trên một checkout mới, dùng runner sau trong WSL user thường. Đích phải **chưa tồn tại**. Runner clone commit đã commit của repository, lấy base qua Git archive, áp patch, đối chiếu 495 hash candidate, dùng cache rỗng và ba venv mới cài `uv sync --frozen --all-groups`, tạo DB riêng, rồi chạy Unit → full regression/Integration → extra. Nó không sử dụng lại venv, không cập nhật cổng coverage/Desktop và không thay thế việc cài hệ điều hành trên máy mới.
+
+```bash
+python3.12 -B kiem-thu/scripts/verify_clean_checkout.py \
+  --destination ~/aegisx-clean-YYYYMMDD \
+  --uv /duong-dan/uv \
+  --postgres-url-file kiem-thu/work/postgres/url.txt
+```
+
+URL PostgreSQL chỉ lưu local, không đưa vào Git. Runner mới nằm trong checkout đang làm việc; nội dung sản phẩm/test được lấy từ commit clone và candidate manifest, không sao chép source đang sửa. Setup lỗi hoặc test FAIL đều dừng và giữ log. Bằng chứng mới ở `results/RUN-CLEAN-CHECKOUT-*/`; sau rà soát lưu vào `ho-so/bang-chung/`.
+
 1. Clone repository, dùng Ubuntu/WSL2, user Linux thường, Python 3.12. Cài uv theo `../WSL2.md`; tạo baseline bằng `workspace.py prepare --destination ~/aegisx-baseline`. Đường dẫn checkout có thể khác; chạy script bằng đường dẫn thực tế của checkout.
 2. Sync `--frozen --all-groups` cho API/agent/launcher trong baseline theo RUNBOOK. Cài coverage theo `../requirements-measurement.txt` cho **cả ba** venv. Chuẩn bị venv/công cụ là setup, không phải test PASS.
 3. Chỉ khi chưa có PostgreSQL test: PowerShell chạy `kiem-thu/scripts/setup_course_postgres.ps1`. Helper tạo container riêng, mật khẩu tổng hợp, DB `aegisx_test`, bind gateway WSL; không sửa hoặc xóa container/DB sản phẩm. Khi URL đã có, helper từ chối ghi đè. Không dùng `down -v`.
@@ -98,9 +109,9 @@ Windows cài công cụ và cập nhật hồ sơ:
 ```powershell
 python -m pip install --target kiem-thu/work/course-python -r kiem-thu/requirements-course-tools.txt
 python -B kiem-thu/scripts/update_course_workbook.py
-python -B kiem-thu/scripts/finalize_course.py
+python -B kiem-thu/scripts/complete_course_handoff.py
 ```
 
-Updater sao lưu Excel trước khi ghi, giữ sheet chỉnh tay và lịch sử. Finalizer tạo lại các sheet dẫn xuất `Current*`/checklist và PDF/slide từ dữ liệu thực tế; không sửa các sheet nguồn/lịch sử. Báo cáo mới phải tham chiếu Run ID/manifest mới, không thay số trong hồ sơ lịch sử.
+Updater sao lưu Excel trước khi ghi, giữ sheet chỉnh tay và lịch sử. `complete_course_handoff.py` chỉ chạy sau khi E2E, smoke/load và clean checkout PASS: đối chiếu cùng candidate/cổng, lưu bằng chứng, cập nhật RTM/checklist/coverage hiện tại và phân công từ đợt chốt. Không chạy `finalize_course.py` trong đợt này vì PDF/slide/demo plan đang được hoãn theo yêu cầu. Báo cáo mới phải tham chiếu Run ID/manifest mới, không thay số trong hồ sơ lịch sử.
 
 Cuối phiên, Ctrl+C đúng terminal server 8765; E2E tự dừng server do nó tạo. Không tắt WSL/Docker hoặc các ứng dụng khác để kết thúc bài test.

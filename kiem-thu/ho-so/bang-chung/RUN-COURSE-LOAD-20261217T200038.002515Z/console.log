@@ -1,0 +1,109 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: D:\IT\ITCLASS\KTPM\BTL\AegisX\kiem-thu\mon-hoc\performance\ingestion.js
+        output: json (D:\IT\ITCLASS\KTPM\BTL\AegisX\kiem-thu\results\RUN-COURSE-LOAD-20261217T200038.002515Z\metrics.json)
+
+     scenarios: (100.00%) 1 scenario, 5 max VUs, 1m0s max duration (incl. graceful stop):
+              * default: 5 looping VUs for 30s (gracefulStop: 30s)
+
+
+running (0m01.0s), 5/5 VUs, 5 complete and 0 interrupted iterations
+default   [   2% ] 5 VUs  00.6s/30s
+
+running (0m02.0s), 5/5 VUs, 22 complete and 0 interrupted iterations
+default   [   5% ] 5 VUs  01.6s/30s
+
+running (0m03.0s), 5/5 VUs, 37 complete and 0 interrupted iterations
+default   [   9% ] 5 VUs  02.6s/30s
+
+running (0m04.0s), 5/5 VUs, 47 complete and 0 interrupted iterations
+default   [  12% ] 5 VUs  03.6s/30s
+
+running (0m05.0s), 5/5 VUs, 64 complete and 0 interrupted iterations
+default   [  15% ] 5 VUs  04.6s/30s
+
+running (0m06.0s), 5/5 VUs, 82 complete and 0 interrupted iterations
+default   [  19% ] 5 VUs  05.6s/30s
+
+running (0m07.0s), 5/5 VUs, 98 complete and 0 interrupted iterations
+default   [  22% ] 5 VUs  06.6s/30s
+
+running (0m08.0s), 5/5 VUs, 113 complete and 0 interrupted iterations
+default   [  25% ] 5 VUs  07.6s/30s
+
+running (0m09.0s), 5/5 VUs, 128 complete and 0 interrupted iterations
+default   [  29% ] 5 VUs  08.6s/30s
+
+running (0m10.0s), 5/5 VUs, 143 complete and 0 interrupted iterations
+default   [  32% ] 5 VUs  09.6s/30s
+
+running (0m11.0s), 5/5 VUs, 159 complete and 0 interrupted iterations
+default   [  35% ] 5 VUs  10.6s/30s
+
+running (0m12.0s), 5/5 VUs, 174 complete and 0 interrupted iterations
+default   [  39% ] 5 VUs  11.6s/30s
+
+running (0m13.0s), 5/5 VUs, 189 complete and 0 interrupted iterations
+default   [  42% ] 5 VUs  12.6s/30s
+
+running (0m14.0s), 5/5 VUs, 204 complete and 0 interrupted iterations
+default   [  45% ] 5 VUs  13.6s/30s
+
+running (0m15.0s), 5/5 VUs, 219 complete and 0 interrupted iterations
+default   [  49% ] 5 VUs  14.6s/30s
+
+running (0m16.0s), 5/5 VUs, 234 complete and 0 interrupted iterations
+default   [  52% ] 5 VUs  15.6s/30s
+
+running (0m17.0s), 5/5 VUs, 254 complete and 0 interrupted iterations
+default   [  55% ] 5 VUs  16.6s/30s
+
+running (0m18.0s), 5/5 VUs, 269 complete and 0 interrupted iterations
+default   [  59% ] 5 VUs  17.6s/30s
+
+running (0m19.0s), 5/5 VUs, 285 complete and 0 interrupted iterations
+default   [  62% ] 5 VUs  18.6s/30s
+
+running (0m20.0s), 5/5 VUs, 300 complete and 0 interrupted iterations
+default   [  65% ] 5 VUs  19.6s/30s
+
+running (0m21.0s), 5/5 VUs, 320 complete and 0 interrupted iterations
+default   [  69% ] 5 VUs  20.6s/30s
+
+running (0m22.0s), 5/5 VUs, 336 complete and 0 interrupted iterations
+default   [  72% ] 5 VUs  21.6s/30s
+
+running (0m23.0s), 5/5 VUs, 351 complete and 0 interrupted iterations
+default   [  75% ] 5 VUs  22.6s/30s
+
+running (0m24.0s), 5/5 VUs, 366 complete and 0 interrupted iterations
+default   [  79% ] 5 VUs  23.6s/30s
+
+running (0m25.0s), 5/5 VUs, 376 complete and 0 interrupted iterations
+default   [  82% ] 5 VUs  24.6s/30s
+
+running (0m26.0s), 5/5 VUs, 391 complete and 0 interrupted iterations
+default   [  85% ] 5 VUs  25.6s/30s
+
+running (0m27.0s), 5/5 VUs, 406 complete and 0 interrupted iterations
+default   [  89% ] 5 VUs  26.6s/30s
+
+running (0m28.0s), 5/5 VUs, 416 complete and 0 interrupted iterations
+default   [  92% ] 5 VUs  27.6s/30s
+
+running (0m29.0s), 5/5 VUs, 431 complete and 0 interrupted iterations
+default   [  95% ] 5 VUs  28.6s/30s
+
+running (0m30.0s), 5/5 VUs, 446 complete and 0 interrupted iterations
+default   [  99% ] 5 VUs  29.6s/30s
+p95=199.5273ms; ingest requests/s=15.03549515117675; HTTP errors=0%; thresholds=PASS
+
+running (0m30.7s), 0/5 VUs, 461 complete and 0 interrupted iterations
+default ✓ [ 100% ] 5 VUs  30s

@@ -1,8 +1,18 @@
 {
   "confirmed_by": "Người dùng cung cấp trong hội thoại ngày 17/12/2026",
   "members": [
-    {"name": "Nguyễn Lộc", "student_id": "6451071043", "role": "Nhóm trưởng"},
-    {"name": "Nguyễn Vương Khang", "student_id": "6451071032", "role": "Thành viên"}
+    {
+      "name": "Nguyễn Lộc",
+      "student_id": "6451071043",
+      "role": "Nhóm trưởng",
+      "technical_assignment": "Phụ trách từ đợt chốt: Test Plan/RTM; Unit và Integration API; cổng coverage; rà defect và tích hợp hồ sơ."
+    },
+    {
+      "name": "Nguyễn Vương Khang",
+      "student_id": "6451071032",
+      "role": "Thành viên",
+      "technical_assignment": "Phụ trách từ đợt chốt: Postman Desktop/API; CLI/E2E; k6 smoke/load; kiểm tra checkout sạch và bằng chứng lưu trữ."
+    }
   ],
-  "assignment_status": "Chưa xác nhận phân công kỹ thuật theo người; không suy diễn ai đã thực hiện test lịch sử."
+  "assignment_status": "Phân công cho việc rà soát/bàn giao từ đợt chốt theo yêu cầu hoàn thiện; không xác nhận tác giả/người thao tác run lịch sử."
 }

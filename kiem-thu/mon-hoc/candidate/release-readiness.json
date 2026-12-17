@@ -1,6 +1,6 @@
 {
   "prepared_utc": "2026-12-16T18:19:10.889715+00:00",
-  "status": "PREPARED_RC1_NOT_CLEAN_MACHINE_VALIDATED",
+  "status": "RC1_CLEAN_CHECKOUT_VALIDATED_EXISTING_WSL_HOST",
   "base_commit": "fc2c43f98ed027cc354e995fa9657bedc85e0652",
   "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
   "patch_sha256": "2ebf950eae4302bbb23bd407a069a5cdc8dda9d7c706e080619353dba4e2f4f9",
@@ -12,15 +12,19 @@
   "original_baseline_unchanged": true,
   "delivered_patch_applies_to_clean_base": true,
   "python_ast": "PASS",
-  "verification_note": "Static reconstruction and hash checks; not a new test execution or clean-machine run",
+  "verification_note": "Original static packaging checks and ZIP retained; functional reproducibility now verified from a fresh clone/cache/three venvs/test DB on existing WSL host, not a new OS",
   "supplemental_tests": [
     "kiem-thu/tests-course",
     "kiem-thu/tests-independent"
   ],
   "runbook": "../CHAY-LAI-DOT-HOAN-THIEN.md",
   "remaining": [
-    "Fresh environment dependency installation and Unit/Integration execution",
-    "Re-run five layers on the final submission environment",
-    "Branch coverage remains below 90%; native SKIPs remain separate"
-  ]
+    "PDF/slides/demo plan deferred by user; not submission-final",
+    "Branch coverage below 90%; native/environment SKIPs outside executed scope",
+    "When moving to another OS or machine, rerun the documented gates in order"
+  ],
+  "static_packaging_status": "PREPARED_RC1_NOT_CLEAN_MACHINE_VALIDATED",
+  "clean_checkout_run": "RUN-CLEAN-CHECKOUT-20261217T200208.763492Z",
+  "clean_checkout_evidence": "../../ho-so/bang-chung/RUN-CLEAN-CHECKOUT-20261217T200208.763492Z/run.json",
+  "current_acceptance": "../latest-closeout.json"
 }

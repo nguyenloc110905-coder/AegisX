@@ -1,5 +1,7 @@
 # Lệnh chạy theo tầng
 
+**Lưu ý:** các lệnh bên dưới mô tả đợt baseline lịch sử và không thay quy trình candidate hiện tại. Với bản chuẩn bị nộp, dùng [CHAY-LAI-DOT-HOAN-THIEN.md](CHAY-LAI-DOT-HOAN-THIEN.md): Unit → Integration → coverage >90% → Postman Desktop → CLI/E2E → k6. Kết quả hiện tại ở [BAN-GIAO.md](BAN-GIAO.md).
+
 Lệnh dưới đây là hướng dẫn cho đợt thực thi tiếp theo, không phải log xác nhận đã chạy. Mở PowerShell để vào WSL; các khối `bash` chạy trong Ubuntu bằng user thường. Không chạy đồng thời các tầng dùng DB.
 
 ## 0. Máy sạch và môi trường hiện có

@@ -1,0 +1,63 @@
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: apps/api/.venv
+   Building aegisx-api @ file:///home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api
+Downloading asyncpg (3.4MiB)
+Downloading ruff (9.8MiB)
+Downloading mypy (14.1MiB)
+Downloading pygments (1.2MiB)
+Downloading pydantic-core (2.0MiB)
+Downloading sqlalchemy (3.2MiB)
+Downloading uvloop (4.2MiB)
+      Built aegisx-api @ file:///home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api
+ Downloaded pygments
+ Downloaded pydantic-core
+ Downloaded sqlalchemy
+ Downloaded asyncpg
+ Downloaded uvloop
+ Downloaded ruff
+ Downloaded mypy
+Prepared 43 packages in 18.30s
+Installed 43 packages in 222ms
+ + aegisx-api==0.1.0 (from file:///home/aegisx-test/aegisx-clean-20261218-r3/source/apps/api)
+ + aiosqlite==0.22.1
+ + alembic==1.19.1
+ + annotated-doc==0.0.5
+ + annotated-types==0.8.0
+ + anyio==4.14.2
+ + asyncpg==0.31.0
+ + certifi==2026.7.22
+ + click==8.5.0
+ + fastapi==0.141.1
+ + greenlet==3.5.5
+ + h11==0.16.0
+ + httpcore==1.0.9
+ + httptools==0.8.0
+ + httpx==0.28.1
+ + idna==3.19
+ + iniconfig==2.3.0
+ + librt==0.15.0
+ + mako==1.4.1
+ + markupsafe==3.0.3
+ + mypy==1.20.2
+ + mypy-extensions==1.1.0
+ + packaging==26.3
+ + pathspec==1.1.1
+ + pluggy==1.6.0
+ + pydantic==2.13.4
+ + pydantic-core==2.46.4
+ + pydantic-settings==2.15.0
+ + pygments==2.21.0
+ + pytest==8.4.2
+ + pytest-asyncio==0.26.0
+ + python-dotenv==1.2.3
+ + pyyaml==6.0.3
+ + ruff==0.16.5
+ + sqlalchemy==2.0.52
+ + starlette==1.6.0
+ + structlog==25.5.0
+ + typing-extensions==4.16.0
+ + typing-inspection==0.4.4
+ + uvicorn==0.52.4
+ + uvloop==0.22.1
+ + watchfiles==1.2.0
+ + websockets==17.1

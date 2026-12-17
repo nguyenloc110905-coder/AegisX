@@ -1,0 +1,13 @@
+Using Python 3.12.3 environment at: tools/launcher/.venv
+-e file:///home/aegisx-test/aegisx-clean-20261218-r3/source/tools/launcher
+iniconfig==2.3.0
+librt==0.15.0
+mypy==1.20.2
+mypy-extensions==1.1.0
+packaging==26.3
+pathspec==1.1.1
+pluggy==1.6.0
+pygments==2.21.0
+pytest==8.4.2
+ruff==0.16.6
+typing-extensions==4.16.0

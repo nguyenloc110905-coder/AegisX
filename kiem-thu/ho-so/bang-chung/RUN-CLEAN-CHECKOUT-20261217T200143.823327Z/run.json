@@ -1,0 +1,26 @@
+{
+  "run_id": "RUN-CLEAN-CHECKOUT-20261217T200143.823327Z",
+  "status": "FAIL",
+  "utc_start": "2026-12-17T20:01:43.827527+00:00",
+  "scope": "Fresh local Git clone, empty uv cache, three new venvs and new PostgreSQL database on existing WSL host; not a fresh OS",
+  "destination": "/home/aegisx-test/aegisx-clean-20261218-r2",
+  "uid": 1000,
+  "steps": [
+    {
+      "name": "clone",
+      "command": [
+        "git",
+        "clone",
+        "--no-local",
+        "--no-hardlinks",
+        "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX",
+        "/home/aegisx-test/aegisx-clean-20261218-r2/checkout"
+      ],
+      "exit_code": 128
+    }
+  ],
+  "suites": {},
+  "exit_code": 1,
+  "error": "clone failed; see its log",
+  "utc_end": "2026-12-17T20:01:43.922217+00:00"
+}

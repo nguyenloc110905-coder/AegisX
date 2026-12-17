@@ -1,13 +1,16 @@
 {
-  "run_id": "RUN-COURSE-LOAD-20261215T174911.592363Z",
+  "run_id": "RUN-COURSE-LOAD-20261217T200038.002515Z",
   "phase": "load",
-  "utc_start": "2026-12-15T17:49:11.827491+00:00",
+  "utc_start": "2026-12-17T20:00:38.223437+00:00",
+  "unit_integration_coverage_gate": "RUN-COURSE-COVERAGE-20261216T185259.739106Z",
   "platform": "Windows-11-10.0.26300-SP0",
   "server": {
-    "database": "aegisx_course_http_20261215t174558_test",
+    "database": "aegisx_course_http_20261217t195902_test",
     "base_url": "http://127.0.0.1:8765",
     "source": "/home/aegisx-test/aegisx-course-20261215/source",
-    "started_utc": "2026-12-15T17:46:05.726633+00:00",
+    "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
+    "unit_integration_coverage_gate": "RUN-COURSE-COVERAGE-20261216T185259.739106Z",
+    "started_utc": "2026-12-17T19:59:08.498387+00:00",
     "batch_limit": 100,
     "coverage": false
   },
@@ -20,9 +23,9 @@
     "-e",
     "DURATION=30s",
     "-e",
-    "REPORT_DIR=D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\results\\RUN-COURSE-LOAD-20261215T174911.592363Z",
+    "REPORT_DIR=D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\results\\RUN-COURSE-LOAD-20261217T200038.002515Z",
     "--out",
-    "json=D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\results\\RUN-COURSE-LOAD-20261215T174911.592363Z\\metrics.json",
+    "json=D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\results\\RUN-COURSE-LOAD-20261217T200038.002515Z\\metrics.json",
     "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\mon-hoc\\performance\\ingestion.js"
   ],
   "status": "completed",
@@ -32,7 +35,7 @@
       "exit_code": 0
     }
   },
-  "candidate_manifest_sha256": "3c3d229cdba1d174816ce25390906e6dafbdc4358dbfca99487aae81ebe72484",
+  "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
   "metrics": {
     "scope": "synthetic process.started ingestion, batch=1, closed workload",
     "workload": {
@@ -40,11 +43,16 @@
       "duration": "30s",
       "think_time_seconds": 0.2
     },
-    "p95_ms": 158.70929999999998,
-    "completed_iterations": 529,
-    "ingestion_requests_per_second": 17.44450775947039,
+    "p95_ms": 199.5273,
+    "completed_iterations": 461,
+    "ingestion_requests_per_second": 15.03549515117675,
     "http_error_percent": 0,
     "thresholds": [
+      {
+        "name": "http_req_duration{workload:ingest}",
+        "rule": "p(95)<500",
+        "ok": true
+      },
       {
         "name": "http_req_failed{workload:ingest}",
         "rule": "rate<0.01",
@@ -54,15 +62,10 @@
         "name": "business_errors",
         "rule": "rate<0.01",
         "ok": true
-      },
-      {
-        "name": "http_req_duration{workload:ingest}",
-        "rule": "p(95)<500",
-        "ok": true
       }
     ],
     "passed": true
   },
   "exit_code": 0,
-  "utc_end": "2026-12-15T17:49:42.595047+00:00"
+  "utc_end": "2026-12-17T20:01:09.147058+00:00"
 }

@@ -1,0 +1,41 @@
+{
+  "frozen_utc": "2026-12-17T20:21:34.675589+00:00",
+  "status": "TECHNICAL_SCOPE_FROZEN_BY_USER",
+  "candidate_manifest_sha256": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
+  "candidate_archive_sha256": "5db6aa50b284c85f2ec19bd8a02fe30cbc3f0466e2a4c092d54e792d603030d7",
+  "evidence_seals": [
+    {
+      "path": "mon-hoc/evidence-manifest.json",
+      "sha256": "68825a6a3f3528629fe1d6b40eaf4e10d80542fb76782db3ba8de783eaf72328",
+      "verified_files": 107
+    },
+    {
+      "path": "baseline/evidence-manifest-20261217T201438.996230Z.json",
+      "sha256": "d4c1804bcb02ed4a149620ea3d47031bc8850c02d0f3b9600cfeb55845d76883",
+      "verified_files": 1266
+    }
+  ],
+  "accepted_runs": {
+    "updated_utc": "2026-12-17T20:15:39.847687+00:00",
+    "status": "PASS_WITH_DECLARED_SCOPE",
+    "coverage_run": "RUN-COURSE-COVERAGE-20261216T185259.739106Z",
+    "desktop_run": "RUN-POSTMAN-DESKTOP-20261216T191241.454476Z",
+    "e2e_run": "RUN-E2E-20261217T195757Z",
+    "smoke_run": "RUN-COURSE-SMOKE-20261217T195922.533012Z",
+    "load_run": "RUN-COURSE-LOAD-20261217T200038.002515Z",
+    "clean_checkout_run": "RUN-CLEAN-CHECKOUT-20261217T200208.763492Z",
+    "workbook_sheets": 25,
+    "pdf_slides_demo_modified": false
+  },
+  "repository_head": "74b1052f9fa14561e23c41d724424cec83a5e963",
+  "repository_has_uncommitted_changes": true,
+  "source_scope": "Candidate v2 from frozen base plus patch; original main product source unchanged",
+  "clean_verification": "PASS: fresh Git checkout, empty cache, three fresh venvs and dedicated DB on existing WSL host",
+  "fresh_os_or_second_machine_verified": false,
+  "limits": [
+    "Branch coverage below 90%; statement and combined coverage above 90% per Python package",
+    "8 native/environment SKIPs remain separate; Rust/eBPF native coverage not claimed",
+    "PDF, slides and demo plan deferred by user; historical human operators not attributed"
+  ],
+  "change_rule": "Any later product/test changes require affected tests, same-revision coverage gate and downstream gates to be revalidated before a new freeze"
+}
