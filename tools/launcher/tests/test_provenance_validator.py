@@ -183,4 +183,6 @@ def test_exact_capability_parser_rejects_wrong_ceiling(monkeypatch, magic, low, 
         proof.os, "getxattr", lambda path, key: struct.pack("<5I", magic, low, 0, high, 0)
     )
     with pytest.raises(RuntimeError, match="capability ceiling"):
-        proof.validate_helper(Path("/usr/bin/true"))
+        # Resolve symlinks: on Debian/Ubuntu 24.04 /usr/bin/true is a symlink to
+        # the multi-call coreutils binary, which validate_helper rejects as non-regular.
+        proof.validate_helper(Path("/usr/bin/true").resolve())
