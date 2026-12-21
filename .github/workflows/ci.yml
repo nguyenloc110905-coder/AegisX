@@ -130,13 +130,6 @@ jobs:
       - name: Sync locked dependencies
         run: uv sync --project "${{ matrix.project }}" --all-groups --locked
 
-      # Runners have no systemd user session; launcher tests call
-      # `systemd-analyze --user verify`, which needs a runtime directory.
-      - name: Prepare user runtime directory
-        run: |
-          install -d -m 700 "${RUNNER_TEMP}/xdg-runtime"
-          echo "XDG_RUNTIME_DIR=${RUNNER_TEMP}/xdg-runtime" >> "${GITHUB_ENV}"
-
       - name: Pytest
         run: uv run --project "${{ matrix.project }}" pytest "${{ matrix.tests }}" --junitxml="${{ runner.temp }}/test-results/${{ matrix.name }}.xml"
 
