@@ -1,3 +1,14 @@
+# Files below are hashed in kiem-thu/baseline/source-manifest.json (frozen test
+# evidence) or are generated report assets, so the auto-fixing hooks must not
+# rewrite them. New files elsewhere are still checked.
+exclude: |
+  (?x)^(
+    kiem-thu/|
+    docs/report-assets/|
+    docs/superpowers/|
+    docs/validation/data/|
+    tools/launcher/pyproject\.toml$
+  )
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
