@@ -1,0 +1,31 @@
+name: CI Classroom Demo
+
+on:
+  push:
+    branches: ["demo/ci-classroom-stable"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: classroom-demo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lint-example:
+    name: Classroom lint sample
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout demo commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Ruff in an isolated environment
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ci-classroom"
+          "$RUNNER_TEMP/ci-classroom/bin/python" -m pip install --disable-pip-version-check ruff==0.16.5
+
+      - name: Check classroom sample for unused imports
+        run: '"$RUNNER_TEMP/ci-classroom/bin/ruff" check --isolated --select F401 ci-classroom/sample.py'
