@@ -67,6 +67,12 @@ RULE_TEXT: dict[str, str] = {
     "PROC_SHELL_STDIO_SOCKET": "Shell này nhận lệnh từ mạng: đầu vào và đầu ra của nó đều "
                                "nối vào một kết nối mạng — đúng định nghĩa reverse shell, "
                                "người ở đầu kia đang điều khiển máy bạn.",
+    "PROC_NETTOOL_LISTEN": "Công cụ mạng thô (netcat/socat) đang mở cổng cho máy khác kết nối "
+                           "vào — bước chuẩn bị của bind shell / cửa hậu.",
+    "PERSIST_RUNS_FROM_TEMP": "Được cài để tự chạy lại (định kỳ hoặc khi đăng nhập) một "
+                              "chương trình nằm trong thư mục tạm — cách mã độc bám trụ.",
+    "PERSIST_WINDOWS_NAME": "Dùng tên chương trình hệ thống của Windows (như svchost) trên "
+                            "Linux — kiểu nguỵ trang để trông vô hại.",
     "PROC_KTHREAD_MASQUERADE": "Chương trình giả tên một tiến trình của nhân Linux (như "
                                "[kworker]) để trà trộn.",
     # File content.
@@ -229,6 +235,33 @@ def file_details(report: ScanReport, original_path: str, *, held: bool) -> str:
         + f"<br><br>{action}<br><br><b>Nên làm gì?</b> Nếu bạn không chắc chắn về nguồn tải, "
         "chọn \"Xoá\" (file vào Thùng rác, vẫn lấy lại được). Chỉ chọn \"Giữ lại\" khi bạn tin "
         "file này — AegisX sẽ không hỏi lại về nó nữa."
+        "</html>"
+    )
+
+
+def persist_details(item: object) -> str:
+    """Details for a persistence entry (crontab line, autostart, unit, shell rc)."""
+    where = {"crontab": "Lịch chạy định kỳ của bạn (crontab)",
+             "autostart": "Tự chạy khi đăng nhập (~/.config/autostart)",
+             "systemd": "Dịch vụ systemd của người dùng (~/.config/systemd/user)",
+             "shellrc": "File khởi động shell (chạy mỗi lần mở terminal)"}
+    findings = [(f.rule_id, f.score, f.detail) for f in item.findings]  # type: ignore[attr-defined]
+    kind = item.where  # type: ignore[attr-defined]
+    undo = {"crontab": "xoá đúng dòng này khỏi crontab (bản sao lưu được giữ lại)",
+            "shellrc": "xoá đúng dòng này khỏi file (bản sao lưu được giữ lại)",
+            "autostart": "tắt mục tự chạy và tạm giữ file (khôi phục được)",
+            "systemd": "dừng + tắt dịch vụ và tạm giữ file unit (khôi phục được)"}[kind]
+    return (
+        "<html>"
+        f"<b>Ở đâu:</b> {_e(where[kind])}<br>"
+        f"<b>File:</b> {_e(item.path)}<br>"  # type: ignore[attr-defined]
+        f"<b>Sẽ chạy:</b><br><tt>{_wrapped(item.entry)}</tt><br>"  # type: ignore[attr-defined]
+        f"<br><b>Vì sao đáng ngờ</b> — điểm {item.score}/100:<br>"  # type: ignore[attr-defined]
+        f"{_findings_html(findings)}<br>"
+        "<br>Mã độc thường tự cài vào những chỗ này để <b>chạy lại</b> sau khi khởi động lại "
+        "máy hoặc theo lịch, kể cả khi bạn đã tắt nó.<br>"
+        f"<br><b>\"Gỡ bỏ\"</b> sẽ {_e(undo)}. <b>\"Giữ lại\"</b> nếu chính bạn đã tạo mục "
+        "này — AegisX sẽ không hỏi lại."
         "</html>"
     )
 

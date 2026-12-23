@@ -48,14 +48,18 @@ from aegisx_api.protect.config import ProtectConfig, state_home
 from aegisx_api.protect.explain import (
     file_details,
     frozen_details,
+    persist_details,
     process_details,
     program_name,
     short_reason,
 )
 from aegisx_api.protect.inotify import InotifyWatcher
+from aegisx_api.protect.persistence import PersistenceMonitor, PersistItem
 from aegisx_api.protect.procscan import ProcessInspector, ProcessVerdict, list_pids, read_proc
 from aegisx_api.protect.quarantine import Quarantine, TrustList, sha256_file
 
+_WATCH_YOUNG = frozenset({"bash", "sh", "dash", "zsh", "ksh", "fish", "nc", "ncat", "netcat",
+                          "socat", "python", "python3", "perl", "ruby", "php"})
 SKIP_SUFFIXES = (".part", ".crdownload", ".download", ".tmp", ".swp", ".swx", ".lock", "~",
                  ".partial", ".!qB")
 _COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
@@ -336,6 +340,7 @@ class Guardian:
         self.config = config
         self.engine = create_default_engine()
         self.inspector = ProcessInspector(self.engine, scan_code=config.scan_executables)
+        self.persistence = PersistenceMonitor(self.engine, threshold=config.notify_threshold)
         self.popups = popups or Popups(enabled=config.desktop_notifications)
         self.popups.on_shown = self._popup_shown
         self.log = log or EventLog()
@@ -349,6 +354,7 @@ class Guardian:
         self.remind_frozen = True  # `aegisx try` cleans its own fixture: no reminder
         self.phase = "starting"  # → "running" once the first sweep is done
         self.seen_procs: set[tuple[int, int]] = set()
+        self.young: dict[tuple[int, int], float] = {}
         self.alerted: dict[tuple[object, ...], float] = {}
         self.file_cache: dict[tuple[int, int, int, int], int] = {}
         self.counts = {"files_scanned": 0, "files_flagged": 0, "quarantined": 0,
@@ -552,6 +558,20 @@ class Guardian:
             self.seen_procs.add(info.key)
             new += 1
             self.handle_process(self.inspector.inspect(info), origin="new-process")
+            if Path(info.argv[0]).name in _WATCH_YOUNG:
+                self.young[info.key] = time.monotonic()
+        # A shell may connect, and netcat may start listening, after we first saw it:
+        # look again at young shells/network tools for their first ~20 seconds.
+        cutoff = time.monotonic() - 20
+        for key, first_seen in list(self.young.items()):
+            if first_seen < cutoff:
+                del self.young[key]
+                continue
+            info = read_proc(key[0])
+            if info is None or info.key != key:
+                del self.young[key]
+                continue
+            self.handle_process(self.inspector.inspect(info), origin="young-recheck")
         return new
 
     def full_sweep(self, origin: str = "sweep") -> list[ProcessVerdict]:
@@ -602,6 +622,14 @@ class Guardian:
             [dialogs.Choice("freeze", "Tạm dừng"),
              dialogs.Choice("kill", "Kết thúc chương trình"),
              dialogs.Choice("later", "Bỏ qua")],
+        ),
+        "persist": (
+            "⚠ Phát hiện mục tự chạy đáng ngờ",
+            "Gỡ bỏ để nó không tự chạy lại nữa?",
+            {"remove": "Gỡ bỏ", "keep": "Giữ lại"},
+            [dialogs.Choice("remove", "Gỡ bỏ (khuyên dùng)"),
+             dialogs.Choice("keep", "Giữ lại (tôi tự tạo)"),
+             dialogs.Choice("later", "Để sau")],
         ),
         "process-info": (
             "⚠ Chương trình có hành vi lạ",
@@ -740,6 +768,43 @@ class Guardian:
         elif kind == "file" and action == "trust":
             self.trust.add(str(ctx["sha256"]), str(ctx.get("path", "")))
             self.log.write("file_trusted", path=ctx.get("path"), sha256=ctx["sha256"])
+        elif kind == "persist" and action in ("remove", "keep"):
+            item = self.persistence.items.get(str(ctx["key"]))
+            if item is None:
+                return
+            if action == "keep":
+                self.persistence.keep(item.key)
+                self.log.write("persistence_kept", where=item.where, path=item.path,
+                               entry=item.entry[:300])
+                self.say(f"user kept {item.where} entry: {item.entry[:80]}")
+            else:
+                result = self.persistence.remove(item)
+                self.log.write("persistence_removed", where=item.where, path=item.path,
+                               entry=item.entry[:300], result=result)
+                self.say(f"user removed {item.where} entry: {result}")
+
+    def check_persistence(self) -> int:
+        found = self.persistence.check()
+        for item in found:
+            self.handle_persist(item)
+        return len(found)
+
+    def handle_persist(self, item: PersistItem) -> None:
+        top = item.findings[0]
+        self._dirty = True
+        self.log.write("persistence_flagged", where=item.where, path=item.path,
+                       entry=item.entry[:300], score=item.score,
+                       findings=[{"rule": f.rule_id, "score": f.score, "detail": f.detail}
+                                 for f in item.findings])
+        self.say(f"{_YEL}⚠ PERSISTENCE{_RESET} {item.where} score={item.score} "
+                 f"{top.rule_id}  {item.entry[:90]}")
+        label = {"crontab": "crontab", "autostart": "tự chạy khi đăng nhập",
+                 "systemd": "dịch vụ systemd", "shellrc": Path(item.path).name}[item.where]
+        self._alert({
+            "kind": "persist", "key": item.key, "name": f"{label}: {item.entry[:70]}",
+            "reason": short_reason(f.rule_id for f in item.findings), "score": item.score,
+            "details": persist_details(item),
+        })
 
     def reraise_pending(self, max_files: int = 5) -> int:
         """At start-up, ask again about decisions still open from an earlier run:
@@ -827,6 +892,9 @@ class Guardian:
         if cfg.initial_scan_hours > 0:
             n = self.initial_file_scan()
             self.say(f"startup: {n} recent file(s) in download folders checked")
+        persist = self.check_persistence()
+        self.say(f"startup: persistence checked (crontab, autostart, systemd user, shell rc): "
+                 f"{persist} suspicious")
         self.phase = "running"
         pending = self.reraise_pending()
         if pending:
@@ -839,6 +907,7 @@ class Guardian:
         next_proc = time.monotonic()
         next_sweep = time.monotonic() + cfg.full_sweep_minutes * 60
         next_status = time.monotonic() + 10
+        next_persist = time.monotonic() + 15
         try:
             while not self._stop:
                 now = time.monotonic()
@@ -861,6 +930,9 @@ class Guardian:
                 if now >= next_proc:
                     self.check_new_processes()
                     next_proc = now + cfg.process_interval
+                if now >= next_persist:
+                    self.check_persistence()
+                    next_persist = now + 15
                 if now >= next_sweep:
                     self.full_sweep()
                     next_sweep = now + cfg.full_sweep_minutes * 60

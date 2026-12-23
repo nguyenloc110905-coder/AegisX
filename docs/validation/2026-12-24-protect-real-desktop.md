@@ -81,3 +81,26 @@ Chạy thật `bash ~/aegisx-thu/reverse-shell-local.sh` với một listener �
 script bị cảnh báo (điểm 90, hỏi Tạm dừng/Kết thúc), và shell đã kết nối bị **tự tạm
 dừng** (điểm 95). Cả hai được kết thúc bằng nút thật. Quét lại máy thật: 0 cảnh báo sai
 ở cả tiến trình lẫn 716 file.
+
+## Bổ sung: bám trụ (persistence) và cổng mở ra ngoài
+
+Người dùng tự test, và phát hiện 2 chỗ AegisX chưa thấy:
+`(crontab -l; echo "* * * * * /tmp/svchost") | crontab -` và `nc -lvnp 4444`.
+
+- **Theo dõi bám trụ** (`protect/persistence.py`): crontab, `~/.config/autostart`,
+  `~/.config/systemd/user`, `~/.bashrc`/`.profile`/`.zshrc`. Kiểm tra lúc khởi động và
+  15 giây một lần. Mỗi lệnh được chấm bằng bộ luật, cộng hai dấu hiệu: chạy chương trình
+  trong thư mục tạm (85) và dùng tên chương trình hệ thống Windows (60). Nút "Gỡ bỏ" xoá
+  đúng dòng đó (crontab và shell rc đều được sao lưu trước), hoặc tạm giữ file
+  autostart/unit; nút "Giữ lại" ghi nhớ để không hỏi lại.
+- **`nc`/`ncat`/`socat` nghe trên địa chỉ không phải loopback** → `PROC_NETTOOL_LISTEN`
+  (65, chỉ hỏi). Shell và công cụ mạng được kiểm tra lại trong 20 giây đầu đời, vì việc
+  kết nối hay mở cổng có thể xảy ra sau lần kiểm tra đầu.
+
+Trên máy thật: trong 29 mục bám trụ chỉ bắt đúng `* * * * * /tmp/svchost` (điểm 85),
+0 cảnh báo sai. Dịch vụ thật báo được dòng crontab ngay khi khởi động, báo `nc -lvnp`
+trong vòng 4 giây, và tự gỡ popup về `nc` sau khi `nc` thoát.
+
+Điểm mù còn lại: `$(echo … | base64 -d)` gõ trong shell đang mở chạy lệnh đã giải mã
+ngay trong shell đó; AegisX chỉ thấy các tiến trình con (`base64`, rồi lệnh thật). Nếu
+lệnh thật nguy hiểm, nó vẫn bị bắt theo hành vi của chính nó.

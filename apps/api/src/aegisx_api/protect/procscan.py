@@ -240,6 +240,72 @@ def stdio_socket_findings(info: ProcInfo) -> list[Finding]:
     return []
 
 
+NET_TOOLS = frozenset({"nc", "ncat", "netcat", "nc.openbsd", "nc.traditional", "socat"})
+
+
+def listener_findings(info: ProcInfo) -> list[Finding]:
+    """A raw network tool (netcat/socat) listening on a non-loopback address is a door
+    other machines can walk in through — the staging step of a bind shell/backdoor.
+    Real servers are not built from netcat; loopback-only listening is local plumbing."""
+    name = Path(info.exe_raw.removesuffix(" (deleted)") or (info.argv[0] if info.argv else "")).name
+    if name not in NET_TOOLS:
+        return []
+    own = set()
+    try:
+        for fd in os.listdir(f"/proc/{info.pid}/fd"):
+            try:
+                link = os.readlink(f"/proc/{info.pid}/fd/{fd}")
+            except OSError:
+                continue
+            if link.startswith("socket:["):
+                own.add(link[8:-1])
+    except OSError:
+        return []
+    for inode, (local, state) in _socket_table(info.pid).items():
+        if inode in own and state == "0A" and not _is_loopback(local):
+            return [Finding("PROC_NETTOOL_LISTEN", 65, "trait",
+                            f"{name} is listening on {local} — reachable from other machines")]
+    return []
+
+
+def _is_loopback(address: str) -> bool:
+    host = address.rsplit(":", 1)[0]
+    return host.startswith("127.") or host == "::1"
+
+
+def _decode_address(raw_hex: str) -> str:
+    import ipaddress
+
+    addr, port = raw_hex.split(":")
+    try:
+        raw = bytes.fromhex(addr)
+        if len(raw) == 4:
+            ip = str(ipaddress.IPv4Address(raw[::-1]))
+        else:
+            words = [raw[i:i + 4][::-1] for i in range(0, 16, 4)]
+            v6 = ipaddress.IPv6Address(b"".join(words))
+            ip = str(v6.ipv4_mapped) if v6.ipv4_mapped else str(v6)
+    except ValueError:
+        ip = addr
+    return f"{ip}:{int(port, 16)}"
+
+
+def _socket_table(pid: int) -> dict[str, tuple[str, str]]:
+    """inode -> (local "ip:port", tcp state hex) for TCP sockets in pid's namespace."""
+    out: dict[str, tuple[str, str]] = {}
+    for table in ("tcp", "tcp6"):
+        try:
+            with open(f"/proc/{pid}/net/{table}", encoding="ascii") as handle:
+                next(handle, None)
+                for line in handle:
+                    cols = line.split()
+                    if len(cols) >= 10:
+                        out[cols[9]] = (_decode_address(cols[1]), cols[3])
+        except OSError:
+            continue
+    return out
+
+
 def _inet_socket_inodes(pid: int) -> dict[str, str]:
     """inode -> remote "ip:port" for the TCP/UDP sockets in pid's network namespace."""
     import ipaddress
@@ -360,6 +426,7 @@ class ProcessInspector:
         verdict.findings += behavior_findings(self.engine, info, self.boot_epoch)
         verdict.findings += trait_findings(info)
         verdict.findings += stdio_socket_findings(info)
+        verdict.findings += listener_findings(info)
         if self.scan_code:
             verdict.findings += code_findings(self.code_cache, info)
         # One finding per rule id (keep the strongest).
