@@ -286,6 +286,19 @@ class Popups:
         return len(procs)
 
 
+def _run_root(pid: int, argv: list[str]) -> tuple[int, int]:
+    """(pid, start_ticks) of the topmost ancestor running the same command line."""
+    root = read_proc(pid)
+    if root is None:
+        return (pid, -1)
+    for _ in range(64):
+        parent = read_proc(root.ppid) if root.ppid > 1 else None
+        if parent is None or parent.argv != argv:
+            break
+        root = parent
+    return (root.pid, root.start_ticks)
+
+
 def _int(ctx: dict[str, object], key: str) -> int:
     value = ctx.get(key)
     return value if isinstance(value, int) else int(str(value))
@@ -474,9 +487,11 @@ class Guardian:
         if verdict.runtime_score >= self.config.notify_threshold:
             alert_key: tuple[object, ...] = (verdict.key, rules)  # this process incarnation
         else:
-            # Only the file it runs is suspicious: every fork of the same script would
-            # otherwise re-alert. Alert once per (command, rules) per hour.
-            alert_key = (verdict.command, rules)
+            # Only the file it runs is suspicious. A script forks subshells that carry
+            # its exact command line; they belong to the same run, so they share one
+            # alert keyed by the run's root process. A NEW run of the same script is a
+            # new root and alerts again (keying by command alone silenced a re-run).
+            alert_key = (verdict.command, rules, *_run_root(verdict.pid, verdict.argv))
         last = self.alerted.get(alert_key)
         if last is not None and time.monotonic() - last < 3600:
             return

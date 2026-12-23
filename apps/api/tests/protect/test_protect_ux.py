@@ -476,3 +476,30 @@ def test_question_about_an_exited_program_is_withdrawn(tmp_path: Path) -> None:
     while not marker.exists() and time.monotonic() < deadline:
         time.sleep(0.02)
     assert marker.exists() and not Guardian._process_gone(alive)
+
+
+def test_running_the_same_script_again_alerts_again_but_its_forks_do_not(tmp_path: Path) -> None:
+    guardian = _guardian(tmp_path)
+    script = tmp_path / "rs.sh"
+    # `false &&` : the scanner sees the reverse shell, the shell never runs it.
+    script.write_text(f"#!/bin/bash\nfalse && {REVERSE_SHELL}\n( sleep 30 ) &\nsleep 30\n")
+    runs = []
+    try:
+        for _ in range(2):  # the user runs the same file twice
+            proc = subprocess.Popen(["/bin/bash", str(script)],  # noqa: S603
+                                    stdin=subprocess.DEVNULL, start_new_session=True)
+            runs.append(proc)
+            time.sleep(0.3)
+            from aegisx_api.protect.procscan import list_pids
+
+            for pid in list_pids():  # the run itself and its `( … )` subshell fork
+                info = read_proc(pid)
+                if info and info.argv == ["/bin/bash", str(script)]:
+                    guardian.handle_process(guardian.inspector.inspect(info), origin="test")
+        asked = [ctx for _t, _b, _a, ctx in guardian.popups.shown]  # type: ignore[attr-defined]
+        assert len(asked) == 2  # one alert per run, none for the forks
+        assert {ctx["pid"] for ctx in asked} == {p.pid for p in runs}
+    finally:
+        for proc in runs:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
