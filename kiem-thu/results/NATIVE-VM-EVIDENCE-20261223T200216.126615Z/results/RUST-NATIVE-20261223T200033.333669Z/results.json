@@ -1,0 +1,136 @@
+{
+  "accepted": true,
+  "targets": [
+    {
+      "target": "protocol_vectors",
+      "executable": "/home/aegisxlab/source/components/ebpf-helper/target/debug/build/aegisx-ebpf-helper/a09209db68e8bbf8/out/protocol_vectors-a09209db68e8bbf8",
+      "exit": 0,
+      "counts": {
+        "passed": 8,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "d126d4903c1d9ff6c16ca45a4aa89fd0fcc668537d20c87a108258ef79e6a9f2"
+    },
+    {
+      "target": "aegisx-ebpf-helper",
+      "executable": "/home/aegisxlab/source/components/ebpf-helper/target/debug/build/aegisx-ebpf-helper/af80d8cb60a19506/out/aegisx_ebpf_helper-af80d8cb60a19506",
+      "exit": 0,
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "bd62fd7b73591a4d1099962de650d7351d0160ecee33f114246c13312d272bea"
+    },
+    {
+      "target": "probe",
+      "executable": "/home/aegisxlab/source/components/ebpf-helper/target/debug/build/aegisx-ebpf-helper/bd2ed219e519f94c/out/probe-bd2ed219e519f94c",
+      "exit": 0,
+      "counts": {
+        "passed": 6,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "6c6dd4bda75d5d9cc5fd392105943f39eb9f8b2363fe6c4009901d2fbe777eed"
+    },
+    {
+      "target": "session",
+      "executable": "/home/aegisxlab/source/components/ebpf-helper/target/debug/build/aegisx-ebpf-helper/c462d5b8d17c195a/out/session-c462d5b8d17c195a",
+      "exit": 0,
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "97e197fea5a22bcd981f569a5f7b79c152475f63d4e12ca9d11332b771379698"
+    },
+    {
+      "target": "provenance",
+      "executable": "/home/aegisxlab/source/components/ebpf-helper/target/debug/build/aegisx-ebpf-helper/cac220c0289fba5b/out/provenance-cac220c0289fba5b",
+      "exit": 0,
+      "counts": {
+        "passed": 5,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "a6447e2691873f3d62691e5ff8e7b7e55eca26c3eae1d96baf15c358f7c3bbbe"
+    },
+    {
+      "target": "credentials",
+      "executable": "/home/aegisxlab/source/components/ebpf-helper/target/debug/build/aegisx-ebpf-helper/d766d5472b563f20/out/credentials-d766d5472b563f20",
+      "exit": 0,
+      "counts": {
+        "passed": 7,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "4b15d852d9561a42213ec0bbc0f0d197d4aef331a45604e58584007c42318fe6"
+    },
+    {
+      "target": "aegisx_ebpf_helper",
+      "executable": "/home/aegisxlab/source/components/ebpf-helper/target/debug/build/aegisx-ebpf-helper/e2fec284007bab4e/out/aegisx_ebpf_helper-e2fec284007bab4e",
+      "exit": 0,
+      "counts": {
+        "passed": 3,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "378c4d32f2bdda3e5d6ccbc5823e793397ed8be70df1884238a0067c50799c72"
+    },
+    {
+      "target": "helper_process",
+      "executable": "/home/aegisxlab/source/components/ebpf-helper/target/debug/build/aegisx-ebpf-helper/e328c2f1873dd62c/out/helper_process-e328c2f1873dd62c",
+      "exit": 0,
+      "counts": {
+        "passed": 4,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "bcbc7c55c9a61e8225863754652c48040699e4f78733856c8fa4e28e2115024f"
+    },
+    {
+      "target": "provenance_native",
+      "executable": "/opt/aegisx-provenance-lab/provenance-native-test",
+      "exit": 0,
+      "counts": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "b8e67cefce90e5c2d55e813616fcd0e9762344f75143702d0ea6d306f769c1c4"
+    },
+    {
+      "target": "provenance_oracle",
+      "executable": "/home/aegisxlab/source/components/ebpf-helper/target/debug/build/aegisx-ebpf-helper/fdcb2f34f954e378/out/provenance_oracle-fdcb2f34f954e378",
+      "exit": 0,
+      "counts": {
+        "passed": 2,
+        "failed": 0,
+        "ignored": 0,
+        "measured": 0,
+        "filtered": 0
+      },
+      "sha256": "8e12effb2af10014238e8e7c1a361e446f23bef62c80bcbbadb26b1bbc05af82"
+    }
+  ],
+  "native_included": true
+}

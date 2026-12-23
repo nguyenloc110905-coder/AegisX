@@ -1,0 +1,56 @@
+{
+  "uid": 1000,
+  "helper_sha256": "0edd1c05f655f7827410aeb07d13d260ed99b0c375b2b22d253d04ab7bdbe416",
+  "sudo_cached_authorization": true,
+  "all_four_independent_combinations": true,
+  "credential_receipt_preserved": true,
+  "provenance_receipt_preserved": true,
+  "proof_failure_rollback_exact": true,
+  "active_worker_lock_refused": true,
+  "installed_native_proof": true,
+  "real_agent_guard": true,
+  "both_features_disabled_at_end": true,
+  "commands": [
+    {
+      "command": "provenance-disable",
+      "returncode": 0
+    },
+    {
+      "command": "credentials-disable",
+      "returncode": 0
+    },
+    {
+      "command": "credentials-enable",
+      "returncode": 0
+    },
+    {
+      "command": "provenance-enable",
+      "returncode": 0
+    },
+    {
+      "command": "credentials-disable",
+      "returncode": 0
+    },
+    {
+      "command": "credentials-enable",
+      "returncode": 0
+    },
+    {
+      "command": "provenance-enable",
+      "returncode": 1
+    },
+    {
+      "command": "provenance-disable",
+      "returncode": 3
+    },
+    {
+      "command": "provenance-disable",
+      "returncode": 0
+    },
+    {
+      "command": "credentials-disable",
+      "returncode": 0
+    }
+  ],
+  "scope": "external PAM preauth; interactive password prompt not automated"
+}

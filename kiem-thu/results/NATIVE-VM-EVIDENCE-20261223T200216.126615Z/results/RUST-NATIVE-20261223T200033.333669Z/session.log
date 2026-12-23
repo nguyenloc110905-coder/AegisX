@@ -1,0 +1,9 @@
+
+running 4 tests
+test acknowledgement_is_monotonic_bounded_and_cumulative ... ok
+test control_messages_require_the_active_session ... ok
+test lifecycle_queue_fails_closed_at_ten_thousand_records ... ok
+test sequence_overflow_fails_closed ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

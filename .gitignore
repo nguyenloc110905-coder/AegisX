@@ -38,6 +38,13 @@ postgres-data/
 *.swo
 .DS_Store
 Thumbs.db
+~$*
+
+# Superseded report package; retained locally when an Office file is open
+/bao-cao-anh-desktop/
+
+# Local inspection dump; the original Excel workbook is versioned instead.
+/slide-aegisx/kiem-tra/workbook-content.json
 
 # Local worktrees
 .worktrees/

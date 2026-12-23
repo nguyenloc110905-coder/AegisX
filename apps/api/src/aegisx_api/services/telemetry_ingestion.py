@@ -43,7 +43,7 @@ class TelemetryIngestionService:
         )
         seen_ids = set(existing_ids)
         accepted = 0
-        duplicates = len(existing_ids)
+        duplicates = 0
         new_detections: list[Detection] = []
         correlation_outcome: str | None = None
         correlation_strategy_ids: tuple[str, ...] = ()
@@ -52,8 +52,7 @@ class TelemetryIngestionService:
 
         for envelope in envelopes:
             if envelope.id in seen_ids:
-                if envelope.id not in existing_ids:
-                    duplicates += 1
+                duplicates += 1
                 continue
             seen_ids.add(envelope.id)
             event = self._map_event(device.id, envelope)

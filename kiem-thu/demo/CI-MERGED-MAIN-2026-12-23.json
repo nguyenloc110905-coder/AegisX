@@ -1,0 +1,79 @@
+{
+  "checked_on_local": "2026-12-23",
+  "timezone": "Asia/Bangkok",
+  "repository": "nguyenloc110905-coder/AegisX",
+  "pr_number": 2,
+  "pr_url": "https://github.com/nguyenloc110905-coder/AegisX/pull/2",
+  "merged": true,
+  "merge_commit": "213693ff360b07d0dede14d573d1b7b54e5e7173",
+  "reviewed_head": "9efcffe5503374568f5c086dc4a1c569882e495e",
+  "merge_method": "merge",
+  "main_ci": {
+    "id": 51156635359,
+    "event": "push",
+    "branch": "main",
+    "head_sha": "213693ff360b07d0dede14d573d1b7b54e5e7173",
+    "status": "completed",
+    "conclusion": "success",
+    "updated_at_utc": "2026-12-22T20:05:42Z",
+    "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51156635359",
+    "jobs": [
+      {
+        "name": "API tests with dedicated PostgreSQL",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Python tests (automation)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Foundation and repository policy",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Python static checks (api)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Python static checks (launcher)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Python tests (launcher)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Rust eBPF helper",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Python tests (agent)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Python static checks (agent)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "product_source_changes": 0,
+  "original_demo_checkout": "4115689e6ffc62d9ac532eb8b6815f8577716750",
+  "new_main_checkout": "work/main-ci-213693f",
+  "frozen_candidate_manifest": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759",
+  "frozen_baseline_verification": "PASS: 495 files unchanged in the original demo checkout",
+  "limits": [
+    "Main CI does not run course coverage, Postman Desktop, course E2E or k6",
+    "Main merge commit and frozen course candidate are distinct versions",
+    "Original demo checkout and historical seals preserved; origin/main fetched; new main has separate detached worktree",
+    "No release tag or GitHub Release created"
+  ]
+}

@@ -115,7 +115,8 @@ async def test_execution_pack_persists_idempotently_with_console_evidence_on_pos
                     assert row.evidence_event_ids == [str(event_id)]
                     assert len(row.reason) <= 2048
                     assert "not proof of malware" in row.reason
-                    expected = ("medium", 20) if rule_id == "EXEC_TEMP_PATH_UID0" else ("low", 10)
+                    # Shared severity policy: scores 10..29 are low, including 20.
+                    expected = ("low", 20) if rule_id == "EXEC_TEMP_PATH_UID0" else ("low", 10)
                     assert (row.severity, row.score_contribution) == expected
                 for model in (CorrelationCandidate, Incident):
                     assert (

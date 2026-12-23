@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="2" time="0.396" timestamp="2026-12-23T19:10:52.389259+00:00" hostname="aegisx-native-lab"><testcase classname="kiem-thu.tests-closure.agent.test_shutdown_drain" name="test_shutdown_drain_commits_real_sqlite_before_success" time="0.030"><failure message="AttributeError: 'RealtimeProcessSource' object has no attribute 'stop_draining'">tmp_path = PosixPath('/tmp/pytest-of-aegisxlab/pytest-3/test_shutdown_drain_commits_re0')
+
+    @pytest.mark.asyncio
+    async def test_shutdown_drain_commits_real_sqlite_before_success(tmp_path):
+        transport, vectors = fixture()
+        source = RealtimeProcessSource(transport)
+        await source.start()
+        store = await AsyncLocalTelemetryStore.open(tmp_path / 'shutdown.sqlite3', max_events=100)
+        anchor = ClockAnchor(0, datetime(2026, 12, 24, tzinfo=timezone.utc))
+        observed = []
+    
+        async def persist(message):
+            if isinstance(message, LifecycleMessage):
+                event = normalize_kernel_record('shutdown-regression', message.record, anchor)
+                await store.enqueue_batch([event])
+                assert event.id in {item.id for item in await store.peek(100)}
+            observed.append(message.sequence)
+    
+        try:
+&gt;           await source.stop_draining(persist)
+                  ^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'RealtimeProcessSource' object has no attribute 'stop_draining'
+
+kiem-thu/tests-closure/agent/test_shutdown_drain.py:56: AttributeError</failure></testcase><testcase classname="kiem-thu.tests-closure.agent.test_shutdown_drain" name="test_shutdown_drain_write_failure_is_not_success_or_data_ack" time="0.005"><failure message="AttributeError: 'RealtimeProcessSource' object has no attribute 'stop_draining'">@pytest.mark.asyncio
+    async def test_shutdown_drain_write_failure_is_not_success_or_data_ack():
+        transport, vectors = fixture()
+        source = RealtimeProcessSource(transport)
+        await source.start()
+    
+        async def unavailable(message):
+            raise OSError('controlled journal unavailable')
+    
+        with pytest.raises(OSError, match='journal unavailable'):
+&gt;           await source.stop_draining(unavailable)
+                  ^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: 'RealtimeProcessSource' object has no attribute 'stop_draining'
+
+kiem-thu/tests-closure/agent/test_shutdown_drain.py:77: AttributeError</failure></testcase></testsuite></testsuites>

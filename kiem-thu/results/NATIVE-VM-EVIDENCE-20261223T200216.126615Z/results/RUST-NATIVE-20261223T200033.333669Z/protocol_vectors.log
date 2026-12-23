@@ -1,0 +1,13 @@
+
+running 8 tests
+test control_decoder_rejects_data_messages_and_malformed_controls ... ok
+test protocol_rejects_malformed_and_noncanonical_packets ... ok
+test rust_accepts_and_reproduces_every_python_v1_golden_vector ... ok
+test v2_framing_is_explicit_and_v1_rejects_credentials_and_mixed_versions ... ok
+test v2_hello_and_health_reject_unknown_fields_and_inconsistent_coverage ... ok
+test v2_vectors_roundtrip_without_changing_v1_golden_contract ... ok
+test v3_rejects_false_metadata_and_inconsistent_feature_counters ... ok
+test v3_vectors_preserve_framing_and_independent_feature_status ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

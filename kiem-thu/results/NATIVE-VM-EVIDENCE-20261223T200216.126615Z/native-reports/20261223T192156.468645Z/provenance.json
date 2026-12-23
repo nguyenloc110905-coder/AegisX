@@ -1,0 +1,1010 @@
+{
+  "machine_id": "649142bb0db84bb892d3c39821defc04",
+  "run_id": "20261223T192156.468645Z",
+  "helper_sha256": "0edd1c05f655f7827410aeb07d13d260ed99b0c375b2b22d253d04ab7bdbe416",
+  "generated_at_ns": 1798053750284084374,
+  "native_capture": true,
+  "protocol_version": 3,
+  "provenance_state": "active",
+  "credentials_requested": true,
+  "lost": 0,
+  "journal_reopen_exact": true,
+  "local_replay_idempotent": true,
+  "offline_refusal_preserved": true,
+  "backend_replay_idempotent": true,
+  "pending_after_delivery": 0,
+  "case_results": {
+    "elf": true,
+    "fast_exit": true,
+    "repeated_exec": true,
+    "fd_path": true,
+    "unlinked_fd_path": true,
+    "fd_execveat": true,
+    "unlinked_fd_execveat": true,
+    "shebang": true,
+    "explicit_interpreter": true,
+    "symlink": true,
+    "hardlink": true,
+    "failed_exec": true
+  },
+  "preexec_oracles": {
+    "true": {
+      "kernel_context": {
+        "version": 2,
+        "state": "available",
+        "reason": "none",
+        "capture_method": "sched_process_exec_bprm_file",
+        "scope": "final_bprm_file",
+        "identity_scope": "kernel_inode_superblock",
+        "dev_major": 0,
+        "dev_minor": 32,
+        "inode": 4031,
+        "file_type": 32768,
+        "link_count": 1,
+        "filesystem_magic": 2435016766
+      },
+      "userspace_device": [
+        0,
+        34
+      ],
+      "userspace_inode": 4031
+    },
+    "shell": {
+      "kernel_context": {
+        "version": 2,
+        "state": "available",
+        "reason": "none",
+        "capture_method": "sched_process_exec_bprm_file",
+        "scope": "final_bprm_file",
+        "identity_scope": "kernel_inode_superblock",
+        "dev_major": 0,
+        "dev_minor": 32,
+        "inode": 2960,
+        "file_type": 32768,
+        "link_count": 1,
+        "filesystem_magic": 2435016766
+      },
+      "userspace_device": [
+        0,
+        34
+      ],
+      "userspace_inode": 2960
+    },
+    "linked": {
+      "kernel_context": {
+        "version": 2,
+        "state": "available",
+        "reason": "none",
+        "capture_method": "sched_process_exec_bprm_file",
+        "scope": "final_bprm_file",
+        "identity_scope": "kernel_inode_superblock",
+        "dev_major": 0,
+        "dev_minor": 32,
+        "inode": 41941,
+        "file_type": 32768,
+        "link_count": 2,
+        "filesystem_magic": 2435016766
+      },
+      "userspace_device": [
+        0,
+        51
+      ],
+      "userspace_inode": 41941
+    },
+    "unlinked": {
+      "kernel_context": {
+        "version": 2,
+        "state": "available",
+        "reason": "none",
+        "capture_method": "sched_process_exec_bprm_file",
+        "scope": "final_bprm_file",
+        "identity_scope": "kernel_inode_superblock",
+        "dev_major": 0,
+        "dev_minor": 32,
+        "inode": 41943,
+        "file_type": 32768,
+        "link_count": 0,
+        "filesystem_magic": 2435016766
+      },
+      "userspace_device": [
+        0,
+        51
+      ],
+      "userspace_inode": 41943
+    },
+    "python": {
+      "kernel_context": {
+        "version": 2,
+        "state": "available",
+        "reason": "none",
+        "capture_method": "sched_process_exec_bprm_file",
+        "scope": "final_bprm_file",
+        "identity_scope": "kernel_inode_superblock",
+        "dev_major": 0,
+        "dev_minor": 32,
+        "inode": 957,
+        "file_type": 32768,
+        "link_count": 1,
+        "filesystem_magic": 2435016766
+      },
+      "userspace_device": [
+        0,
+        51
+      ],
+      "userspace_inode": 957
+    }
+  },
+  "expected_fixture_context": {
+    "elf": [
+      [
+        "/usr/bin/true",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "fast_exit": [
+      [
+        "/usr/bin/true",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "repeated_exec": [
+      [
+        "/usr/bin/bash",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 2960,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ],
+      [
+        "/usr/bin/true",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "fd_path": [
+      [
+        "/proc/self/fd/11",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "unlinked_fd_path": [
+      [
+        "/proc/self/fd/17",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 41943,
+          "file_type": 32768,
+          "link_count": 0,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "fd_execveat": [
+      [
+        "/home/aegisxlab/source/apps/agent/.venv/bin/python",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 957,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ],
+      [
+        "/dev/fd/11",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "unlinked_fd_execveat": [
+      [
+        "/home/aegisxlab/source/apps/agent/.venv/bin/python",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 957,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ],
+      [
+        "/dev/fd/17",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 41943,
+          "file_type": 32768,
+          "link_count": 0,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "shebang": [
+      [
+        "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/harmless-script",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "explicit_interpreter": [
+      [
+        "/usr/bin/bash",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 2960,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "symlink": [
+      [
+        "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/symlink",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 41941,
+          "file_type": 32768,
+          "link_count": 2,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "hardlink": [
+      [
+        "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/hardlink",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 41941,
+          "file_type": 32768,
+          "link_count": 2,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ],
+    "failed_exec": [
+      [
+        "/usr/bin/bash",
+        {
+          "version": 2,
+          "state": "available",
+          "reason": "none",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 2960,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        }
+      ]
+    ]
+  },
+  "backend_device_id": "5d0110df-e39e-4d14-bcc8-21219b6e2315",
+  "backend_accepted_events": 39,
+  "fixture_events": [
+    {
+      "id": "11f3f2be-c088-5af3-b659-0b1e7dd29796",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.685737Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 588,
+        "ppid": 308,
+        "name": "true",
+        "executable": "/usr/bin/true",
+        "command_line": [
+          "/usr/bin/true"
+        ],
+        "executed_at": "2026-12-23T19:22:27.685737+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132146512182,
+        "kernel_event_time_ns": 132151467269,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "b7f116bd-a917-5d19-a14b-62cbcb7f1f10",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.699207Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 589,
+        "ppid": 308,
+        "name": "true",
+        "executable": "/usr/bin/true",
+        "command_line": [
+          "/usr/bin/true"
+        ],
+        "executed_at": "2026-12-23T19:22:27.699207+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132163498849,
+        "kernel_event_time_ns": 132164938147,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "a8cf1090-e59a-5d04-bd96-7f40ab466b35",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.734559Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 590,
+        "ppid": 308,
+        "name": "bash",
+        "executable": "/usr/bin/bash",
+        "command_line": [
+          "/usr/bin/bash",
+          "-c",
+          "exec /usr/bin/true"
+        ],
+        "executed_at": "2026-12-23T19:22:27.734559+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 2960,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132174803293,
+        "kernel_event_time_ns": 132200290226,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "31e3b5db-6f03-5de5-b0e6-6978470acca5",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.754015Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 590,
+        "ppid": 308,
+        "name": "true",
+        "executable": "/usr/bin/true",
+        "command_line": [
+          "/usr/bin/true"
+        ],
+        "executed_at": "2026-12-23T19:22:27.754015+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132174803293,
+        "kernel_event_time_ns": 132219746189,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "54ddb6a8-38c5-5606-a10b-29a57e6117c2",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.787260Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 592,
+        "ppid": 308,
+        "name": "11",
+        "executable": "/proc/self/fd/11",
+        "command_line": [
+          "/proc/self/fd/11"
+        ],
+        "executed_at": "2026-12-23T19:22:27.787260+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132244629205,
+        "kernel_event_time_ns": 132252991188,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "ae23b46a-fe20-5e09-8425-dd17b65644d6",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.807839Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 593,
+        "ppid": 308,
+        "name": "17",
+        "executable": "/proc/self/fd/17",
+        "command_line": [
+          "/proc/self/fd/17"
+        ],
+        "executed_at": "2026-12-23T19:22:27.807839+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 41943,
+          "file_type": 32768,
+          "link_count": 0,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132267886644,
+        "kernel_event_time_ns": 132273569581,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "99b3b17f-781f-5d0a-8d8a-45d8e70ea2c2",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.833450Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 594,
+        "ppid": 308,
+        "name": "python",
+        "executable": "/home/aegisxlab/source/apps/agent/.venv/bin/python",
+        "command_line": [
+          "/home/aegisxlab/source/apps/agent/.venv/bin/python",
+          "-c",
+          "import os; os.execve(11, ['true'], {})"
+        ],
+        "executed_at": "2026-12-23T19:22:27.833450+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 957,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132292528196,
+        "kernel_event_time_ns": 132299180435,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "7866df30-1151-56de-8ba4-05084102350c",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.872837Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 594,
+        "ppid": 308,
+        "name": "true",
+        "executable": "/dev/fd/11",
+        "command_line": [
+          "true"
+        ],
+        "executed_at": "2026-12-23T19:22:27.872837+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132292528196,
+        "kernel_event_time_ns": 132338567547,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "cc42fbf8-83f4-5cd2-a82a-53beeb6d9a02",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.876102Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 595,
+        "ppid": 308,
+        "name": "python",
+        "executable": "/home/aegisxlab/source/apps/agent/.venv/bin/python",
+        "command_line": [
+          "/home/aegisxlab/source/apps/agent/.venv/bin/python",
+          "-c",
+          "import os; os.execve(17, ['true'], {})"
+        ],
+        "executed_at": "2026-12-23T19:22:27.876102+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 957,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132340956078,
+        "kernel_event_time_ns": 132341833138,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "73c43d94-64aa-52b1-8f9a-0c03b229955d",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.910270Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 595,
+        "ppid": 308,
+        "name": "unlinked-elf",
+        "executable": "/dev/fd/17",
+        "command_line": [
+          "true"
+        ],
+        "executed_at": "2026-12-23T19:22:27.910270+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 41943,
+          "file_type": 32768,
+          "link_count": 0,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132340956078,
+        "kernel_event_time_ns": 132376000957,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "31dffff2-3798-5a1d-975d-a14effccc611",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.914618Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 596,
+        "ppid": 308,
+        "name": "harmless-script",
+        "executable": "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/harmless-script",
+        "command_line": [
+          "/usr/bin/true",
+          "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/harmless-script"
+        ],
+        "executed_at": "2026-12-23T19:22:27.914618+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 4031,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132379231606,
+        "kernel_event_time_ns": 132380348501,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "348363b1-bf7d-5c4c-8589-a4b479ca4e7b",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.918135Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 597,
+        "ppid": 308,
+        "name": "bash",
+        "executable": "/usr/bin/bash",
+        "command_line": [
+          "/usr/bin/bash",
+          "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/harmless-script"
+        ],
+        "executed_at": "2026-12-23T19:22:27.918135+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 2960,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132382673697,
+        "kernel_event_time_ns": 132383865739,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "bec94bd5-f61f-50ca-9f94-bd3ff1d5130e",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.923303Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 598,
+        "ppid": 308,
+        "name": "symlink",
+        "executable": "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/symlink",
+        "command_line": [
+          "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/symlink"
+        ],
+        "executed_at": "2026-12-23T19:22:27.923303+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 41941,
+          "file_type": 32768,
+          "link_count": 2,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132388051760,
+        "kernel_event_time_ns": 132389033652,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "d3a33a30-6b4d-54e3-a286-80d62be99d3a",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.927523Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 599,
+        "ppid": 308,
+        "name": "hardlink",
+        "executable": "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/hardlink",
+        "command_line": [
+          "/home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/hardlink"
+        ],
+        "executed_at": "2026-12-23T19:22:27.927523+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 41941,
+          "file_type": 32768,
+          "link_count": 2,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132392242347,
+        "kernel_event_time_ns": 132393253337,
+        "uid": 1000
+      },
+      "metadata": {}
+    },
+    {
+      "id": "e6cce233-61c2-5ccb-9d60-6ba3b2749137",
+      "schema_version": 1,
+      "timestamp": "2026-12-23T19:22:27.931325Z",
+      "event_type": "process.exec_observed",
+      "source": "process_ebpf",
+      "severity_hint": "normal",
+      "data": {
+        "pid": 600,
+        "ppid": 308,
+        "name": "bash",
+        "executable": "/usr/bin/bash",
+        "command_line": [
+          "/usr/bin/bash",
+          "-c",
+          "exec /home/aegisxlab/native-tmp/pytest-of-aegisxlab/pytest-4/test_native_exec_context_is_du0/missing"
+        ],
+        "executed_at": "2026-12-23T19:22:27.931325+00:00",
+        "exec_file_provenance": {
+          "version": 2,
+          "state": "available",
+          "capture_method": "sched_process_exec_bprm_file",
+          "scope": "final_bprm_file",
+          "identity_scope": "kernel_inode_superblock",
+          "reason": "none",
+          "dev_major": 0,
+          "dev_minor": 32,
+          "inode": 2960,
+          "file_type": 32768,
+          "link_count": 1,
+          "filesystem_magic": 2435016766
+        },
+        "boot_id": "4e4e1cbc-9a19-47f7-8026-cec885aa29d7",
+        "process_start_time_ns": 132395803539,
+        "kernel_event_time_ns": 132397055829,
+        "uid": 1000
+      },
+      "metadata": {}
+    }
+  ],
+  "capture_latency_ms": [
+    130.862844,
+    179.800769,
+    190.477657,
+    187.644649,
+    203.395003,
+    233.428874,
+    256.060481,
+    233.463348,
+    285.293647,
+    267.344219,
+    323.806789,
+    376.629321,
+    426.475944,
+    478.222898,
+    530.215199
+  ],
+  "remaining_gates": [
+    "actual_pid_reuse",
+    "native_faults",
+    "pressure_overhead",
+    "cli_sudo_pam"
+  ]
+}

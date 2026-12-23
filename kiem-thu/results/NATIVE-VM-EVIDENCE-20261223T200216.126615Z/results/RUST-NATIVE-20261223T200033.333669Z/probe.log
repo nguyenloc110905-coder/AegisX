@@ -1,0 +1,11 @@
+
+running 6 tests
+test collector_failures_map_to_bounded_protocol_categories ... ok
+test kernel_release_parser_is_strict_about_major_and_minor_numbers ... ok
+test probe_accepts_only_the_approved_platform_contract ... ok
+test record_decoder_rejects_wrong_size_identity_order_and_reserved_data ... ok
+test ring_size_is_bounded_and_power_of_two ... ok
+test rust_record_layout_matches_the_fixed_c_abi ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

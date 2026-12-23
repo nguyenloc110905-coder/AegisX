@@ -1,0 +1,7 @@
+
+running 2 tests
+test oracle_rejects_missing_ambiguous_and_malformed_evidence ... ok
+test oracle_reports_superblock_device_not_a_userspace_device_guess ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,496 @@
+[
+  {
+    "slide": 1,
+    "kind": "Bảng",
+    "number": 1,
+    "text": "Bảng 1. Thành viên thực hiện đề tài",
+    "bounds": [
+      36,
+      392,
+      696,
+      18
+    ],
+    "target_bounds": [
+      36,
+      293,
+      696,
+      96
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 2,
+    "kind": "Hình",
+    "number": 1,
+    "text": "Hình 1. Luồng dữ liệu và các điểm quan sát của AegisX",
+    "bounds": [
+      32,
+      263,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      166,
+      704,
+      91
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 3,
+    "kind": "Bảng",
+    "number": 2,
+    "text": "Bảng 2. Kế hoạch kiểm thử và tiêu chí theo từng tầng",
+    "bounds": [
+      32,
+      437,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      211,
+      704,
+      223
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 4,
+    "kind": "Bảng",
+    "number": 3,
+    "text": "Bảng 3. Ví dụ truy vết từ yêu cầu đến kết quả kiểm thử",
+    "bounds": [
+      32,
+      386,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      239,
+      704,
+      144
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 4,
+    "kind": "Hình",
+    "number": 2,
+    "text": "Hình 2. Quy trình kiểm thử, sửa lỗi và xác nhận kết quả",
+    "bounds": [
+      32,
+      499,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      450,
+      704,
+      43
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 5,
+    "kind": "Bảng",
+    "number": 4,
+    "text": "Bảng 4. Lựa chọn đầu vào kiểm thử hộp đen",
+    "bounds": [
+      32,
+      355,
+      380,
+      18
+    ],
+    "target_bounds": [
+      32,
+      167,
+      380,
+      185
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 5,
+    "kind": "Hình",
+    "number": 3,
+    "text": "Hình 3. UUID và biên batch · Postman 16/12",
+    "bounds": [
+      431,
+      365,
+      305,
+      18
+    ],
+    "target_bounds": [
+      431.0,
+      185.50307086614174,
+      305.0,
+      157.99377952755904
+    ],
+    "target_name": "Bằng chứng gốc: hinh-4-4.png"
+  },
+  {
+    "slide": 5,
+    "kind": "Bảng",
+    "number": 5,
+    "text": "Bảng 5. Quyết định lưu, gửi và xác nhận",
+    "bounds": [
+      32,
+      514,
+      380,
+      18
+    ],
+    "target_bounds": [
+      32,
+      414,
+      380,
+      97
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 6,
+    "kind": "Hình",
+    "number": 4,
+    "text": "Hình 4. CFG rút gọn của hàm severity_for_score",
+    "bounds": [
+      32,
+      433,
+      286,
+      18
+    ],
+    "target_bounds": [
+      32,
+      168,
+      286,
+      260
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 6,
+    "kind": "Bảng",
+    "number": 6,
+    "text": "Bảng 6. Dữ liệu đi qua các nhánh và mốc biên",
+    "bounds": [
+      341,
+      412,
+      395,
+      18
+    ],
+    "target_bounds": [
+      341,
+      168,
+      395,
+      241
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 7,
+    "kind": "Bảng",
+    "number": 7,
+    "text": "Bảng 7. Kết quả Python theo từng thành phần",
+    "bounds": [
+      32,
+      308,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      158,
+      704,
+      147
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 7,
+    "kind": "Hình",
+    "number": 5,
+    "text": "Hình 5. Log hồi quy API: 1.148 ca PASS",
+    "bounds": [
+      32,
+      440,
+      448,
+      18
+    ],
+    "target_bounds": [
+      32.0,
+      370.1537007874016,
+      448.0,
+      33.69251968503937
+    ],
+    "target_name": "Bằng chứng gốc: api.png"
+  },
+  {
+    "slide": 8,
+    "kind": "Hình",
+    "number": 6,
+    "text": "Hình 6. Tám ca native có kết quả PASS trong hồ sơ chốt",
+    "bounds": [
+      32,
+      372,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32.0,
+      181.55448818897636,
+      704.0,
+      169.8908661417323
+    ],
+    "target_name": "Bằng chứng gốc: native.png"
+  },
+  {
+    "slide": 8,
+    "kind": "Bảng",
+    "number": 8,
+    "text": "Bảng 8. Phạm vi tám ca native đã hoàn thành",
+    "bounds": [
+      32,
+      511,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      397,
+      704,
+      111
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 9,
+    "kind": "Hình",
+    "number": 7,
+    "text": "Hình 7. Đối chiếu expected và actual của hai ca QA-007",
+    "bounds": [
+      32,
+      491,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32.0,
+      279.2636220472441,
+      704.0,
+      202.47267716535433
+    ],
+    "target_name": "Bằng chứng gốc: qa007.png"
+  },
+  {
+    "slide": 10,
+    "kind": "Hình",
+    "number": 8,
+    "text": "Hình 8. Lỗi native, các ca regression và kết quả sau sửa QA-008",
+    "bounds": [
+      32,
+      500,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32.0,
+      273.281811023622,
+      704.0,
+      216.4362992125984
+    ],
+    "target_name": "Bằng chứng gốc: qa008.png"
+  },
+  {
+    "slide": 11,
+    "kind": "Bảng",
+    "number": 9,
+    "text": "Bảng 9. Coverage statement và nhánh đo trên toàn src",
+    "bounds": [
+      32,
+      292,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      157,
+      704,
+      132
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 11,
+    "kind": "Hình",
+    "number": 9,
+    "text": "Hình 9. Dòng Total trong HTML coverage API và thời điểm đo",
+    "bounds": [
+      32,
+      404,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32.0,
+      336.11496062992126,
+      704.0,
+      64.76992125984252
+    ],
+    "target_name": "Bằng chứng gốc: coverage-api.png"
+  },
+  {
+    "slide": 12,
+    "kind": "Hình",
+    "number": 10,
+    "text": "Hình 10. Tổng kết Collection Runner trên Postman",
+    "bounds": [
+      32,
+      352,
+      470,
+      18
+    ],
+    "target_bounds": [
+      31.99992125984252,
+      183.81417322834645,
+      470.0,
+      164.3715748031496
+    ],
+    "target_name": "Bằng chứng gốc: hinh-4-3.png"
+  },
+  {
+    "slide": 12,
+    "kind": "Bảng",
+    "number": 10,
+    "text": "Bảng 10. Kết quả mong đợi của batch 99, 100 và 101",
+    "bounds": [
+      32,
+      508,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      404,
+      704,
+      101
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 13,
+    "kind": "Hình",
+    "number": 11,
+    "text": "Hình 11. Ba pha kiểm tra giữ và gửi lại sự kiện",
+    "bounds": [
+      32,
+      256,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      182,
+      704,
+      68
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 13,
+    "kind": "Hình",
+    "number": 12,
+    "text": "Hình 12. Các kiểm tra E2E trong run.json trên VS Code",
+    "bounds": [
+      32,
+      459,
+      440,
+      18
+    ],
+    "target_bounds": [
+      32.0,
+      295.1051968503937,
+      440.0,
+      159.78944881889763
+    ],
+    "target_name": "Bằng chứng gốc: hinh-4-6.png"
+  },
+  {
+    "slide": 14,
+    "kind": "Hình",
+    "number": 13,
+    "text": "Hình 13. Báo cáo k6 trên trình duyệt của lượt chốt",
+    "bounds": [
+      32,
+      346,
+      451,
+      18
+    ],
+    "target_bounds": [
+      32.0,
+      184.20456692913385,
+      451.0,
+      157.5907874015748
+    ],
+    "target_name": "Bằng chứng gốc: hinh-5-8.png"
+  },
+  {
+    "slide": 14,
+    "kind": "Bảng",
+    "number": 11,
+    "text": "Bảng 11. Cấu hình và quy mô bài tải",
+    "bounds": [
+      502,
+      327,
+      234,
+      18
+    ],
+    "target_bounds": [
+      502,
+      183,
+      234,
+      141
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 15,
+    "kind": "Bảng",
+    "number": 12,
+    "text": "Bảng 12. Tổng hợp vấn đề và kết quả xác nhận",
+    "bounds": [
+      32,
+      458,
+      453,
+      18
+    ],
+    "target_bounds": [
+      32,
+      256,
+      453,
+      199
+    ],
+    "target_name": null
+  },
+  {
+    "slide": 16,
+    "kind": "Bảng",
+    "number": 13,
+    "text": "Bảng 13. Thứ tự demo và các điểm cần quan sát",
+    "bounds": [
+      32,
+      367,
+      704,
+      18
+    ],
+    "target_bounds": [
+      32,
+      164,
+      704,
+      200
+    ],
+    "target_name": null
+  }
+]

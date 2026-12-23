@@ -1,0 +1,38 @@
+diff --git a/apps/agent/tests/realtime/test_provenance_coordinator.py b/apps/agent/tests/realtime/test_provenance_coordinator.py
+index b83b56e..c7f183d 100644
+--- a/apps/agent/tests/realtime/test_provenance_coordinator.py
++++ b/apps/agent/tests/realtime/test_provenance_coordinator.py
+@@ -75,15 +75,17 @@ async def test_session_failure_failed_restarts_and_recovery_do_not_reuse_active_
+         publish_runtime_status(runtime, target.status)
+         assert "provenance" not in json.loads(runtime.read_bytes())
+ 
+-    original_ack = second.acknowledge
++    original_close_gaps = target._close_recovered_realtime_gaps
+ 
+-    async def acknowledged(sequence):
+-        await original_ack(sequence)
++    async def recovered_gaps():
++        await original_close_gaps()
++        # ACK precedes asynchronous SQLite gap writes. Wake the observer only
++        # once those finish; the coordinator sets HEALTHY without another await.
+         recovered.set()
+ 
+     monkeypatch.setattr(target, "_source_factory", factory)
+     monkeypatch.setattr(target, "_run_fallback_until_retry", fallback)
+-    second.acknowledge = acknowledged
++    monkeypatch.setattr(target, "_close_recovered_realtime_gaps", recovered_gaps)
+     running = asyncio.create_task(target.run(stop))
+     signal = asyncio.create_task(recovered.wait())
+     try:
+@@ -93,9 +95,8 @@ async def test_session_failure_failed_restarts_and_recovery_do_not_reuse_active_
+         if running in done:
+             await running  # Surface the actual regression, not a timeout symptom.
+         assert signal in done
+-        async with asyncio.timeout(1):
+-            while target.status.state is not RealtimeState.REALTIME_HEALTHY:
+-                await asyncio.sleep(0)
++        assert target.status.state is RealtimeState.REALTIME_HEALTHY
++        assert second.acknowledged == [1]
+         assert calls == 4 and fallbacks == 3
+         assert target.status.provenance.state == "active"
+         assert target.status.provenance.attempted == 0  # Fresh helper, not old counters.

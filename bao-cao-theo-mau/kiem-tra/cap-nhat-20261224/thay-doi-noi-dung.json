@@ -1,0 +1,509 @@
+{
+  "target": "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\bao-cao-theo-mau\\BaoCao-KiemThu-AegisX-TheoMau.docx",
+  "backup": "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\bao-cao-theo-mau\\kiem-tra\\cap-nhat-20261224\\truoc-cap-nhat.docx.bak",
+  "source_sha256": "e29c9404d9fd23b7e5b894a83e0d78ef2682b2ea9107979e4b8d6a517f5fb24a",
+  "edited_sha256": "da52a3b3ba49e9b6625b9fc1f9dac81cf8a9a80a86dc866917ef68aabde2ad89",
+  "changes": [
+    {
+      "block": 113,
+      "before": "Đợt tổng kết ngày 18/12/2026 sử dụng candidate v2, được tạo từ commit fc2c43f98ed027cc354e995fa9657bedc85e0652 cùng patch kiểm thử học phần. Candidate có manifest SHA-256",
+      "after": "Báo cáo được cập nhật theo đợt hoàn thiện ngày 23–24/12/2026 trên mã nguồn workspace đã áp dụng các sửa lỗi và bổ sung kiểm thử. Candidate v2 của đợt 18/12 được giữ làm lịch sử; kết quả chốt mới được nhận diện bằng hash từng tệp nguồn, tệp test và sáu Run ID gốc, thay vì tiếp tục dùng manifest candidate cũ [9], [13]."
+    },
+    {
+      "block": 114,
+      "before": "de330282dbd795957ba78eae5bc307369673ea791324a3cc43fbdab166a62759. Hồ sơ và công cụ được lưu trên GitHub tại commit 4115689 [9], [13].",
+      "after": "Gói bằng chứng chốt có SHA-256: caefb9e507b692696b3335ea3cee0ed9e29529baea004818e8c8abe6dd5d4851. Đối chiếu sau xuất xác nhận 495 tệp nền và 267 tệp Python nguồn/test khớp workspace; chỉ chuẩn hóa kiểu xuống dòng CRLF/LF [13]."
+    },
+    {
+      "block": 115,
+      "before": "Patch thống nhất kỳ vọng severity theo policy hiện hành, sửa số đếm duplicate theo từng phần tử và bổ sung thao tác nạp quan hệ ORM trong một fixture kiểm thử. Các kết quả trong báo cáo được gắn với candidate này. Mã sản phẩm ở main chưa áp dụng patch nên cần tái tạo candidate theo hướng dẫn trước khi chạy lại.",
+      "after": "Hai sửa lỗi sản phẩm chính là đếm duplicate theo từng phần tử request (QA-007) và xử lý gói đang chờ khi dừng helper (QA-008). Các sửa oracle, fixture SQLite/ORM và runner được ghi riêng trong mục 5.5. Kết luận áp dụng bản workspace đã kiểm chứng; commit và các manifest cũ chỉ còn vai trò truy vết lịch sử, không đại diện cho bản sửa mới."
+    },
+    {
+      "block": 116,
+      "before": "Phạm vi gồm Unit, Integration, API, Automation CLI/E2E và Performance. Phương án CLI/E2E thay UI đã được chấp thuận trong phạm vi học phần, lưu tại mon-hoc/approval.json. Dự án chưa có giao diện web. Rust/eBPF và các gate native nằm ngoài kết luận của đợt kiểm thử này.",
+      "after": "Phạm vi gồm Unit, Integration, API, Automation CLI/E2E và Performance. CLI/E2E thay UI đã được chấp thuận tại mon-hoc/approval.json vì dự án chưa có giao diện web. Đợt mới hoàn tất cả tám ca native từng bị SKIP trên VM Fedora và 44 ca Rust, gồm ca native vốn đánh dấu ignore. Độ bao phủ được công bố riêng cho ba package Python; không suy rộng thành coverage Rust/eBPF."
+    },
+    {
+      "block": 128,
+      "before": "Nhóm kết hợp bộ test kế thừa để hồi quy với các ca độc lập và ca bổ sung theo rủi ro. Dữ liệu test được tách khỏi dữ liệu vận hành. Kết quả mỗi phase được lưu bằng Run ID, log, JUnit và metadata để thuận tiện kiểm tra lại.",
+      "after": "Nhóm kết hợp bộ test kế thừa với ca độc lập và ca bổ sung theo rủi ro. Quy trình là chạy toàn bộ → lưu FAIL → phân loại nguyên nhân → sửa → kiểm tra xác nhận → chạy lại toàn bộ và kiểm cổng. Đợt chốt gồm 1.856 ca Python gốc và 607 ca bổ sung/độc lập, tổng 2.463 ca duy nhất; 44 ca Rust được thống kê riêng. Dữ liệu test tách khỏi dữ liệu vận hành; mỗi lần chạy giữ Run ID, JUnit, log và hash."
+    },
+    {
+      "block": 133,
+      "before": "Thứ tự thực hiện là Unit → Integration/hồi quy → kiểm cổng coverage → API Desktop → CLI/E2E → k6 smoke → k6 load. Nhóm chỉ chuyển tầng khi các điều kiện của tầng trước được đáp ứng. Các runner kiểm hash candidate và bằng chứng cổng để hạn chế dùng nhầm kết quả của phiên bản khác [12].",
+      "after": "Trình tự ban đầu là Unit → Integration/hồi quy → cổng coverage → API Desktop → CLI/E2E → k6 smoke → k6 load. Ở đợt hoàn thiện, nhóm chạy lại toàn bộ Python trên VM, phân tích và sửa lỗi, chạy lại từng bộ full + supplemental, sau đó ghép coverage và kiểm cổng nghiêm ngặt. Native kiểm tra xuyên suốt agent–API–launcher, không phải một loại kiểm thử thay thế năm nhóm thực hành [12], [13]."
+    },
+    {
+      "block": 136,
+      "before": "Nhóm thực hiện chức năng trước, sau đó mới đo tải. Việc kiểm cổng coverage ở từng package giúp phát hiện ngay package chưa đạt mục tiêu. Kết quả tầng sau được gắn với cùng candidate để giữ tính nhất quán khi tổng hợp.",
+      "after": "Cổng mới chỉ chấp nhận khi đủ collection, không FAIL/ERROR/SKIP, nguồn và test không đổi trong lượt chạy, coverage câu lệnh/nhánh/tổng hợp đều >90% ở từng package. Các kết quả Postman, polling E2E và k6 ngày 16–17/12 được giữ theo đúng candidate và thời điểm cũ; không gắn lại thành phép đo mới của workspace ngày 24/12."
+    },
+    {
+      "block": 142,
+      "before": "Các ngưỡng tải do nhóm đặt trước khi chạy để đánh giá workload của bài tập lớn. Chúng chưa phải SLO của sản phẩm. Khi gặp lỗi cổng, nhóm dừng tầng sau, giữ log, phân tích nguyên nhân và chạy lại phần bị ảnh hưởng. Ca SKIP không được chuyển thành PASS.",
+      "after": "Nếu gặp FAIL hoặc SKIP, nhóm giữ nguyên kết quả và dừng nghiệm thu; chỉ chốt sau khi có bằng chứng chạy lại đạt. Không loại ca khó chạy, không đổi SKIP thành PASS và không thay expected để ép xanh. Các ngưỡng tải là tiêu chí workload học phần, chưa phải SLO sản phẩm; chúng được đánh giá theo lượt đo k6 gốc."
+    },
+    {
+      "block": 145,
+      "before": "Nhóm quản lý test bằng file AEGISX-TEST-MANAGEMENT.xlsx. Sheet CourseRTM đối chiếu yêu cầu học phần, TestCases và CurrentDesign ghi dữ liệu/kỳ vọng, CourseExecutions lưu kết quả, CurrentDefects ghi trạng thái hiện tại. Các sheet lịch sử được giữ để theo dõi thay đổi [10].",
+      "after": "Workbook AEGISX-TEST-MANAGEMENT.xlsx lưu thiết kế ca, RTM, phân công và các lượt lịch sử [10]. Trong đợt cập nhật này, bảng truy vết trong báo cáo bổ sung liên kết tới JUnit, cases.csv, NATIVE-CLOSURE.json và gate.json mới [13], [14]. Số liệu nghiệm thu hiện tại được đọc từ các artifact đó; ảnh Excel minh họa cách quản lý thiết kế, không thay cho bảng kết quả chốt."
+    },
+    {
+      "block": 150,
+      "before": "Yêu cầu chức năng được rút ra từ hợp đồng API và mã nguồn hiện có. Nhóm dùng RTM để chỉ ra phần nào đã có bằng chứng, đồng thời giữ phạm vi native và tải dài hạn ở trạng thái chưa đánh giá.",
+      "after": "Yêu cầu chức năng được rút ra từ hợp đồng API và mã nguồn hiện có. RTM liên kết yêu cầu tới test, assertion và artifact có thể kiểm tra lại. Tám ca native nay đã có bằng chứng PASS; tải dài hạn và kiểm chứng trên máy vật lý thứ hai vẫn là phạm vi cần mở rộng."
+    },
+    {
+      "block": 191,
+      "before": "Mục tiêu đo của nhóm là vượt 90% câu lệnh và tỷ lệ tổng hợp ở cả ba package Python. Nhóm vẫn công bố riêng coverage nhánh để nhận diện đường đi còn thiếu. CFG trên ở mức khối điều khiển, chưa được dùng để tuyên bố đạt MC/DC hoặc toàn bộ tổ hợp điều kiện.",
+      "after": "Mục tiêu bắt buộc là vượt 90% câu lệnh, nhánh và tỷ lệ tổng hợp ở từng package Python. Ngoài các ca biên severity, nhóm bổ sung ca cho nhánh lỗi, rollback, consent và shutdown. Riêng shutdown có năm ca regression kiểm lưu bền, lỗi ghi, mất dữ liệu và dừng coordinator. CFG vẫn được dùng ở mức khối; nhóm không tuyên bố đạt MC/DC hoặc phủ toàn bộ đường đi."
+    },
+    {
+      "block": 195,
+      "before": "Nhóm dùng pytest cho các hàm xử lý độc lập và những dependency đã cô lập. Các ca tập trung vào severity, schema, command validation, định dạng kết quả scan, journal và xử lý lỗi runtime. Trong lần kiểm chứng checkout sạch, 657 ca Unit đều PASS. Đây là tập con của bộ hồi quy, nên không cộng thêm vào tổng số ca duy nhất. Fixture trong pytest chuẩn bị môi trường hoặc dữ liệu xác định cho test, còn tham số hóa cho phép thực thi cùng logic kiểm tra trên nhiều bộ dữ liệu [18], [19]. Nhóm sử dụng hai cơ chế này để giữ điều kiện kiểm tra nhất quán và mở rộng dữ liệu đầu vào.",
+      "after": "Nhóm dùng pytest cho hàm xử lý độc lập và dependency đã cô lập. Bộ Unit có bằng chứng riêng gồm 657 ca PASS: API 599, agent 51, launcher 7; các ca này tiếp tục nằm trong bộ gốc được chạy lại đầy đủ ở đợt mới. Vì vậy, không cộng thêm 657 vào tổng 2.463 ca duy nhất. Fixture chuẩn bị điều kiện xác định, còn tham số hóa mở rộng dữ liệu trên cùng logic kiểm tra [18], [19]."
+    },
+    {
+      "block": 206,
+      "before": "Nhóm chạy migration trên database PostgreSQL rỗng theo từng run rồi thực thi bộ hồi quy đầy đủ. Các ca tích hợp kiểm tra constraint, transaction, ingestion và dữ liệu Detection/Incident. Phần lớn request trong pytest dùng ASGITransport, còn kết nối database là PostgreSQL thật. Kết quả hồi quy là 1.848 PASS, 8 SKIP, không có FAIL hoặc ERROR [13].",
+      "after": "Trên VM Fedora, nhóm tạo database PostgreSQL mới theo từng lượt API, chạy migration rồi thực thi nguyên bộ test gốc. Các ca kiểm constraint, transaction, ingestion và Detection/Incident dùng database thật; request ASGITransport được phân biệt với HTTP TCP. Kết quả cuối của bộ gốc là 1.856/1.856 PASS, 0 FAIL/ERROR/SKIP. Tám ca native nằm ngay trong collection này, không được cộng thêm lần nữa [13]."
+    },
+    {
+      "block": 207,
+      "before": "Lần kiểm chứng từ checkout mới tại commit 74b1052 dùng cache rỗng và ba venv mới, cài dependency frozen rồi chạy Unit → full → extra. Cả 495 hash candidate khớp trước và sau chạy. Phép kiểm này xác nhận tái tạo môi trường Python trên WSL hiện có, chưa thay cho kiểm chứng trên máy vật lý thứ hai.",
+      "after": "Mỗi package chạy tách full và supplemental để tránh xung đột module fixture; gate chỉ ghép hai lượt cùng nguồn và kiểm lại danh mục tệp. Sáu lượt cuối đều ghi nhận source_unchanged và test_source_unchanged. Sau khi xuất bằng chứng, 495 tệp nền và toàn bộ 267 tệp Python nguồn/test được đối chiếu với workspace. Lượt checkout sạch ngày 18/12 vẫn là bằng chứng lịch sử riêng, không được đổi nhãn thành lượt VM mới."
+    },
+    {
+      "block": 215,
+      "before": "Kết quả hồi quy đầy đủ không có FAIL hoặc ERROR. Tám SKIP được giữ nguyên với lý do môi trường trong JUnit; nhóm không dùng chúng để kết luận các chức năng native đã hoạt động. Với phần API chạy qua ASGITransport, kết quả được bổ sung bằng API Desktop và E2E qua TCP ở các tầng sau.",
+      "after": "Các lượt trước sửa có FAIL thật và được giữ riêng trong mục 5.5. Sau xử lý, toàn bộ 1.856 ca gốc đều có verdict PASS, gồm native. Đây là kết quả hồi quy đầy đủ sau thay đổi; 607 ca bổ sung/độc lập tiếp tục kiểm các đường lỗi và rủi ro đặc thù. Tổng hợp cuối và cách tránh đếm trùng được trình bày ở mục 5.1."
+    },
+    {
+      "block": 219,
+      "before": "Nhóm tổ chức collection gồm 10 request và 19 assertion cho liveness, readiness, đăng ký thiết bị, token sai, ingestion, replay và giới hạn batch. Collection Runner của Postman Desktop 12.40.3 ghi nhận 19/19 assertion PASS, 0 FAIL, 0 SKIP và 0 ERROR [15]. Các assertion cụ thể được lưu trong collection của nhóm [15]. HTTP 202 chỉ là một điểm quan sát trong ca ingestion; nhóm còn đối chiếu các trường accepted/duplicates và dữ liệu đã lưu theo hợp đồng candidate.",
+      "after": "Collection gồm 10 request và 19 assertion cho liveness, readiness, đăng ký thiết bị, token sai, ingestion, replay và giới hạn batch. Lượt Postman Desktop 12.40.3 ngày 16/12 ghi nhận 19/19 assertion PASS [15]. Đây là bằng chứng Desktop lịch sử của candidate v2; đợt đóng native không chạy lại collection và không tuyên bố 19 assertion này là kết quả mới của workspace. Hồi quy API mới gồm 1.319 ca pytest được thống kê riêng."
+    },
+    {
+      "block": 234,
+      "before": "Trong lượt chốt, 8 Event được giữ lúc API offline. Sau phục hồi, 44 Event ACKED đều có UUID tương ứng tại PostgreSQL, journal có checksum hợp lệ và chỉ có một device. Oracle của kịch bản là bảo toàn Event và identity. Số 44 là số Event trong một scenario, không phải số ca kiểm thử.",
+      "after": "Trong lượt polling E2E ngày 17/12, 8 Event được giữ lúc API offline. Sau phục hồi, 44 Event ACKED có UUID tương ứng tại PostgreSQL, checksum journal hợp lệ và chỉ có một device. Số 44 là số Event trong một scenario, không phải số ca test. Kết quả này giữ nguyên phạm vi candidate v2; các ca native mới có nguồn bằng chứng riêng tại mục 4.6."
+    },
+    {
+      "block": 242,
+      "before": "Nhóm chạy smoke 1 VU trong 10 giây trước khi chạy load 5 VU trong 30 giây. Mỗi request ingestion chứa một Event, thời gian nghỉ giữa các vòng là 0,2 giây. Script kiểm tra cả HTTP và kết quả nghiệp vụ để tránh trường hợp API trả 202 nhưng số accepted không đúng [17]. Theo tài liệu k6, threshold là tiêu chí PASS/FAIL đặt trên metric; khi điều kiện không thỏa, lượt test kết thúc với trạng thái thất bại [23]. Nhóm xác định threshold trước khi chạy để có căn cứ đánh giá kết quả.",
+      "after": "Lượt k6 của candidate v2 ngày 17/12 thực hiện smoke 1 VU/10 giây trước load 5 VU/30 giây, batch=1 và think time=0,2 giây. Script kiểm cả HTTP lẫn số accepted [17]. Đây là kết quả tải lịch sử, chưa đo lại sau QA-008; bảng cấu hình và kết quả được giữ đúng nguồn. Threshold là điều kiện PASS/FAIL đặt trước trên metric [23], không được đổi sau khi quan sát kết quả."
+    },
+    {
+      "block": 250,
+      "before": "Bộ bổ sung gồm 19 ca độc lập và 317 ca bổ sung học phần. Tỷ lệ PASS trên tổng catalog là 2.184/2.192, tương đương 99,64%; 8 SKIP chiếm 0,36%. Những ca đã chạy có verdict đều PASS, nhưng nhóm vẫn giữ SKIP riêng trong kết quả tổng hợp.",
+      "after": "Bộ bổ sung và độc lập hiện có 607 ca, tăng 271 so với 336 ca của báo cáo trước: 266 ca component bổ sung trong đợt hoàn thiện và năm ca regression shutdown. Kết quả cuối là 2.463/2.463 PASS, tỷ lệ 100%; FAIL/ERROR/SKIP đều bằng 0. Unit là tập con, tám ca native nằm trong bộ gốc; các lượt chạy lại trước/sau không cộng thêm vào tổng ca duy nhất."
+    },
+    {
+      "block": 251,
+      "before": "Tám SKIP gồm một ca API cần báo cáo VM native, năm ca agent phụ thuộc gate/fixture native và hai ca launcher phụ thuộc môi trường VM/admin hoặc vendor override. Nhóm chưa dùng kết quả này để khẳng định tính năng native đã được kiểm chứng.",
+      "after": "Tám ca từng SKIP đã chạy thật: năm ca agent, một ca API và hai ca launcher. Nhóm dựng VM Fedora/KVM riêng, chuẩn bị đúng helper/fault artifact, PostgreSQL, consent và tài khoản PAM. NATIVE-CLOSURE.json đối chiếu từng tên ca với JUnit PASS; không sửa điều kiện skip để bỏ qua yêu cầu môi trường. Helper Rust cũng đạt 44/44, 0 ignored; doc-test được kiểm tra và hiện có 0 ca [13]."
+    },
+    {
+      "block": 258,
+      "before": "Cổng coverage sử dụng các lượt Unit, full regression measurement và test bổ sung Unit/component trên cùng candidate v2. Nhóm đo toàn bộ src của API, agent và launcher. Các lượt Postman, E2E và k6 không được dùng để bù tỷ lệ của cổng [14].",
+      "after": "Coverage chốt được ghép từ đúng hai lượt full + supplemental của mỗi package trên cùng bản nguồn. Toàn bộ src của API, agent và launcher nằm trong cấu hình đo; không thêm omit/exclusion/no-branch để nâng số. Profile cả ba chỉ instrument tiến trình pytest, không cộng coverage của tiến trình con. CLI/migration/helper con vẫn chạy thật và giữ nguyên assertion, timeout; Postman, E2E và k6 không được dùng bù tỷ lệ [14]."
+    },
+    {
+      "block": 263,
+      "before": "Cả ba package vượt 90% câu lệnh và tỷ lệ tổng hợp theo coverage.py. Coverage nhánh lần lượt là 84,62%, 81,72% và 86,73%, nên chưa đạt trên 90% nhánh. Nhóm không làm tròn giá trị đúng 90% thành đạt và không lấy trung bình ba package để che một package dưới ngưỡng.",
+      "after": "Cả ba package đều đạt trên 90% ở cả câu lệnh, nhánh và tổng hợp. Nhánh API đạt 1.267/1.398 = 90,63%; agent 794/876 = 90,64%; launcher 558/618 = 90,29%. Gate dùng giá trị chưa làm tròn, yêu cầu từng package >90%; không lấy trung bình ba package để che giá trị dưới ngưỡng."
+    },
+    {
+      "block": 264,
+      "before": "Các nhánh còn thiếu cần được xem cùng missing lines, missing branches và dependency thực tế trong HTML/JSON. Phạm vi đo không bao gồm Rust/eBPF hoặc toàn bộ thao tác native. Độ phủ giúp tìm vùng chưa được thực thi, còn tính đúng đắn vẫn phải dựa vào oracle và assertion. ISTQB lưu ý rằng đạt 100% câu lệnh vẫn không bảo đảm mọi logic quyết định đã được kiểm tra; cả hai kỹ thuật cũng không bảo đảm phát hiện mọi khiếm khuyết [1, mục 4.3.1–4.3.3]. Tài liệu coverage.py cho phép xác định dòng và đích nhánh còn thiếu để hỗ trợ phân tích này [20].",
+      "after": "Số đo này áp dụng ba package Python. Rust/eBPF có bằng chứng thực thi chức năng riêng, chưa có phép đo coverage tương đương trong báo cáo. Dù đạt tiêu chí, nhóm vẫn dùng missing lines/branches để định hướng ca tiếp theo; không quy đổi coverage thành bảo đảm phần mềm không còn lỗi. Giới hạn của phủ câu lệnh/nhánh được giải thích trong [1, mục 4.3.1–4.3.3] và [20]."
+    },
+    {
+      "block": 267,
+      "before": "Biểu đồ cho thấy các cột câu lệnh và tổng hợp đều vượt mốc 90%, trong khi cột nhánh còn thấp hơn. Khoảng cách này giúp nhóm xác định phần cần bổ sung ở đợt sau. Mỗi ảnh trích bên dưới còn hiển thị những tệp có nhiều dòng chưa được phủ để việc đánh giá không dừng ở tỷ lệ tổng.",
+      "after": "Biểu đồ được dựng trực tiếp từ gate.json mới, với mốc tham chiếu 90%; cả chín giá trị đều vượt mốc. Các ảnh HTML bên dưới chụp báo cáo coverage.py thật, hiển thị hàng tổng và những module còn nhánh chưa phủ. Bảng 5.2 dùng hai chữ số thập phân từ JSON; giao diện HTML có thể làm tròn tới số nguyên."
+    },
+    {
+      "block": 274,
+      "before": "Danh sách tệp trong ba ảnh được sắp theo số dòng chưa phủ, lấy từ coverage JSON của đúng cổng Unit/Integration. Nhóm dùng danh sách này để rà soát thêm các đường lỗi và dependency trước khi chọn ca mới. Một module có tỷ lệ thấp cần được xem cùng rủi ro và assertion hiện có, tránh bổ sung ca chỉ để nâng số phần trăm.",
+      "after": "Ảnh minh họa và bảng số liệu cùng lấy từ cổng STRICT-GATE ngày 23/12 UTC, tương ứng rạng sáng 24/12 tại Việt Nam. Các phần chưa phủ tiếp tục được xem cùng dependency, rủi ro và assertion; việc đạt ngưỡng không thay cho đánh giá tính đúng đắn của từng ca."
+    },
+    {
+      "block": 289,
+      "before": "Kết quả cho thấy candidate đáp ứng các ngưỡng nhóm đặt ra ở mức tải 5 VU trong 30 giây. Thời gian chạy còn ngắn và có container khác dùng chung host, nên chưa xác định công suất tối đa hay độ ổn định dài hạn. Throughput trong bảng là request/giây, không tự đổi thành thông lượng Event cho workload có batch khác 1.",
+      "after": "Kết quả cho thấy candidate v2 đáp ứng ngưỡng đặt trước ở tải 5 VU/30 giây của lượt lịch sử. Không có lượt k6 mới sau sửa shutdown nên nhóm chưa kết luận hiệu năng của workspace mới tương đương hoặc tốt hơn candidate cũ. Thời gian đo ngắn và host dùng chung chưa cho phép xác định công suất tối đa hay độ ổn định dài hạn; throughput là request/giây với batch=1."
+    },
+    {
+      "block": 301,
+      "before": "Ở QA-007, trường hợp đã lưu A rồi gửi [A,A] từng trả accepted=0, duplicates=1 trong khi quy ước của candidate yêu cầu duplicates=2. Sau sửa, invariant accepted + duplicates = N và số row DB đều được kiểm tra. Nhóm giữ các lượt FAIL gốc để đối chiếu với kết quả mới.",
+      "after": "QA-007 và QA-008 là hai lỗi sản phẩm có bằng chứng FAIL trước sửa, thay đổi mã và kết quả xác nhận PASS. Các vấn đề oracle severity, quan hệ ORM, múi giờ SQLite, vòng đời tiến trình và cách thu log Rust được phân loại riêng; không quy mọi FAIL của công cụ thành bug sản phẩm. Bảng 5.6 và 5.7 trình bày đủ tiền điều kiện, bước tái hiện, expected/actual, cách sửa và retest."
+    },
+    {
+      "block": 302,
+      "before": "QA-004/005 phản ánh mâu thuẫn oracle; TEST-011/014 là vấn đề fixture. OBS-006 chưa có nguyên nhân xác định. Vì vậy, nhóm phân loại từng bản ghi thay vì coi mọi FAIL là lỗi sản phẩm. Trạng thái resolved trong bảng chỉ áp dụng cho candidate được kiểm thử.",
+      "after": "Trạng thái đã xử lý chỉ áp dụng bản workspace được đối chiếu hash. Với QA-004/005, expected được sửa theo policy độc lập đã có, không sửa policy sản phẩm để làm xanh test. OBS-006 được tách khỏi lỗi sản phẩm chưa xác định nguyên nhân: có bằng chứng timeout khi instrument subprocess trên host giới hạn tài nguyên, còn lượt parent-only giữ nguyên timeout và PASS; chưa suy ra nguyên nhân của mọi timeout lịch sử."
+    },
+    {
+      "block": 305,
+      "before": "Sự khác biệt ở QA-007 nằm ở đơn vị đếm response. Cùng request [A,A], A mới được đếm lần lặp thứ hai, nhưng A đã tồn tại trước request chỉ được tính một lần trong bản lịch sử. Database vẫn giữ một Event nên đây không phải bằng chứng mất dữ liệu hoặc nhân đôi bản ghi. Sau khi chọn hợp đồng đếm theo từng phần tử, candidate cho duplicates=2 và các ca đối chứng đều PASS.",
+      "after": "Trong hai ca QA-007, DB vẫn chống trùng đúng; sai lệch nằm ở response đếm theo UUID phân biệt thay vì từng phần tử request. CSV trước/sau được xuất từ JUnit gốc, giữ nguyên expected và số Event đã lưu. Ảnh trên là cửa sổ đọc lại bằng chứng, không phải ảnh giả một lần thực thi mới."
+    },
+    {
+      "block": 306,
+      "before": "Từ trường hợp này, nhóm giữ ba bước khi phân tích một ca FAIL. Trước hết đối chiếu expected với hợp đồng, tiếp theo xác định dữ liệu và side effect thực tế, cuối cùng mới phân loại nguyên nhân và chạy lại. Cách làm đó cũng được dùng cho QA-004/005 về severity và TEST-011 về fixture ORM, giúp kết quả sửa lỗi có căn cứ rõ ràng.",
+      "after": "Sau kiểm tra xác nhận từng lỗi, nhóm chạy lại đầy đủ: API 1.319/1.319, agent 679/679 và launcher 465/465 PASS. Gate kiểm số lượng collection, hash nguồn/test, JUnit không FAIL/ERROR/SKIP và độ phủ từng package. Bằng chứng trước sửa không bị ghi đè; các lượt không đạt không được cộng vào tổng ca duy nhất."
+    },
+    {
+      "block": 309,
+      "before": "Nhóm đã triển khai đủ năm nhóm kiểm thử theo phạm vi học phần. Candidate ghi nhận 2.184 PASS, 8 SKIP trên 2.192 ca pytest duy nhất; API Desktop có 19 assertion PASS; kịch bản CLI/E2E giữ được Event qua gián đoạn; k6 load đạt các ngưỡng đã đặt. Statement và coverage tổng hợp của cả ba package Python đều vượt 90%.",
+      "after": "Đợt hoàn thiện đạt 2.463/2.463 ca Python PASS, 0 FAIL/ERROR/SKIP và 44/44 ca Rust PASS, 0 ignored. Cả tám ca native từng bị SKIP đã chạy thật trên VM. Coverage nhánh của API, agent, launcher lần lượt 90,63%, 90,64%, 90,29%; câu lệnh và tổng hợp cũng đều >90%. Hai lỗi sản phẩm QA-007/QA-008 đã sửa và hồi quy; log trước/sau, nguồn/test và artifact đã được đối chiếu."
+    },
+    {
+      "block": 310,
+      "before": "Các kết quả trên cho thấy những luồng trọng tâm của candidate đáp ứng oracle đã xác định trong môi trường kiểm thử. Coverage nhánh còn dưới 90%, các ca native còn SKIP và bài tải mới kéo dài 30 giây. Vì vậy, phạm vi kết luận dừng ở phiên bản, môi trường và workload đã thực hiện.",
+      "after": "Kết luận trên giới hạn ở phiên bản workspace và môi trường đã thực thi; 100% ca PASS không có nghĩa sản phẩm hết mọi lỗi. Postman 19 assertion, polling E2E và k6 là bằng chứng lịch sử theo candidate v2, chưa đo lại sau thay đổi mới. Coverage Rust, tải dài hạn và tái lập trên máy vật lý thứ hai chưa được đánh giá; không dùng những phạm vi đó để khẳng định chất lượng tổng quát."
+    },
+    {
+      "block": 313,
+      "before": "Database mới theo run, dependency frozen và hash candidate giúp giảm ảnh hưởng của dữ liệu cũ hoặc môi trường cũ. Lưu riêng log, JUnit và metadata của mỗi lần chạy cũng giúp nhóm giải thích được quá trình sửa fixture và kiểm tra lại mà không ghi đè lịch sử.",
+      "after": "Môi trường riêng cho native giúp biến điều kiện thiếu thành phép kiểm thật thay vì né ca khó. Database theo run, dependency frozen và hash nguồn/test giảm ảnh hưởng dữ liệu cũ. Các tình huống SQLite mất múi giờ, /proc biến mất khi child thoát và RLIMIT_FSIZE chặn ghi log cho thấy harness cũng phải mô hình hóa đúng môi trường. Giữ riêng lỗi sản phẩm, fixture và hạ tầng giúp giải thích quá trình sửa và retest minh bạch."
+    },
+    {
+      "block": 315,
+      "before": "Nhóm ưu tiên bổ sung các nhánh phục hồi và lỗi còn thiếu coverage, kiểm chứng native trong môi trường riêng, mở rộng soak/stress test và chạy lại trên máy thứ hai. Khi dự án có UI, nhóm sẽ xây dựng thêm kịch bản giao diện. Các phép thử mới cần có dữ liệu, oracle và ngưỡng trước khi thực thi. Khi mở rộng đo hiệu năng, nhóm cần lặp lại workload và ghi nhận biến thiên trước khi so sánh phiên bản, theo định hướng phương pháp của [8].",
+      "after": "Nhóm ưu tiên chạy lại Postman, polling E2E và k6 trên chính workspace đã sửa để thống nhất toàn bộ bằng chứng theo phiên bản; sau đó mở rộng soak/stress, đo coverage Rust và kiểm chứng trên máy thứ hai. Các nhánh Python còn thiếu được ưu tiên theo rủi ro. Khi dự án có UI sẽ bổ sung kịch bản giao diện. Phép đo hiệu năng cần lặp workload và ghi biến thiên trước khi so sánh phiên bản [8]."
+    },
+    {
+      "block": 131,
+      "table_rows": [
+        [
+          "Hạng mục",
+          "Cấu hình và phạm vi"
+        ],
+        [
+          "Hồi quy Python mới",
+          "VM Fedora Cloud 44/KVM; kernel 6.19.10-300.fc44.x86_64; Btrfs; 1.536 MiB RAM, 2 vCPU; UID1000"
+        ],
+        [
+          "Python / dependency",
+          "Python 3.12.16; ba venv; lockfile frozen; coverage.py 7.18.0"
+        ],
+        [
+          "Database mới",
+          "PostgreSQL 18.6 trong guest; database riêng từng run; SQLite cho fixture cục bộ"
+        ],
+        [
+          "Native / Rust",
+          "Rust/Cargo 1.100.1, clang 22.1.8; helper root-owned với đúng CAP_BPF/CAP_PERFMON; test chạy user thường"
+        ],
+        [
+          "Nhận diện nguồn",
+          "495 tệp nền và 267 tệp Python nguồn/test khớp workspace; sáu Run ID và SHA256 archive"
+        ],
+        [
+          "API Desktop lịch sử",
+          "Postman Desktop 12.40.3; 10 request/19 assertion trên candidate v2, ngày 16/12"
+        ],
+        [
+          "E2E / tải lịch sử",
+          "Candidate v2 trên Ubuntu WSL và PostgreSQL 17; k6 v2.4.0 trên Windows, ngày 17/12"
+        ]
+      ]
+    },
+    {
+      "block": 140,
+      "table_rows": [
+        [
+          "Tầng",
+          "Điều kiện hoàn thành"
+        ],
+        [
+          "Hồi quy Python",
+          "Đủ 1.856 ca gốc + 607 ca bổ sung; 0 FAIL/ERROR/SKIP; không deselect; source/test không đổi"
+        ],
+        [
+          "Coverage Python",
+          "Câu lệnh >90%, nhánh >90%, tổng hợp >90% tại từng API/agent/launcher; so sánh số chưa làm tròn"
+        ],
+        [
+          "Native / Rust",
+          "Đủ tám ca native PASS trong VM đúng điều kiện; Rust gồm ca ignore được chạy thật; 0 ignored"
+        ],
+        [
+          "Xác nhận sửa lỗi",
+          "Giữ FAIL gốc, phân loại nguyên nhân, ghi cách sửa; retest và full regression đạt"
+        ],
+        [
+          "API / CLI/E2E lịch sử",
+          "Đối chiếu 19 assertion Postman, UUID/journal và checksum theo đúng candidate/ngày chạy"
+        ],
+        [
+          "Performance lịch sử",
+          "Smoke đạt trước load; p95<500 ms; HTTP và business error<1%; không gán phép đo cũ cho phiên bản mới"
+        ]
+      ]
+    },
+    {
+      "block": 148,
+      "table_rows": [
+        [
+          "Yêu cầu",
+          "Ca / kịch bản đại diện",
+          "Bằng chứng hiện có"
+        ],
+        [
+          "Xác thực ingestion",
+          "AX-API-005–007; token thiếu/sai/bị sửa",
+          "JUnit supplemental API; response và số Event DB"
+        ],
+        [
+          "Chống trùng và replay",
+          "AX-API-001–004; QA-007",
+          "qa007-cycle.csv; expected/actual, số row trước/sau"
+        ],
+        [
+          "Giới hạn batch",
+          "COURSE-API-07/08/09; biên 99/100/101",
+          "pytest mới; Postman lịch sử đúng candidate"
+        ],
+        [
+          "Severity theo policy",
+          "SCN-06/14; test_severity.py",
+          "Unit/full API; CFG và coverage"
+        ],
+        [
+          "Lưu bền và phục hồi",
+          "AX-AG-001–008; journal và retry",
+          "JUnit agent mới; polling E2E lịch sử"
+        ],
+        [
+          "Dừng agent an toàn",
+          "QA-008; năm ca shutdown regression",
+          "qa008-cycle.csv; journal commit, write failure và gap"
+        ],
+        [
+          "Native và consent",
+          "5 agent + 1 API + 2 launcher",
+          "NATIVE-CLOSURE.json; report kernel/DB/installer"
+        ],
+        [
+          "Nhánh từng package >90%",
+          "Full + supplemental cùng nguồn",
+          "gate.json; JSON/HTML; HOST-VERIFICATION.json"
+        ],
+        [
+          "Hiệu năng ingestion",
+          "COURSE-PERF-01, 5 VU/30 giây",
+          "summary/metrics/report k6 lịch sử, không đo mới"
+        ]
+      ]
+    },
+    {
+      "block": 209,
+      "table_rows": [
+        [
+          "Package",
+          "Tổng",
+          "PASS",
+          "SKIP"
+        ],
+        [
+          "API",
+          "1.148",
+          "1.148",
+          "0"
+        ],
+        [
+          "Agent",
+          "452",
+          "452",
+          "0"
+        ],
+        [
+          "Launcher",
+          "256",
+          "256",
+          "0"
+        ],
+        [
+          "Tổng",
+          "1.856",
+          "1.856",
+          "0"
+        ]
+      ]
+    },
+    {
+      "block": 248,
+      "table_rows": [
+        [
+          "Phạm vi",
+          "Tổng",
+          "PASS",
+          "FAIL / ERROR",
+          "SKIP"
+        ],
+        [
+          "Full regression",
+          "1.856",
+          "1.856",
+          "0 / 0",
+          "0"
+        ],
+        [
+          "Bổ sung và độc lập",
+          "607",
+          "607",
+          "0 / 0",
+          "0"
+        ],
+        [
+          "Tổng Python duy nhất",
+          "2.463",
+          "2.463",
+          "0 / 0",
+          "0"
+        ],
+        [
+          "Unit (tập con)",
+          "657",
+          "657",
+          "0 / 0",
+          "0"
+        ],
+        [
+          "Rust (thống kê riêng)",
+          "44",
+          "44",
+          "0 / 0",
+          "0 ignored"
+        ]
+      ]
+    },
+    {
+      "block": 260,
+      "table_rows": [
+        [
+          "Package",
+          "Câu lệnh",
+          "Nhánh",
+          "Tổng hợp",
+          "Cổng"
+        ],
+        [
+          "API",
+          "95,86%",
+          "90,63%",
+          "94,53%",
+          "PASS"
+        ],
+        [
+          "Agent",
+          "95,39%",
+          "90,64%",
+          "94,39%",
+          "PASS"
+        ],
+        [
+          "Launcher",
+          "93,13%",
+          "90,29%",
+          "92,41%",
+          "PASS"
+        ]
+      ]
+    },
+    {
+      "block": 299,
+      "table_rows": [
+        [
+          "ID / loại",
+          "Biểu hiện / nguyên nhân",
+          "Xử lý và kết quả"
+        ],
+        [
+          "QA-007\nSản phẩm",
+          "Duplicate response đếm thiếu phần tử lặp đã có trong DB",
+          "Đếm từng phần tử seen; 2 FAIL → PASS, retest 11/11; hồi quy mới đạt"
+        ],
+        [
+          "QA-008\nSản phẩm",
+          "Gói đang chờ đến trước SHUTDOWN_ACK làm dừng helper báo lỗi",
+          "Drain, commit và kiểm ACK thật; ca native PASS; năm regression PASS"
+        ],
+        [
+          "QA-004/005\nOracle lịch sử",
+          "Expected severity không khớp policy score 20/5",
+          "Đối chiếu policy độc lập; sửa oracle thành low/informational; full API PASS"
+        ],
+        [
+          "TEST-011/014\nFixture lịch sử",
+          "Quan hệ ORM chưa refresh; model_validate dùng sai kiểu union",
+          "Refresh trước assertion; TypeAdapter đúng kiểu; giữ kiểm tra dữ liệu"
+        ],
+        [
+          "TEST-04\nFixture SQLite",
+          "Timestamp mất múi giờ sau round-trip gây lỗi naive/aware",
+          "Khôi phục UTC chỉ trong engine fixture; 4 PASS/1 FAIL → 5/5; full API 1.148/1.148"
+        ],
+        [
+          "TEST-05\nFixture Rust",
+          "/proc/<pid>/fd hết truy cập khi helper đã thoát nhanh",
+          "Chỉ chấp nhận khi try_wait chứng minh đã thoát; helper sống vẫn FAIL; 44/44 Rust PASS"
+        ],
+        [
+          "OBS-006 / ENV\nHạ tầng đo",
+          "Timeout CLI khi instrument subprocess; log file Rust bị RLIMIT_FSIZE chặn",
+          "Parent-only coverage, giữ timeout; stdout qua pipe, giữ hardening; các lượt cuối đạt"
+        ]
+      ]
+    }
+  ],
+  "media_changes": {
+    "rId36": {
+      "file": "regression.png",
+      "sha256": "1fd07579bbc22e13d99eaaf1fe7b15a2d080c5a3ceec59dbfde434260f62f543"
+    },
+    "rId41": {
+      "file": "api.png",
+      "sha256": "2d8a99080f99fd2ffd258ac87992d37b2c58983e925fb2358243ca48a20b7bce"
+    },
+    "rId42": {
+      "file": "extra.png",
+      "sha256": "52e778a82261c418eb933e3690c4536e5fc3fa5758d8b1cb9a0ce206aa8b0661"
+    },
+    "rId43": {
+      "file": "coverage-comparison.png",
+      "sha256": "b0e6937d14c10f7af471e46bdb781070d69a1d33e5121af907363fddbb99a0c5"
+    },
+    "rId44": {
+      "file": "coverage-api.png",
+      "sha256": "2aebedad122444f3ab0a054bf2ab6a2bf828098efcfbab9fc284b44da74a6919"
+    },
+    "rId45": {
+      "file": "coverage-agent.png",
+      "sha256": "aef003a79f13f8f3a3c45f2ee98b7352d77c5b81eae47945fefce131fce4021f"
+    },
+    "rId46": {
+      "file": "coverage-launcher.png",
+      "sha256": "63e2827a5456b92f6b67d05cfb494e87e28022c4ee4741101423262f8fa652c9"
+    },
+    "rId50": {
+      "file": "qa007.png",
+      "sha256": "9f1cec3f915fb171f3dd4499abe1023af1105f37090516069d79c765bc2826ed"
+    },
+    "rIdUpdateNative": {
+      "file": "native.png",
+      "sha256": "8c7f09245f0e1daf11a37ead25d27a857800728d4b1756bbac5c17a5838e1416"
+    },
+    "rIdUpdateQa008": {
+      "file": "qa008.png",
+      "sha256": "fe9a52418332407ec0895d047a30cbebf792d87878fb6f7ad8fd6de72496f103"
+    }
+  },
+  "final_gate": "D:\\IT\\ITCLASS\\KTPM\\BTL\\AegisX\\kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z",
+  "native_cases": 8,
+  "python_cases": 2463,
+  "rust_cases": 44
+}

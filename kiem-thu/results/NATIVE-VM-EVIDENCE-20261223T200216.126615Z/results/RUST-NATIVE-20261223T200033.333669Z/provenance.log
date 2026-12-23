@@ -1,0 +1,10 @@
+
+running 5 tests
+test enriched_decoder_preserves_exact_u64_metadata_and_legacy_layout ... ok
+test fork_exit_require_zero_extension_not_fake_provenance ... ok
+test malformed_extensions_fail_closed_at_every_bounded_field ... ok
+test missing_and_failed_reads_remain_unknown_without_scalar_fields ... ok
+test unknown_and_unavailable_never_accept_zero_filled_success_or_extra_scalars ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

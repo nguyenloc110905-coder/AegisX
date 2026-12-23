@@ -1,0 +1,43 @@
+{
+  "platform": "Linux-6.19.10-300.fc44.x86_64-x86_64-with-glibc2.43",
+  "uid": 1000,
+  "utc": "20261223T200216.126615Z",
+  "machine_id": "649142bb0db84bb892d3c39821defc04",
+  "pid_max": "4194304",
+  "vendor_sha256": "65ada61f9dc2af8c0cf87c3c71fe0eea50a664c07d451cb478238aed64f1cf41",
+  "helpers": {
+    "/usr/libexec/aegisx/aegisx-ebpf-helper": {
+      "uid": 0,
+      "mode": "0o755",
+      "sha256": "0edd1c05f655f7827410aeb07d13d260ed99b0c375b2b22d253d04ab7bdbe416",
+      "capability_hex": "010000020000000000000000c000000000000000"
+    },
+    "/opt/aegisx-provenance-lab/aegisx-ebpf-helper": {
+      "uid": 0,
+      "mode": "0o755",
+      "sha256": "0edd1c05f655f7827410aeb07d13d260ed99b0c375b2b22d253d04ab7bdbe416",
+      "capability_hex": "010000020000000000000000c000000000000000"
+    },
+    "/opt/aegisx-provenance-lab/read-fault-helper": {
+      "uid": 0,
+      "mode": "0o755",
+      "sha256": "c632139dd277e60839c852e7bad2794589a95b6f9235ce0af59ac825d25a8302",
+      "capability_hex": "010000020000000000000000c000000000000000"
+    },
+    "/opt/aegisx-provenance-lab/load-fault-helper": {
+      "uid": 0,
+      "mode": "0o755",
+      "sha256": "7b0b3e581c7b8daf972f8266550f845b3568c7bc7e3337ccc90d4af5665e29e9",
+      "capability_hex": "010000020000000000000000c000000000000000"
+    },
+    "/opt/aegisx-provenance-lab/provenance-native-test": {
+      "uid": 0,
+      "mode": "0o755",
+      "sha256": "b8e67cefce90e5c2d55e813616fcd0e9762344f75143702d0ea6d306f769c1c4",
+      "capability_hex": "010000020000000000000000c000000000000000"
+    }
+  },
+  "systemd-detect-virt --vm": "kvm",
+  "findmnt -n -o FSTYPE /": "btrfs",
+  "rpm -q postgresql-server rust cargo clang bpftool": "postgresql-server-18.6-1.fc44.x86_64\nrust-1.100.1-1.fc44.x86_64\ncargo-1.100.1-1.fc44.x86_64\nclang-22.1.8-4.fc44.x86_64\nbpftool-7.6.0-3.fc44.x86_64"
+}

@@ -1,5 +1,11 @@
 # Kiểm thử AegisX theo yêu cầu học phần
 
+**Đã chốt 24/12/2026:** 2,463/2,463 Python PASS, 0 FAIL/ERROR/SKIP; Rust 44/44 PASS, 0 ignored. Cả 8 ca native đã chạy thật. Nhánh API/agent/launcher đều >90%. Xem [kết quả chốt và bằng chứng](KET-QUA-KHONG-SKIP.md). Các số liệu cũ bên dưới là lịch sử; Word/slide chưa cập nhật.
+
+## Nhật ký trước khi chốt (giữ nguyên lịch sử)
+
+**Đợt 23–24/12/2026 – chưa nghiệm thu theo tiêu chí mới:** yêu cầu hiện tại là **0 SKIP và coverage nhánh >90%**. Xem [tiến độ, lỗi thật và retest](HOAN-THIEN-KHONG-SKIP-NHANH.md). Các số liệu/cổng PASS bên dưới là lịch sử theo tiêu chí cũ; không thay cho kết quả mới. Word và slide chưa cập nhật trong bước sửa kiểm thử này.
+
 **Cổng bắt buộc mới:** [Unit/Integration coverage >90% trước API](CONG-COVERAGE-UNIT-INTEGRATION.md). Dùng `combine_course_coverage.py --unit-integration-only` và `course_coverage_gate.py`; thiếu bằng chứng thì chặn HTTP/API, CLI/E2E candidate và Performance. Coverage lịch sử có CLI-measure riêng không thay được cổng này. [Postman Desktop đã thực thi](POSTMAN-DESKTOP.md): 10 request, 19 assertion PASS sau cổng mới; Excel có thêm sheet `PostmanDesktop` (24 sheet). Newman là bằng chứng tự động hóa riêng.
 
 **Cổng mới đã PASS:** API statement/tổng hợp **92,45%/90,46%**, agent **92,43%/90,18%**, launcher **91,21%/90,07%**. Bổ sung hiện 336 PASS; tổng duy nhất 2.184 PASS/8 SKIP. Excel có 24 sheet, thêm `UnitIntegrationGate`. Các số 315 case/22 sheet và coverage ở các ghi chú nền cũ bên dưới là lịch sử trước khi thêm 21 case; PDF/slide/demo plan giữ nguyên theo yêu cầu.

@@ -1,0 +1,200 @@
+[
+  {
+    "slide": 5,
+    "file": "tai-nguyen/hinh-4-4.png",
+    "sha256": "82859763064ad359181cd60d27046ff349d430d501f8710d255bf4359a41c19b",
+    "original_pixels": [
+      1500,
+      966
+    ],
+    "viewport_pixels": [
+      20,
+      478,
+      825,
+      895
+    ],
+    "display_points": [
+      431.0,
+      185.5,
+      305.0,
+      157.99
+    ],
+    "description": "Postman Runner: UUID mới/replay, BVA size 99/100/101; các assertion đạt"
+  },
+  {
+    "slide": 7,
+    "file": "tai-nguyen/api.png",
+    "sha256": "2d8a99080f99fd2ffd258ac87992d37b2c58983e925fb2358243ca48a20b7bce",
+    "original_pixels": [
+      1250,
+      430
+    ],
+    "viewport_pixels": [
+      17,
+      129,
+      1227,
+      220
+    ],
+    "display_points": [
+      32.0,
+      370.15,
+      448.0,
+      33.69
+    ],
+    "description": "Terminal mở log gốc API: bộ hồi quy 1148 passed; Run ID và JUnit trong cùng hồ sơ"
+  },
+  {
+    "slide": 8,
+    "file": "tai-nguyen/native.png",
+    "sha256": "8c7f09245f0e1daf11a37ead25d27a857800728d4b1756bbac5c17a5838e1416",
+    "original_pixels": [
+      1250,
+      750
+    ],
+    "viewport_pixels": [
+      17,
+      128,
+      1227,
+      420
+    ],
+    "display_points": [
+      32.0,
+      181.55,
+      704.0,
+      169.89
+    ],
+    "description": "Terminal đọc NATIVE-CLOSURE.json: tám tên ca PASS; nền Fedora kernel 6.19, UID 1000; strict gate accepted=True"
+  },
+  {
+    "slide": 9,
+    "file": "tai-nguyen/qa007.png",
+    "sha256": "9f1cec3f915fb171f3dd4499abe1023af1105f37090516069d79c765bc2826ed",
+    "original_pixels": [
+      1250,
+      750
+    ],
+    "viewport_pixels": [
+      17,
+      129,
+      1227,
+      477
+    ],
+    "display_points": [
+      32.0,
+      279.26,
+      704.0,
+      202.47
+    ],
+    "description": "Terminal đọc CSV/JUnit gốc QA-007: trước 9 PASS/2 FAIL, sau 11 PASS; duplicates 1→2 và số Event DB không đổi"
+  },
+  {
+    "slide": 10,
+    "file": "tai-nguyen/qa008.png",
+    "sha256": "fe9a52418332407ec0895d047a30cbebf792d87878fb6f7ad8fd6de72496f103",
+    "original_pixels": [
+      1250,
+      750
+    ],
+    "viewport_pixels": [
+      17,
+      129,
+      1227,
+      501
+    ],
+    "display_points": [
+      32.0,
+      273.28,
+      704.0,
+      216.44
+    ],
+    "description": "Terminal đọc CSV/JUnit QA-008: HelperProtocolError và hai AttributeError trước sửa; sau PASS; full agent 452 và bổ sung 227 PASS"
+  },
+  {
+    "slide": 11,
+    "file": "tai-nguyen/coverage-api.png",
+    "sha256": "2aebedad122444f3ab0a054bf2ab6a2bf828098efcfbab9fc284b44da74a6919",
+    "original_pixels": [
+      1550,
+      940
+    ],
+    "viewport_pixels": [
+      77,
+      784,
+      1490,
+      914
+    ],
+    "display_points": [
+      32.0,
+      336.12,
+      704.0,
+      64.77
+    ],
+    "description": "Ảnh Edge mở coverage HTML API gốc: Total 1398 branches, 111 partial, 131 missing theo JSON; HTML làm tròn 91%; gate dùng JSON chưa làm tròn"
+  },
+  {
+    "slide": 12,
+    "file": "tai-nguyen/hinh-4-3.png",
+    "sha256": "2e3f95894d27092ed6d99cf92a50756faabe46fc963eac02596aaf33f6db4113",
+    "original_pixels": [
+      1500,
+      966
+    ],
+    "viewport_pixels": [
+      16,
+      141,
+      1480,
+      653
+    ],
+    "display_points": [
+      32.0,
+      183.81,
+      470.0,
+      164.37
+    ],
+    "description": "Postman Desktop Runner: Passed 19, Failed 0, Errors 0; Liveness PASS"
+  },
+  {
+    "slide": 13,
+    "file": "tai-nguyen/hinh-4-6.png",
+    "sha256": "19d2e56caebc7b56dcc99e321a1fc311b0a1df788cb28f9ae1a1960b3690bb18",
+    "original_pixels": [
+      1600,
+      1050
+    ],
+    "viewport_pixels": [
+      120,
+      430,
+      1070,
+      775
+    ],
+    "display_points": [
+      32.0,
+      295.11,
+      440.0,
+      159.79
+    ],
+    "description": "VS Code mở run.json của lượt chốt: retained_pending, ACK trong PostgreSQL, checksum true; status PASS"
+  },
+  {
+    "slide": 14,
+    "file": "tai-nguyen/hinh-5-8.png",
+    "sha256": "e87929b4d2d1ace47fd0a9a7631ff66e94f8cb69cafa2db0d7c2884be5747987",
+    "original_pixels": [
+      1600,
+      650
+    ],
+    "viewport_pixels": [
+      160,
+      156,
+      1030,
+      460
+    ],
+    "display_points": [
+      32.0,
+      184.2,
+      451.0,
+      157.59
+    ],
+    "description": "Trình duyệt mở report.html: p95 199.5273 ms, ingest requests/s 15.0355, HTTP Error 0, Thresholds PASS"
+  }
+]

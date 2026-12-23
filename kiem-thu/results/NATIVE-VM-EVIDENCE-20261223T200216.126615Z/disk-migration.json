@@ -1,0 +1,6 @@
+{
+  "original": "/mnt/d/IT/ITCLASS/KTPM/BTL/AegisX/kiem-thu/work/native-vm/native-fedora44.qcow2",
+  "active": "/home/aegisx-test/aegisx-native-lab/native-fedora44.qcow2",
+  "sha256": "0716060f0bbba3f31ffcd2ed5f932282b5ea73ee41b4986463f47d3dfa38d906",
+  "guest_stopped_during_copy": true
+}

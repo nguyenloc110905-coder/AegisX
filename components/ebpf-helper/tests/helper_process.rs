@@ -211,13 +211,31 @@ fn unprivileged_helper_uses_only_inherited_socket_and_fails_closed() {
         .parse()
         .unwrap();
 
-    let child_sockets: Vec<String> = fs::read_dir(format!("/proc/{}/fd", child.id()))
-        .unwrap()
-        .filter_map(Result::ok)
-        .filter_map(|entry| fs::read_link(entry.path()).ok())
-        .map(|target| target.to_string_lossy().into_owned())
-        .filter(|target| target.starts_with("socket:["))
-        .collect();
+    let child_sockets: Vec<String> = match fs::read_dir(format!("/proc/{}/fd", child.id())) {
+        Ok(entries) => entries
+            .filter_map(Result::ok)
+            .filter_map(|entry| fs::read_link(entry.path()).ok())
+            .map(|target| target.to_string_lossy().into_owned())
+            .filter(|target| target.starts_with("socket:["))
+            .collect(),
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied
+            ) =>
+        {
+            // Linux can deny access to /proc/<pid>/fd after mm teardown.
+            // Accept absence only after proving that this helper has exited;
+            // an inaccessible live helper remains a test failure.
+            let status = child
+                .try_wait()
+                .unwrap()
+                .expect("cannot inspect descriptors of a still-running helper");
+            assert!(!status.success());
+            Vec::new()
+        }
+        Err(error) => panic!("cannot inspect helper descriptors: {error}"),
+    };
     // A fast permission failure may already have closed every descriptor; the
     // HELLO received above proves that the intended inherited channel was used.
     assert!(

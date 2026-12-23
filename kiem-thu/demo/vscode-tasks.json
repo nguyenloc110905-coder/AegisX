@@ -1,0 +1,281 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "AX 00 - Kiem tra moi truong",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 01 - Unit (657 case)",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "unit"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "AX 02 - Integration nhanh (2 case)",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "integration-quick"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 02B - Regression day du (lau)",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "integration"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 02C - Bo sung (336 case)",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "extra"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 03 - Xem so lieu coverage",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "coverage"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 04 - Mo HTML coverage",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-c",
+        "import os,sys; os.startfile(sys.argv[1])",
+        "${workspaceFolder}/kiem-thu/ho-so/bang-chung/RUN-COURSE-COVERAGE-20261216T185259.739106Z/api-coverage/index.html"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "AX 05 - Bat API cho Postman",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "server"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 06 - API bang Newman (bo sung)",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "api"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 07 - CLI E2E",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "e2e"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 08 - k6 smoke",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "smoke"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 09 - k6 load",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-B",
+        "${workspaceFolder}/kiem-thu/scripts/demo_course.py",
+        "load"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true,
+        "focus": true
+      }
+    },
+    {
+      "label": "AX 10 - Mo thu muc ket qua",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-c",
+        "import os,sys; os.startfile(sys.argv[1])",
+        "${workspaceFolder}/kiem-thu/work/demo"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "AX 11 - Mo Excel test case",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-c",
+        "import os,sys; os.startfile(sys.argv[1])",
+        "${workspaceFolder}/kiem-thu/mon-hoc/AEGISX-TEST-MANAGEMENT.xlsx"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "AX CI - Mo GitHub Actions",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-c",
+        "import webbrowser; webbrowser.open('https://github.com/nguyenloc110905-coder/AegisX/actions/workflows/ci.yml')"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

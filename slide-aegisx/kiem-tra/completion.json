@@ -1,0 +1,32 @@
+{
+  "status": "COMPLETE",
+  "updated_existing_deck": true,
+  "slide_count": 16,
+  "estimated_minutes": 19.75,
+  "reference_background_preserved": true,
+  "python_passed": 2463,
+  "python_fail_error_skip": 0,
+  "rust_passed": 44,
+  "rust_ignored": 0,
+  "former_native_skips_passed": 8,
+  "branch_percent": {
+    "api": 90.62947067238913,
+    "agent": 90.6392694063927,
+    "launcher": 90.29126213592232
+  },
+  "qa007_fail_pass_records": 2,
+  "qa008_fail_pass_records": 3,
+  "historical_postman_e2e_k6_marked": true,
+  "single_presenter": true,
+  "speaker_notes_all_slides": true,
+  "screenshot_count": 9,
+  "screenshots_match_word_bytes": true,
+  "caption_count": 26,
+  "all_images_tables_captioned_below_in_italics": true,
+  "text_overflow": [],
+  "out_of_bounds": [],
+  "missing_links": [],
+  "pdf_pages": 16,
+  "pptx_sha256": "bc0f70bbe79da71570ccd81a0733ed17e700c9c24b64cca7cf85b87d1a441e6d",
+  "pdf_sha256": "a2d5a4426e4293275dc4952d5cc79746046cca17966b95829067ead7484e5d7f"
+}

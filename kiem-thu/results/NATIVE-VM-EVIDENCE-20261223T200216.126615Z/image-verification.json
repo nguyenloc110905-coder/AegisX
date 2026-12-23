@@ -1,0 +1,7 @@
+{
+  "image": "Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2",
+  "sha256": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f",
+  "signature_verified": true,
+  "verification": "gpgv: Signature made Fri Apr 24 22:34:12 2026 +07\ngpgv:                using RSA key 36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6\ngpgv: Good signature from \"Fedora (44) <fedora-44-primary@fedoraproject.org>\"\n",
+  "source": "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Cloud/x86_64/images/"
+}

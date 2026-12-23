@@ -1,0 +1,52 @@
+{
+  "checked_on_local": "2026-12-23",
+  "observation_stage": "BEFORE_PR_2_MERGE; historical snapshot",
+  "superseded_by": "CI-MERGED-MAIN-2026-12-23.json",
+  "timezone": "Asia/Bangkok",
+  "repository": "nguyenloc110905-coder/AegisX",
+  "main_sha": "4115689e6ffc62d9ac532eb8b6815f8577716750",
+  "main_has_workflow_in_tree": false,
+  "main_check_runs": 0,
+  "pull_request": {
+    "number": 2,
+    "state": "open",
+    "merged": false,
+    "head_sha": "9efcffe5503374568f5c086dc4a1c569882e495e",
+    "url": "https://github.com/nguyenloc110905-coder/AegisX/pull/2"
+  },
+  "latest_ci": {
+    "run_id": 50701987166,
+    "event": "pull_request",
+    "branch": "claude/ci-cd-review-0a2db8",
+    "status": "completed",
+    "conclusion": "success",
+    "updated_at_utc": "2026-12-21T00:38:54Z",
+    "workflow_state": "active",
+    "jobs_passed": 9,
+    "jobs": [
+      "Foundation and repository policy",
+      "Python static checks (api)",
+      "Python static checks (agent)",
+      "Python static checks (launcher)",
+      "Python tests (agent)",
+      "Python tests (launcher)",
+      "Python tests (automation)",
+      "API tests with dedicated PostgreSQL",
+      "Rust eBPF helper"
+    ],
+    "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/50701987166"
+  },
+  "limits": [
+    "PR CI success does not establish that main has the workflow or passes it",
+    "PR changes were not merged or copied into the frozen course candidate",
+    "CI workflow does not measure course coverage >90%, run Postman Desktop, course CLI/E2E or k6",
+    "Rust build/test success is not evidence of privileged native/eBPF capture on a deployed machine"
+  ],
+  "sources": [
+    "https://api.github.com/repos/nguyenloc110905-coder/AegisX/branches/main",
+    "https://api.github.com/repos/nguyenloc110905-coder/AegisX/pulls/2",
+    "https://api.github.com/repos/nguyenloc110905-coder/AegisX/actions/runs/50701987166/jobs",
+    "https://api.github.com/repos/nguyenloc110905-coder/AegisX/actions/workflows/455337649",
+    "https://api.github.com/repos/nguyenloc110905-coder/AegisX/commits/4115689e6ffc62d9ac532eb8b6815f8577716750/check-runs"
+  ]
+}

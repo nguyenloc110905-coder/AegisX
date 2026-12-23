@@ -1,0 +1,68 @@
+{
+  "utc": "2026-12-23T19:53:15.131193+00:00",
+  "accepted": true,
+  "machine_id": "649142bb0db84bb892d3c39821defc04",
+  "platform": "Linux-6.19.10-300.fc44.x86_64-x86_64-with-glibc2.43",
+  "uid": 1000,
+  "pid_max_after": "4194304",
+  "tests": [
+    {
+      "test": "test_native_mixed_stream_is_durable_and_reopens_exactly",
+      "status": "PASS",
+      "seconds": "5.053",
+      "run": "RUN-STRICT-FULL-AGENT-20261223T192156.824571Z"
+    },
+    {
+      "test": "test_native_partial_read_and_load_failure_preserve_lifecycle",
+      "status": "PASS",
+      "seconds": "12.982",
+      "run": "RUN-STRICT-FULL-AGENT-20261223T192156.824571Z"
+    },
+    {
+      "test": "test_native_exec_context_is_durable_and_delivered_exactly",
+      "status": "PASS",
+      "seconds": "3.997",
+      "run": "RUN-STRICT-FULL-AGENT-20261223T192156.824571Z"
+    },
+    {
+      "test": "test_native_reused_pid_keeps_distinct_process_and_event_identity",
+      "status": "PASS",
+      "seconds": "62.317",
+      "run": "RUN-STRICT-FULL-AGENT-20261223T192156.824571Z"
+    },
+    {
+      "test": "test_native_loss_is_visible_and_overhead_is_measured",
+      "status": "PASS",
+      "seconds": "17.026",
+      "run": "RUN-STRICT-FULL-AGENT-20261223T192156.824571Z"
+    },
+    {
+      "test": "test_native_cli_consent_matrix_rollback_lock_and_agent_guard",
+      "status": "PASS",
+      "seconds": "32.630",
+      "run": "RUN-STRICT-FULL-LAUNCHER-20261223T192518.965980Z"
+    },
+    {
+      "test": "test_reviewed_systemd_vendor_timeout_dropin_is_compatible",
+      "status": "PASS",
+      "seconds": "0.036",
+      "run": "RUN-STRICT-FULL-LAUNCHER-20261223T192518.965980Z"
+    },
+    {
+      "test": "test_native_vm_report_matches_authoritative_postgres_evidence_read_only",
+      "status": "PASS",
+      "seconds": "0.221",
+      "run": "RUN-STRICT-FULL-API-20261223T194207.455423Z"
+    }
+  ],
+  "proof_reports": "/home/aegisxlab/native-reports/20261223T192156.468645Z",
+  "gate": "/home/aegisxlab/source/kiem-thu/results/STRICT-GATE-20261223T195307.630695Z/gate.json",
+  "proof_report_hashes": {
+    "credentials.json": "08647d68d86c19393076ac2dc3d4d657516fec1c032be7e56f17b6d5d62419d4",
+    "faults.json": "c187c2ea84a1320fc36ccf372c8a16e4963534384749a5bcca2db6867523cf7a",
+    "provenance.json": "d0b993b365d2bea634872a8af047a34d417fd52f0d2217b80571400496acd92a",
+    "pid-reuse.json": "100ee40c6e0d2033377d00d7271f961736eef948e4286ec414b7ddd7ddd65027",
+    "pressure.json": "15079b69eeebd2b4895ae776f1546ce8ac37b36c7f8de0b4a913f5481c132195",
+    "installer.json": "7ae69cb55e7d840d767cc84736b958fcede916e7ffe914bd9356e96cc15ee64d"
+  }
+}

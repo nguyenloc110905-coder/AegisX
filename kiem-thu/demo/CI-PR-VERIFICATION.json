@@ -1,0 +1,1117 @@
+{
+  "checked_on_local": "2026-12-23",
+  "repository": "nguyenloc110905-coder/AegisX",
+  "workflow": "CI",
+  "verification_pr": {
+    "number": 6,
+    "url": "https://github.com/nguyenloc110905-coder/AegisX/pull/6",
+    "state": "closed",
+    "merged": false
+  },
+  "main_sha": "213693ff360b07d0dede14d573d1b7b54e5e7173",
+  "ready_branch": "demo/ci-pr-ready",
+  "ready_sha": "fe1000cb62b97f794e810d6bceebfec2c85f2edd",
+  "ready_compare_url": "https://github.com/nguyenloc110905-coder/AegisX/compare/main...demo/ci-pr-ready?expand=1",
+  "ready_diff": [
+    {
+      "path": "apps/agent/tests/realtime/test_provenance_coordinator.py",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 7
+    },
+    {
+      "path": "apps/api/src/aegisx_api/ci_demo_failure.py",
+      "status": "added",
+      "additions": 1,
+      "deletions": 0
+    }
+  ],
+  "red": {
+    "id": 51170379642,
+    "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642",
+    "event": "pull_request",
+    "head_sha": "403c86282756de13d00cef95388c5d24a3cb6c6d",
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "failure",
+    "created_at": "2026-12-22T21:08:45Z",
+    "updated_at": "2026-12-22T21:10:43Z",
+    "expected_error": "F401 os imported but unused: apps/api/src/aegisx_api/ci_demo_failure.py:1:8",
+    "pass_jobs": 8,
+    "fail_jobs": 1,
+    "jobs": [
+      {
+        "id": 158038373156,
+        "name": "API tests with dedicated PostgreSQL",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642/job/158038373156",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Initialize containers",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Apply migrations to dedicated test database",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run API unit and integration tests",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upload API test results",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Stop containers",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158038373637,
+        "name": "Rust eBPF helper",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642/job/158038373637",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install build dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install Rust components",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cargo format",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cargo clippy",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cargo test",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cargo release build",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158038373768,
+        "name": "Python static checks (launcher)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642/job/158038373768",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Ruff",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Mypy strict",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158038373797,
+        "name": "Python tests (automation)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642/job/158038373797",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pytest",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upload test results",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158038373798,
+        "name": "Foundation and repository policy",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642/job/158038373798",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Check repository foundation",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Check whitespace",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Validate Compose configuration",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run repository pre-commit policy",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158038373820,
+        "name": "Python tests (launcher)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642/job/158038373820",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pytest",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upload test results",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158038373841,
+        "name": "Python tests (agent)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642/job/158038373841",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pytest",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upload test results",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158038373866,
+        "name": "Python static checks (agent)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642/job/158038373866",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Ruff",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Mypy strict",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158038373942,
+        "name": "Python static checks (api)",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170379642/job/158038373942",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Ruff",
+            "status": "completed",
+            "conclusion": "failure"
+          },
+          {
+            "name": "Mypy strict",
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  },
+  "green": {
+    "id": 51170964382,
+    "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382",
+    "event": "pull_request",
+    "head_sha": "4be0b1263b0f4907a6101b1b44cfa7896662b220",
+    "run_attempt": 1,
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-22T21:11:28Z",
+    "updated_at": "2026-12-22T21:13:32Z",
+    "pass_jobs": 9,
+    "fail_jobs": 0,
+    "jobs": [
+      {
+        "id": 158040379870,
+        "name": "Rust eBPF helper",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382/job/158040379870",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install build dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install Rust components",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cargo format",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cargo clippy",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cargo test",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Cargo release build",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158040380351,
+        "name": "Python tests (agent)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382/job/158040380351",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pytest",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upload test results",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158040380397,
+        "name": "Foundation and repository policy",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382/job/158040380397",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Check repository foundation",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Check whitespace",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Validate Compose configuration",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run repository pre-commit policy",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158040380500,
+        "name": "API tests with dedicated PostgreSQL",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382/job/158040380500",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Initialize containers",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Apply migrations to dedicated test database",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Run API unit and integration tests",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upload API test results",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Stop containers",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158040380545,
+        "name": "Python static checks (agent)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382/job/158040380545",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Ruff",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Mypy strict",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158040380553,
+        "name": "Python tests (launcher)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382/job/158040380553",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pytest",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upload test results",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158040380574,
+        "name": "Python static checks (launcher)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382/job/158040380574",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Ruff",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Mypy strict",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158040380736,
+        "name": "Python tests (automation)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382/job/158040380736",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Pytest",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Upload test results",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      },
+      {
+        "id": 158040380793,
+        "name": "Python static checks (api)",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51170964382/job/158040380793",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Sync locked dependencies",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Ruff",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Mypy strict",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Install uv",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Checkout",
+            "status": "completed",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ],
+    "agent_result": "447 passed, 5 skipped in 4.06s",
+    "api_lint_result": "All checks passed!"
+  },
+  "local_validation": {
+    "agent_passed": 447,
+    "agent_skipped": 5,
+    "recovery_repeated_scenarios": 90,
+    "recovery_failures": 0,
+    "python_switch_interval_seconds": 0.25,
+    "ruff_check": "PASS",
+    "ruff_format": "PASS",
+    "before_change_probes": {
+      "scenarios": 24,
+      "failures": 0
+    },
+    "historical_runner_timeout_reproduced_locally": false
+  },
+  "fix": {
+    "path": "apps/agent/tests/realtime/test_provenance_coordinator.py",
+    "patch": "agent-recovery-sync.patch",
+    "production_code_modified": false,
+    "workflow_modified": false,
+    "timeouts_increased": false,
+    "description": "Wait for actual asynchronous gap closure via Event before asserting HEALTHY; retain recovery/journal assertions and assert recovered helper ACK."
+  },
+  "frozen_evidence_verification": {
+    "course_files": 107,
+    "dossier_files": 1266,
+    "discrepancies": 0
+  },
+  "limits": [
+    "Removes a test busy-wait synchronization hazard; historical runner timeout cause is not conclusively reproduced.",
+    "Successful runs do not guarantee future runner, network or dependency availability.",
+    "Test fix is on demo branches; main was not merged or changed.",
+    "Not a new acceptance freeze or new course coverage measurement."
+  ]
+}

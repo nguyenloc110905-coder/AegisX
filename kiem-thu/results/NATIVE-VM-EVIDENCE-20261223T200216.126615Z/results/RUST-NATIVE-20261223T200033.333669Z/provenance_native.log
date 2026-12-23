@@ -1,0 +1,7 @@
+
+running 1 test
+test native_kernel_context_matches_preexec_oracles_for_elf_and_shebang ... {"filesystem_magic":2435016766,"identity_scope":"kernel_inode_superblock","inode":4031,"kernel_device":[0,32],"matches":2,"native_context_verified":true,"reported_lost":0,"script_is_not_captured_file":true,"userspace_device":[0,34]}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+

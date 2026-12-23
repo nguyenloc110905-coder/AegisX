@@ -1,0 +1,3 @@
+﻿bug,case_id,before,after,expected,actual_before,actual_after,persisted_before,persisted_after,before_junit,after_junit
+QA-007,AX-API-002,FAIL,PASS,"{'accepted': 0, 'duplicates': 2}","{'accepted': 0, 'duplicates': 1}","{'accepted': 0, 'duplicates': 2}",1,1,/home/aegisxlab/source/kiem-thu/results/RUN-STRICT-BEFORE-API-20261223T160615.398859Z/junit.xml,/home/aegisxlab/source/kiem-thu/results/RUN-STRICT-BEFORE-API-20261223T161049.762863Z/junit.xml
+QA-007,AX-API-003,FAIL,PASS,"{'accepted': 1, 'duplicates': 2}","{'accepted': 1, 'duplicates': 1}","{'accepted': 1, 'duplicates': 2}",2,2,/home/aegisxlab/source/kiem-thu/results/RUN-STRICT-BEFORE-API-20261223T160615.398859Z/junit.xml,/home/aegisxlab/source/kiem-thu/results/RUN-STRICT-BEFORE-API-20261223T161049.762863Z/junit.xml

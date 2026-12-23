@@ -1,0 +1,13 @@
+{
+  "accepted": true,
+  "utc": "2026-12-23T20:04:28.942884+00:00",
+  "archive_sha256": "caefb9e507b692696b3335ea3cee0ed9e29529baea004818e8c8abe6dd5d4851",
+  "manifest_files_verified": 1770,
+  "workspace_python_files_verified": 267,
+  "unique_python_cases": 2463,
+  "baseline_workspace_files_verified": 495,
+  "rust_cases_passed": 44,
+  "former_skips_passed": 8,
+  "gate": "results/NATIVE-VM-EVIDENCE-20261223T200216.126615Z/results/STRICT-GATE-20261223T195307.630695Z",
+  "normalization": "CRLF to LF only"
+}

@@ -1,0 +1,4 @@
+[run]
+branch = True
+source = /home/aegisxlab/source/apps/agent/src
+data_file = /home/aegisxlab/source/kiem-thu/results/STRICT-GATE-20261223T195307.630695Z/agent/.coverage

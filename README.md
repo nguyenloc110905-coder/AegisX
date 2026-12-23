@@ -1,5 +1,7 @@
 # AegisX
 
+**Bản chốt phục vụ báo cáo:** [mở báo cáo, slide, demo và minh chứng](BAO-CAO-NGAY-MAI.md). Nhánh `bao-cao-2026-12-24` lưu source và kết quả đã chốt; hướng dẫn dự án bên dưới được giữ nguyên.
+
 AegisX is an evidence-first Linux endpoint and network security monitoring project. It collects truthful telemetry, applies deterministic detection and correlation, and preserves evidence in explainable Incidents. It is built for authorized Linux labs and is not an antivirus, full SIEM, commercial EDR replacement, or guaranteed malware detector.
 
 ## Evidence-first flow

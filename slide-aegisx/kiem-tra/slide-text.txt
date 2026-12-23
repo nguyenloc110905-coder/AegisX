@@ -1,0 +1,676 @@
+SLIDE 1
+BÁO CÁO CUỐI KỲ · KIỂM THỬ PHẦN MỀM
+Hồ sơ: báo cáo AegisX và kết quả kiểm thử đồng bộ Word và bằng chứng chốt 23–24/12/2026
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+01 / 16
+AEGISX
+KIỂM THỬ HỆ THỐNG PHÁT HIỆN
+HÀNH VI TRÊN LINUX
+Giảng viên hướng dẫn: ThS. Nguyễn Vũ Thái
+Thành viên thực hiện
+MSSV
+Vai trò trong nhóm
+Nguyễn Lộc
+6451071043
+Nhóm trưởng
+Nguyễn Vương Khang
+6451071032
+Thành viên
+Bảng 1. Thành viên thực hiện đề tài
+NỘI DUNG BÁO CÁO
+01 Tổng quan và phạm vi     02 Kế hoạch, RTM     03 Thiết kế ca kiểm thử
+04 Thực thi, lỗi và kết quả      05 Đánh giá chất lượng     06 Demo
+
+SLIDE 2
+1. TỔNG QUAN HỆ THỐNG
+VÀ PHẠM VI KIỂM THỬ
+TỔNG QUAN
+Kế hoạch
+Thiết kế
+Kết quả
+Kết luận
+Demo
+Nguồn: README.md; báo cáo chương 1–2; BAN-GIAO.md
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+02 / 16
+AegisX thu thập hoạt động trên Linux, phân tích dấu hiệu đáng ngờ và lưu bằng chứng để hỗ trợ điều tra.
+
+AGENT LINUX
+Tiến trình, lệnh
+và kết nối mạng
+
+SQLITE JOURNAL
+Lưu cục bộ trước
+khi gửi sự kiện
+
+API + POSTGRESQL
+Tiếp nhận, lưu trữ
+và phục vụ phân tích
+
+CLI
+Xem thiết bị, sự kiện,
+phát hiện và sự cố
+Hình 1. Luồng dữ liệu và các điểm quan sát của AegisX
+
+
+PHẠM VI KIỂM THỬ
+• Agent, API, launcher và helper trên workspace đã sửa.
+• Token, dữ liệu đầu vào, UUID và mức độ nghiêm trọng.
+• Ghi journal, gửi lại và lưu dữ liệu vào PostgreSQL.
+• CLI/E2E thay kiểm thử giao diện web đã được duyệt.
+
+
+MÔI TRƯỜNG VÀ CÁCH QUAN SÁT
+• Fedora 44/KVM; PostgreSQL 18.6 thật cho tích hợp.
+• pytest, coverage.py, Postman Desktop và k6.
+• Giao diện thao tác: Terminal, API và CLI.
+• VM riêng: 2 vCPU, 1.536 MiB; Python 3.12, UID 1000.
+Rủi ro trọng tâm: nhận sai dữ liệu · ghi trùng UUID · mất sự kiện khi gián đoạn.
+
+SLIDE 3
+2. KẾ HOẠCH KIỂM THỬ
+QUY MÔ, CÔNG CỤ VÀ TIÊU CHÍ
+Tổng quan
+KẾ HOẠCH
+Thiết kế
+Kết quả
+Kết luận
+Demo
+Nguồn: gate.json chốt 23–24/12; kế hoạch học phần; Postman/E2E/k6 ngày 16–17/12
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+03 / 16
+
+2.463
+Ca Python PASS
+
+44
+Ca Rust PASS
+
+0
+FAIL / ERROR
+
+> 90%
+Nhánh: cả 3 Python src
+Python: 1.856 ca gốc + 607 ca bổ sung = 2.463 ca duy nhất. 657 Unit là tập con.
+Tầng / công cụ
+Quy mô / mục tiêu
+Tiêu chí chấp nhận
+1 · Unit / pytest
+657 Unit trong bộ hồi quy
+Logic, kiểu, ngưỡng và trạng thái đúng
+2 · Integration / native
+Hồi quy 1.856; bổ sung 607; Rust 44
+Toàn bộ Python và Rust PASS
+3 · API / Postman
+10 request; 19 assertion (16/12)
+Token, UUID, batch 99/100/101
+4 · CLI/E2E
+1 kịch bản; 3 pha (17/12)
+Giữ PENDING; ACK/UUID/checksum đúng
+5 · Hiệu năng / k6
+Smoke 1 VU/10s; load 5 VU/30s (17/12)
+p95 < 500 ms; HTTP và nghiệp vụ lỗi < 1%
+Bảng 2. Kế hoạch kiểm thử và tiêu chí theo từng tầng
+
+
+ĐIỀU KIỆN CHỐT MỚI
+Chạy đủ các ca, lưu cả FAIL; sửa rồi retest/hồi quy. Độ phủ nhánh >90% trên toàn src của từng package Python.
+
+SLIDE 4
+2. KẾ HOẠCH KIỂM THỬ
+TRUY VẾT VÀ QUY TRÌNH THỰC HIỆN
+Tổng quan
+KẾ HOẠCH
+Thiết kế
+Kết quả
+Kết luận
+Demo
+Nguồn: Requirements/RTM trong Excel; cases.csv; qa007-cycle.csv; qa008-cycle.csv
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+04 / 16
+Mỗi yêu cầu cần đầu vào, expected và bằng chứng; kết quả FAIL được giữ lại để đối chiếu trước và sau sửa.
+
+15
+Yêu cầu sản phẩm
+
+86
+Dòng RTM gốc
+
+6
+Run Python cuối
+
+8/8
+Ca native PASS
+Yêu cầu / rủi ro
+Ca / lỗi đối chiếu
+Expected và bằng chứng
+RQ-02 · chống trùng
+AX-API-002/003 · QA-007
+[A,A]: 2 trùng; DB 1 Event → CSV/JUnit
+RQ-03 · giữ sự kiện
+E2E lịch sử + native shutdown
+Giữ PENDING, lưu trước ACK → log/JUnit
+COURSE-05 · nhánh
+Full + supplemental / 3 package
+Nhánh >90%, không thêm omit → gate/coverage.json
+Bảng 3. Ví dụ truy vết từ yêu cầu đến kết quả kiểm thử
+THỰC HIỆN THEO CHUỖI CÓ THỂ ĐỐI CHIẾU
+
+Chuẩn bị VM
+
+Chạy toàn bộ
+
+Ghi nhận FAIL
+
+Sửa + retest
+
+Hồi quy + chốt
+Hình 2. Quy trình kiểm thử, sửa lỗi và xác nhận kết quả
+
+SLIDE 5
+3. THIẾT KẾ CA KIỂM THỬ
+HỘP ĐEN VÀ BẢNG QUYẾT ĐỊNH
+Tổng quan
+Kế hoạch
+THIẾT KẾ
+Kết quả
+Kết luận
+Demo
+Nguồn: GIAI-THICH-CHON-CASE.md; Excel TestCases/CurrentDesign; Postman Desktop
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+05 / 16
+Từ rủi ro nghiệp vụ, chọn lớp dữ liệu, điểm biên và trạng thái lỗi; chốt expected trước khi chạy.
+Kỹ thuật
+Dữ liệu / tình huống
+Expected
+Phân vùng
+Token hợp lệ / sai / thiếu
+Nhận hợp lệ; sai/thiếu trả 401
+Phân vùng
+UUID mới / UUID đã lưu
+Nhận mới / nhận diện trùng
+Giá trị biên
+Batch 99 / 100 / 101
+202 / 202 / 422
+Chuyển trạng thái
+API lỗi tạm thời sau khi lưu
+Giữ PENDING để gửi lại
+Bảng 4. Lựa chọn đầu vào kiểm thử hộp đen
+Hình 3. UUID và biên batch · Postman 16/12
+BẢNG QUYẾT ĐỊNH CHO JOURNAL
+Lưu journal
+Gửi HTTP
+Xử lý mong đợi
+Thất bại
+Chưa gửi
+Không gửi sự kiện chưa lưu
+Thành công
+Lỗi tạm thời
+PENDING; chờ gửi lại
+Thành công
+API chấp nhận
+ACKED; xác nhận đã giao
+Bảng 5. Quyết định lưu, gửi và xác nhận
+Minh họa trong ảnh:
+• 05: UUID mới; 06: gửi lại.
+• 07/08/09: batch 99/100/101.
+• Mỗi ca biên: 2 assertion đạt.
+Token và payload đều phải hợp lệ
+để cô lập lỗi vượt giới hạn.
+
+SLIDE 6
+3. THIẾT KẾ KIỂM THỬ HỘP TRẮNG
+VÀ ĐỒ THỊ LUỒNG ĐIỀU KHIỂN
+Tổng quan
+Kế hoạch
+THIẾT KẾ
+Kết quả
+Kết luận
+Demo
+Nguồn: apps/api/src/aegisx_api/detection/severity.py; báo cáo mục 3.4
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+06 / 16
+Hàm severity_for_score đổi điểm thành mức độ nghiêm trọng; kiểm tra kiểu, miền giá trị và các ngưỡng.
+
+
+Đúng kiểu int?
+Sai
+
+ValueError
+
+Trong [0, 100]?
+Sai
+
+ValueError
+
+So các ngưỡng 10 · 30 · 60 · 80
+
+Trả mức phù hợp hoặc critical
+Hình 4. CFG rút gọn của hàm severity_for_score
+Nhánh / điểm biên
+Đầu vào
+Expected
+Sai kiểu
+True
+ValueError
+Ngoài miền
+−1 / 101
+ValueError
+Mốc 10
+9 → 10
+informational → low
+Mốc 30
+29 → 30
+low → medium
+Mốc 60
+59 → 60
+medium → high
+Mốc 80
+79 → 80
+high → critical
+Bảng 6. Dữ liệu đi qua các nhánh và mốc biên
+Mục tiêu: đi qua nhánh từ chối và nhánh trả kết quả.
+True bị loại dù bool có quan hệ với int trong Python.
+Độ phủ toàn src được đo riêng ở phần kết quả, không suy ra chỉ từ CFG này.
+
+SLIDE 7
+4. THỰC THI TOÀN BỘ KIỂM THỬ
+KẾT QUẢ SAU SỬA VÀ HỒI QUY
+Tổng quan
+Kế hoạch
+Thiết kế
+KẾT QUẢ
+Kết luận
+Demo
+Nguồn: 6 JUnit/run.json và gate.json · đợt 23–24/12/2026
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+07 / 16
+Chạy đủ bộ gốc và bộ bổ sung trên cùng nguồn đã sửa; đối chiếu từng ca, không cộng các lượt retest trùng.
+Thành phần
+Bộ gốc
+Bổ sung
+PASS
+FAIL / ERROR
+API
+1.148
+171
+1.319
+0 / 0
+Agent
+452
+227
+679
+0 / 0
+Launcher
+256
+209
+465
+0 / 0
+Python tổng
+1.856
+607
+2.463
+0 / 0
+Bảng 7. Kết quả Python theo từng thành phần
+Hình 5. Log hồi quy API: 1.148 ca PASS
+
+
+HELPER RUST: 44/44 PASS
+0 FAIL, 0 ignored. Ca ELF/shebang đã chạy bằng --include-ignored trong VM thật.
+657 Unit = API 599 + agent 51 + launcher 7, đã nằm trong hồi quy.
+Kết quả cuối: Python 100% PASS; Rust 100% PASS trên bộ kiểm thử đã thực thi.
+
+SLIDE 8
+4. KIỂM THỬ NATIVE TRÊN LINUX
+KẾT QUẢ THỰC THI
+Tổng quan
+Kế hoạch
+Thiết kế
+KẾT QUẢ
+Kết luận
+Demo
+Nguồn: NATIVE-CLOSURE.json; VM-METADATA.json; JUnit của 3 bộ gốc
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+08 / 16
+Chuẩn bị Fedora 44/KVM, PostgreSQL thật và helper đúng quyền; chạy bằng UID 1000 để kiểm tra điều kiện thực tế.
+Hình 6. Tám ca native có kết quả PASS trong hồ sơ chốt
+Nhóm ca
+Số ca
+Nội dung kiểm chứng
+Agent
+5
+Journal bền vững; lifecycle; exec; PID reuse; loss/overhead
+Launcher
+2
+CLI/consent/rollback/lock/guard; systemd timeout drop-in
+API
+1
+Báo cáo read-only khớp dữ liệu PostgreSQL thật
+Bảng 8. Phạm vi tám ca native đã hoàn thành
+
+SLIDE 9
+4. LỖI QA-007 · API ĐẾM THIẾU TRÙNG
+GHI NHẬN → SỬA → KIỂM TRA LẠI
+Tổng quan
+Kế hoạch
+Thiết kế
+KẾT QUẢ
+Kết luận
+Demo
+Nguồn: qa007-cycle.csv và JUnit gốc; telemetry_ingestion.py
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+09 / 16
+UUID A đã có trong DB. Gửi [A,A] phải trả 2 duplicates; trước sửa API chỉ đếm được 1.
+
+
+TRƯỚC SỬA · FAIL
+[A,A]: expected 2 trùng, actual 1.
+[A,A,B]: cũng thiếu 1 trùng.
+
+
+NGUYÊN NHÂN / SỬA
+Đếm theo từng phần tử đã seen,
+thay vì số UUID riêng biệt.
+
+
+SAU SỬA · PASS
+Retest cùng bộ 11/11 PASS.
+DB vẫn 1 / 2 Event đúng expected.
+Hình 7. Đối chiếu expected và actual của hai ca QA-007
+Sửa response đếm trùng; giữ tính duy nhất của Event trong DB. Sau retest tiếp tục chạy toàn bộ API.
+
+SLIDE 10
+4. LỖI QA-008 · AGENT DỪNG HELPER
+KHI CÒN GÓI DỮ LIỆU ĐANG CHỜ
+Tổng quan
+Kế hoạch
+Thiết kế
+KẾT QUẢ
+Kết luận
+Demo
+Nguồn: qa008-cycle.csv; source.py/coordinator.py; JUnit native và regression
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+10 / 16
+Trước sửa, agent chờ SHUTDOWN_ACK ngay nhưng nhận gói đang chờ trước; báo lỗi dừng helper.
+
+
+FAIL THỰC TẾ
+Native PID reuse: lỗi protocol.
+Hai ca mới: thiếu stop_draining.
+
+
+CÁCH SỬA
+Drain có giới hạn; kiểm session/seq.
+Lưu commit trước ACK dữ liệu.
+
+
+XÁC NHẬN
+Native PASS; 5 regression mới PASS.
+Toàn agent: 452 + 227 = 679 PASS.
+Hình 8. Lỗi native, các ca regression và kết quả sau sửa QA-008
+Fixture native gọi stop_draining; vẫn giữ kiểm tra định danh, dữ liệu, mất dữ liệu và thời gian.
+
+SLIDE 11
+4. ĐỘ BAO PHỦ NHÁNH > 90%
+TRÊN TOÀN BỘ 3 PACKAGE PYTHON
+Tổng quan
+Kế hoạch
+Thiết kế
+KẾT QUẢ
+Kết luận
+Demo
+Nguồn: gate.json và coverage.json gộp full + supplemental cùng nguồn; chỉ instrument pytest parent
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+11 / 16
+Bổ sung ca theo nhánh chưa đi qua, giữ nguyên phạm vi src; cả ba package đều vượt ngưỡng bắt buộc 90%.
+Thành phần
+Statement
+Nhánh
+Nhánh đã đi / tổng
+Cổng
+API
+95,86%
+90,63%
+1.267 / 1.398
+PASS
+Agent
+95,39%
+90,64%
+794 / 876
+PASS
+Launcher
+93,13%
+90,29%
+558 / 618
+PASS
+Bảng 9. Coverage statement và nhánh đo trên toàn src
+Hình 9. Dòng Total trong HTML coverage API và thời điểm đo
+
+
+PHƯƠNG PHÁP ĐO
+Ghép full + supplemental cùng source. Không thêm omit/exclusion/no-branch; CLI và helper con vẫn chạy thật, không nhận coverage credit riêng.
+
+
+GIÁ TRỊ NHỎ NHẤT
+Launcher: 90,29% > 90%.
+Coverage này chỉ áp dụng Python;
+chưa đo coverage nhánh Rust.
+
+SLIDE 12
+5. KẾT QUẢ KIỂM THỬ API
+VỚI POSTMAN DESKTOP
+Tổng quan
+Kế hoạch
+Thiết kế
+KẾT QUẢ
+Kết luận
+Demo
+Nguồn: collection/environment và RUN-POSTMAN-DESKTOP-20261216T191241.454476Z
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+12 / 16
+
+1 · Unit
+
+2 · Integration
+
+3 · API
+
+4 · CLI/E2E
+
+5 · Hiệu năng
+Candidate v2 · 16/12: 10 request, 19/19 assertion PASS. Bằng chứng này chưa chạy lại sau đợt sửa mới.
+Hình 10. Tổng kết Collection Runner trên Postman
+
+
+NHẬN MỚI / CHỐNG TRÙNG
+03 · Đăng ký: HTTP 201, nhận token.
+05 · Gửi mới: accepted = 1, trùng = 0.
+06 · Gửi lại: accepted = 0, trùng = 1.
+04 · Token sai: HTTP 401 như expected.
+ĐỐI CHIẾU CA BIÊN ĐÃ THIẾT KẾ
+Case Postman
+Số sự kiện
+HTTP mong đợi
+Đối chiếu nghiệp vụ
+COURSE-API-07
+99
+202
+accepted = 99; duplicates = 0
+COURSE-API-08
+100
+202
+accepted = 100; duplicates = 0
+COURSE-API-09
+101
+422
+telemetry_batch_too_large; limit = 100
+Bảng 10. Kết quả mong đợi của batch 99, 100 và 101
+
+SLIDE 13
+5. KẾT QUẢ CLI/E2E
+GIÁN ĐOẠN VÀ PHỤC HỒI
+Tổng quan
+Kế hoạch
+Thiết kế
+KẾT QUẢ
+Kết luận
+Demo
+Nguồn: latest-e2e.json; ảnh VS Code mở RUN-E2E-20261217T195757Z/run.json
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+13 / 16
+
+1 · Unit
+
+2 · Integration
+
+3 · API
+
+4 · CLI/E2E
+
+5 · Hiệu năng
+Candidate v2 · 17/12: kiểm giữ journal, gửi tiếp sau phục hồi và đối chiếu DB; chưa chạy lại sau sửa mới.
+
+26
+ONLINE
+Được API nhận
+
+8
+API GIÁN ĐOẠN
+Giữ PENDING
+
+18
+API PHỤC HỒI
+Được nhận, gồm phần chờ
+Hình 11. Ba pha kiểm tra giữ và gửi lại sự kiện
+Hình 12. Các kiểm tra E2E trong run.json trên VS Code
+
+
+ĐIỀU KIỆN ĐỐI CHIẾU
+• Gián đoạn: giữ được PENDING.
+• Phục hồi: UUID chờ được ACK.
+• UUID đã ACK có trong PostgreSQL.
+• Checksum cục bộ hợp lệ.
+• Một thiết bị sau phục hồi.
+→ Các check true, status PASS.
+
+44 / 44 UUID đã ACK có trong PostgreSQL. 8 chờ đã nằm trong 18 phục hồi, không cộng lặp.
+
+SLIDE 14
+5. KẾT QUẢ KIỂM THỬ HIỆU NĂNG
+VỚI k6
+Tổng quan
+Kế hoạch
+Thiết kế
+KẾT QUẢ
+Kết luận
+Demo
+Nguồn: latest-load.json; report.html/summary/raw metrics của RUN-COURSE-LOAD-20261217T200038.002515Z
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+14 / 16
+
+1 · Unit
+
+2 · Integration
+
+3 · API
+
+4 · CLI/E2E
+
+5 · Hiệu năng
+Candidate v2 · 17/12: smoke trước load, đối chiếu HTTP và nghiệp vụ; chưa đo lại sau đợt sửa mới.
+Hình 13. Báo cáo k6 trên trình duyệt của lượt chốt
+Cấu hình tải
+Giá trị
+Smoke
+1 VU / 10 giây
+Load
+5 VU / 30 giây
+Batch / chờ
+1 Event / 0,2 s
+Request hoàn tất
+461
+Bảng 11. Cấu hình và quy mô bài tải
+
+199,53 ms
+p95 < 500 ms: đạt
+
+15,04 req/s
+Thông lượng nhận sự kiện
+
+0%
+HTTP lỗi < 1%: đạt
+Lỗi nghiệp vụ cũng đạt ngưỡng < 1%. Các ngưỡng được đặt trước khi chạy.
+Bài tải 30 giây chưa chứng minh ổn định dài hạn hoặc công suất tối đa.
+
+SLIDE 15
+6. ĐÁNH GIÁ CHẤT LƯỢNG
+KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+Tổng quan
+Kế hoạch
+Thiết kế
+Kết quả
+KẾT LUẬN
+Demo
+Nguồn: báo cáo Word cập nhật; strict gate; nhật ký lỗi và bằng chứng lịch sử
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+15 / 16
+Đạt mục tiêu hoàn thiện kiểm thử: chạy đủ, có chu kỳ lỗi → sửa → retest và nhánh >90% trên cả ba Python src.
+
+2.463 / 2.463
+Python PASS · 100%
+
+44 / 44
+Rust PASS · 100%
+
+90,29%
+Nhánh thấp nhất: đạt
+Phân loại
+Ghi nhận và kết quả xử lý
+Lỗi sản phẩm
+QA-007: đếm trùng; QA-008: dừng helper khi còn gói chờ. Đã sửa, retest và hồi quy PASS.
+Fixture / runner
+TEST-04/05, ENV-03: UTC SQLite, /proc khi child thoát, thu log qua pipe. Ghi riêng nguyên nhân.
+Bằng chứng
+Giữ FAIL cũ, JUnit, CSV trước/sau, Run ID và hash nguồn; không thay lịch sử bằng kết quả xanh.
+Bảng 12. Tổng hợp vấn đề và kết quả xác nhận
+
+
+GIỚI HẠN / PHÁT TRIỂN
+• Kết quả mới thuộc workspace đã sửa và VM đã ghi nhận.
+• Postman/E2E/k6 còn là lượt 16–17/12; cần đo lại cùng bản mới.
+• Bổ sung soak/stress dài hạn, máy vật lý thứ hai và coverage Rust.
+Bài học: chốt expected, kiểm cả response và dữ liệu, phân loại đúng lỗi rồi lưu bằng chứng để kiểm lại.
+
+SLIDE 16
+DEMO · TỪ YÊU CẦU ĐẾN KẾT QUẢ
+VÀ THAO TÁC API TRỰC TIẾP
+Tổng quan
+Kế hoạch
+Thiết kế
+Kết quả
+Kết luận
+DEMO
+Mở liên kết trên slide; từng kết quả mới lưu riêng, không thay bằng chứng đã chốt
+KIỂM THỬ PHẦN MỀM  ·  AEGISX
+16 / 16
+Demo theo trình tự: xem kết quả mới → đối chiếu lỗi và coverage → thao tác API → giải thích kết quả mong đợi.
+Bước
+Thao tác trình bày
+Điều cần chỉ ra
+1 · Kết quả mới
+Bấm MỞ MINH CHỨNG → gate, ca native
+2.463 Python; 44 Rust; 8/8 native PASS
+2 · Lỗi / coverage
+Mở QA-007/008 và HTML coverage mới
+FAIL → sửa → PASS; nhánh 3 src >90%
+3 · API trực tiếp
+Postman: Send 03 → 05 → 06 → 09
+Token → nhận mới → replay → batch 101
+4 · Đối chiếu
+RTM → case → JUnit/CSV và dữ liệu
+401/422 đúng expected vẫn là test PASS
+Bảng 13. Thứ tự demo và các điểm cần quan sát
+MỞ MINH CHỨNG VÀ COVERAGE MỚI  ↗
+Chuẩn bị API trước giờ: Docker → AX 00 → AX 05; giữ server READY, chọn đúng environment.
+AX 05/Postman hiện demo candidate v2; coverage mới mở từ liên kết trên, không dùng AX 03/04 cũ.
+CẢM ƠN THẦY VÀ CÁC BẠN · MỜI ĐẶT CÂU HỎI

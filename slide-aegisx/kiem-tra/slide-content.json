@@ -1,0 +1,220 @@
+[
+  {
+    "slide": 1,
+    "title": "Giới thiệu đề tài và nội dung",
+    "minutes": 0.5,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nEm trình bày báo cáo kiểm thử AegisX, một hệ thống giám sát hoạt động trên Linux. Bài báo cáo gồm sáu phần: tổng quan và phạm vi, kế hoạch cùng ma trận truy vết, thiết kế ca kiểm thử, thực thi, lỗi đã sửa, kết quả năm tầng, đánh giá chất lượng và demo. Đợt hoàn thiện đã chạy cả tám ca native, đạt 2.463 ca Python và 44 ca Rust PASS, đồng thời nâng độ phủ nhánh ba package Python lên trên 90%. Em sẽ trình bày cả bằng chứng lỗi trước sửa và kết quả sau sửa.\n\nMINH HỌA / THAO TÁC\nGiới thiệu đề tài và thành viên thực hiện. Bảng thành viên chỉ xác định nhóm thực hiện, không chia người thuyết trình. Đi qua lộ trình ở cuối trang để người nghe hình dung thứ tự.\n\nCÂU CHUYỂN\nTrước hết, em giới thiệu hệ thống dùng để làm gì và phần nào được kiểm thử.",
+    "sources": [
+      "Báo cáo chương 1",
+      "kiem-thu/mon-hoc/THANH-VIEN.json"
+    ],
+    "spoken": "Em trình bày báo cáo kiểm thử AegisX, một hệ thống giám sát hoạt động trên Linux. Bài báo cáo gồm sáu phần: tổng quan và phạm vi, kế hoạch cùng ma trận truy vết, thiết kế ca kiểm thử, thực thi, lỗi đã sửa, kết quả năm tầng, đánh giá chất lượng và demo. Đợt hoàn thiện đã chạy cả tám ca native, đạt 2.463 ca Python và 44 ca Rust PASS, đồng thời nâng độ phủ nhánh ba package Python lên trên 90%. Em sẽ trình bày cả bằng chứng lỗi trước sửa và kết quả sau sửa.",
+    "illustration": "Giới thiệu đề tài và thành viên thực hiện. Bảng thành viên chỉ xác định nhóm thực hiện, không chia người thuyết trình. Đi qua lộ trình ở cuối trang để người nghe hình dung thứ tự.",
+    "transition": "Trước hết, em giới thiệu hệ thống dùng để làm gì và phần nào được kiểm thử."
+  },
+  {
+    "slide": 2,
+    "title": "Tổng quan, phạm vi và môi trường",
+    "minutes": 1,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nAegisX ghi nhận tiến trình, lệnh và kết nối mạng trên Linux. Agent lưu sự kiện vào SQLite journal trước khi gửi API. API lưu dữ liệu vào PostgreSQL và phục vụ phân tích; người quản trị xem kết quả qua CLI. Dự án chưa có giao diện web. Phạm vi kiểm thử gồm agent, API, launcher và helper trên workspace đã sửa, tập trung vào nhận đúng dữ liệu, chống ghi trùng và giữ sự kiện khi gián đoạn. Môi trường tích hợp dùng PostgreSQL thật; tám ca native được chạy thật trong Fedora 44 trên KVM với người dùng thường. WSL là host vận hành VM, không phải guest Fedora.\n\nMINH HỌA / THAO TÁC\nChỉ bốn khối theo thứ tự từ trái sang phải, rồi đọc phạm vi và môi trường ở hai cột. Kết quả mới có patch sản phẩm QA-007 và QA-008, được đối chiếu hash nguồn và sáu Run ID. Candidate v2 chỉ còn là phạm vi của bằng chứng Postman/E2E/k6 cũ. Một tiến trình được ghi nhận chưa chứng minh đó là mã độc; kiểm thử này không chứng nhận toàn bộ hiệu quả phát hiện.\n\nCÂU CHUYỂN\nTừ kiến trúc và ba rủi ro này, em chuyển sang kế hoạch năm tầng cùng quy mô đã thực hiện.",
+    "sources": [
+      "README.md",
+      "kiem-thu/mon-hoc/BAN-GIAO.md"
+    ],
+    "spoken": "AegisX ghi nhận tiến trình, lệnh và kết nối mạng trên Linux. Agent lưu sự kiện vào SQLite journal trước khi gửi API. API lưu dữ liệu vào PostgreSQL và phục vụ phân tích; người quản trị xem kết quả qua CLI. Dự án chưa có giao diện web. Phạm vi kiểm thử gồm agent, API, launcher và helper trên workspace đã sửa, tập trung vào nhận đúng dữ liệu, chống ghi trùng và giữ sự kiện khi gián đoạn. Môi trường tích hợp dùng PostgreSQL thật; tám ca native được chạy thật trong Fedora 44 trên KVM với người dùng thường. WSL là host vận hành VM, không phải guest Fedora.",
+    "illustration": "Chỉ bốn khối theo thứ tự từ trái sang phải, rồi đọc phạm vi và môi trường ở hai cột. Kết quả mới có patch sản phẩm QA-007 và QA-008, được đối chiếu hash nguồn và sáu Run ID. Candidate v2 chỉ còn là phạm vi của bằng chứng Postman/E2E/k6 cũ. Một tiến trình được ghi nhận chưa chứng minh đó là mã độc; kiểm thử này không chứng nhận toàn bộ hiệu quả phát hiện.",
+    "transition": "Từ kiến trúc và ba rủi ro này, em chuyển sang kế hoạch năm tầng cùng quy mô đã thực hiện."
+  },
+  {
+    "slide": 3,
+    "title": "Kế hoạch kiểm thử và tiêu chí chấp nhận",
+    "minutes": 1.25,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nKế hoạch đi qua năm tầng, từ logic riêng đến tích hợp, API, luồng đầu cuối và hiệu năng. Đợt hoàn thiện có 2.463 ca Python duy nhất: 1.856 ca gốc cộng 607 ca bổ sung. Bộ 657 Unit nằm trong hồi quy nên không cộng lần nữa. Helper Rust có 44 ca riêng. Tiêu chí chốt mới là chạy đủ, không FAIL hay ERROR; toàn bộ ca Rust PASS; và độ phủ nhánh trên 90% ở cả ba package Python. Ba dòng Postman, E2E và k6 giữ bằng chứng ngày 16–17/12, chưa được chạy lại sau đợt sửa.\n\nMINH HỌA / THAO TÁC\nĐọc bốn chỉ số, rồi chỉ mỗi tầng và tiêu chí tương ứng. Không cộng request, assertion hoặc Event vào số ca Python. 1.856 hồi quy gồm nhiều mức, không phải tất cả là Integration. 44 Rust và 44 UUID E2E là hai đại lượng khác nhau.\n\nCÂU CHUYỂN\nĐể chứng minh từng mục tiêu đã được kiểm tra, em liên kết yêu cầu, ca kiểm thử và bằng chứng trong ma trận truy vết.",
+    "sources": [
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\REPORT.md",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\gate.json",
+      "kiem-thu/mon-hoc/course-summary.json (lịch sử 16–17/12)"
+    ],
+    "spoken": "Kế hoạch đi qua năm tầng, từ logic riêng đến tích hợp, API, luồng đầu cuối và hiệu năng. Đợt hoàn thiện có 2.463 ca Python duy nhất: 1.856 ca gốc cộng 607 ca bổ sung. Bộ 657 Unit nằm trong hồi quy nên không cộng lần nữa. Helper Rust có 44 ca riêng. Tiêu chí chốt mới là chạy đủ, không FAIL hay ERROR; toàn bộ ca Rust PASS; và độ phủ nhánh trên 90% ở cả ba package Python. Ba dòng Postman, E2E và k6 giữ bằng chứng ngày 16–17/12, chưa được chạy lại sau đợt sửa.",
+    "illustration": "Đọc bốn chỉ số, rồi chỉ mỗi tầng và tiêu chí tương ứng. Không cộng request, assertion hoặc Event vào số ca Python. 1.856 hồi quy gồm nhiều mức, không phải tất cả là Integration. 44 Rust và 44 UUID E2E là hai đại lượng khác nhau.",
+    "transition": "Để chứng minh từng mục tiêu đã được kiểm tra, em liên kết yêu cầu, ca kiểm thử và bằng chứng trong ma trận truy vết."
+  },
+  {
+    "slide": 4,
+    "title": "Truy vết và quy trình kiểm thử",
+    "minutes": 1,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nMa trận RTM gốc có 15 yêu cầu và 86 dòng ánh xạ. Em chọn ba ví dụ để thấy cách lần từ yêu cầu đến kết quả. Chống trùng UUID được nối tới hai ca và lỗi QA-007, rồi kiểm cả response lẫn số Event trong DB. Rủi ro mất sự kiện được kiểm bằng journal, ACK và các ca native. Yêu cầu coverage được đối chiếu bằng gate và coverage JSON của toàn bộ ba src. Quy trình phía dưới bắt đầu từ môi trường, chạy toàn bộ, giữ kết quả FAIL, sửa và retest, cuối cùng hồi quy và chốt bằng chứng.\n\nMINH HỌA / THAO TÁC\n15/86 là cấu trúc RTM gốc, không phải số yêu cầu mới phát sinh. Sáu Run ID mới nằm ở gate.json; không dùng 38 Run ID lịch sử của Excel làm số lượt PASS mới. Với QA-008, fixture native chuyển sang stop_draining nhưng giữ kiểm tra dữ liệu, định danh và thời gian; ghi rõ thay đổi này thay vì gọi test trước/sau hoàn toàn giống nhau.\n\nCÂU CHUYỂN\nTừ các mục tiêu vừa truy vết, em trình bày hai cách thiết kế ca kiểm thử: hộp đen và hộp trắng.",
+    "sources": [
+      "slide-aegisx/kiem-tra/workbook-content.json",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\cases.csv",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\qa007-cycle.csv",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\qa008-cycle.csv"
+    ],
+    "spoken": "Ma trận RTM gốc có 15 yêu cầu và 86 dòng ánh xạ. Em chọn ba ví dụ để thấy cách lần từ yêu cầu đến kết quả. Chống trùng UUID được nối tới hai ca và lỗi QA-007, rồi kiểm cả response lẫn số Event trong DB. Rủi ro mất sự kiện được kiểm bằng journal, ACK và các ca native. Yêu cầu coverage được đối chiếu bằng gate và coverage JSON của toàn bộ ba src. Quy trình phía dưới bắt đầu từ môi trường, chạy toàn bộ, giữ kết quả FAIL, sửa và retest, cuối cùng hồi quy và chốt bằng chứng.",
+    "illustration": "15/86 là cấu trúc RTM gốc, không phải số yêu cầu mới phát sinh. Sáu Run ID mới nằm ở gate.json; không dùng 38 Run ID lịch sử của Excel làm số lượt PASS mới. Với QA-008, fixture native chuyển sang stop_draining nhưng giữ kiểm tra dữ liệu, định danh và thời gian; ghi rõ thay đổi này thay vì gọi test trước/sau hoàn toàn giống nhau.",
+    "transition": "Từ các mục tiêu vừa truy vết, em trình bày hai cách thiết kế ca kiểm thử: hộp đen và hộp trắng."
+  },
+  {
+    "slide": 5,
+    "title": "Thiết kế hộp đen: phân vùng, biên và quyết định",
+    "minutes": 1.25,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nVới hộp đen, em bắt đầu từ lớp dữ liệu và rủi ro nghiệp vụ. Token hợp lệ phải được nhận; token sai hoặc thiếu phải bị từ chối. UUID mới và UUID đã lưu kiểm tra hai cách xử lý nhận mới và chống trùng. Giới hạn batch là 100 nên chọn 99, 100 và 101. Ảnh Postman bên phải cho thấy các ca này trong Runner. Với journal, quyết định quan trọng là lưu trước khi gửi: lưu thất bại thì không gửi, lỗi HTTP tạm thời thì giữ PENDING, API chấp nhận thì ACKED.\n\nMINH HỌA / THAO TÁC\nĐọc bảng dữ liệu bên trái, chỉ ba dòng BVA trong ảnh thật, rồi đọc ba quyết định ở bảng dưới. Giải thích 401/422 ở ca âm là expected, không phải test FAIL. Batch 101 phải dùng token/payload hợp lệ. Ảnh Postman là bằng chứng candidate v2 ngày 16/12, chưa chạy lại trên workspace mới; bấm ảnh để mở nguyên bản.\n\nCÂU CHUYỂN\nHộp đen kiểm tra hành vi từ bên ngoài. Phần tiếp theo kiểm tra các nhánh xử lý bên trong mã.\n\nẢNH BẰNG CHỨNG GỐC\nPostman Runner: UUID mới/replay, BVA size 99/100/101; các assertion đạt | tai-nguyen/hinh-4-4.png | SHA-256 82859763064ad359181cd60d27046ff349d430d501f8710d255bf4359a41c19b",
+    "sources": [
+      "Báo cáo chương 3",
+      "kiem-thu/mon-hoc/GIAI-THICH-CHON-CASE.md",
+      "Postman Desktop 16/12/2026 · candidate v2"
+    ],
+    "spoken": "Với hộp đen, em bắt đầu từ lớp dữ liệu và rủi ro nghiệp vụ. Token hợp lệ phải được nhận; token sai hoặc thiếu phải bị từ chối. UUID mới và UUID đã lưu kiểm tra hai cách xử lý nhận mới và chống trùng. Giới hạn batch là 100 nên chọn 99, 100 và 101. Ảnh Postman bên phải cho thấy các ca này trong Runner. Với journal, quyết định quan trọng là lưu trước khi gửi: lưu thất bại thì không gửi, lỗi HTTP tạm thời thì giữ PENDING, API chấp nhận thì ACKED.",
+    "illustration": "Đọc bảng dữ liệu bên trái, chỉ ba dòng BVA trong ảnh thật, rồi đọc ba quyết định ở bảng dưới. Giải thích 401/422 ở ca âm là expected, không phải test FAIL. Batch 101 phải dùng token/payload hợp lệ. Ảnh Postman là bằng chứng candidate v2 ngày 16/12, chưa chạy lại trên workspace mới; bấm ảnh để mở nguyên bản.",
+    "transition": "Hộp đen kiểm tra hành vi từ bên ngoài. Phần tiếp theo kiểm tra các nhánh xử lý bên trong mã."
+  },
+  {
+    "slide": 6,
+    "title": "Thiết kế hộp trắng và đường đi kiểm thử",
+    "minutes": 1.25,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nTrong phần hộp trắng, em chọn hàm severity_for_score để minh họa. CFG bên trái bắt đầu bằng kiểm tra đúng kiểu int, tiếp theo kiểm tra miền từ 0 đến 100 rồi so các ngưỡng. Bảng bên phải nối mỗi nhánh hoặc điểm biên với đầu vào và expected cụ thể. True phải báo lỗi, tương tự âm một và 101. Các cặp 9/10, 29/30, 59/60 và 79/80 kiểm tra hai phía của từng mốc. Mục tiêu là kiểm tra cả đường từ chối lẫn đường trả kết quả.\n\nMINH HỌA / THAO TÁC\nChỉ hai hình thoi và các nhánh ValueError trước, rồi nối từng cặp dữ liệu bên phải với phần so ngưỡng. CFG là hình rút gọn từ mã, không phải ảnh chạy test hay số coverage riêng của hàm. Coverage toàn ba src được trình bày ở slide 11.\n\nCÂU CHUYỂN\nKhi ca kiểm thử đã có đầu vào và expected rõ ràng, em chuyển sang thực thi và đối chiếu bằng chứng, bắt đầu từ toàn bộ hồi quy, các ca bổ sung và helper Rust.",
+    "sources": [
+      "apps/api/src/aegisx_api/detection/severity.py",
+      "Báo cáo mục 3.4"
+    ],
+    "spoken": "Trong phần hộp trắng, em chọn hàm severity_for_score để minh họa. CFG bên trái bắt đầu bằng kiểm tra đúng kiểu int, tiếp theo kiểm tra miền từ 0 đến 100 rồi so các ngưỡng. Bảng bên phải nối mỗi nhánh hoặc điểm biên với đầu vào và expected cụ thể. True phải báo lỗi, tương tự âm một và 101. Các cặp 9/10, 29/30, 59/60 và 79/80 kiểm tra hai phía của từng mốc. Mục tiêu là kiểm tra cả đường từ chối lẫn đường trả kết quả.",
+    "illustration": "Chỉ hai hình thoi và các nhánh ValueError trước, rồi nối từng cặp dữ liệu bên phải với phần so ngưỡng. CFG là hình rút gọn từ mã, không phải ảnh chạy test hay số coverage riêng của hàm. Coverage toàn ba src được trình bày ở slide 11.",
+    "transition": "Khi ca kiểm thử đã có đầu vào và expected rõ ràng, em chuyển sang thực thi và đối chiếu bằng chứng, bắt đầu từ toàn bộ hồi quy, các ca bổ sung và helper Rust."
+  },
+  {
+    "slide": 7,
+    "title": "Thực thi toàn bộ và kết quả cuối",
+    "minutes": 1.25,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nBảng này là kết quả mới của sáu lượt cuối: mỗi thành phần có một lượt bộ gốc và một lượt bổ sung. API đạt 1.319, agent 679 và launcher 465, cộng thành 2.463 ca Python PASS, không FAIL hay ERROR. 657 Unit đã nằm trong các bộ này. Helper Rust đạt 44 trên 44 PASS, gồm kiểm tra native ELF/shebang. Ảnh log cho thấy bộ gốc API có 1.148 PASS; các số còn lại đối chiếu từ JUnit và gate.\n\nMINH HỌA / THAO TÁC\nChỉ phép cộng theo hàng và theo cột, rồi chỉ dòng 1148 passed trong ảnh. Đây là ảnh cửa sổ đọc log đã lưu, không phải chạy test mới khi sửa slide. 44 Rust tách riêng, không gộp thành số pytest. Tỷ lệ 100% mô tả bộ kiểm thử đã chạy trong môi trường ghi nhận.\n\nCÂU CHUYỂN\nTiếp theo, em trình bày các kiểm thử native trên Linux và bằng chứng kết quả PASS.\n\nẢNH BẰNG CHỨNG GỐC\nTerminal mở log gốc API: bộ hồi quy 1148 passed; Run ID và JUnit trong cùng hồ sơ | tai-nguyen/api.png | SHA-256 2d8a99080f99fd2ffd258ac87992d37b2c58983e925fb2358243ca48a20b7bce",
+    "sources": [
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\gate.json",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\cases.csv",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\RUST-NATIVE-20261223T200033.333669Z\\results.json"
+    ],
+    "spoken": "Bảng này là kết quả mới của sáu lượt cuối: mỗi thành phần có một lượt bộ gốc và một lượt bổ sung. API đạt 1.319, agent 679 và launcher 465, cộng thành 2.463 ca Python PASS, không FAIL hay ERROR. 657 Unit đã nằm trong các bộ này. Helper Rust đạt 44 trên 44 PASS, gồm kiểm tra native ELF/shebang. Ảnh log cho thấy bộ gốc API có 1.148 PASS; các số còn lại đối chiếu từ JUnit và gate.",
+    "illustration": "Chỉ phép cộng theo hàng và theo cột, rồi chỉ dòng 1148 passed trong ảnh. Đây là ảnh cửa sổ đọc log đã lưu, không phải chạy test mới khi sửa slide. 44 Rust tách riêng, không gộp thành số pytest. Tỷ lệ 100% mô tả bộ kiểm thử đã chạy trong môi trường ghi nhận.",
+    "transition": "Tiếp theo, em trình bày các kiểm thử native trên Linux và bằng chứng kết quả PASS."
+  },
+  {
+    "slide": 8,
+    "title": "Kết quả kiểm thử native trên Linux",
+    "minutes": 1.25,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nCác ca native được thực hiện trên Fedora 44 chạy bằng KVM, với môi trường và quyền helper phù hợp. PostgreSQL chạy thật trong guest; kiểm thử dùng tài khoản thường UID 1000, helper được cấp đúng quyền cần thiết. Ảnh liệt kê đủ tám tên ca PASS. Năm ca agent kiểm journal, lifecycle, exec, PID reuse và loss; hai ca launcher kiểm vận hành CLI và systemd; một ca API đối chiếu báo cáo với PostgreSQL. Các ca này đã nằm trong 1.856 ca gốc ở trang trước.\n\nMINH HỌA / THAO TÁC\nChỉ tám dòng PASS rồi nhóm chúng theo bảng 5/2/1. Chưa có máy vật lý thứ hai: đây là một VM Fedora trên host WSL. Native còn giúp phát hiện lỗi shutdown QA-008 ở phần tiếp theo. VM đã tắt sau khi thu bằng chứng; trình bày hồ sơ đã chạy trước, không chờ khởi động lại VM trong demo ngắn.\n\nCÂU CHUYỂN\nKhi thực thi và đối chiếu expected, em ghi nhận lỗi sản phẩm. Em trình bày trước lỗi đếm trùng UUID của API.\n\nẢNH BẰNG CHỨNG GỐC\nTerminal đọc NATIVE-CLOSURE.json: tám tên ca PASS; nền Fedora kernel 6.19, UID 1000; strict gate accepted=True | tai-nguyen/native.png | SHA-256 8c7f09245f0e1daf11a37ead25d27a857800728d4b1756bbac5c17a5838e1416",
+    "sources": [
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\NATIVE-CLOSURE.json",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\VM-METADATA.json"
+    ],
+    "spoken": "Các ca native được thực hiện trên Fedora 44 chạy bằng KVM, với môi trường và quyền helper phù hợp. PostgreSQL chạy thật trong guest; kiểm thử dùng tài khoản thường UID 1000, helper được cấp đúng quyền cần thiết. Ảnh liệt kê đủ tám tên ca PASS. Năm ca agent kiểm journal, lifecycle, exec, PID reuse và loss; hai ca launcher kiểm vận hành CLI và systemd; một ca API đối chiếu báo cáo với PostgreSQL. Các ca này đã nằm trong 1.856 ca gốc ở trang trước.",
+    "illustration": "Chỉ tám dòng PASS rồi nhóm chúng theo bảng 5/2/1. Chưa có máy vật lý thứ hai: đây là một VM Fedora trên host WSL. Native còn giúp phát hiện lỗi shutdown QA-008 ở phần tiếp theo. VM đã tắt sau khi thu bằng chứng; trình bày hồ sơ đã chạy trước, không chờ khởi động lại VM trong demo ngắn.",
+    "transition": "Khi thực thi và đối chiếu expected, em ghi nhận lỗi sản phẩm. Em trình bày trước lỗi đếm trùng UUID của API."
+  },
+  {
+    "slide": 9,
+    "title": "QA-007: từ lỗi đếm trùng đến retest PASS",
+    "minutes": 1.5,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nVới UUID A đã tồn tại, batch A,A chứa hai phần tử trùng nên response phải đếm hai. Trước sửa chỉ trả một; trường hợp A,A,B cũng thiếu một trùng. Lượt kiểm chứng ban đầu có 9 PASS và 2 FAIL. Nguyên nhân nằm ở cách đếm theo UUID riêng biệt thay vì từng phần tử đã thấy trong request. Em sửa bộ đếm, giữ nguyên expected, rồi chạy lại cùng bộ đạt 11 trên 11 PASS. Ảnh cho thấy duplicates từ một thành hai, trong khi DB vẫn giữ đúng một Event hoặc hai Event khi có B mới.\n\nMINH HỌA / THAO TÁC\nChỉ expected, actual before, actual after và persisted_events cho từng ca trong ảnh. QA-007 là lỗi response; DB không từng nhân đôi Event. Hai Run ID trước/sau nằm trong ảnh và CSV; tên thư mục after vẫn chứa BEFORE do tên lịch sử, dùng timestamp và kết quả JUnit để phân biệt. Không sửa tên hoặc kết quả gốc.\n\nCÂU CHUYỂN\nLỗi thứ hai xảy ra ở agent khi dừng helper còn dữ liệu đang chờ, được phát hiện khi chạy native.\n\nẢNH BẰNG CHỨNG GỐC\nTerminal đọc CSV/JUnit gốc QA-007: trước 9 PASS/2 FAIL, sau 11 PASS; duplicates 1→2 và số Event DB không đổi | tai-nguyen/qa007.png | SHA-256 9f1cec3f915fb171f3dd4499abe1023af1105f37090516069d79c765bc2826ed",
+    "sources": [
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\qa007-cycle.csv",
+      "apps/api/src/aegisx_api/services/telemetry_ingestion.py"
+    ],
+    "spoken": "Với UUID A đã tồn tại, batch A,A chứa hai phần tử trùng nên response phải đếm hai. Trước sửa chỉ trả một; trường hợp A,A,B cũng thiếu một trùng. Lượt kiểm chứng ban đầu có 9 PASS và 2 FAIL. Nguyên nhân nằm ở cách đếm theo UUID riêng biệt thay vì từng phần tử đã thấy trong request. Em sửa bộ đếm, giữ nguyên expected, rồi chạy lại cùng bộ đạt 11 trên 11 PASS. Ảnh cho thấy duplicates từ một thành hai, trong khi DB vẫn giữ đúng một Event hoặc hai Event khi có B mới.",
+    "illustration": "Chỉ expected, actual before, actual after và persisted_events cho từng ca trong ảnh. QA-007 là lỗi response; DB không từng nhân đôi Event. Hai Run ID trước/sau nằm trong ảnh và CSV; tên thư mục after vẫn chứa BEFORE do tên lịch sử, dùng timestamp và kết quả JUnit để phân biệt. Không sửa tên hoặc kết quả gốc.",
+    "transition": "Lỗi thứ hai xảy ra ở agent khi dừng helper còn dữ liệu đang chờ, được phát hiện khi chạy native."
+  },
+  {
+    "slide": 10,
+    "title": "QA-008: bảo toàn dữ liệu trong quá trình shutdown",
+    "minutes": 1.5,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nTrong ca native PID reuse, helper còn gói dữ liệu chờ khi agent bắt đầu shutdown. Đường dừng cũ giả định gói kế tiếp là SHUTDOWN_ACK nên báo lỗi protocol. Em bổ sung stop_draining với giới hạn số gói, kiểm tra session và sequence, đưa dữ liệu qua đường commit trước ACK rồi mới kết thúc khi nhận ACK shutdown thật. Năm ca regression mới bảo vệ hành vi dừng; hai ca ban đầu FAIL do thiếu phương thức, sau sửa PASS. Cuối cùng toàn bộ 679 ca agent PASS, gồm 452 gốc và 227 bổ sung.\n\nMINH HỌA / THAO TÁC\nĐọc ba dòng FAIL→PASS trong ảnh. Phải nói rõ fixture native đã đổi sang stop_draining, không gọi hai phiên bản test byte-identical. Các oracle về identity, dữ liệu, mất dữ liệu và thời gian vẫn giữ. Gói lỗi, sai thứ tự hoặc vượt giới hạn vẫn thất bại; không bỏ kiểm tra để ép xanh. Native PID-reuse PASS và năm regression mới đều được đối chiếu từ JUnit.\n\nCÂU CHUYỂN\nSau khi sửa và hồi quy, em kiểm tra thêm yêu cầu bắt buộc về độ phủ nhánh trên toàn bộ ba package Python.\n\nẢNH BẰNG CHỨNG GỐC\nTerminal đọc CSV/JUnit QA-008: HelperProtocolError và hai AttributeError trước sửa; sau PASS; full agent 452 và bổ sung 227 PASS | tai-nguyen/qa008.png | SHA-256 fe9a52418332407ec0895d047a30cbebf792d87878fb6f7ad8fd6de72496f103",
+    "sources": [
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\qa008-cycle.csv",
+      "components/agent/src/aegisx_agent/realtime/source.py",
+      "components/agent/src/aegisx_agent/realtime/coordinator.py"
+    ],
+    "spoken": "Trong ca native PID reuse, helper còn gói dữ liệu chờ khi agent bắt đầu shutdown. Đường dừng cũ giả định gói kế tiếp là SHUTDOWN_ACK nên báo lỗi protocol. Em bổ sung stop_draining với giới hạn số gói, kiểm tra session và sequence, đưa dữ liệu qua đường commit trước ACK rồi mới kết thúc khi nhận ACK shutdown thật. Năm ca regression mới bảo vệ hành vi dừng; hai ca ban đầu FAIL do thiếu phương thức, sau sửa PASS. Cuối cùng toàn bộ 679 ca agent PASS, gồm 452 gốc và 227 bổ sung.",
+    "illustration": "Đọc ba dòng FAIL→PASS trong ảnh. Phải nói rõ fixture native đã đổi sang stop_draining, không gọi hai phiên bản test byte-identical. Các oracle về identity, dữ liệu, mất dữ liệu và thời gian vẫn giữ. Gói lỗi, sai thứ tự hoặc vượt giới hạn vẫn thất bại; không bỏ kiểm tra để ép xanh. Native PID-reuse PASS và năm regression mới đều được đối chiếu từ JUnit.",
+    "transition": "Sau khi sửa và hồi quy, em kiểm tra thêm yêu cầu bắt buộc về độ phủ nhánh trên toàn bộ ba package Python."
+  },
+  {
+    "slide": 11,
+    "title": "Độ phủ nhánh ba package đều trên 90 phần trăm",
+    "minutes": 1.25,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nYêu cầu bắt buộc là nhánh trên 90%, không chỉ statement hay tổng hợp. Kết quả API là 90,63%, agent 90,64% và launcher 90,29%; giá trị thấp nhất vẫn vượt ngưỡng. Bảng cũng ghi số nhánh đã đi trên tổng để kiểm tra phép tính. Coverage gộp bộ gốc và bổ sung trên cùng nguồn, đo toàn bộ src, không thêm omit hoặc loại trừ để tăng số. Ảnh dưới là dòng Total của HTML coverage API cùng thời điểm đo. Cổng dùng coverage JSON chưa làm tròn; HTML hiển thị phần trăm nguyên.\n\nMINH HỌA / THAO TÁC\nChỉ cột Nhánh và phép đếm, sau đó dòng Total trong ảnh. API có 1.398 nhánh, đã phủ 1.267, thiếu 131 theo JSON; 111 trên HTML là số partial branches, không phải tổng nhánh thiếu. Dùng đúng trường covered_branches/num_branches để đối chiếu. Ba phép đo chỉ instrument pytest parent; tiến trình con chạy thật nhưng không được tính thêm coverage. Chưa đo nhánh Rust. Mở HTML và JSON từ trang minh chứng nếu cần hỏi sâu.\n\nCÂU CHUYỂN\nNgoài các bộ tự động mới, hồ sơ còn có bằng chứng kiểm hợp đồng HTTP bằng Postman. Em phân biệt rõ các lượt lịch sử này.\n\nẢNH BẰNG CHỨNG GỐC\nẢnh Edge mở coverage HTML API gốc: Total 1398 branches, 111 partial, 131 missing theo JSON; HTML làm tròn 91%; gate dùng JSON chưa làm tròn | tai-nguyen/coverage-api.png | SHA-256 2aebedad122444f3ab0a054bf2ab6a2bf828098efcfbab9fc284b44da74a6919",
+    "sources": [
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\gate.json",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\api\\coverage.json",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\agent\\coverage.json",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\launcher\\coverage.json"
+    ],
+    "spoken": "Yêu cầu bắt buộc là nhánh trên 90%, không chỉ statement hay tổng hợp. Kết quả API là 90,63%, agent 90,64% và launcher 90,29%; giá trị thấp nhất vẫn vượt ngưỡng. Bảng cũng ghi số nhánh đã đi trên tổng để kiểm tra phép tính. Coverage gộp bộ gốc và bổ sung trên cùng nguồn, đo toàn bộ src, không thêm omit hoặc loại trừ để tăng số. Ảnh dưới là dòng Total của HTML coverage API cùng thời điểm đo. Cổng dùng coverage JSON chưa làm tròn; HTML hiển thị phần trăm nguyên.",
+    "illustration": "Chỉ cột Nhánh và phép đếm, sau đó dòng Total trong ảnh. API có 1.398 nhánh, đã phủ 1.267, thiếu 131 theo JSON; 111 trên HTML là số partial branches, không phải tổng nhánh thiếu. Dùng đúng trường covered_branches/num_branches để đối chiếu. Ba phép đo chỉ instrument pytest parent; tiến trình con chạy thật nhưng không được tính thêm coverage. Chưa đo nhánh Rust. Mở HTML và JSON từ trang minh chứng nếu cần hỏi sâu.",
+    "transition": "Ngoài các bộ tự động mới, hồ sơ còn có bằng chứng kiểm hợp đồng HTTP bằng Postman. Em phân biệt rõ các lượt lịch sử này."
+  },
+  {
+    "slide": 12,
+    "title": "API: hợp đồng HTTP và giới hạn batch",
+    "minutes": 1.25,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nĐây là bằng chứng candidate v2 ngày 16/12, chưa chạy lại sau đợt sửa mới. Ở tầng API, bộ collection có 10 request và 19 trên 19 assertion PASS. Ảnh Postman cho thấy Passed 19, Failed 0 và Errors 0. Luồng chính là đăng ký để nhận token, gửi UUID mới rồi gửi lại cùng UUID: lần đầu accepted bằng một, lần sau duplicates bằng một. Bảng phía dưới dùng lại ba ca biên đã thiết kế: 99 và 100 được chấp nhận, 101 trả HTTP 422 với mã lỗi vượt giới hạn. Token sai trả 401 là expected của ca âm.\n\nMINH HỌA / THAO TÁC\nChỉ hàng tổng kết Runner trong ảnh, đọc các bước 03/05/06 bên phải, rồi đối chiếu bảng BVA. Ảnh là candidate v2 ngày 16/12, không đại diện workspace sau QA-008; khi chạy demo mới đọc actual. Demo gửi 03 → 05 → 06 → 09. Phải dùng 06 để replay vì 05 tạo UUID mới mỗi lần. Token và payload của ca 101 phải hợp lệ để cô lập giới hạn batch.\n\nCÂU CHUYỂN\nAPI đã được kiểm ở mức request/response. Tiếp theo em nối các thành phần để kiểm tra luồng khi API gián đoạn.\n\nẢNH BẰNG CHỨNG GỐC\nPostman Desktop Runner: Passed 19, Failed 0, Errors 0; Liveness PASS | tai-nguyen/hinh-4-3.png | SHA-256 2e3f95894d27092ed6d99cf92a50756faabe46fc963eac02596aaf33f6db4113",
+    "sources": [
+      "kiem-thu/mon-hoc/latest-postman-desktop.json",
+      "kiem-thu/mon-hoc/api/AegisX.postman_collection.json"
+    ],
+    "spoken": "Đây là bằng chứng candidate v2 ngày 16/12, chưa chạy lại sau đợt sửa mới. Ở tầng API, bộ collection có 10 request và 19 trên 19 assertion PASS. Ảnh Postman cho thấy Passed 19, Failed 0 và Errors 0. Luồng chính là đăng ký để nhận token, gửi UUID mới rồi gửi lại cùng UUID: lần đầu accepted bằng một, lần sau duplicates bằng một. Bảng phía dưới dùng lại ba ca biên đã thiết kế: 99 và 100 được chấp nhận, 101 trả HTTP 422 với mã lỗi vượt giới hạn. Token sai trả 401 là expected của ca âm.",
+    "illustration": "Chỉ hàng tổng kết Runner trong ảnh, đọc các bước 03/05/06 bên phải, rồi đối chiếu bảng BVA. Ảnh là candidate v2 ngày 16/12, không đại diện workspace sau QA-008; khi chạy demo mới đọc actual. Demo gửi 03 → 05 → 06 → 09. Phải dùng 06 để replay vì 05 tạo UUID mới mỗi lần. Token và payload của ca 101 phải hợp lệ để cô lập giới hạn batch.",
+    "transition": "API đã được kiểm ở mức request/response. Tiếp theo em nối các thành phần để kiểm tra luồng khi API gián đoạn."
+  },
+  {
+    "slide": 13,
+    "title": "CLI/E2E: ba pha gián đoạn và phục hồi",
+    "minutes": 1.25,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nĐây là bằng chứng candidate v2 ngày 17/12, chưa chạy lại sau đợt sửa mới. Luồng đầu cuối đi qua ba pha. Khi online, API nhận 26 sự kiện; khi gián đoạn, journal giữ tám sự kiện chờ; sau phục hồi, API nhận thêm 18 sự kiện, gồm phần chờ. Ảnh VS Code mở run.json cho thấy các kiểm tra giữ PENDING, ACK trong PostgreSQL và checksum đều true, cùng status PASS. Đối chiếu đầy đủ cho thấy 44 trên 44 UUID đã ACK có trong PostgreSQL. Tám sự kiện chờ đã nằm trong 18 phục hồi nên không cộng lặp.\n\nMINH HỌA / THAO TÁC\nĐi theo ba khối trạng thái, rồi chỉ outage_retained_pending, acked_events_present_in_postgres, local_checksums_valid và status PASS trong ảnh. Các số 26/8/18/44 là số Event, không phải số testcase. Ảnh là metadata của lượt chốt; AX 07 tự tạo server/DB riêng và gián đoạn khi chạy demo, không tắt AX 05.\n\nCÂU CHUYỂN\nSau khi kiểm chứng chức năng và dữ liệu qua gián đoạn, em chuyển sang đo hiệu năng dưới tải đã đặt.\n\nẢNH BẰNG CHỨNG GỐC\nVS Code mở run.json của lượt chốt: retained_pending, ACK trong PostgreSQL, checksum true; status PASS | tai-nguyen/hinh-4-6.png | SHA-256 19d2e56caebc7b56dcc99e321a1fc311b0a1df788cb28f9ae1a1960b3690bb18",
+    "sources": [
+      "kiem-thu/mon-hoc/latest-e2e.json",
+      "RUN-E2E-20261217T195757Z"
+    ],
+    "spoken": "Đây là bằng chứng candidate v2 ngày 17/12, chưa chạy lại sau đợt sửa mới. Luồng đầu cuối đi qua ba pha. Khi online, API nhận 26 sự kiện; khi gián đoạn, journal giữ tám sự kiện chờ; sau phục hồi, API nhận thêm 18 sự kiện, gồm phần chờ. Ảnh VS Code mở run.json cho thấy các kiểm tra giữ PENDING, ACK trong PostgreSQL và checksum đều true, cùng status PASS. Đối chiếu đầy đủ cho thấy 44 trên 44 UUID đã ACK có trong PostgreSQL. Tám sự kiện chờ đã nằm trong 18 phục hồi nên không cộng lặp.",
+    "illustration": "Đi theo ba khối trạng thái, rồi chỉ outage_retained_pending, acked_events_present_in_postgres, local_checksums_valid và status PASS trong ảnh. Các số 26/8/18/44 là số Event, không phải số testcase. Ảnh là metadata của lượt chốt; AX 07 tự tạo server/DB riêng và gián đoạn khi chạy demo, không tắt AX 05.",
+    "transition": "Sau khi kiểm chứng chức năng và dữ liệu qua gián đoạn, em chuyển sang đo hiệu năng dưới tải đã đặt."
+  },
+  {
+    "slide": 14,
+    "title": "Hiệu năng: tải, số đo và giới hạn",
+    "minutes": 1.25,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nĐây là số đo candidate v2 ngày 17/12, chưa đo lại sau đợt sửa mới. Bài hiệu năng dùng k6 để đo API nhận sự kiện. Em chạy smoke một người dùng ảo trong mười giây trước load năm người dùng ảo trong ba mươi giây. Mỗi request gửi một Event, chờ 0,2 giây giữa các vòng. Ảnh báo cáo HTML cho thấy p95 là 199,5273 mili giây, thông lượng khoảng 15,04 request mỗi giây, HTTP lỗi bằng không và thresholds PASS. Có 461 request hoàn tất. Các ngưỡng p95 dưới 500 mili giây, HTTP lỗi và lỗi nghiệp vụ dưới 1% đều đạt. Bài tải ngắn chưa chứng minh công suất tối đa hoặc độ ổn định dài hạn.\n\nMINH HỌA / THAO TÁC\nChỉ workload trên ảnh, bảng cấu hình bên phải và ba chỉ số phía dưới. Số native được làm tròn từ giá trị gốc trong ảnh/JSON. p95 không phải độ trễ lớn nhất. Các threshold là tiêu chí đã đặt cho bài tải, không suy thành SLO chính thức. Khi chạy mới dùng AX 08 → AX 09 và đọc actual.\n\nCÂU CHUYỂN\nTừ năm tầng và các bằng chứng vừa đối chiếu, em tổng hợp chất lượng, các vấn đề đã xử lý và giới hạn còn lại.\n\nẢNH BẰNG CHỨNG GỐC\nTrình duyệt mở report.html: p95 199.5273 ms, ingest requests/s 15.0355, HTTP Error 0, Thresholds PASS | tai-nguyen/hinh-5-8.png | SHA-256 e87929b4d2d1ace47fd0a9a7631ff66e94f8cb69cafa2db0d7c2884be5747987",
+    "sources": [
+      "kiem-thu/mon-hoc/latest-load.json",
+      "kiem-thu/mon-hoc/performance/ingestion.js"
+    ],
+    "spoken": "Đây là số đo candidate v2 ngày 17/12, chưa đo lại sau đợt sửa mới. Bài hiệu năng dùng k6 để đo API nhận sự kiện. Em chạy smoke một người dùng ảo trong mười giây trước load năm người dùng ảo trong ba mươi giây. Mỗi request gửi một Event, chờ 0,2 giây giữa các vòng. Ảnh báo cáo HTML cho thấy p95 là 199,5273 mili giây, thông lượng khoảng 15,04 request mỗi giây, HTTP lỗi bằng không và thresholds PASS. Có 461 request hoàn tất. Các ngưỡng p95 dưới 500 mili giây, HTTP lỗi và lỗi nghiệp vụ dưới 1% đều đạt. Bài tải ngắn chưa chứng minh công suất tối đa hoặc độ ổn định dài hạn.",
+    "illustration": "Chỉ workload trên ảnh, bảng cấu hình bên phải và ba chỉ số phía dưới. Số native được làm tròn từ giá trị gốc trong ảnh/JSON. p95 không phải độ trễ lớn nhất. Các threshold là tiêu chí đã đặt cho bài tải, không suy thành SLO chính thức. Khi chạy mới dùng AX 08 → AX 09 và đọc actual.",
+    "transition": "Từ năm tầng và các bằng chứng vừa đối chiếu, em tổng hợp chất lượng, các vấn đề đã xử lý và giới hạn còn lại."
+  },
+  {
+    "slide": 15,
+    "title": "Đánh giá chất lượng và hướng phát triển",
+    "minutes": 1,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nKết quả cuối đáp ứng hai mục tiêu chính: toàn bộ Python và Rust PASS; nhánh của ba package Python đều trên 90%. Hai lỗi sản phẩm QA-007 và QA-008 có bằng chứng trước sửa, cách sửa và retest. Các lỗi fixture hay runner được ghi riêng để không nhầm với lỗi sản phẩm. Hồ sơ giữ cả kết quả thất bại, JUnit, CSV, Run ID và hash nguồn. Phần còn lại là chạy lại Postman, E2E và k6 trên cùng bản mới, bổ sung tải dài hạn, máy vật lý thứ hai và đo coverage Rust.\n\nMINH HỌA / THAO TÁC\nTEST-04: UTC chỉ phục hồi ở engine SQLite fixture; TEST-05: chỉ chấp nhận /proc không còn khi child đã thoát lỗi; ENV-03: thu stdout qua pipe vì RLIMIT_FSIZE=0, giữ hardening. Không diễn giải các thay đổi này thành bỏ assertion hoặc hạ điều kiện nghiệm thu. Không suy 100% PASS thành hệ thống không còn mọi lỗi.\n\nCÂU CHUYỂN\nCuối cùng, em minh họa cách xem bằng chứng mới và thao tác API theo đúng trình tự.",
+    "sources": [
+      "bao-cao-theo-mau/BaoCao-KiemThu-AegisX-TheoMau.docx",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\REPORT.md",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\gate.json"
+    ],
+    "spoken": "Kết quả cuối đáp ứng hai mục tiêu chính: toàn bộ Python và Rust PASS; nhánh của ba package Python đều trên 90%. Hai lỗi sản phẩm QA-007 và QA-008 có bằng chứng trước sửa, cách sửa và retest. Các lỗi fixture hay runner được ghi riêng để không nhầm với lỗi sản phẩm. Hồ sơ giữ cả kết quả thất bại, JUnit, CSV, Run ID và hash nguồn. Phần còn lại là chạy lại Postman, E2E và k6 trên cùng bản mới, bổ sung tải dài hạn, máy vật lý thứ hai và đo coverage Rust.",
+    "illustration": "TEST-04: UTC chỉ phục hồi ở engine SQLite fixture; TEST-05: chỉ chấp nhận /proc không còn khi child đã thoát lỗi; ENV-03: thu stdout qua pipe vì RLIMIT_FSIZE=0, giữ hardening. Không diễn giải các thay đổi này thành bỏ assertion hoặc hạ điều kiện nghiệm thu. Không suy 100% PASS thành hệ thống không còn mọi lỗi.",
+    "transition": "Cuối cùng, em minh họa cách xem bằng chứng mới và thao tác API theo đúng trình tự."
+  },
+  {
+    "slide": 16,
+    "title": "Demo và trao đổi",
+    "minutes": 2,
+    "notes": "NỘI DUNG NÓI THEO SLIDE\nĐầu tiên em mở trang minh chứng mới để chỉ kết quả Python, Rust và tám ca native. Sau đó em mở hai chu kỳ lỗi, so expected với actual trước và sau sửa, rồi mở coverage mới để chỉ nhánh trên 90%. Phần thao tác API dùng Postman theo thứ tự đăng ký, gửi UUID mới, gửi lại và gửi batch vượt giới hạn. Em nói rõ server AX 05 hiện minh họa candidate v2, còn kết quả 2.463 ca thuộc workspace mới. Ca âm trả 401 hoặc 422 vẫn PASS khi đúng expected. Em xin cảm ơn và mời thầy, các bạn đặt câu hỏi.\n\nMINH HỌA / THAO TÁC\nTrước giờ: Docker Desktop bật PostgreSQL test; Terminal → Run Task → AX 00 rồi AX 05; đợi READY 127.0.0.1:8765, giữ server. Import collection/environment, chọn AegisX local synthetic test. Send 03 để lấy token, 05 nhận accepted=1, 06 replay duplicates=1, 09 batch101 trả422. Không bấm lại05 để replay vì nó tạo UUID mới. Chuẩn bị sẵn MINH-CHUNG.html, QA007/008, HTML coverage mới. AX00–05 dùng candidate đóng băng, AX03/04 là coverage cũ; không dùng làm bằng chứng nhánh >90%. VM đã tắt, không chạy toàn bộ suite trong demo 2 phút. Nếu cần chạy lại native theo nguồn đã sửa: đọc hướng dẫn chạy native trong trang minh chứng, chuẩn bị VM, stage helper và chạy đủ full/supplemental; lưu Run ID mới. Không sửa code, không khởi động test mới trong lần cập nhật slide này.\n\nCÂU CHUYỂN\nXin mời thầy và các bạn đặt câu hỏi.",
+    "sources": [
+      "slide-aegisx/MINH-CHUNG.html",
+      "kiem-thu/demo/HUONG-DAN-BAM-NUT.md",
+      "kiem-thu\\results\\NATIVE-VM-EVIDENCE-20261223T200216.126615Z\\results\\STRICT-GATE-20261223T195307.630695Z\\REPORT.md"
+    ],
+    "spoken": "Đầu tiên em mở trang minh chứng mới để chỉ kết quả Python, Rust và tám ca native. Sau đó em mở hai chu kỳ lỗi, so expected với actual trước và sau sửa, rồi mở coverage mới để chỉ nhánh trên 90%. Phần thao tác API dùng Postman theo thứ tự đăng ký, gửi UUID mới, gửi lại và gửi batch vượt giới hạn. Em nói rõ server AX 05 hiện minh họa candidate v2, còn kết quả 2.463 ca thuộc workspace mới. Ca âm trả 401 hoặc 422 vẫn PASS khi đúng expected. Em xin cảm ơn và mời thầy, các bạn đặt câu hỏi.",
+    "illustration": "Trước giờ: Docker Desktop bật PostgreSQL test; Terminal → Run Task → AX 00 rồi AX 05; đợi READY 127.0.0.1:8765, giữ server. Import collection/environment, chọn AegisX local synthetic test. Send 03 để lấy token, 05 nhận accepted=1, 06 replay duplicates=1, 09 batch101 trả422. Không bấm lại05 để replay vì nó tạo UUID mới. Chuẩn bị sẵn MINH-CHUNG.html, QA007/008, HTML coverage mới. AX00–05 dùng candidate đóng băng, AX03/04 là coverage cũ; không dùng làm bằng chứng nhánh >90%. VM đã tắt, không chạy toàn bộ suite trong demo 2 phút. Nếu cần chạy lại native theo nguồn đã sửa: đọc hướng dẫn chạy native trong trang minh chứng, chuẩn bị VM, stage helper và chạy đủ full/supplemental; lưu Run ID mới. Không sửa code, không khởi động test mới trong lần cập nhật slide này.",
+    "transition": "Xin mời thầy và các bạn đặt câu hỏi."
+  }
+]

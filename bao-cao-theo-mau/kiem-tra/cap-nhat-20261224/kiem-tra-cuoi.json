@@ -1,0 +1,21 @@
+{
+  "accepted": true,
+  "edited_in_place": true,
+  "pages": 47,
+  "main_tables": 21,
+  "figures": 24,
+  "abbreviations_and_user_assignment_preserved": true,
+  "cover_preserved": true,
+  "references": 24,
+  "figure_table_lists_italic": true,
+  "caption_page_mismatches": [],
+  "orphan_figure_captions": [],
+  "missing_bookmarks": [],
+  "blank_pages": [],
+  "outside_page_text": [],
+  "python_cases": 2463,
+  "rust_cases": 44,
+  "former_native_skips_passed": 8,
+  "docx_sha256": "1461fcae7348c6ae0e4e4bd453a0046d53c9a14d8f97f3a7bd04375d1499c335",
+  "pdf_sha256": "a20172479f5b274b51e350e545194902e33be1ffc4aa2dc4fc805aefcc5883b1"
+}

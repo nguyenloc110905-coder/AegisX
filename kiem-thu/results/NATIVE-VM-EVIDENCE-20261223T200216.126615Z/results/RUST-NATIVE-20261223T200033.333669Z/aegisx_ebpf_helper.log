@@ -1,0 +1,8 @@
+
+running 3 tests
+test bpf::provenance_selection_tests::attach_failure_never_retries_legacy_hooks ... ok
+test bpf::provenance_selection_tests::opted_out_loads_only_legacy_and_emits_no_provenance_status ... ok
+test bpf::provenance_selection_tests::unsupported_enrichment_load_falls_back_before_one_legacy_attach ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

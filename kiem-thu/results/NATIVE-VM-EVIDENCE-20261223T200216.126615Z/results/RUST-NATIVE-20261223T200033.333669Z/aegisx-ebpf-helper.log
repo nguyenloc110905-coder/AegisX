@@ -1,0 +1,9 @@
+
+running 4 tests
+test tests::ack_for_allocated_but_unsent_evidence_is_rejected ... ok
+test tests::control_handler_drains_all_pending_cumulative_acknowledgements ... ok
+test tests::sender_drains_acks_while_data_socket_is_backpressured ... ok
+test tests::v3_sender_keeps_context_on_one_exec_packet_and_one_ack_slot ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

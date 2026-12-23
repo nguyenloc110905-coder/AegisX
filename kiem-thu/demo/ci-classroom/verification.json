@@ -1,0 +1,34 @@
+{
+  "checked_on_local": "2026-12-23",
+  "timezone": "Asia/Bangkok",
+  "repository": "nguyenloc110905-coder/AegisX",
+  "branch": "demo/ci-classroom-stable",
+  "workflow": "CI Classroom Demo",
+  "scope": "One explicit lint sample only; not full project CI, course coverage, native, API or performance acceptance",
+  "ruff_version": "0.16.5",
+  "rule": "F401",
+  "red": {
+    "run_id": 51164464271,
+    "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51164464271",
+    "commit": "982e75d6674de3b1406290ebfacc18cc91630ff1",
+    "attempts_verified": 2,
+    "conclusion": "failure",
+    "expected_error": "F401: os imported but unused",
+    "failing_step": "Check classroom sample for unused imports",
+    "unexpected_infrastructure_failure": false
+  },
+  "green": {
+    "run_id": 51164703518,
+    "url": "https://github.com/nguyenloc110905-coder/AegisX/actions/runs/51164703518",
+    "commit": "5a021d5a306ab8afee6a87efe60966ba877b86d9",
+    "attempts_verified": 2,
+    "conclusion": "success",
+    "latest_job": 158020317690,
+    "expected_message": "All checks passed!"
+  },
+  "main_unchanged": "213693ff360b07d0dede14d573d1b7b54e5e7173",
+  "main_workflow_modified": false,
+  "original_course_seals_modified": false,
+  "local_sample_check": "Ruff 0.16.5: bad exit=1/F401; good exit=0",
+  "replay_note": "Re-run all jobs uses each historical run's original commit; GitHub infrastructure and network availability remain external dependencies"
+}

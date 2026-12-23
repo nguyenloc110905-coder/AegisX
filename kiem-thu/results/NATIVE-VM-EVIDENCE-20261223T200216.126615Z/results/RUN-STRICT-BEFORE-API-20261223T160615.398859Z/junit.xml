@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="11" time="40.338" timestamp="2026-12-23T23:06:30.385364+07:00" hostname="DESKTOP-7K8IL5I"><testcase classname="api.test_ingestion_risks" name="test_retry_accounting[AX-API-001]" file="api/test_ingestion_risks.py" line="48" time="1.378"><properties><property name="case_id" value="AX-API-001" /><property name="persisted_events" value="1" /><property name="actual_response" value="{'accepted': 1, 'duplicates': 1}" /><property name="expected_response" value="{'accepted': 1, 'duplicates': 1}" /></properties></testcase><testcase classname="api.test_ingestion_risks" name="test_retry_accounting[AX-API-002]" file="api/test_ingestion_risks.py" line="48" time="1.053"><properties><property name="case_id" value="AX-API-002" /><property name="persisted_events" value="1" /><property name="actual_response" value="{'accepted': 0, 'duplicates': 1}" /><property name="expected_response" value="{'accepted': 0, 'duplicates': 2}" /></properties><failure message="AssertionError: input_count=2; persisted=1; actual={'accepted': 0, 'duplicates': 1}&#10;assert {'accepted': ...uplicates': 1} == {'accepted': ...uplicates': 2}&#10;  &#10;  Omitting 1 identical items, use -vv to show&#10;  Differing items:&#10;  {'duplicates': 1} != {'duplicates': 2}&#10;  Use -v to get more diff">api = (&lt;fastapi.applications.FastAPI object at 0x7e1ae054e7b0&gt;, &lt;httpx.AsyncClient object at 0x7e1ae05504d0&gt;, {'Authorization': 'Bearer NIxz1NigMQdEPjMhXWFBvc970wqLjkSB8aHI8rS4qik'})
+record_property = &lt;function record_property.&lt;locals&gt;.append_property at 0x7e1ae04bff60&gt;
+case_id = 'AX-API-002', preseed = True, pattern = (0, 0)
+expected = {'accepted': 0, 'duplicates': 2}
+
+    @pytest.mark.parametrize("case_id,preseed,pattern,expected", [
+        ("AX-API-001", False, (0, 0), {"accepted": 1, "duplicates": 1}),
+        ("AX-API-002", True, (0, 0), {"accepted": 0, "duplicates": 2}),
+        ("AX-API-003", True, (0, 0, 1), {"accepted": 1, "duplicates": 2}),
+        ("AX-API-004", True, (0, 1), {"accepted": 1, "duplicates": 1}),
+    ], ids=["AX-API-001", "AX-API-002", "AX-API-003", "AX-API-004"])
+    async def test_retry_accounting(api, record_property, case_id, preseed, pattern, expected):
+        """Proposed per-occurrence accounting: accepted + duplicates == batch length."""
+        record_property("case_id", case_id)
+        app, client, headers = api
+        items = [event(), event()]
+        if preseed:
+            seed = await client.post("/api/v1/telemetry/events", headers=headers,
+                                     json={"events": [items[0]]})
+            assert seed.status_code == 202 and seed.json() == {"accepted": 1, "duplicates": 0}
+        response = await client.post("/api/v1/telemetry/events", headers=headers,
+                                     json={"events": [items[i] for i in pattern]})
+        assert response.status_code == 202, response.text
+        actual = response.json()
+        # Check persistence before the response assertion, including in a failing experiment.
+        row_count = await count_events(app)
+        record_property("persisted_events", row_count)
+        record_property("actual_response", str(actual))
+        record_property("expected_response", str(expected))
+        assert row_count == len(set(pattern))
+&gt;       assert actual == expected, f"input_count={len(pattern)}; persisted={row_count}; actual={actual}"
+E       AssertionError: input_count=2; persisted=1; actual={'accepted': 0, 'duplicates': 1}
+E       assert {'accepted': ...uplicates': 1} == {'accepted': ...uplicates': 2}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'duplicates': 1} != {'duplicates': 2}
+E         Use -v to get more diff
+
+kiem-thu/tests-independent/api/test_ingestion_risks.py:74: AssertionError</failure></testcase><testcase classname="api.test_ingestion_risks" name="test_retry_accounting[AX-API-003]" file="api/test_ingestion_risks.py" line="48" time="1.059"><properties><property name="case_id" value="AX-API-003" /><property name="persisted_events" value="2" /><property name="actual_response" value="{'accepted': 1, 'duplicates': 1}" /><property name="expected_response" value="{'accepted': 1, 'duplicates': 2}" /></properties><failure message="AssertionError: input_count=3; persisted=2; actual={'accepted': 1, 'duplicates': 1}&#10;assert {'accepted': ...uplicates': 1} == {'accepted': ...uplicates': 2}&#10;  &#10;  Omitting 1 identical items, use -vv to show&#10;  Differing items:&#10;  {'duplicates': 1} != {'duplicates': 2}&#10;  Use -v to get more diff">api = (&lt;fastapi.applications.FastAPI object at 0x7e1ae056c5f0&gt;, &lt;httpx.AsyncClient object at 0x7e1ae047b2f0&gt;, {'Authorization': 'Bearer tArKzQ5qXHcVsbJnQIgsygDMrTx8qgEAPKRx9U5cTjI'})
+record_property = &lt;function record_property.&lt;locals&gt;.append_property at 0x7e1adf8aaac0&gt;
+case_id = 'AX-API-003', preseed = True, pattern = (0, 0, 1)
+expected = {'accepted': 1, 'duplicates': 2}
+
+    @pytest.mark.parametrize("case_id,preseed,pattern,expected", [
+        ("AX-API-001", False, (0, 0), {"accepted": 1, "duplicates": 1}),
+        ("AX-API-002", True, (0, 0), {"accepted": 0, "duplicates": 2}),
+        ("AX-API-003", True, (0, 0, 1), {"accepted": 1, "duplicates": 2}),
+        ("AX-API-004", True, (0, 1), {"accepted": 1, "duplicates": 1}),
+    ], ids=["AX-API-001", "AX-API-002", "AX-API-003", "AX-API-004"])
+    async def test_retry_accounting(api, record_property, case_id, preseed, pattern, expected):
+        """Proposed per-occurrence accounting: accepted + duplicates == batch length."""
+        record_property("case_id", case_id)
+        app, client, headers = api
+        items = [event(), event()]
+        if preseed:
+            seed = await client.post("/api/v1/telemetry/events", headers=headers,
+                                     json={"events": [items[0]]})
+            assert seed.status_code == 202 and seed.json() == {"accepted": 1, "duplicates": 0}
+        response = await client.post("/api/v1/telemetry/events", headers=headers,
+                                     json={"events": [items[i] for i in pattern]})
+        assert response.status_code == 202, response.text
+        actual = response.json()
+        # Check persistence before the response assertion, including in a failing experiment.
+        row_count = await count_events(app)
+        record_property("persisted_events", row_count)
+        record_property("actual_response", str(actual))
+        record_property("expected_response", str(expected))
+        assert row_count == len(set(pattern))
+&gt;       assert actual == expected, f"input_count={len(pattern)}; persisted={row_count}; actual={actual}"
+E       AssertionError: input_count=3; persisted=2; actual={'accepted': 1, 'duplicates': 1}
+E       assert {'accepted': ...uplicates': 1} == {'accepted': ...uplicates': 2}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {'duplicates': 1} != {'duplicates': 2}
+E         Use -v to get more diff
+
+kiem-thu/tests-independent/api/test_ingestion_risks.py:74: AssertionError</failure></testcase><testcase classname="api.test_ingestion_risks" name="test_retry_accounting[AX-API-004]" file="api/test_ingestion_risks.py" line="48" time="1.483"><properties><property name="case_id" value="AX-API-004" /><property name="persisted_events" value="2" /><property name="actual_response" value="{'accepted': 1, 'duplicates': 1}" /><property name="expected_response" value="{'accepted': 1, 'duplicates': 1}" /></properties></testcase><testcase classname="api.test_ingestion_risks" name="test_rejected_token_writes_nothing[AX-API-005]" file="api/test_ingestion_risks.py" line="77" time="1.166"><properties><property name="case_id" value="AX-API-005" /><property name="actual_status" value="401" /></properties></testcase><testcase classname="api.test_ingestion_risks" name="test_rejected_token_writes_nothing[AX-API-006]" file="api/test_ingestion_risks.py" line="77" time="0.952"><properties><property name="case_id" value="AX-API-006" /><property name="actual_status" value="401" /></properties></testcase><testcase classname="api.test_ingestion_risks" name="test_rejected_token_writes_nothing[AX-API-007]" file="api/test_ingestion_risks.py" line="77" time="0.818"><properties><property name="case_id" value="AX-API-007" /><property name="actual_status" value="401" /></properties></testcase><testcase classname="api.test_ingestion_risks" name="test_batch_boundaries[AX-API-008]" file="api/test_ingestion_risks.py" line="96" time="0.906"><properties><property name="case_id" value="AX-API-008" /><property name="actual_status" value="422" /></properties></testcase><testcase classname="api.test_ingestion_risks" name="test_batch_boundaries[AX-API-009]" file="api/test_ingestion_risks.py" line="96" time="0.950"><properties><property name="case_id" value="AX-API-009" /><property name="actual_status" value="202" /></properties></testcase><testcase classname="api.test_ingestion_risks" name="test_batch_boundaries[AX-API-010]" file="api/test_ingestion_risks.py" line="96" time="1.566"><properties><property name="case_id" value="AX-API-010" /><property name="actual_status" value="422" /></properties></testcase><testcase classname="api.test_ingestion_risks" name="test_invalid_member_rejects_whole_batch[AX-API-011]" file="api/test_ingestion_risks.py" line="109" time="1.324"><properties><property name="case_id" value="AX-API-011" /><property name="actual_status" value="422" /></properties></testcase></testsuite></testsuites>

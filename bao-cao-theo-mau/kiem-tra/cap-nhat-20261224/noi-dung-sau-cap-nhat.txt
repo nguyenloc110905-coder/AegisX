@@ -1,0 +1,342 @@
+BỘ GIÁO DỤC VÀ ĐÀO TẠO
+TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI
+PHÂN HIỆU TẠI TP. HỒ CHÍ MINH
+BỘ MÔN CÔNG NGHỆ THÔNG TIN
+
+BÁO CÁO CUỐI KỲ
+---***---
+HỌC PHẦN: KIỂM THỬ PHẦN MỀM
+ĐỀ TÀI: KIỂM THỬ HỆ THỐNG PHÁT HIỆNHÀNH VI TRÊN LINUX – AEGISX
+
+
+Tp. Hồ Chí Minh, tháng 12 năm 2026
+
+BỘ GIÁO DỤC VÀ ĐÀO TẠO
+TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI
+PHÂN HIỆU TẠI TP. HỒ CHÍ MINH
+BỘ MÔN CÔNG NGHỆ THÔNG TIN
+
+BÁO CÁO CUỐI KỲ
+---***---
+HỌC PHẦN: KIỂM THỬ PHẦN MỀM
+ĐỀ TÀI: KIỂM THỬ HỆ THỐNG PHÁT HIỆNHÀNH VI TRÊN LINUX – AEGISX
+
+
+Tp. Hồ Chí Minh, tháng 12 năm 2026
+LỜI CẢM ƠN
+Nhóm chúng em xin gửi lời cảm ơn đến quý Thầy Cô Bộ môn Công nghệ thông tin, Trường Đại học Giao thông Vận tải – Phân hiệu tại TP. Hồ Chí Minh, đã truyền đạt cho nhóm thực hiện đề tài những kiến thức cần thiết trong quá trình học tập.
+Đặc biệt, chúng em xin cảm ơn giảng viên phụ trách học phần Kiểm thử phần mềm Thầy ThS. Nguyễn Vũ Thái, Giảng viên Bộ môn Công nghệ Thông tin, Trường Đại học Giao thông Vận tải – Phân hiệu tại TP. Hồ Chí Minh đã hướng dẫn cách lập kế hoạch, lựa chọn kỹ thuật kiểm thử và đánh giá kết quả thực hiện. Những kiến thức này giúp nhóm em có cơ sở áp dụng vào đề tài “Kiểm thử hệ thống phát hiện hành vi trên Linux – AegisX”.
+Thông qua đề tài, các thành viên có cơ hội tìm hiểu kỹ hơn về cách xác định yêu cầu, xây dựng ca kiểm thử và đánh giá chất lượng phần mềm dựa trên kết quả cụ thể. Do thời gian và kinh nghiệm còn hạn chế, báo cáo khó tránh khỏi thiếu sót. Nhóm mong nhận được ý kiến đóng góp của Thầy Cô để hoàn thiện đề tài.
+Nhóm sinh viên xin chân thành cảm ơn!
+
+NHẬN XÉT CỦA GIẢNG VIÊN
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+..............................................................................................................................
+Tp. Hồ Chí Minh, ngày …… tháng …… năm 2026
+Giảng viên
+MỤC LỤC
+DANH MỤC CHỮ VIẾT TẮT
+DANH MỤC BẢNG BIỂU
+Bảng 1.1. Các thành phần của hệ thống AegisX1
+Bảng 1.2. Phân công công việc của nhóm3
+Bảng 2.1. Môi trường kiểm thử4
+Bảng 2.2. Tiêu chí kiểm soát các tầng kiểm thử5
+Bảng 2.3. Ma trận truy vết các yêu cầu chính6
+Bảng 3.1. Phân vùng tương đương cho chống trùng và xác thực [1]9
+Bảng 3.2. Các ca kiểm thử giá trị biên [1]10
+Bảng 3.3. Bảng quyết định lưu và gửi sự kiện [1]11
+Bảng 3.4. Các đường đi và dữ liệu kiểm thử hàm severity_for_score [1]13
+Bảng 4.1. Kết quả kiểm thử đơn vị theo thành phần [13]14
+Bảng 4.2. Kết quả kiểm thử hồi quy theo thành phần [13]15
+Bảng 4.3. Các yêu cầu và nội dung kiểm tra API [15]18
+Bảng 4.4. Kịch bản tải và ngưỡng đánh giá hiệu năng20
+Bảng 4.5. Kết quả tám ca native [13]21
+Bảng 5.1. Tổng hợp kết quả kiểm thử bằng pytest [13]23
+Bảng 5.2. Độ bao phủ mã nguồn sau hoàn thiện [14]24
+Bảng 5.3. Kết quả kiểm thử API và CLI/E2E27
+Bảng 5.4. Kết quả kiểm thử tải bằng k6 [17]28
+Bảng 5.5. Các lỗi ghi nhận và trạng thái xử lý [10], [13]30
+Bảng 5.6. Chi tiết lỗi QA-007 [13]31
+Bảng 5.7. Chi tiết lỗi QA-008 [13]32
+
+DANH MỤC HÌNH ẢNH
+Hình 1.1. Luồng dữ liệu và các điểm kiểm tra của AegisX [9]2
+Hình 2.1. Quy trình thực hiện kiểm thử AegisX [12], [13]5
+Hình 2.2. Ma trận truy vết yêu cầu trên Excel [10]8
+Hình 3.1. Phân vùng và giá trị biên của mức độ nghiêm trọng [1], [11]11
+Hình 3.2. Sơ đồ trạng thái gửi sự kiện [1], [11]12
+Hình 3.3. Đồ thị luồng điều khiển của hàm severity_for_score [1], [11]13
+Hình 4.1. Kết quả kiểm thử đơn vị ở lượt đối chiếu [13]14
+Hình 4.2. Kết quả kiểm thử hồi quy agent và launcher [13]16
+Hình 4.3. Kết quả kiểm thử API trên Postman [15]17
+Hình 4.4. Kiểm tra giới hạn số sự kiện trong một lô trên Postman [15]18
+Hình 4.5. Số sự kiện được tiếp nhận và chờ gửi khi API gián đoạn [16]19
+Hình 4.6. Kết quả kiểm thử tự động CLI/E2E trên VS Code [16]20
+Hình 4.7. Kết quả tám ca native trong VM [13]22
+Hình 5.1. Kết quả kiểm thử API bằng pytest [13]23
+Hình 5.2. Kết quả kiểm thử bổ sung cho API [13]24
+Hình 5.3. So sánh độ bao phủ mã nguồn của ba thành phần [14]25
+Hình 5.4. Báo cáo độ bao phủ mã nguồn API [14]26
+Hình 5.5. Báo cáo độ bao phủ mã nguồn agent [14]26
+Hình 5.6. Báo cáo độ bao phủ mã nguồn launcher [14]27
+Hình 5.7. Kết quả kiểm thử tải bằng k6 trên Terminal [17]28
+Hình 5.8. Báo cáo kiểm thử tải k6 trên trình duyệt [17]29
+Hình 5.9. Phân bố độ trễ của các yêu cầu gửi sự kiện [17]29
+Hình 5.10. Đối chiếu lỗi QA-007 trước và sau sửa [13]32
+Hình 5.11. Đối chiếu lỗi QA-008 trước và sau sửa [13]33
+
+BẢNG PHÂN CÔNG CÔNG VIỆC
+
+CHƯƠNG 1. GIỚI THIỆU ĐỀ TÀI
+1.1. Hệ thống được kiểm thử
+AegisX là dự án giám sát endpoint Linux, thu thập sự kiện, lưu bằng chứng cục bộ và gửi đến API để phân tích. Trong bài tập lớn, nhóm kiểm thử các chức năng đã triển khai của agent, API và launcher. Nhóm tập trung vào tính đúng đắn của dữ liệu, khả năng chống trùng, phân loại severity và việc giữ lại Event khi API tạm ngừng hoạt động [9].
+Luồng xử lý chính đi từ collector đến journal SQLite, qua HTTP tới API và PostgreSQL. Detection và Incident được tạo từ dữ liệu đã tiếp nhận. Vì vậy, nhóm kiểm tra cả phản hồi dịch vụ lẫn dữ liệu đã lưu, thay vì chỉ dựa vào mã HTTP thành công.
+Bảng 1.1. Các thành phần của hệ thống AegisX
+
+Sơ đồ dưới đây cho thấy vị trí của các thành phần được kiểm thử. Journal là điểm giữ bằng chứng trước khi gửi; PostgreSQL là điểm đối chiếu sau khi API chấp nhận. Khi dữ liệu bị thiếu, nhóm kiểm tra lần lượt hai điểm này để xác định khâu xảy ra sai lệch.
+
+Hình 1.1. Luồng dữ liệu và các điểm kiểm tra của AegisX [9]
+1.2. Phạm vi và phiên bản
+Báo cáo được cập nhật theo đợt hoàn thiện ngày 23–24/12/2026 trên mã nguồn workspace đã áp dụng các sửa lỗi và bổ sung kiểm thử. Candidate v2 của đợt 18/12 được giữ làm lịch sử; kết quả chốt mới được nhận diện bằng hash từng tệp nguồn, tệp test và sáu Run ID gốc, thay vì tiếp tục dùng manifest candidate cũ [9], [13].
+Phiên bản được xác định bằng manifest từng tệp, run.json và HOST-VERIFICATION.json trong hồ sơ [13]. Sau khi xuất, 495 tệp nền và 267 tệp Python nguồn/test được đối chiếu khớp workspace. Mã SHA-256 của gói bằng chứng và từng tệp được giữ trong hồ sơ để kiểm tra lại.
+Hai sửa lỗi sản phẩm chính là đếm duplicate theo từng phần tử request (QA-007) và xử lý gói đang chờ khi dừng helper (QA-008). Các sửa oracle, fixture SQLite/ORM và runner được ghi riêng trong mục 5.5. Kết luận áp dụng bản workspace đã kiểm chứng; commit và các manifest cũ chỉ còn vai trò truy vết lịch sử, không đại diện cho bản sửa mới.
+Phạm vi gồm Unit, Integration, API, Automation CLI/E2E và Performance. CLI/E2E thay UI đã được chấp thuận tại mon-hoc/approval.json vì dự án chưa có giao diện web. Đợt mới hoàn tất cả tám ca native từng bị SKIP trên VM Fedora và 44 ca Rust, gồm ca native vốn đánh dấu ignore. Độ bao phủ được công bố riêng cho ba package Python; không suy rộng thành coverage Rust/eBPF.
+1.3. Thành viên và phân công
+Bảng 1.2. Phân công công việc của nhóm
+1.4. Cơ sở lý thuyết sử dụng trong báo cáo
+Theo ISTQB, kiểm thử bao gồm các hoạt động đánh giá sản phẩm và sản phẩm công việc liên quan nhằm cung cấp thông tin về chất lượng, phát hiện khiếm khuyết và giảm rủi ro. Hoạt động này không chỉ là chạy chương trình mà còn gồm phân tích, thiết kế, chuẩn bị dữ liệu, thực thi và đánh giá kết quả [1, mục 1.1.1 và 1.4.1]. Trong đề tài, nhóm tổ chức các hoạt động đó thành kế hoạch, RTM, bộ ca kiểm thử và hồ sơ kết quả cho AegisX.
+SWEBOK Guide v4.0a mô tả kiểm thử động là việc đánh giá hành vi của hệ thống trên một tập hữu hạn các ca được chọn từ không gian thực thi thường rất lớn. Một test case cần có dữ liệu, điều kiện thực thi và kết quả mong đợi; chỉ liệt kê đầu vào chưa đủ vì trạng thái hoặc môi trường có thể làm thay đổi hành vi [2, chương 5, tr. 5-1–5-2]. Nhóm áp dụng cách mô tả này vào các phiếu ca và RTM, đặc biệt ở các tình huống retry và journal.
+Báo cáo sử dụng kỹ thuật hộp đen để chọn dữ liệu theo hành vi mong đợi và kỹ thuật hộp trắng để xem xét cấu trúc xử lý. ISTQB phân biệt hai nhóm kỹ thuật này dựa trên cơ sở thiết kế test [1, mục 4.1]. Các ngưỡng severity, số đếm duplicate và trạng thái journal được đối chiếu với hợp đồng của candidate AegisX [11]; các khái niệm phương pháp được diễn giải từ tài liệu tham khảo.
+CHƯƠNG 2. KẾ HOẠCH KIỂM THỬ VÀ TRUY VẾT YÊU CẦU
+2.1. Mục tiêu và rủi ro
+ISTQB xác định mức rủi ro theo khả năng xảy ra và mức ảnh hưởng của sự kiện bất lợi. Trong kiểm thử dựa trên rủi ro, việc ưu tiên test cần gắn với những hậu quả quan trọng đối với sản phẩm [1, mục 5.2.1–5.2.2]. Vì AegisX lưu bằng chứng sự kiện, nhóm ưu tiên các trường hợp có thể làm mất dữ liệu, ghi trùng hoặc đưa ra mức đánh giá không nhất quán.
+Mục tiêu của nhóm là kiểm chứng những luồng có ảnh hưởng trực tiếp đến tính toàn vẹn của bằng chứng. Các rủi ro ưu tiên gồm mất Event khi gián đoạn, ghi trùng khi retry, chấp nhận dữ liệu sai hoặc token không hợp lệ, ánh xạ severity không nhất quán và báo thành công khi thao tác thực tế thất bại.
+Nhóm kết hợp bộ test kế thừa với ca độc lập và ca bổ sung theo rủi ro. Quy trình là chạy toàn bộ → lưu FAIL → phân loại nguyên nhân → sửa → kiểm tra xác nhận → chạy lại toàn bộ và kiểm cổng. Đợt chốt gồm 1.856 ca Python gốc và 607 ca bổ sung/độc lập, tổng 2.463 ca duy nhất; 44 ca Rust được thống kê riêng. Dữ liệu test tách khỏi dữ liệu vận hành; mỗi lần chạy giữ Run ID, JUnit, log và hash.
+2.2. Môi trường và chiến lược thực hiện
+Bảng 2.1. Môi trường kiểm thử
+
+Trình tự ban đầu là Unit → Integration/hồi quy → cổng coverage → API Desktop → CLI/E2E → k6 smoke → k6 load. Ở đợt hoàn thiện, nhóm chạy lại toàn bộ Python trên VM, phân tích và sửa lỗi, chạy lại từng bộ full + supplemental, sau đó ghép coverage và kiểm cổng nghiêm ngặt. Native kiểm tra xuyên suốt agent–API–launcher, không phải một loại kiểm thử thay thế năm nhóm thực hành [12], [13].
+
+Hình 2.1. Quy trình thực hiện kiểm thử AegisX [12], [13]
+Cổng mới chỉ chấp nhận khi đủ collection, không FAIL/ERROR/SKIP, nguồn và test không đổi trong lượt chạy, coverage câu lệnh/nhánh/tổng hợp đều >90% ở từng package. Các kết quả Postman, polling E2E và k6 ngày 16–17/12 được giữ theo đúng candidate và thời điểm cũ; không gắn lại thành phép đo mới của workspace ngày 24/12.
+2.3. Tiêu chí bắt đầu và dừng
+Tiêu chí đầu vào quy định các điều kiện cần có để bắt đầu một hoạt động kiểm thử; tiêu chí đầu ra quy định điều kiện để xác nhận hoạt động đã hoàn thành [1, mục 5.1.3]. Nhóm áp dụng khái niệm này thành các cổng chuyển tầng trong bảng dưới. Giá trị cụ thể như coverage >90% hoặc p95<500 ms là tiêu chí của đợt kiểm thử học phần, không phải ngưỡng do ISTQB quy định.
+Bảng 2.2. Tiêu chí kiểm soát các tầng kiểm thử
+
+Nếu gặp FAIL hoặc SKIP, nhóm giữ nguyên kết quả và dừng nghiệm thu; chỉ chốt sau khi có bằng chứng chạy lại đạt. Không loại ca khó chạy, không đổi SKIP thành PASS và không thay expected để ép xanh. Các ngưỡng tải là tiêu chí workload học phần, chưa phải SLO sản phẩm; chúng được đánh giá theo lượt đo k6 gốc.
+2.4. Ma trận truy vết yêu cầu
+Truy vết liên kết cơ sở kiểm thử, chẳng hạn yêu cầu, với điều kiện kiểm thử, test case và kết quả liên quan. Theo ISTQB, duy trì liên kết này hỗ trợ đánh giá độ phủ yêu cầu, phân tích ảnh hưởng của thay đổi và kiểm tra lại tiến độ, kết quả [1, mục 1.4.4]. Nhóm thể hiện các liên kết đó bằng RTM trong Excel.
+Workbook AEGISX-TEST-MANAGEMENT.xlsx lưu thiết kế ca, RTM, phân công và các lượt lịch sử [10]. Trong đợt cập nhật này, bảng truy vết trong báo cáo bổ sung liên kết tới JUnit, cases.csv, NATIVE-CLOSURE.json và gate.json mới [13], [14]. Số liệu nghiệm thu hiện tại được đọc từ các artifact đó; ảnh Excel minh họa cách quản lý thiết kế, không thay cho bảng kết quả chốt.
+Hồ sơ quản lý test đi kèm: AEGISX-TEST-MANAGEMENT.xlsx
+Bảng 2.3. Ma trận truy vết các yêu cầu chính
+
+Yêu cầu chức năng được rút ra từ hợp đồng API và mã nguồn hiện có. RTM liên kết yêu cầu tới test, assertion và artifact có thể kiểm tra lại. Tám ca native nay đã có bằng chứng PASS; tải dài hạn và kiểm chứng trên máy vật lý thứ hai vẫn là phạm vi cần mở rộng.
+
+Hình 2.2. Ma trận truy vết yêu cầu trên Excel [10]
+Từ RTM, nhóm có thể lần theo một yêu cầu đến dữ liệu đầu vào, expected và kết quả đã lưu. Chẳng hạn, yêu cầu chống trùng được kiểm ở cả fixture API với SQLite và collection HTTP. Hai phép kiểm có điểm quan sát khác nhau nên được giữ riêng trong hồ sơ.
+CHƯƠNG 3. PHÂN TÍCH VÀ THIẾT KẾ CA KIỂM THỬ
+3.1. Phân vùng tương đương
+Phân vùng tương đương (Equivalence Partitioning – EP) chia dữ liệu thành các nhóm mà các phần tử trong cùng nhóm được kỳ vọng xử lý theo cách tương tự. Các phân vùng có thể chứa dữ liệu hợp lệ hoặc không hợp lệ; tester chọn giá trị đại diện để kiểm từng nhóm [1, mục 4.2.1, tr. 39–40]. Nhóm dùng cách chia này để thiết kế các ca token và UUID lặp.
+Đối với token, nhóm chia đầu vào thành hợp lệ, thiếu, sai và bị sửa. Các ca âm giữ payload hợp lệ để lỗi schema không che lỗi xác thực. Đối với duplicate, nhóm chia theo hai điều kiện là UUID đã tồn tại hay chưa và xuất hiện một hay nhiều lần trong request. Cách chia này giúp phát hiện sai lệch chỉ xảy ra khi replay UUID đã lưu.
+Bảng 3.1. Phân vùng tương đương cho chống trùng và xác thực [1]
+
+Test oracle là căn cứ để phân biệt kết quả quan sát được với hành vi mong đợi. Barr và cộng sự gọi khó khăn trong việc xác định một kết quả có đúng hay không là “test oracle problem”; khảo sát của nhóm tác giả tổng hợp các cách xây dựng oracle từ đặc tả, mô hình, hợp đồng và các nguồn thông tin khác [4]. Trong AegisX, nhóm ghi rõ hợp đồng candidate và đối chiếu thêm số bản ghi DB để tránh kết luận chỉ từ HTTP 202.
+Oracle của candidate quy định accepted + duplicates bằng số phần tử hợp lệ gửi trong request. Nhóm kiểm tra số row trước khi đối chiếu response. Vì vậy, một ca có HTTP 202 vẫn có thể FAIL nếu số đếm sai, dù database không ghi trùng.
+3.2. Phân tích giá trị biên
+Phân tích giá trị biên (Boundary Value Analysis – BVA) áp dụng cho các phân vùng có thứ tự, tập trung vào giới hạn của phân vùng và các giá trị sát giới hạn. Những vị trí này dễ bộc lộ sai lệch trong điều kiện so sánh hoặc kiểm tra miền dữ liệu [1, mục 4.2.2, tr. 40]. Nhóm chọn dữ liệu ngay dưới, tại và ngay trên giới hạn batch để kiểm tra khả năng lệch một đơn vị.
+Với giới hạn batch mặc định bằng 100, nhóm chọn 99, 100 và 101 Event hợp lệ, mỗi Event có UUID riêng. Token cũng hợp lệ để kết quả phản ánh đúng điều kiện kích thước batch. Các ca độc lập limit=3 được giữ ở cấu hình riêng, không dùng thay bằng chứng của limit=100.
+Bảng 3.2. Các ca kiểm thử giá trị biên [1]
+
+severity_for_score chỉ nhận int thuần trong 0..100. Các miền là 0..9 informational, 10..29 low, 30..59 medium, 60..79 high và 80..100 critical. Bộ test gốc có 23 ca gồm mốc phân mức, dữ liệu sai miền, sai kiểu và kiểm tra bảng ngưỡng [11].
+
+Hình 3.1. Phân vùng và giá trị biên của mức độ nghiêm trọng [1], [11]
+Hai điểm 9 và 10 nằm sát nhau nhưng thuộc hai mức khác nhau. Nếu điều kiện so sánh bị viết lệch một đơn vị, cặp này sẽ bộc lộ sai lệch. Tương tự, cặp 29/30 kiểm ranh giới low–medium; dữ liệu sai kiểu được chọn riêng để kiểm đường từ chối trước bước xét miền điểm.
+3.3. Bảng quyết định và chuyển trạng thái
+Bảng quyết định mô tả các tổ hợp điều kiện và hành động tương ứng, giúp thiết kế ca cho quy tắc nghiệp vụ có nhiều điều kiện [1, mục 4.2.3, tr. 41]. Nhóm áp dụng vào kết quả lưu journal và kết quả gửi. Với chuyển trạng thái, trọng tâm là trạng thái hiện tại, sự kiện kích hoạt và hành động sau chuyển, vì cùng một sự kiện có thể được xử lý khác nhau tùy lịch sử của hệ thống [1, mục 4.2.4, tr. 41–42].
+Bảng 3.3. Bảng quyết định lưu và gửi sự kiện [1]
+
+Nhóm tạo lỗi có kiểm soát ở dependency để đi vào nhánh rollback hoặc retry. AX-AG-004 thêm Event rồi gặp UUID xung đột trong cùng transaction, yêu cầu phần chèn mới được rollback. AX-AG-005 đặt max_events=2 với một PENDING và một QUARANTINED, yêu cầu từ chối Event thứ ba và giữ hai Event đang được bảo vệ.
+
+Hình 3.2. Sơ đồ trạng thái gửi sự kiện [1], [11]
+Nhóm giữ nguyên Event ID và payload khi kiểm tra các trạng thái trên. Với lỗi mạng tạm thời, Event phải còn PENDING để có thể gửi lại. Với từ chối vĩnh viễn theo policy, Event đi vào QUARANTINED và vẫn được giữ làm bằng chứng. Việc chuyển trạng thái được kiểm cùng dữ liệu đã lưu, không chỉ qua thông báo của CLI.
+3.4. Thiết kế hộp trắng và CFG
+Kiểm thử hộp trắng sử dụng cấu trúc bên trong đối tượng kiểm thử để chọn ca. Kiểm thử câu lệnh xem xét các câu lệnh được thực thi, còn kiểm thử nhánh xem xét các chuyển tiếp điều khiển trong mã [1, mục 4.3.1–4.3.2, tr. 42–43]. Nhóm dùng CFG rút gọn để minh họa các đường điều khiển của hàm severity_for_score, rồi liên kết đường đi với đầu vào và assertion cụ thể.
+Watson và McCabe mô tả CFG bằng các nút và cạnh thể hiện cấu trúc điều khiển của một module, làm cơ sở phân tích đường đi và thiết kế kiểm thử có cấu trúc [3, mục 2.1–2.3]. Nhóm sử dụng cách biểu diễn đó để giải thích các nhánh của severity_for_score. Đồ thị trong báo cáo đã được rút gọn ở mức khối, nên nhóm không gán một giá trị độ phức tạp cyclomatic hoặc tuyên bố phủ mọi đường đi từ hình này.
+Nhóm phân tích luồng điều khiển của severity_for_score để chọn đường đi qua kiểm tra kiểu, miền giá trị, vòng lặp ngưỡng và nhánh trả critical. Những đầu vào được chọn phải vừa đi qua nhánh cần kiểm vừa có assertion về đầu ra. Việc chỉ chạy đến một dòng chưa đủ để xác nhận chức năng đúng.
+
+Hình 3.3. Đồ thị luồng điều khiển của hàm severity_for_score [1], [11]
+Bảng 3.4. Các đường đi và dữ liệu kiểm thử hàm severity_for_score [1]
+
+Mục tiêu bắt buộc là vượt 90% câu lệnh, nhánh và tỷ lệ tổng hợp ở từng package Python. Ngoài các ca biên severity, nhóm bổ sung ca cho nhánh lỗi, rollback, consent và shutdown. Riêng shutdown có năm ca regression kiểm lưu bền, lỗi ghi, mất dữ liệu và dừng coordinator. CFG vẫn được dùng ở mức khối; nhóm không tuyên bố đạt MC/DC hoặc phủ toàn bộ đường đi.
+CHƯƠNG 4. CÀI ĐẶT VÀ THỰC THI NĂM NHÓM KIỂM THỬ
+Theo phân loại của ISTQB, kiểm thử thành phần, tích hợp và hệ thống được phân biệt theo đối tượng và phạm vi tương tác; kiểm thử hiệu năng xem xét đặc tính phi chức năng [1, mục 2.2]. Trong bài tập lớn, nhóm trình bày năm nhóm thực hành theo đề bài. Unit tương ứng với kiểm thử thành phần; Integration kiểm tra tương tác; API là cách kiểm giao diện dịch vụ; CLI/E2E kiểm luồng hệ thống; Performance đo đáp ứng dưới workload xác định.
+4.1. Unit Test
+Nhóm dùng pytest cho hàm xử lý độc lập và dependency đã cô lập. Bộ Unit có bằng chứng riêng gồm 657 ca PASS: API 599, agent 51, launcher 7; các ca này tiếp tục nằm trong bộ gốc được chạy lại đầy đủ ở đợt mới. Vì vậy, không cộng thêm 657 vào tổng 2.463 ca duy nhất. Fixture chuẩn bị điều kiện xác định, còn tham số hóa mở rộng dữ liệu trên cùng logic kiểm tra [18], [19].
+Bảng 4.1. Kết quả kiểm thử đơn vị theo thành phần [13]
+
+
+Hình 4.1. Kết quả kiểm thử đơn vị ở lượt đối chiếu [13]
+Ở API, nhóm kiểm tra các giá trị sát ngưỡng severity và những trường hợp lặp bằng chứng khi tính điểm. Một ca chỉ đạt khi mức phân loại hoặc điểm trả về khớp expected; việc không phát sinh exception chưa đủ để kết luận PASS. Các ca tham số hóa giúp dùng cùng cấu trúc kiểm tra cho nhiều lớp đầu vào.
+Ở launcher, các ca kiểm tra owner cũ, owner đang sống và state không hợp lệ giúp phát hiện nguy cơ khởi chạy trùng hoặc dọn state của một phiên khác. Kết quả 7/7 ca PASS xác nhận các assertion này trên candidate. Sau Unit, nhóm tiếp tục kiểm các tương tác với database và HTTP ở tầng tích hợp.
+4.2. Integration Test
+Kiểm thử tích hợp tập trung vào các giao diện và tương tác giữa thành phần hoặc hệ thống [1, mục 2.2.1]. Nhóm chọn PostgreSQL thật để kiểm tra các hành vi phụ thuộc database. Các fixture tiếp tục xác định dữ liệu ban đầu và phạm vi tài nguyên dùng trong từng test [18].
+Yoo và Harman tổng hợp ba hướng kiểm soát chi phí hồi quy gồm rút gọn bộ test, lựa chọn test và sắp thứ tự ưu tiên [6]. Trong đợt nghiệm thu này, nhóm dùng Unit làm bước phản hồi sớm rồi vẫn chạy bộ hồi quy đầy đủ; nhóm chưa áp dụng thuật toán rút gọn hoặc tuyên bố tập con đã thay thế đầy đủ suite. Việc giữ lượt full giúp kiểm tra lại phần cũ sau khi candidate được sửa.
+Trên VM Fedora, nhóm tạo database PostgreSQL mới theo từng lượt API, chạy migration rồi thực thi nguyên bộ test gốc. Các ca kiểm constraint, transaction, ingestion và Detection/Incident dùng database thật; request ASGITransport được phân biệt với HTTP TCP. Kết quả cuối của bộ gốc là 1.856/1.856 PASS, 0 FAIL/ERROR/SKIP. Tám ca native nằm ngay trong collection này, không được cộng thêm lần nữa [13].
+Mỗi package chạy tách full và supplemental để tránh xung đột module fixture; gate chỉ ghép hai lượt cùng nguồn và kiểm lại danh mục tệp. Sáu lượt cuối đều ghi nhận source_unchanged và test_source_unchanged. Sau khi xuất bằng chứng, 495 tệp nền và toàn bộ 267 tệp Python nguồn/test được đối chiếu với workspace. Lượt checkout sạch ngày 18/12 vẫn là bằng chứng lịch sử riêng, không được đổi nhãn thành lượt VM mới.
+Bảng 4.2. Kết quả kiểm thử hồi quy theo thành phần [13]
+
+
+Hình 4.2. Kết quả kiểm thử hồi quy agent và launcher [13]
+Nhóm chuẩn bị database rỗng rồi chạy migration trước pytest để các ca kiểm tra constraint bắt đầu từ trạng thái xác định. Các ca ingestion kiểm tra Event đã được ghi, dữ liệu được gửi lại không sinh thêm bản ghi và transaction giữ tính nhất quán khi xảy ra lỗi.
+AX-AG-004 là ca tiêu biểu cho lỗi giữa transaction. Sau khi đã có A, nhóm enqueue một batch gồm B mới và A có payload khác. Expected là phát sinh LocalStoreIntegrityError, B không tồn tại, A giữ nguyên và verify vẫn hợp lệ. Ca thuộc bộ độc lập/bổ sung đã PASS trong lượt checkout sạch, cho thấy dữ liệu mới không bị ghi dở trong tình huống này.
+Các lượt trước sửa có FAIL thật và được giữ riêng trong mục 5.5. Sau xử lý, toàn bộ 1.856 ca gốc đều có verdict PASS, gồm native. Đây là kết quả hồi quy đầy đủ sau thay đổi; 607 ca bổ sung/độc lập tiếp tục kiểm các đường lỗi và rủi ro đặc thù. Tổng hợp cuối và cách tránh đếm trùng được trình bày ở mục 5.1.
+4.3. API Test bằng Postman
+Theo tài liệu Postman, test sau response có thể dùng pm.test và pm.expect để kiểm tra trạng thái, dữ liệu và ghi nhận kết quả của từng assertion [21]. Nhóm áp dụng vào collection AegisX để kiểm cả mã HTTP và các trường phản hồi, với expected được xác định trước theo hợp đồng candidate.
+Nghiên cứu của Zhang và Mesbah trên các dự án Java ghi nhận mối tương quan mạnh giữa đặc điểm assertion và hiệu quả của bộ test [7]. Đây là bằng chứng thực nghiệm trong phạm vi nghiên cứu, không phải quy tắc rằng thêm assertion bất kỳ sẽ làm test tốt hơn. Với AegisX, nhóm chọn assertion gắn với rủi ro cụ thể như số đếm response, số Event được lưu và trạng thái delivery.
+Collection gồm 10 request và 19 assertion cho liveness, readiness, đăng ký thiết bị, token sai, ingestion, replay và giới hạn batch. Lượt Postman Desktop 12.40.3 ngày 16/12 ghi nhận 19/19 assertion PASS [15]. Đây là bằng chứng Desktop lịch sử của candidate v2; đợt đóng native không chạy lại collection và không tuyên bố 19 assertion này là kết quả mới của workspace. Hồi quy API mới gồm 1.319 ca pytest được thống kê riêng.
+Collection và environment đã được export trong mon-hoc/api. Environment không chứa token hay mật khẩu thật. Newman có kết quả lịch sử riêng; kết quả Desktop được lưu bằng ảnh và văn bản UI cùng bảng dữ liệu chuyển đổi. Native JSON run export bị giới hạn gói nên nhóm ghi rõ nguồn dữ liệu, không gọi tệp chuyển đổi là native export.
+
+Hình 4.3. Kết quả kiểm thử API trên Postman [15]
+
+Hình 4.4. Kiểm tra giới hạn số sự kiện trong một lô trên Postman [15]
+Collection có thể chạy lại bằng Newman sau khi server QA và cổng coverage đã sẵn sàng. Token runtime được tạo trong luồng đăng ký của collection.
+newman run kiem-thu/mon-hoc/api/AegisX.postman_collection.json -e kiem-thu/mon-hoc/api/local.postman_environment.json
+Bảng 4.3. Các yêu cầu và nội dung kiểm tra API [15]
+
+Nhóm chạy collection theo thứ tự để request đăng ký cung cấp token runtime cho các request ingestion. Ở request gửi lại UUID, expected không yêu cầu tạo Event mới; thành công thể hiện qua accepted=0 và duplicates=1. Cách kiểm này phân biệt hành vi retry hợp lệ với việc ghi trùng dữ liệu.
+Với biên batch, ba request 99/100/101 giữ các Event hợp lệ và token hợp lệ. Kết quả 99 và 100 được chấp nhận, 101 bị từ chối bằng mã lỗi đúng hợp đồng. Case âm 401 hoặc 422 vẫn PASS khi khớp expected, nên không được nhầm các response này với lỗi ngoài dự kiến trong bài đo tải.
+4.4. Automation CLI/E2E
+Nhóm thực hiện scenario COURSE-E2E-01 theo chuỗi online → dừng API → giữ Event trong journal → phục hồi API → đối chiếu UUID tại PostgreSQL. Collector polling, journal, HTTP TCP và database đều được sử dụng trong kịch bản này [16]. Cách đánh giá chuỗi tương tác này phù hợp với kiểm thử hệ thống, trong đó đối tượng được xem xét là hành vi và chức năng của hệ thống tích hợp [1, mục 2.2.1].
+Trong lượt polling E2E ngày 17/12, 8 Event được giữ lúc API offline. Sau phục hồi, 44 Event ACKED có UUID tương ứng tại PostgreSQL, checksum journal hợp lệ và chỉ có một device. Số 44 là số Event trong một scenario, không phải số ca test. Kết quả này giữ nguyên phạm vi candidate v2; các ca native mới có nguồn bằng chứng riêng tại mục 4.6.
+
+Hình 4.5. Số sự kiện được tiếp nhận và chờ gửi khi API gián đoạn [16]
+Khi API online, chu kỳ đầu nhận 26 Event và không còn Event queued. Nhóm dừng API rồi tiếp tục thu thập, ghi nhận 8 Event queued. Sau khi API phục hồi, chu kỳ gửi nhận 18 Event và queued trở về 0. Tổng cuối lượt có 44 Event ACKED; số 18 ở chu kỳ phục hồi không đồng nghĩa 18 Event đều là backlog.
+
+Hình 4.6. Kết quả kiểm thử tự động CLI/E2E trên VS Code [16]
+Nhóm đối chiếu tập UUID đã ACK với Event ở PostgreSQL, đồng thời chạy kiểm tra integrity cục bộ. Cả kiểm tra giữ PENDING khi outage, ACK sau phục hồi, một device và checksum đều trả True. Kết quả này xác nhận luồng bảo toàn dữ liệu trong một lần API ngừng hoạt động có kiểm soát, chưa đại diện cho mọi dạng lỗi mạng hoặc mất điện.
+4.5. Performance Test bằng k6
+Lượt k6 của candidate v2 ngày 17/12 thực hiện smoke 1 VU/10 giây trước load 5 VU/30 giây, batch=1 và think time=0,2 giây. Script kiểm cả HTTP lẫn số accepted [17]. Đây là kết quả tải lịch sử, chưa đo lại sau QA-008; bảng cấu hình và kết quả được giữ đúng nguồn. Threshold là điều kiện PASS/FAIL đặt trước trên metric [23], không được đổi sau khi quan sát kết quả.
+Bảng 4.4. Kịch bản tải và ngưỡng đánh giá hiệu năng
+4.6. Kiểm chứng native trong máy ảo
+Để thực thi đủ tám ca từng SKIP, nhóm dựng VM Fedora/KVM riêng trên WSL, kiểm tra chữ ký CHECKSUM và SHA256 ảnh hệ điều hành. Guest không chia sẻ thư mục host; API chỉ nghe loopback và dùng PostgreSQL riêng. Test chạy UID1000; admin chỉ cài gói, cấp đúng capability cho helper root-owned và chuẩn bị fixture. Các điều kiện bảo vệ native của test được giữ nguyên [13].
+Nhóm build helper release và hai fault artifact trong ba target độc lập. Sudo của tài khoản guest vẫn yêu cầu PAM; PID allocator chỉ giảm tạm trong guest cho ca PID-reuse và phục hồi về 4194304 trong finally. Fixture nằm trên Btrfs phù hợp oracle. Mọi lỗi môi trường, fixture và sản phẩm được phân tích trước khi chạy lại nguyên bộ, không gỡ marker skip để giả lập PASS.
+Bảng 4.5. Kết quả tám ca native [13]
+
+Hình 4.7. Kết quả tám ca native trong VM [13]
+Cả tám ca đều có JUnit PASS trong bộ gốc. API kiểm lại dữ liệu PostgreSQL sau agent; launcher xác minh consent và file vendor thực tế. Rust được chạy toàn bộ bằng --include-ignored: 44/44 PASS, 0 ignored, gồm oracle native ELF/shebang; doc-test hiện có 0 ca. Các số này thống kê riêng, không cộng tám native lần nữa vào 2.463 ca Python.
+CHƯƠNG 5. KẾT QUẢ VÀ PHÂN TÍCH
+5.1. Tổng hợp kết quả chức năng
+Bảng 5.1. Tổng hợp kết quả kiểm thử bằng pytest [13]
+
+Bộ bổ sung và độc lập hiện có 607 ca, tăng 271 so với 336 ca của báo cáo trước: 266 ca component bổ sung trong đợt hoàn thiện và năm ca regression shutdown. Kết quả cuối là 2.463/2.463 PASS, tỷ lệ 100%; FAIL/ERROR/SKIP đều bằng 0. Unit là tập con, tám ca native nằm trong bộ gốc; các lượt chạy lại trước/sau không cộng thêm vào tổng ca duy nhất.
+Tám ca từng SKIP đã chạy thật: năm ca agent, một ca API và hai ca launcher. Nhóm dựng VM Fedora/KVM riêng, chuẩn bị đúng helper/fault artifact, PostgreSQL, consent và tài khoản PAM. NATIVE-CLOSURE.json đối chiếu từng tên ca với JUnit PASS; không sửa điều kiện skip để bỏ qua yêu cầu môi trường. Helper Rust cũng đạt 44/44, 0 ignored; doc-test được kiểm tra và hiện có 0 ca [13].
+
+Hình 5.1. Kết quả kiểm thử API bằng pytest [13]
+
+Hình 5.2. Kết quả kiểm thử bổ sung cho API [13]
+5.2. Code Coverage
+Độ phủ câu lệnh được tính bằng số câu lệnh thực thi chia cho tổng số câu lệnh có thể thực thi trong phạm vi đo [1, mục 4.3.1]. Độ phủ nhánh của coverage.py theo dõi các đích chuyển dòng có thể xảy ra, giúp chỉ ra đường đi chưa được test đi qua. Khi bật đo nhánh, tỷ lệ tổng hợp của công cụ tính cả cơ hội thực thi dòng lẫn đích nhánh [20]. Vì vậy, nhóm báo riêng câu lệnh, nhánh và tổng hợp.
+Coverage chốt được ghép từ đúng hai lượt full + supplemental của mỗi package trên cùng bản nguồn. Toàn bộ src của API, agent và launcher nằm trong cấu hình đo; không thêm omit/exclusion/no-branch để nâng số. Profile cả ba chỉ instrument tiến trình pytest, không cộng coverage của tiến trình con. CLI/migration/helper con vẫn chạy thật và giữ nguyên assertion, timeout; Postman, E2E và k6 không được dùng bù tỷ lệ [14].
+Bảng 5.2. Độ bao phủ mã nguồn sau hoàn thiện [14]
+
+Inozemtseva và Holmes khảo sát các bộ test trên năm hệ thống Java và ghi nhận tương quan giữa coverage với hiệu quả phát hiện lỗi chỉ ở mức thấp đến vừa khi đã kiểm soát kích thước bộ test [5]. Kết quả này không cho phép quy đổi tỷ lệ coverage thành xác suất AegisX không còn lỗi. Nhóm dùng coverage để tìm vùng chưa được thực thi, còn kết luận chức năng dựa trên assertion và bằng chứng từng ca.
+Cả ba package đều đạt trên 90% ở cả câu lệnh, nhánh và tổng hợp. Nhánh API đạt 1.267/1.398 = 90,63%; agent 794/876 = 90,64%; launcher 558/618 = 90,29%. Gate dùng giá trị chưa làm tròn, yêu cầu từng package >90%; không lấy trung bình ba package để che giá trị dưới ngưỡng.
+Số đo này áp dụng ba package Python. Rust/eBPF có bằng chứng thực thi chức năng riêng, chưa có phép đo coverage tương đương trong báo cáo. Dù đạt tiêu chí, nhóm vẫn dùng missing lines/branches để định hướng ca tiếp theo; không quy đổi coverage thành bảo đảm phần mềm không còn lỗi. Giới hạn của phủ câu lệnh/nhánh được giải thích trong [1, mục 4.3.1–4.3.3] và [20].
+
+Hình 5.3. So sánh độ bao phủ mã nguồn của ba thành phần [14]
+Biểu đồ được dựng trực tiếp từ gate.json mới, với mốc tham chiếu 90%; cả chín giá trị đều vượt mốc. Các ảnh HTML bên dưới chụp báo cáo coverage.py thật, hiển thị hàng tổng và những module còn nhánh chưa phủ. Bảng 5.2 dùng hai chữ số thập phân từ JSON; giao diện HTML có thể làm tròn tới số nguyên.
+
+Hình 5.4. Báo cáo độ bao phủ mã nguồn API [14]
+
+Hình 5.5. Báo cáo độ bao phủ mã nguồn agent [14]
+
+Hình 5.6. Báo cáo độ bao phủ mã nguồn launcher [14]
+Ảnh minh họa và bảng số liệu cùng lấy từ cổng STRICT-GATE ngày 23/12 UTC, tương ứng rạng sáng 24/12 tại Việt Nam. Các phần chưa phủ tiếp tục được xem cùng dependency, rủi ro và assertion; việc đạt ngưỡng không thay cho đánh giá tính đúng đắn của từng ca.
+5.3. Kết quả API và đầu cuối
+Bảng 5.3. Kết quả kiểm thử API và CLI/E2E
+
+RFC 9110 quy định HTTP 202 cho biết request đã được chấp nhận để xử lý, nhưng việc xử lý chưa nhất thiết hoàn tất [24, mục 15.3.3]. Vì vậy, nhóm không xem riêng mã 202 là bằng chứng Event đã được lưu đúng. Trong ca ingestion và E2E, nhóm kiểm thêm accepted/duplicates, UUID và dữ liệu ở PostgreSQL.
+Các response 401 hoặc 422 trong case âm được đánh giá PASS khi khớp expected. Chúng không được ghi thành lỗi HTTP ngoài ý muốn của hệ thống. Với E2E, nhóm kiểm tra UUID và checksum thay vì chỉ quan sát tiến trình collector còn chạy.
+5.4. Kết quả tải và hiệu năng
+Trong k6, http_req_duration đo tổng thời gian gửi request, chờ và nhận response; chỉ số này không cộng thời gian tra cứu DNS hoặc thiết lập kết nối ban đầu. http_reqs là số request, còn http_req_failed thể hiện tỷ lệ request được xác định là thất bại theo callback phản hồi [22]. Nhóm lọc phạm vi ingestion khi tính chỉ số trong bảng, đồng thời dùng p95 và threshold để đánh giá workload [23].
+Bảng 5.4. Kết quả kiểm thử tải bằng k6 [17]
+
+
+Hình 5.7. Kết quả kiểm thử tải bằng k6 trên Terminal [17]
+Kalibera và Jones nhấn mạnh việc lặp thí nghiệm và mô tả biến thiên khi đánh giá hiệu năng trên hệ thống có tính không xác định [8]. Báo cáo AegisX hiện có một lượt load ngắn theo workload đã công bố, chưa có ước lượng khoảng tin cậy hoặc đối chứng nhiều lần chạy. Do đó, các số p95 và throughput ở đây được dùng để đánh giá lượt đo này, chưa chứng minh khác biệt hiệu năng có ý nghĩa thống kê giữa hai phiên bản.
+Kết quả cho thấy candidate v2 đáp ứng ngưỡng đặt trước ở tải 5 VU/30 giây của lượt lịch sử. Không có lượt k6 mới sau sửa shutdown nên nhóm chưa kết luận hiệu năng của workspace mới tương đương hoặc tốt hơn candidate cũ. Thời gian đo ngắn và host dùng chung chưa cho phép xác định công suất tối đa hay độ ổn định dài hạn; throughput là request/giây với batch=1.
+
+Hình 5.8. Báo cáo kiểm thử tải k6 trên trình duyệt [17]
+
+Hình 5.9. Phân bố độ trễ của các yêu cầu gửi sự kiện [17]
+Nhóm đọc đồng thời báo cáo tổng hợp và các mẫu thời gian phản hồi. Đường ngang 500 ms là mốc tham chiếu cho ngưỡng p95, không phải điều kiện bắt buộc từng request đều nhỏ hơn 500 ms. p95=199,53 ms cho biết 95% mẫu trong phạm vi đo có độ trễ không lớn hơn giá trị này theo cách tính của k6. Cách đặt điều kiện p(95) trên metric thời gian phản hồi được mô tả trong tài liệu threshold của k6 [23]. Ngưỡng 500 ms là lựa chọn của nhóm cho lượt này; giá trị 199,53 ms được lấy từ bằng chứng thực nghiệm [17].
+Biểu đồ được dựng từ 461 mẫu ingestion trong raw metrics; request đăng ký ở bước chuẩn bị không được gộp vào chỉ số ingestion. Các mẫu theo thời gian giúp quan sát biến động trong lượt ngắn này, nhưng chưa đủ căn cứ xác định điểm nghẽn CPU, database hoặc khả năng chịu tải tối đa. Đợt đo này chưa có đối chứng trước và sau nên nhóm chưa xác định mức cải thiện hiệu năng.
+5.5. Defect log và kết quả kiểm tra lại
+Theo ISTQB, kiểm tra xác nhận chạy lại nhằm xác nhận một lỗi đã được sửa, còn hồi quy tìm tác động ngoài dự kiến của thay đổi lên phần đã hoạt động [1, mục 2.2.3]. Báo cáo lỗi cần có điều kiện, bước tái hiện, expected, actual, mức ảnh hưởng, trạng thái và bằng chứng phù hợp [1, mục 5.5]. Nhóm áp dụng các trường đó trong defect log và giữ kết quả trước/sau riêng theo Run ID.
+Bảng 5.5. Các lỗi ghi nhận và trạng thái xử lý [10], [13]
+
+QA-007 và QA-008 là hai lỗi sản phẩm có bằng chứng FAIL trước sửa, thay đổi mã và kết quả xác nhận PASS. Các vấn đề oracle severity, quan hệ ORM, múi giờ SQLite, vòng đời tiến trình và cách thu log Rust được phân loại riêng; không quy mọi FAIL của công cụ thành bug sản phẩm. Bảng 5.6 và 5.7 trình bày đủ tiền điều kiện, bước tái hiện, expected/actual, cách sửa và retest.
+Trạng thái đã xử lý chỉ áp dụng bản workspace được đối chiếu hash. Với QA-004/005, expected được sửa theo policy độc lập đã có, không sửa policy sản phẩm để làm xanh test. OBS-006 được tách khỏi lỗi sản phẩm chưa xác định nguyên nhân: có bằng chứng timeout khi instrument subprocess trên host giới hạn tài nguyên, còn lượt parent-only giữ nguyên timeout và PASS; chưa suy ra nguyên nhân của mọi timeout lịch sử.
+5.5.1. Lỗi QA-007: đếm thiếu phần tử trùng
+Bảng 5.6. Chi tiết lỗi QA-007 [13]
+Hai JUnit gốc ghi nhận 9 PASS/2 FAIL trước sửa và 11 PASS sau sửa; qa007-cycle.csv liên kết từng ca với expected, actual và số Event đã lưu. Tên lượt sau vẫn chứa BEFORE do driver lúc đó chưa có phase RETEST; nhóm giữ nguyên tên để bảo toàn dấu vết [13].
+
+Hình 5.10. Đối chiếu lỗi QA-007 trước và sau sửa [13]
+Trong hai ca QA-007, DB vẫn chống trùng đúng; sai lệch nằm ở response đếm theo UUID phân biệt thay vì từng phần tử request. Ảnh minh họa cửa sổ PowerShell đang đọc lại hai JUnit gốc, giữ nguyên Run ID và giá trị phản hồi trước/sau sửa.
+5.5.2. Lỗi QA-008: dừng agent khi còn dữ liệu chờ
+Bảng 5.7. Chi tiết lỗi QA-008 [13]
+Lượt native FAIL là RUN-STRICT-FULL-AGENT-20261223T190325.958093Z. Hai regression hợp đồng mới ban đầu FAIL vì thiếu stop_draining; sau sửa, 24 ca liên quan PASS trước khi chạy lại toàn bộ. Fixture PID-reuse đã chuyển sang API drain mới; các oracle định danh, dữ liệu, lost-event và giới hạn thời gian giữ nguyên. Đây không phải hai bản test byte-identical; thay đổi fixture được ghi trong qa008-cycle.csv [13].
+
+Hình 5.11. Đối chiếu lỗi QA-008 trước và sau sửa [13]
+Sau kiểm tra xác nhận từng lỗi, nhóm chạy lại đầy đủ: API 1.319/1.319, agent 679/679 và launcher 465/465 PASS. Gate kiểm số lượng collection, hash nguồn/test, JUnit không FAIL/ERROR/SKIP và độ phủ từng package. Bằng chứng trước sửa không bị ghi đè; các lượt không đạt không được cộng vào tổng ca duy nhất.
+5.5.3. Sửa fixture và xác nhận toàn bộ sau thay đổi
+TEST-04 được tái hiện có chủ đích bằng session.refresh hai mốc thời gian Incident. SQLite trả datetime không có múi giờ, gây sai khác với PostgreSQL timestamptz và phép so sánh naive/aware. Trước sửa: 4 PASS/1 FAIL. Sửa listener load/refresh chỉ cho engine SQLite của fixture, gán UTC cho các trường cần thiết và dọn listener/engine trong finally. Giữ assertion round-trip, risk score, version và số evidence; sau sửa 5/5 PASS, rồi chạy lại đủ 1.148 API gốc và 171 bổ sung.
+Ở Rust, TEST-05 chỉ xử lý trường hợp /proc không còn truy cập được sau khi try_wait xác minh helper đã thoát; child còn chạy vẫn làm test FAIL. Native test đặt RLIMIT_FSIZE=0 theo hardening, nên runner thu stdout qua pipe và parent mới ghi log. Không nới giới hạn helper. Lượt Rust đầu giữ nguyên một assertion FAIL và native bị SIGXFSZ; lượt sau cả 44 ca PASS. Các thay đổi này là fixture/runner, không được ghi thành hai bug sản phẩm mới.
+Chuỗi xác nhận cuối gồm sáu lượt Python full/supplemental và một lượt toàn bộ Rust. Cổng STRICT-GATE-20261223T195307.630695Z accepted=true, mọi danh sách issues rỗng. HOST-VERIFICATION.json xác minh gói xuất, hash nguồn/test, đủ 2.463 ca duy nhất và tám native PASS. Sau lưu bằng chứng, capability thử nghiệm được thu hồi và VM tắt sạch; đĩa VM vẫn giữ để tái lập.
+CHƯƠNG 6. KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+6.1. Đánh giá chất lượng trong phạm vi kiểm thử
+Đợt hoàn thiện đạt 2.463/2.463 ca Python PASS, 0 FAIL/ERROR/SKIP và 44/44 ca Rust PASS, 0 ignored. Cả tám ca native từng bị SKIP đã chạy thật trên VM. Coverage nhánh của API, agent, launcher lần lượt 90,63%, 90,64%, 90,29%; câu lệnh và tổng hợp cũng đều >90%. Hai lỗi sản phẩm QA-007/QA-008 đã sửa và hồi quy; log trước/sau, nguồn/test và artifact đã được đối chiếu.
+Kết luận trên giới hạn ở phiên bản workspace và môi trường đã thực thi; 100% ca PASS không có nghĩa sản phẩm hết mọi lỗi. Postman 19 assertion, polling E2E và k6 là bằng chứng lịch sử theo candidate v2, chưa đo lại sau thay đổi mới. Coverage Rust, tải dài hạn và tái lập trên máy vật lý thứ hai chưa được đánh giá; không dùng những phạm vi đó để khẳng định chất lượng tổng quát.
+6.2. Bài học kinh nghiệm
+Qua kiểm thử duplicate và severity, nhóm nhận thấy cần chốt hợp đồng trước khi đánh giá một sai lệch là lỗi sản phẩm. Một HTTP thành công chưa bảo đảm số liệu response đúng, cũng như coverage cao chưa bảo đảm expected đã phù hợp. Việc kiểm tra thêm database và giữ invariant giúp phát hiện vấn đề rõ hơn. Bài học này phù hợp với vấn đề oracle được tổng hợp trong [4] và giới hạn khi dùng coverage làm chỉ số thay thế cho hiệu quả kiểm thử trong [5].
+Môi trường riêng cho native giúp biến điều kiện thiếu thành phép kiểm thật thay vì né ca khó. Database theo run, dependency frozen và hash nguồn/test giảm ảnh hưởng dữ liệu cũ. Các tình huống SQLite mất múi giờ, /proc biến mất khi child thoát và RLIMIT_FSIZE chặn ghi log cho thấy harness cũng phải mô hình hóa đúng môi trường. Giữ riêng lỗi sản phẩm, fixture và hạ tầng giúp giải thích quá trình sửa và retest minh bạch.
+6.3. Hướng phát triển
+Nhóm ưu tiên chạy lại Postman, polling E2E và k6 trên chính workspace đã sửa để thống nhất toàn bộ bằng chứng theo phiên bản; sau đó mở rộng soak/stress, đo coverage Rust và kiểm chứng trên máy thứ hai. Các nhánh Python còn thiếu được ưu tiên theo rủi ro. Khi dự án có UI sẽ bổ sung kịch bản giao diện. Phép đo hiệu năng cần lặp workload và ghi biến thiên trước khi so sánh phiên bản [8].
+TÀI LIỆU THAM KHẢO
+[1] ISTQB, Certified Tester Foundation Level (CTFL) Syllabus v4.0.1, International Software Testing Qualifications Board, 2024. [Trực tuyến]. Có tại: https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf. Truy cập ngày 18/12/2026.
+[2] H. Washizaki (chủ biên), Guide to the Software Engineering Body of Knowledge (SWEBOK Guide), v4.0a, IEEE Computer Society, 2026, chương 5. [Trực tuyến]. Có tại: https://ieeecs-media.computer.org/media/education/swebok/swebok-v4.pdf. Truy cập ngày 18/12/2026.
+[3] A. H. Watson và T. J. McCabe, Structured Testing: A Testing Methodology Using the Cyclomatic Complexity Metric, NIST Special Publication 500-235, 1996, mục 2.1–2.3. [Trực tuyến]. Có tại: https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication500-235.pdf. Truy cập ngày 18/12/2026.
+[4] E. T. Barr, M. Harman, P. McMinn, M. Shahbaz và S. Yoo, The Oracle Problem in Software Testing: A Survey, IEEE Transactions on Software Engineering, tập 41, số 5, tr. 507–525, 2015. DOI: 10.1109/TSE.2014.2372785.
+[5] L. Inozemtseva và R. Holmes, Coverage Is Not Strongly Correlated with Test Suite Effectiveness, Proceedings of the 36th International Conference on Software Engineering (ICSE), tr. 435–445, 2014. DOI: 10.1145/2568225.2568271.
+[6] S. Yoo và M. Harman, Regression testing minimization, selection and prioritization: a survey, Software Testing, Verification and Reliability, tập 22, số 2, tr. 67–120, 2012. DOI: 10.1002/stvr.430.
+[7] Y. Zhang và A. Mesbah, Assertions Are Strongly Correlated with Test Suite Effectiveness, Proceedings of the 2015 10th Joint Meeting on Foundations of Software Engineering (ESEC/FSE), tr. 214–224, 2015. DOI: 10.1145/2786805.2786858.
+[8] T. Kalibera và R. Jones, Rigorous Benchmarking in Reasonable Time, Proceedings of the International Symposium on Memory Management (ISMM), tr. 63–74, 2013. DOI: 10.1145/2464157.2464160.
+[9] Nhóm phát triển AegisX, Kho mã nguồn và hồ sơ kiểm thử AegisX, 2026, commit gốc fc2c43f98ed027cc354e995fa9657bedc85e0652; lịch sử hồ sơ tại commit 4115689. Bản workspace cập nhật nhận diện riêng bằng hash trong [13]. [Trực tuyến]. Có tại: https://github.com/nguyenloc110905-coder/AegisX.
+[10] Nhóm kiểm thử AegisX, Sổ quản trị kiểm thử AegisX, AEGISX-TEST-MANAGEMENT.xlsx, các trang tính CourseRTM, TestCases, CurrentDesign, CourseExecutions, CurrentDefects và Assignments, 2026.
+[11] Nhóm kiểm thử AegisX, Hồ sơ thiết kế kiểm thử hộp đen và hộp trắng, ho-so/05-HOP-TRANG.md và mon-hoc/GIAI-THICH-CHON-CASE.md; đối chiếu hàm severity_for_score trong apps/api/src/aegisx_api/detection/severity.py, 2026.
+[12] Nhóm kiểm thử AegisX, Hướng dẫn tái tạo môi trường và chạy lại kiểm thử, kiem-thu/mon-hoc/CHAY-TAM-CA-NATIVE.md, KET-QUA-KHONG-SKIP.md và các script native_guest.py, run_native_strict_guest.py; hồ sơ candidate v2 giữ làm lịch sử, cập nhật ngày 24/12/2026.
+[13] Nhóm kiểm thử AegisX, Hồ sơ hồi quy, native và kiểm tra lại lỗi, kiem-thu/results/NATIVE-VM-EVIDENCE-20261223T200216.126615Z; gate STRICT-GATE-20261223T195307.630695Z, JUnit sáu Run ID, cases.csv, qa007-cycle.csv, qa008-cycle.csv, NATIVE-CLOSURE.json, HOST-VERIFICATION.json và kết quả Rust; ngày 23–24/12/2026. Bằng chứng Unit/checkout sạch ngày 18/12 giữ riêng trong lịch sử.
+[14] Nhóm kiểm thử AegisX, Báo cáo độ bao phủ mã nguồn sau hoàn thiện, gate.json và coverage.json/HTML của API, agent, launcher tại STRICT-GATE-20261223T195307.630695Z trong gói NATIVE-VM-EVIDENCE; đo full + supplemental cùng nguồn, ngày 23–24/12/2026. Hồ sơ UnitIntegrationGate cũ được giữ làm đối chiếu.
+[15] Nhóm kiểm thử AegisX, Báo cáo kiểm thử API bằng Postman Desktop, mon-hoc/POSTMAN-DESKTOP.md; bộ yêu cầu và cấu hình môi trường trong mon-hoc/api, 2026.
+[16] Nhóm kiểm thử AegisX, Báo cáo kiểm thử tự động CLI/E2E, mon-hoc/latest-e2e.json và mon-hoc/approval.json, 2026.
+[17] Nhóm kiểm thử AegisX, Báo cáo kiểm thử hiệu năng bằng Grafana k6, mon-hoc/performance/ingestion.js; bằng chứng summary.json, metrics.json và report.html trong hồ sơ kiểm thử tải, 2026.
+[18] pytest Development Team, About fixtures, pytest Documentation. [Trực tuyến]. Có tại: https://docs.pytest.org/en/stable/explanation/fixtures.html. Truy cập ngày 18/12/2026.
+[19] pytest Development Team, How to parametrize fixtures and test functions, pytest Documentation. [Trực tuyến]. Có tại: https://docs.pytest.org/en/stable/how-to/parametrize.html. Truy cập ngày 18/12/2026.
+[20] N. Batchelder và cộng tác viên, Branch coverage measurement, coverage.py 7.18.0 Documentation. [Trực tuyến]. Có tại: https://coverage.readthedocs.io/en/latest/branch.html. Truy cập ngày 18/12/2026.
+[21] Postman, Testing in Postman, Postman Learning Center. [Trực tuyến]. Có tại: https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts/. Truy cập ngày 18/12/2026.
+[22] Grafana Labs, Built-in metrics, Grafana k6 Documentation. [Trực tuyến]. Có tại: https://grafana.com/docs/k6/latest/using-k6/metrics/reference/. Truy cập ngày 18/12/2026.
+[23] Grafana Labs, Thresholds, Grafana k6 Documentation. [Trực tuyến]. Có tại: https://grafana.com/docs/k6/latest/using-k6/thresholds/. Truy cập ngày 18/12/2026.
+[24] R. Fielding, M. Nottingham và J. Reschke, HTTP Semantics, RFC 9110, IETF, 2022, mục 15.3.3 (202 Accepted). [Trực tuyến]. Có tại: https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3. Truy cập ngày 18/12/2026.
