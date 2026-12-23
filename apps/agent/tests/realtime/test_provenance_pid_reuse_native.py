@@ -98,7 +98,18 @@ async def test_native_reused_pid_keeps_distinct_process_and_event_identity(tmp_p
             for event in matches:
                 assert event.data["executable"] == "/usr/bin/true"
                 proof.validate_context(event.data["exec_file_provenance"], context)
-            await source.stop()
+
+            async def persist_shutdown(message):
+                if isinstance(message, LifecycleMessage):
+                    event = normalize_kernel_record("owned-pid-reuse-proof", message.record, anchor)
+                    await store.enqueue_batch([event])
+                elif isinstance(message, HealthMessage):
+                    assert message.lost == 0 and message.provenance.state == "active"
+                else:
+                    raise AssertionError("unexpected PID-reuse shutdown message")
+                await source.acknowledge(message.sequence)
+
+            await source.stop_draining(persist_shutdown)
     finally:
         if task is not None and not task.done():
             task.cancel()

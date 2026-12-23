@@ -103,6 +103,7 @@ class RealtimeProcessSource:
         provenance_requested: bool = False,
     ) -> None:
         self._transport = transport
+        self._shutdown_requested = False
         self._process = process
         self._hello: HelloMessage | None = None
         self._last_sequence = 0
@@ -288,17 +289,32 @@ class RealtimeProcessSource:
             raise HelperProtocolError("helper source is not active")
         if sequence <= self._last_acknowledged or sequence > self._last_sequence:
             raise HelperProtocolError("ACK sequence is not a new processed sequence")
-        await self._transport.send_packet(
-            encode_control_message(
-                HelperMessageType.ACK,
-                session_id=hello.session_id,
-                sequence=sequence,
-                version=self._protocol_version,
+        if not self._shutdown_requested:
+            await self._transport.send_packet(
+                encode_control_message(
+                    HelperMessageType.ACK,
+                    session_id=hello.session_id,
+                    sequence=sequence,
+                    version=self._protocol_version,
+                )
             )
-        )
         self._last_acknowledged = sequence
 
     async def stop(self) -> None:
+        await self._shutdown(None)
+
+    async def stop_draining(self, on_message: Callable[[HelperMessage], Awaitable[None]]) -> None:
+        """Commit in-flight packets before accepting the explicit shutdown ACK.
+
+        The helper exits after sending its ACK. Consumer acknowledgements during
+        this drain advance only the local durable watermark, never write to the
+        closing peer. Normal live-session ACK-after-commit is unchanged.
+        """
+        await self._shutdown(on_message)
+
+    async def _shutdown(
+        self, on_message: Callable[[HelperMessage], Awaitable[None]] | None
+    ) -> None:
         if self._closed:
             return
         if self._hello is None:
@@ -312,9 +328,17 @@ class RealtimeProcessSource:
                     version=self._protocol_version,
                 )
             )
-            response = await self.receive()
-            if not isinstance(response, ShutdownAckMessage):
-                raise HelperProtocolError("helper did not acknowledge shutdown")
+            self._shutdown_requested = True
+            # Bound the drain independently of the caller's existing time budget.
+            for _ in range(10_001):
+                response = await self.receive()
+                if isinstance(response, ShutdownAckMessage):
+                    break
+                if on_message is None:
+                    raise HelperProtocolError("helper did not acknowledge shutdown")
+                await on_message(response)
+            else:
+                raise HelperProtocolError("helper shutdown drain exceeded its packet bound")
             if self._process is not None and await self._process.wait() != 0:
                 raise HelperProtocolError("helper failed during shutdown")
         except asyncio.CancelledError:

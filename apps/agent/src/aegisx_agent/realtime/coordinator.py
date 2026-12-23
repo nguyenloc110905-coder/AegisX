@@ -1,10 +1,10 @@
 import asyncio
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, runtime_checkable
 from uuid import UUID
 
 import structlog
@@ -102,6 +102,13 @@ class RealtimeSourceSession(Protocol):
     async def acknowledge(self, sequence: int) -> None: ...
 
     async def stop(self) -> None: ...
+
+
+@runtime_checkable
+class DrainingSourceSession(Protocol):
+    async def stop_draining(
+        self, on_message: Callable[[HelperMessage], Awaitable[None]]
+    ) -> None: ...
 
 
 class CoordinatorStore(Protocol):
@@ -694,8 +701,20 @@ class ProcessTelemetryCoordinator:
     async def _stop_source(self, source: RealtimeSourceSession) -> None:
         # Startup can fail before _run_session enters its cleanup block.
         self._provenance_status = None
+        self._status = replace(self._status, state=RealtimeState.STOPPING)
+
+        async def persist_pending(message: HelperMessage) -> None:
+            # Use the same commit-before-ACK path; STOPPING prevents starting a
+            # new reconciliation task or advertising live provenance coverage.
+            await self._process_message(source, message)
+
         try:
-            await asyncio.wait_for(source.stop(), timeout=self._shutdown_timeout_seconds)
+            stopping = (
+                source.stop_draining(persist_pending)
+                if isinstance(source, DrainingSourceSession)
+                else source.stop()
+            )
+            await asyncio.wait_for(stopping, timeout=self._shutdown_timeout_seconds)
         except TimeoutError:
             logger.warning(
                 "realtime_process_shutdown_timeout",
@@ -709,6 +728,12 @@ class ProcessTelemetryCoordinator:
                 failure_category=type(error).__name__,
                 evidence_remained_local=True,
             )
+        except _CoverageFailureError as failure:
+            await self._safe_open_gap(failure.category, failure.dropped_event_count)
+        except LocalStoreError:
+            await self._safe_open_gap(CoverageGapCategory.STORAGE_WRITE_FAILURE, None)
+        finally:
+            self._provenance_status = None
 
     def _mark_degraded(
         self,

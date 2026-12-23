@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.orm.attributes import set_committed_value
 
 from aegisx_api.correlation.defaults import create_default_correlation_engine
 from aegisx_api.db.base import Base
@@ -29,30 +30,46 @@ async def db():
     registry.clear()
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
 
+    def sqlite_incident_utc(target, context, *unused):
+        # SQLite drops tzinfo; model PostgreSQL timestamptz only in this fixture.
+        if context.session.bind is not engine.sync_engine:
+            return
+        for name in ("first_evidence_at", "last_evidence_at"):
+            value = target.__dict__.get(name)
+            if value is not None and value.tzinfo is None:
+                set_committed_value(target, name, value.replace(tzinfo=UTC))
+
+    sqlalchemy_event.listen(Incident, "load", sqlite_incident_utc, restore_load_context=True)
+    sqlalchemy_event.listen(Incident, "refresh", sqlite_incident_utc, restore_load_context=True)
+
     @sqlalchemy_event.listens_for(engine.sync_engine, "before_cursor_execute", retval=True)
     def sqlite_postgres_lock_stub(connection, cursor, statement, parameters, context, many):
         if statement.startswith(("SET LOCAL", "SELECT pg_advisory_xact_lock")):
             return "SELECT 1", ()
         return statement, parameters
 
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
-    async with async_sessionmaker(engine, expire_on_commit=False)() as session:
-        device = Device(
-            id=uuid4(),
-            external_id=f"behavior-test-{uuid4()}",
-            name="Behavior fixture",
-            os="Linux",
-            os_version="test",
-            kernel="test",
-            architecture="x86_64",
-            token_digest=hashlib.sha256(b"fixture").hexdigest(),
-        )
-        session.add(device)
-        await session.flush()
-        yield session, device
-    await engine.dispose()
-    registry.clear()
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(Base.metadata.create_all)
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            device = Device(
+                id=uuid4(),
+                external_id=f"behavior-test-{uuid4()}",
+                name="Behavior fixture",
+                os="Linux",
+                os_version="test",
+                kernel="test",
+                architecture="x86_64",
+                token_digest=hashlib.sha256(b"fixture").hexdigest(),
+            )
+            session.add(device)
+            await session.flush()
+            yield session, device
+    finally:
+        sqlalchemy_event.remove(Incident, "load", sqlite_incident_utc)
+        sqlalchemy_event.remove(Incident, "refresh", sqlite_incident_utc)
+        await engine.dispose()
+        registry.clear()
 
 
 async def evidence(session, device, *, rule="BASH_SOCKET_SHELL_V1", score=90, offset=0):
@@ -147,6 +164,9 @@ async def test_production_policy_creates_open_incident_and_repeats_do_not_inflat
     assert (incident.status, incident.disposition) == ("OPEN", "UNDETERMINED")
     assert incident.policy_id == "STRONG_COMMAND_POLICY"
     assert incident.risk_score == 90
+    # Force a real round trip instead of depending on ORM identity-map retention.
+    await session.refresh(incident, attribute_names=["first_evidence_at", "last_evidence_at"])
+    assert incident.first_evidence_at == incident.last_evidence_at == TS
     await service.process_candidate(session, first)
     assert incident.version == 1
     repeat = await add_candidate(session, device, offset=5)
@@ -181,6 +201,7 @@ async def test_frozen_incident_gets_no_new_evidence_and_new_candidate_creates_op
     second = await add_candidate(session, device, offset=5)
     await service.process_candidate(session, second)
     await session.flush()
+    await session.refresh(incident, attribute_names=["candidates"])
     assert len(incident.candidates) == 1
     assert incident.version == frozen_version
     incidents = (await session.scalars(select(Incident))).all()
