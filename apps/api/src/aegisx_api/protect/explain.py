@@ -64,6 +64,9 @@ RULE_TEXT: dict[str, str] = {
                            "hiếm khi làm vậy.",
     "PROC_EXE_DELETED": "File của chương trình đã bị xoá khỏi ổ đĩa trong khi nó vẫn chạy — mã "
                         "độc hay tự xoá để giấu mình.",
+    "PROC_SHELL_STDIO_SOCKET": "Shell này nhận lệnh từ mạng: đầu vào và đầu ra của nó đều "
+                               "nối vào một kết nối mạng — đúng định nghĩa reverse shell, "
+                               "người ở đầu kia đang điều khiển máy bạn.",
     "PROC_KTHREAD_MASQUERADE": "Chương trình giả tên một tiến trình của nhân Linux (như "
                                "[kworker]) để trà trộn.",
     # File content.

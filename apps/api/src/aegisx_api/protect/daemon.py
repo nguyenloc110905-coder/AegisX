@@ -207,6 +207,7 @@ class Popups:
         self.answers: queue.Queue[PopupAnswer] = queue.Queue()
         self.sent = 0
         self.open: dict[int, subprocess.Popen[str]] = {}  # notification id -> its process
+        self.contexts: dict[int, dict[str, object]] = {}  # notification id -> what it asks
         self.on_shown: Callable[[int, dict[str, object]], None] | None = None
         self._lock = threading.Lock()
 
@@ -245,6 +246,7 @@ class Popups:
                 nid = int(first)
                 with self._lock:
                     self.open[nid] = proc
+                    self.contexts[nid] = context
                 if self.on_shown is not None:
                     self.on_shown(nid, context)
             action = proc.stdout.readline().strip()
@@ -255,8 +257,21 @@ class Popups:
         finally:
             with self._lock:
                 self.open.pop(nid, None)
+                self.contexts.pop(nid, None)
         if action:
             self.answers.put(PopupAnswer(action, context))
+
+    def withdraw_where(self, stale: Callable[[dict[str, object]], bool]) -> int:
+        """Withdraw open popups whose question no longer makes sense."""
+        with self._lock:
+            victims = [(nid, self.open[nid]) for nid, ctx in self.contexts.items()
+                       if nid in self.open and stale(ctx)]
+        for _nid, proc in victims:
+            try:
+                proc.send_signal(signal.SIGINT)
+            except OSError:
+                pass
+        return len(victims)
 
     def close_all(self) -> int:
         with self._lock:
@@ -593,6 +608,15 @@ class Guardian:
             body = f"{ctx.get('name')} (pid {ctx.get('pid')})\n{ctx.get('reason')}\n{question}"
         self.popups.show(title, body, actions=actions, context=ctx)
 
+    @staticmethod
+    def _process_gone(ctx: dict[str, object]) -> bool:
+        if ctx.get("kind") not in ("frozen", "process", "process-info"):
+            return False
+        try:
+            return not same_process(_int(ctx, "pid"), _int(ctx, "start_ticks"))
+        except (TypeError, ValueError):
+            return False
+
     def _popup_shown(self, notification_id: int, ctx: dict[str, object]) -> None:
         self.log.write("asked_user", notification=notification_id, about=ctx.get("kind"),
                        pid=ctx.get("pid"), id=ctx.get("id"), name=ctx.get("name"))
@@ -829,6 +853,8 @@ class Guardian:
                     self._dirty = False
                     self.write_status()
                     next_status = now + 10
+                    # A question about a program that has since exited is moot.
+                    self.popups.withdraw_where(self._process_gone)
         finally:
             closed = self.popups.close_all() + dialogs.close_all()
             if closed:

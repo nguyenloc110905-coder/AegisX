@@ -22,6 +22,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 
 from aegisx_api.detection.engine import DetectionEngine
 from aegisx_api.detection.severity import severity_for_score
@@ -181,10 +182,91 @@ def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float
         )
     except (ValueError, IndexError):
         return []
+    results = list(engine.evaluate(event))
+    # A shell's `-c` payload is a script: also score each statement in it, the same
+    # way a script file is scanned. Without this, wrapping a reverse shell in a loop
+    # (`bash -c 'while :; do bash -i >& /dev/tcp/…; done'`) scored 0.
+    payload = _shell_payload(info.argv)
+    if payload:
+        from aegisx_api.operator.scan import _candidate_argvs, _executable_for
+
+        for argv in _candidate_argvs(payload, 200):
+            try:
+                sub = command_event(argv, _executable_for(argv), pid=info.pid, ppid=info.ppid,
+                                    uid=info.uid, started_at=started)
+            except (ValueError, IndexError):
+                continue
+            results += engine.evaluate(sub)
     return [
         Finding(r.rule_id, r.score_contribution, "behavior", " ".join(info.argv)[:160])
-        for r in engine.evaluate(event)
+        for r in results
     ]
+
+
+_SHELLS = frozenset({"bash", "sh", "dash", "zsh", "ksh", "ash", "fish"})
+
+
+def _shell_payload(argv: list[str]) -> str | None:
+    if len(argv) < 3 or Path(argv[0]).name not in _SHELLS:
+        return None
+    for i, arg in enumerate(argv[1:4], start=1):
+        if arg == "-c" or (arg.startswith("-") and not arg.startswith("--") and "c" in arg):
+            return argv[i + 1][:8192] if i + 1 < len(argv) else None
+    return None
+
+
+def stdio_socket_findings(info: ProcInfo) -> list[Finding]:
+    """A shell whose input AND output are network sockets is, by definition, being
+    driven from the network: a reverse (or bind) shell, however it was launched.
+    Terminal shells use a tty/pty, scripts use pipes/files; neither is a socket."""
+    if not info.argv or Path(info.exe_raw.removesuffix(" (deleted)") or info.argv[0]).name \
+            not in _SHELLS:
+        return []
+    try:
+        fd0 = os.readlink(f"/proc/{info.pid}/fd/0")
+        fd1 = os.readlink(f"/proc/{info.pid}/fd/1")
+    except OSError:
+        return []
+    if not (fd0.startswith("socket:") and fd1.startswith("socket:")):
+        return []
+    # Unix sockets (socketpairs from IDEs, terminals, systemd) are local plumbing; only
+    # an inet socket means the shell is being driven over the network.
+    inet = _inet_socket_inodes(info.pid)
+    ino0, ino1 = fd0[8:-1], fd1[8:-1]
+    if ino0 in inet and ino1 in inet:
+        peer = inet[ino0]
+        return [Finding("PROC_SHELL_STDIO_SOCKET", 95, "trait",
+                        f"shell stdin/stdout are a network connection to {peer}")]
+    return []
+
+
+def _inet_socket_inodes(pid: int) -> dict[str, str]:
+    """inode -> remote "ip:port" for the TCP/UDP sockets in pid's network namespace."""
+    import ipaddress
+
+    out: dict[str, str] = {}
+    for table in ("tcp", "tcp6", "udp", "udp6"):
+        try:
+            with open(f"/proc/{pid}/net/{table}", encoding="ascii") as handle:
+                next(handle, None)
+                for line in handle:
+                    cols = line.split()
+                    if len(cols) < 10:
+                        continue
+                    addr, port = cols[2].split(":")
+                    try:
+                        raw = bytes.fromhex(addr)
+                        if len(raw) == 4:
+                            ip = str(ipaddress.IPv4Address(raw[::-1]))
+                        else:
+                            words = [raw[i:i + 4][::-1] for i in range(0, 16, 4)]
+                            ip = str(ipaddress.IPv6Address(b"".join(words)))
+                    except ValueError:
+                        ip = addr
+                    out[cols[9]] = f"{ip}:{int(port, 16)}"
+        except OSError:
+            continue
+    return out
 
 
 def _script_path(info: ProcInfo) -> str | None:
@@ -277,6 +359,7 @@ class ProcessInspector:
         )
         verdict.findings += behavior_findings(self.engine, info, self.boot_epoch)
         verdict.findings += trait_findings(info)
+        verdict.findings += stdio_socket_findings(info)
         if self.scan_code:
             verdict.findings += code_findings(self.code_cache, info)
         # One finding per rule id (keep the strongest).

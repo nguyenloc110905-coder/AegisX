@@ -63,3 +63,21 @@ mã thoát 0/1/2 của `kdialog` được kiểm bằng test.
   fixture của nó.
 - Thử giả lập phím bằng `xdotool` làm KDE mở hộp thoại xin quyền điều khiển bàn phím.
   Hộp thoại đã được đóng mà **không cấp quyền**.
+
+## Bổ sung: reverse shell không phát hiện được theo dòng lệnh
+
+Khi tạo file test reverse shell cho người dùng, lộ ra hai lỗ hổng:
+
+- `bash -c 'while :; do bash -i >& /dev/tcp/…; done'` được **0 điểm**, vì khi tách lệnh
+  theo `;` thì câu lệnh là `do bash -i …`, từ khoá `do` che mất lệnh thật. Đã sửa ở bộ
+  tách lệnh dùng chung: bỏ từ khoá shell đứng đầu câu lệnh, và chấm điểm từng câu lệnh
+  trong `-c`. Kết quả: vòng `while`/`for`/`if` đều đạt 75–90; vòng lặp vô hại vẫn 0.
+- Reverse shell chạy **từ một script** có dòng lệnh chỉ là `bash -i`; redirect do shell
+  cha xử lý nên không xuất hiện trong argv. Dấu hiệu mới `PROC_SHELL_STDIO_SOCKET` (95)
+  là một shell có stdin và stdout đều là **socket TCP/UDP**, đối chiếu inode với
+  `/proc/PID/net/tcp*`, nên Unix socket của IDE hay terminal không bị tính.
+
+Chạy thật `bash ~/aegisx-thu/reverse-shell-local.sh` với một listener ở `127.0.0.1:4444`:
+script bị cảnh báo (điểm 90, hỏi Tạm dừng/Kết thúc), và shell đã kết nối bị **tự tạm
+dừng** (điểm 95). Cả hai được kết thúc bằng nút thật. Quét lại máy thật: 0 cảnh báo sai
+ở cả tiến trình lẫn 716 file.

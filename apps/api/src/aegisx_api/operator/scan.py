@@ -53,6 +53,10 @@ _BINARY_COMMAND_HINT = re.compile(
     r"xmrig|minerd|cpuminer|cgminer|bfgminer|t-rex|history)\b|/dev/(?:tcp|udp)/|stratum\+|"
     r"authorized_keys|HISTFILE"
 )
+# Keywords that can start a statement without being its command.
+_SHELL_KEYWORD_PREFIX = re.compile(
+    r"^(?:(?:do|then|else|elif|if|while|until|time|exec|!|\{|\()\s+)+"
+)
 # Shell syntax that only a `bash -c` payload form lets the pipe/redirect rules see.
 _SHELL_SYNTAX = re.compile(r"[|<>`]|\$\(|HISTFILE|\bhistory\b")
 _ENTROPY_PACKED = 7.2  # bits/byte; above this the body is likely compressed/packed
@@ -136,17 +140,19 @@ def _candidate_argvs(line: str, limit: int = MAX_CANDIDATES) -> list[list[str]]:
             pass
     # Each separator-split sub-command, tokenized: catches direct-command rules
     # (setenforce, useradd, chattr, chmod, dd, rm, auditctl, ufw, nc, socat, xmrig).
-    for piece in _SUBCMD.split(line):
+    pieces = _SUBCMD.split(line)
+    for piece in pieces:
         if len(out) >= limit:
             break
-        piece = piece.strip()
+        # `while :; do bash -i >& /dev/tcp/…; done` splits into "do bash -i …": the
+        # leading shell keyword hid the real command from every rule.
+        piece = _SHELL_KEYWORD_PREFIX.sub("", piece.strip())
         if not piece or len(piece) > MAX_COMMAND_CHARS:
             continue
-        if long_line:
-            if not _BINARY_COMMAND_HINT.search(piece):
-                continue
-            if _SHELL_SYNTAX.search(piece):
-                out.append(["bash", "-c", piece])
+        if long_line and not _BINARY_COMMAND_HINT.search(piece):
+            continue
+        if (long_line or len(pieces) > 1) and _SHELL_SYNTAX.search(piece):
+            out.append(["bash", "-c", piece])  # pipe/redirect rules see the statement
         try:
             toks = shlex.split(piece)
         except ValueError:
