@@ -1,0 +1,303 @@
+"""Running-software inspection: is any process on this machine dangerous?
+
+Three independent views of one process, scored on the shared severity bands:
+
+1. **Behavior** — its command line through the real detection engine (reverse
+   shells, download-and-run pipes, defense evasion, miners, …).
+2. **Executable traits** — facts about *where its code came from* that benign
+   software almost never shows: fileless (memfd) execution, running from a temp
+   or shared-memory folder, a binary deleted from disk while running, a user
+   process disguised with a kernel-thread name.
+3. **Static scan of its code** — the executable (only when it lives outside
+   package-managed system paths) or the script an interpreter is running, through
+   the same file scanner used for downloads. Cached per (device, inode, mtime).
+
+Reads /proc only; it never signals or changes a process. Acting on a verdict is
+the daemon's job (``protect.daemon``).
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+
+from aegisx_api.detection.engine import DetectionEngine
+from aegisx_api.detection.severity import severity_for_score
+from aegisx_api.operator.live import _boot_epoch, command_event
+from aegisx_api.operator.scan import scan_file
+
+_CLK_TCK = os.sysconf("SC_CLK_TCK")
+# Code under these prefixes is installed by the package manager; scanning its
+# strings would only produce noise (bash itself contains "/dev/tcp").
+SYSTEM_PREFIXES = (
+    "/usr/", "/bin/", "/sbin/", "/lib/", "/lib64/", "/opt/", "/snap/", "/nix/store/",
+    "/var/lib/flatpak/", "/app/", "/etc/",
+)
+TEMP_PREFIXES = ("/tmp/", "/var/tmp/", "/dev/shm/")  # noqa: S108
+INTERPRETERS = frozenset({
+    "bash", "sh", "dash", "zsh", "ksh", "fish", "python", "python3", "perl", "ruby",
+    "php", "node", "lua",
+})
+# memfd users that are expected to exec from an anonymous file.
+_MEMFD_OK = re.compile(r"runc|crun|containerd|systemd|snap|flatpak|bwrap|steam", re.I)
+_KTHREAD_NAME = re.compile(r"^\[[\w/:.\-+ ]{2,40}\]$")
+MAX_SCRIPT_BYTES = 4 * 1024 * 1024
+
+
+@dataclass
+class Finding:
+    rule_id: str
+    score: int
+    source: str  # "behavior" | "trait" | "code"
+    detail: str
+
+    @property
+    def severity(self) -> str:
+        return severity_for_score(self.score)
+
+
+@dataclass
+class ProcessVerdict:
+    pid: int
+    ppid: int
+    uid: int
+    start_ticks: int
+    exe: str
+    argv: list[str]
+    findings: list[Finding] = field(default_factory=list)
+
+    @property
+    def score(self) -> int:
+        return max((f.score for f in self.findings), default=0)
+
+    @property
+    def severity(self) -> str:
+        return severity_for_score(self.score) if self.findings else "informational"
+
+    @property
+    def runtime_score(self) -> int:
+        """Score from what the process is observably doing (command line, where its code
+        runs from) — the only evidence strong enough to freeze on automatically. Static
+        findings in its file ("code") alert, but a script that merely *contains* a
+        dangerous line (a test, a demo, a security tool) must not be stopped unasked."""
+        return max((f.score for f in self.findings if f.source != "code"), default=0)
+
+    @property
+    def command(self) -> str:
+        return " ".join(self.argv)
+
+    @property
+    def key(self) -> tuple[int, int]:
+        return (self.pid, self.start_ticks)
+
+
+@dataclass
+class ProcInfo:
+    pid: int
+    ppid: int
+    uid: int
+    start_ticks: int
+    exe_raw: str  # as /proc reports it (may end in " (deleted)" or be "/memfd:…")
+    argv: list[str]
+    cwd: str
+
+    @property
+    def key(self) -> tuple[int, int]:
+        return (self.pid, self.start_ticks)
+
+
+def read_proc(pid: int) -> ProcInfo | None:
+    """Snapshot one process, or None for a kernel thread / vanished / unreadable one."""
+    base = f"/proc/{pid}"
+    try:
+        with open(f"{base}/cmdline", "rb") as handle:
+            argv = [p.decode("utf-8", "replace") for p in handle.read().split(b"\x00") if p]
+        if not argv:
+            return None
+        with open(f"{base}/stat", encoding="ascii", errors="replace") as handle:
+            fields_ = handle.read().rpartition(")")[2].split()
+        ppid, start_ticks = int(fields_[1]), int(fields_[19])
+        uid = os.stat(base).st_uid
+    except (OSError, ValueError, IndexError):
+        return None
+    try:
+        exe = os.readlink(f"{base}/exe")
+    except OSError:
+        exe = ""  # another user's process without root: argv is still visible
+    try:
+        cwd = os.readlink(f"{base}/cwd")
+    except OSError:
+        cwd = ""
+    return ProcInfo(pid, ppid, uid, start_ticks, exe, argv[:64], cwd)
+
+
+def list_pids() -> list[int]:
+    try:
+        return [int(e) for e in os.listdir("/proc") if e.isdigit()]
+    except OSError:
+        return []
+
+
+def trait_findings(info: ProcInfo) -> list[Finding]:
+    out: list[Finding] = []
+    exe = info.exe_raw
+    if not exe:
+        return out
+    clean = exe.removesuffix(" (deleted)")
+    name = clean.rsplit("/", 1)[-1]
+    if exe.startswith("/memfd:") and not _MEMFD_OK.search(exe):
+        out.append(Finding("PROC_FILELESS_MEMFD", 85, "trait",
+                           f"code runs from an anonymous memory file ({exe[:80]}) — fileless"))
+    if clean.startswith("/dev/shm/"):  # noqa: S108 - matching a path, not creating one
+        out.append(Finding("PROC_EXEC_FROM_SHM", 85, "trait",
+                           f"executable lives in shared memory: {clean}"))
+    elif clean.startswith(TEMP_PREFIXES):
+        out.append(Finding("PROC_EXEC_FROM_TEMP", 70, "trait",
+                           f"executable runs from a temp folder: {clean}"))
+    if exe.endswith(" (deleted)") and not exe.startswith("/memfd:"):
+        # After an upgrade, long-running system programs legitimately show this,
+        # so it is context unless the binary also lived somewhere unusual.
+        unusual = not clean.startswith(SYSTEM_PREFIXES)
+        out.append(Finding("PROC_EXE_DELETED", 75 if unusual else 30, "trait",
+                           f"its executable was deleted from disk while running: {clean}"))
+    arg0 = info.argv[0] if info.argv else ""
+    if _KTHREAD_NAME.match(arg0) and name not in ("kthreadd",):
+        out.append(Finding("PROC_KTHREAD_MASQUERADE", 85, "trait",
+                           f"user process disguised as kernel thread {arg0} (real exe {clean})"))
+    return out
+
+
+def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float) -> list[Finding]:
+    started = datetime.fromtimestamp(boot_epoch + info.start_ticks / _CLK_TCK, UTC)
+    exe = info.exe_raw.removesuffix(" (deleted)") or (
+        info.argv[0] if info.argv[0].startswith("/") else "/usr/bin/" + info.argv[0]
+    )
+    try:
+        event = command_event(
+            info.argv, exe[:4096] or "/unknown", pid=info.pid, ppid=info.ppid,
+            uid=info.uid, started_at=started,
+        )
+    except (ValueError, IndexError):
+        return []
+    return [
+        Finding(r.rule_id, r.score_contribution, "behavior", " ".join(info.argv)[:160])
+        for r in engine.evaluate(event)
+    ]
+
+
+def _script_path(info: ProcInfo) -> str | None:
+    """The script file an interpreter process is running, if any."""
+    if not info.argv:
+        return None
+    interp = info.argv[0].rsplit("/", 1)[-1]
+    interp = re.sub(r"[\d.]+$", "", interp) or interp
+    if interp not in INTERPRETERS:
+        return None
+    for arg in info.argv[1:4]:
+        if arg in ("-c", "-e", "-m", "-"):
+            return None  # inline code: already covered by the behavior rules
+        if arg.startswith("-"):
+            continue
+        path = arg if arg.startswith("/") else os.path.join(info.cwd or "/", arg)
+        return path
+    return None
+
+
+# Container/active-content findings describe documents and images. For a program
+# that is already running they are noise: Python, Electron and PyInstaller binaries
+# legitimately embed ZIP archives. Only command-rule hits count for executables.
+_CONTAINER_RULES = frozenset({
+    "FILE_TYPE_MISMATCH", "EMBEDDED_EXECUTABLE", "IMAGE_TRAILING_DATA", "SVG_EMBEDDED_SCRIPT",
+    "SVG_EVENT_HANDLER", "SVG_ACTIVE_CONTENT", "HTML_SCRIPT", "HTML_IFRAME",
+    "HTML_EVENT_HANDLER", "HTML_OBFUSCATION", "RTF_EMBEDDED_OBJECT", "OFFICE_MACRO",
+})
+
+
+class CodeScanCache:
+    """Static scan results keyed by (dev, inode, mtime, size) so a binary is read once."""
+
+    def __init__(self, engine: DetectionEngine, capacity: int = 4096) -> None:
+        self.engine = engine
+        self.capacity = capacity
+        self._cache: dict[tuple[int, int, int, int], list[tuple[str, int, str]]] = {}
+        self.scanned = 0
+
+    def findings(self, path: str, label: str, display: str | None = None) -> list[Finding]:
+        """Scan ``path`` (cached); report it as ``display`` (defaults to ``path``)."""
+        display = display or path
+        try:
+            st = os.stat(path)
+        except OSError:
+            return []
+        if not os.path.isfile(path) or st.st_size == 0 or st.st_size > MAX_SCRIPT_BYTES * 16:
+            return []
+        key = (st.st_dev, st.st_ino, int(st.st_mtime), st.st_size)
+        hits = self._cache.get(key)
+        if hits is None:
+            try:
+                report = scan_file(path, engine=self.engine)
+            except OSError:
+                return []
+            self.scanned += 1
+            hits = [(h.rule_id, h.score, h.line) for h in report.hits
+                    if not (report.file_type == "elf" and h.rule_id in _CONTAINER_RULES)]
+            if len(self._cache) >= self.capacity:
+                self._cache.pop(next(iter(self._cache)))
+            self._cache[key] = hits
+        return [Finding(f"CODE:{rule}", score, "code", f"{label} {display}: {line}"[:200])
+                for rule, score, line in hits]
+
+
+def code_findings(cache: CodeScanCache, info: ProcInfo) -> list[Finding]:
+    out: list[Finding] = []
+    exe = info.exe_raw.removesuffix(" (deleted)")
+    unmanaged = not exe.startswith(SYSTEM_PREFIXES) and not exe.startswith("/memfd:")
+    if exe.startswith("/") and unmanaged:
+        # Read via /proc/<pid>/exe so a deleted-but-running binary is still scanned.
+        out += cache.findings(f"/proc/{info.pid}/exe", "executable", exe)
+    script = _script_path(info)
+    if script and not script.startswith(SYSTEM_PREFIXES):
+        out += cache.findings(script, "script")
+    return out
+
+
+class ProcessInspector:
+    def __init__(self, engine: DetectionEngine, *, scan_code: bool = True) -> None:
+        self.engine = engine
+        self.scan_code = scan_code
+        self.code_cache = CodeScanCache(engine)
+        self.boot_epoch = _boot_epoch()
+
+    def inspect(self, info: ProcInfo) -> ProcessVerdict:
+        verdict = ProcessVerdict(
+            info.pid, info.ppid, info.uid, info.start_ticks,
+            info.exe_raw.removesuffix(" (deleted)"), info.argv,
+        )
+        verdict.findings += behavior_findings(self.engine, info, self.boot_epoch)
+        verdict.findings += trait_findings(info)
+        if self.scan_code:
+            verdict.findings += code_findings(self.code_cache, info)
+        # One finding per rule id (keep the strongest).
+        best: dict[str, Finding] = {}
+        for finding in verdict.findings:
+            if finding.rule_id not in best or finding.score > best[finding.rule_id].score:
+                best[finding.rule_id] = finding
+        verdict.findings = sorted(best.values(), key=lambda f: (-f.score, f.rule_id))
+        return verdict
+
+    def sweep(self, *, self_pid: int | None = None) -> list[ProcessVerdict]:
+        """Inspect every live process once; return only those with findings."""
+        me = self_pid if self_pid is not None else os.getpid()
+        out: list[ProcessVerdict] = []
+        for pid in list_pids():
+            if pid == me:
+                continue
+            info = read_proc(pid)
+            if info is None:
+                continue
+            verdict = self.inspect(info)
+            if verdict.findings:
+                out.append(verdict)
+        return sorted(out, key=lambda v: -v.score)

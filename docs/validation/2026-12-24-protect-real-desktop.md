@@ -1,0 +1,65 @@
+# AegisX Protect — kiểm thử trên desktop thật (2026-12-24)
+
+Máy: Fedora 44, KDE Plasma (Wayland), một người dùng thường (không root). Dùng thông báo
+thật, hộp thoại `kdialog` thật, dịch vụ systemd user thật, và `~/Downloads` thật. Mọi
+"mối đe doạ" đều là fixture vô hại: reverse shell nhắm tới cổng đóng trên máy, ảnh có
+dòng lệnh nối thêm vào cuối, không có gì được thực thi.
+
+## Cách bấm nút như người dùng
+
+Plasma có `org.kde.NotificationManager.InvokeAction(id, action)`, tác động giống hệt cú
+click vào nút thông báo. Daemon ghi `asked_user` kèm id của thông báo vào nhật ký, nên
+script test biết phải "bấm" thông báo nào. KWin chặn phím và chuột giả lập (XTEST/uinput
+cần quyền), nên các nút *bên trong* hộp thoại được kiểm bằng ảnh chụp màn hình, còn
+mã thoát 0/1/2 của `kdialog` được kiểm bằng test.
+
+## Kết quả
+
+| Kịch bản | Kết quả |
+|---|---|
+| Popup file lạ: tiêu đề, tên file, lời giải thích tiếng Việt, nút Xem chi tiết / Giữ lại / Xoá | ✓ (ảnh chụp) |
+| Popup chương trình bị tạm dừng: nút Xem chi tiết / Thả ra / Kết thúc | ✓ (ảnh chụp) |
+| Hộp thoại chi tiết file: tên, thư mục, nội dung thật, SHA-256, lý do + bằng chứng, nội dung ẩn, 3 nút | ✓ (ảnh chụp, rich text hiển thị đúng) |
+| Hộp thoại chi tiết chương trình: pid, người dùng, dòng lệnh, chuỗi tiến trình cha, thư mục làm việc | ✓ (ảnh chụp) |
+| Bấm **Xoá** → file vào Thùng rác (`.trashinfo` đúng chuẩn, KDE `trash:/` thấy được, quyền 0400) | ✓ |
+| Bấm **Giữ lại** → file về chỗ cũ, hash được tin cậy, không hỏi lại | ✓ |
+| Bấm **Thả ra** → tiến trình từ `T` về `S` | ✓ |
+| Bấm **Kết thúc** → tiến trình bị tắt | ✓ |
+| Đóng hộp thoại không chọn → vẫn tạm dừng / vẫn tạm giữ | ✓ |
+| `aegisx on` → dịch vụ `active`, popup chạy được từ bên trong dịch vụ | ✓ |
+| File thả vào `~/Downloads` thật (`.part` → đổi tên) → bị tạm giữ **sau 5 ms** | ✓ |
+| Tiến trình reverse shell dưới dịch vụ thật → bị tạm dừng, rồi Kết thúc | ✓ |
+| Menu "AegisX — Bật/Tắt bảo vệ" (chạy qua `kioclient exec`): bấm 1 lần tắt, bấm đúp ra tắt → bật | ✓ (sau khi sửa) |
+| Khởi động lại dịch vụ khi còn câu hỏi dở → popup cũ được gỡ, câu hỏi được hỏi lại | ✓ (sau khi sửa) |
+| Lúc rảnh: CPU khoảng 1% một nhân, RAM 76 MB, 0 lần restart | ✓ |
+
+## Lỗi chỉ lộ ra khi chạy thật (đã sửa, đều có test hồi quy)
+
+1. **Popup sót lại sau khi daemon dừng.** Plasma giữ thông báo dù `notify-send` đã chết.
+   Đã sửa: dùng `notify-send -p` để biết id, và khi dừng thì gửi SIGINT để `notify-send`
+   tự gỡ thông báo của nó.
+2. **Hộp thoại chi tiết sót lại sau khi daemon dừng.** Đã sửa: theo dõi các hộp thoại
+   đang mở và đóng chúng khi dừng.
+3. **systemd giết cả nhóm tiến trình bằng SIGTERM**, nên `notify-send` chết mà không gỡ
+   popup. Đã sửa: thêm `KillMode=mixed` vào unit.
+4. **Race khi bấm đúp menu:** lần tắt xoá file unit trong lúc lần bật đang khởi động.
+   Đã sửa: khoá `flock`, chờ systemd ổn định trước khi quyết định, và không xoá unit nữa.
+5. **`aegisx on` không áp dụng bản mới khi dịch vụ đang chạy.** Đã sửa: `enable` rồi
+   `restart`.
+6. **`protect-status` báo "chưa từng chạy" trong lúc quét khởi động.** Đã sửa: hiện
+   "◐ ĐANG KHỞI ĐỘNG".
+7. **Cảnh báo sai trên tài liệu thật.** Trong 716 file thật ở `~/Downloads` và `~/Desktop`,
+   38 file bị đánh ≥ 60, phần lớn là PDF bình thường (giáo trình, file lab, bản xuất
+   Colab). Nguyên nhân: so khớp chuỗi con khiến tên font `/AAAAAB+Calibri` bị coi là
+   `/AA`, cộng với byte ngẫu nhiên trong stream nén; ngoài ra `app.asar` có shebang,
+   zip có `.exe`, và trang HTML lưu về có `<script>`. Sau khi sửa còn **16 file, đều là
+   fixture có chủ đích**: thư mục `aegisx-demo`, các ảnh "DEMO ONLY", và một PDF có
+   JavaScript thật tự chạy khi mở. Tức là **0 cảnh báo sai**. Xem
+   `apps/api/tests/operator/test_scan_false_positives.py`.
+
+## Lỗi của chính công cụ test (không phải sản phẩm)
+
+- Với `PATH` rỗng, fixture không tìm thấy `sleep`, nên `try` giờ dùng `PATH` cố định cho
+  fixture của nó.
+- Thử giả lập phím bằng `xdotool` làm KDE mở hộp thoại xin quyền điều khiển bàn phím.
+  Hộp thoại đã được đóng mà **không cấp quyền**.

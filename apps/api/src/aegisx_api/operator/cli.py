@@ -243,7 +243,24 @@ async def _run(arguments: argparse.Namespace) -> int:
         await engine.dispose()
 
 
+def _protect_argv(argv: Sequence[str]) -> list[str] | None:
+    """argv for the Protect product commands (``--env-file X`` prefix tolerated)."""
+    from aegisx_api.protect.cli import COMMANDS as PROTECT_COMMANDS
+
+    rest = list(argv)
+    if rest[:1] == ["--env-file"]:
+        rest = rest[2:]
+    elif rest and rest[0].startswith("--env-file="):
+        rest = rest[1:]
+    return rest if rest and rest[0] in PROTECT_COMMANDS else None
+
+
 def main(argv: Sequence[str] | None = None) -> int:
+    protect = _protect_argv(sys.argv[1:] if argv is None else argv)
+    if protect is not None:
+        from aegisx_api.protect.cli import main as protect_main
+
+        return protect_main(protect)
     parser = _parser()
     arguments = parser.parse_args(argv)
     if arguments.command == "live":

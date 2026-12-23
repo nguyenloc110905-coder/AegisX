@@ -37,6 +37,22 @@ promotion policy exists for the current low-confidence listener candidate.
 
 See [progress](docs/progress.md) for verification evidence and known limitations.
 
+## AegisX Protect (always-on guard)
+
+Two commands, or the "AegisX — Bật/Tắt bảo vệ" entry in the application menu:
+
+```bash
+aegisx on    # protect now and at every login (no sudo)
+aegisx off
+```
+
+When on, an unusual download (score ≥ 60) is **held** at once and you are asked to keep
+or delete it (to the Trash). A critical program (≥ 90, e.g. a reverse shell) is **paused**
+first and you are asked to release or end it. Anything else unusual only asks: pause,
+end, or ignore. Every alert opens a details window explaining in Vietnamese what the file
+or program does and why it is worrying. `aegisx try` shows the alerts with harmless fake
+threats. See [docs/protect.md](docs/protect.md) for the design, evidence and limits.
+
 ## Prerequisites
 
 - Fedora/Linux or a comparable Linux environment

@@ -1,0 +1,845 @@
+"""The Protect daemon: one loop that guards downloads and running software.
+
+Loop (single thread; popups answer through a queue):
+
+* inotify fd ready → scan each finished file. Anything unusual (score >= 60 in a
+  download folder, >= 80 in a temp folder) is HELD at once (moved into quarantine,
+  non-executable), then the user is asked: keep it, or delete it (to the Trash).
+* every ``process_interval`` → inspect NEW processes (behavior + traits + code).
+  Critical runtime behavior (>= 90) is PAUSED at once (SIGSTOP) and the user is
+  asked: release or end it. Anything else unusual (>= 60) only asks: pause / end /
+  ignore. Every alert opens a details window explaining, in plain Vietnamese, what
+  the program or file does and why that is worrying.
+* every ``full_sweep_minutes`` → re-inspect every process.
+* the user answered → carry out exactly that decision.
+
+Why act first for the dangerous cases: a reverse shell or wiper does its damage while
+a popup waits. Both first actions are reversible (a held file is restored, a paused
+program resumes), so a false alarm costs seconds, not data. Nothing is ever deleted
+or killed without the user pressing that button; protected system processes and the
+daemon's own lineage are never touched; with no answer the safe state is kept.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import queue
+import select
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import ClassVar
+from uuid import uuid4
+
+from aegisx_api.detection.defaults import create_default_engine
+from aegisx_api.detection.types import DetectionResult
+from aegisx_api.operator.respond import Responder
+from aegisx_api.operator.scan import ScanReport, scan_bytes, scan_file
+from aegisx_api.protect import dialogs
+from aegisx_api.protect.config import ProtectConfig, state_home
+from aegisx_api.protect.explain import (
+    file_details,
+    frozen_details,
+    process_details,
+    program_name,
+    short_reason,
+)
+from aegisx_api.protect.inotify import InotifyWatcher
+from aegisx_api.protect.procscan import ProcessInspector, ProcessVerdict, list_pids, read_proc
+from aegisx_api.protect.quarantine import Quarantine, TrustList, sha256_file
+
+SKIP_SUFFIXES = (".part", ".crdownload", ".download", ".tmp", ".swp", ".swx", ".lock", "~",
+                 ".partial", ".!qB")
+_COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+_RESET, _BOLD, _DIM, _RED, _YEL = (
+    ("\033[0m", "\033[1m", "\033[2m", "\033[1;31m", "\033[33m") if _COLOR else ("",) * 5
+)
+
+
+def events_path() -> Path:
+    return state_home() / "protect-events.jsonl"
+
+
+def status_path() -> Path:
+    return state_home() / "protect-status.json"
+
+
+def frozen_path() -> Path:
+    return state_home() / "frozen.json"
+
+
+class EventLog:
+    """Durable JSONL record of everything Protect saw and did (rotates at 5 MiB)."""
+
+    def __init__(self, path: Path | None = None, max_bytes: int = 5 * 1024 * 1024) -> None:
+        self.path = path or events_path()
+        self.max_bytes = max_bytes
+
+    def write(self, kind: str, **fields: object) -> dict[str, object]:
+        record: dict[str, object] = {"ts": datetime.now(UTC).isoformat(), "kind": kind, **fields}
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            if self.path.exists() and self.path.stat().st_size > self.max_bytes:
+                self.path.replace(self.path.with_suffix(".jsonl.1"))
+            with open(self.path, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+        return record
+
+
+def read_events(limit: int = 50, path: Path | None = None) -> list[dict[str, object]]:
+    path = path or events_path()
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    out: list[dict[str, object]] = []
+    for line in lines[-limit:]:
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            continue
+    return out
+
+
+class FrozenStore:
+    """Processes Protect froze, persisted so `aegisx thaw` works from any terminal and
+    a frozen process stays accounted for across daemon restarts."""
+
+    def __init__(self, path: Path | None = None) -> None:
+        self.path = path or frozen_path()
+
+    def load(self) -> dict[str, dict[str, object]]:
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def save(self, data: dict[str, dict[str, object]]) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(self.path)
+
+    def add(self, pid: int, start_ticks: int, command: str, score: int, rules: list[str]) -> None:
+        data = self.load()
+        data[str(pid)] = {"start_ticks": start_ticks, "command": command[:400], "score": score,
+                          "rules": rules, "frozen_at": datetime.now(UTC).isoformat()}
+        self.save(data)
+
+    def remove(self, pid: int) -> None:
+        data = self.load()
+        if data.pop(str(pid), None) is not None:
+            self.save(data)
+
+    def live(self) -> dict[int, dict[str, object]]:
+        """Entries whose process still exists as the same incarnation (no pid reuse)."""
+        out: dict[int, dict[str, object]] = {}
+        for key, entry in self.load().items():
+            info = read_proc(int(key))
+            if info is not None and info.start_ticks == entry.get("start_ticks"):
+                out[int(key)] = entry
+        return out
+
+
+def same_process(pid: int, start_ticks: int) -> bool:
+    info = read_proc(pid)
+    return info is not None and info.start_ticks == start_ticks
+
+
+def thaw_process(pid: int, *, store: FrozenStore | None = None, kill: bool = False) -> str:
+    """Release (SIGCONT) or end (SIGKILL) a process Protect froze. Refuses a pid it did
+    not freeze, or one that was reused by a different process."""
+    store = store or FrozenStore()
+    entry = store.load().get(str(pid))
+    if entry is None:
+        return "not-frozen-by-aegisx"
+    if not same_process(pid, _int(entry, "start_ticks") if "start_ticks" in entry else -1):
+        store.remove(pid)
+        return "gone"
+    try:
+        if kill:
+            os.kill(pid, signal.SIGKILL)
+            try:
+                os.kill(pid, signal.SIGCONT)  # let a stopped process be reaped promptly
+            except ProcessLookupError:
+                pass
+        else:
+            os.kill(pid, signal.SIGCONT)
+    except ProcessLookupError:
+        store.remove(pid)
+        return "gone"
+    except PermissionError:
+        return "permission-denied"
+    store.remove(pid)
+    EventLog().write("killed" if kill else "released", pid=pid, command=entry.get("command"))
+    return "killed" if kill else "released"
+
+
+@dataclass
+class PopupAnswer:
+    action: str
+    context: dict[str, object]
+
+
+class Popups:
+    """Desktop notifications with buttons; answers arrive on ``self.answers``.
+
+    Each popup is one ``notify-send --wait`` child. Its notification id is read from
+    the first output line (``-p``) and the clicked button from the next one. When the
+    daemon stops, every popup still open is closed (SIGINT makes notify-send withdraw
+    its own notification): a popup whose buttons nobody can answer any more must not
+    linger on screen."""
+
+    def __init__(self, enabled: bool = True, app_name: str = "AegisX Protect") -> None:
+        self.notify_send = shutil.which("notify-send") if enabled else None
+        self.app_name = app_name
+        self.answers: queue.Queue[PopupAnswer] = queue.Queue()
+        self.sent = 0
+        self.open: dict[int, subprocess.Popen[str]] = {}  # notification id -> its process
+        self.on_shown: Callable[[int, dict[str, object]], None] | None = None
+        self._lock = threading.Lock()
+
+    @property
+    def available(self) -> bool:
+        return self.notify_send is not None
+
+    def show(self, title: str, body: str, *, urgency: str = "critical",
+             actions: dict[str, str] | None = None,
+             context: dict[str, object] | None = None) -> bool:
+        if self.notify_send is None:
+            return False
+        argv = [self.notify_send, "-a", self.app_name, "-u", urgency, "-i", "security-high",
+                "-p"]
+        for key, label in (actions or {}).items():
+            argv += ["-A", f"{key}={label}"]
+        argv += [title, body]
+        try:
+            proc = subprocess.Popen(  # noqa: S603 - fixed notify-send path, argv list
+                argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL, text=True,
+            )
+        except OSError:
+            return False
+        self.sent += 1
+        threading.Thread(target=self._wait, args=(proc, context or {}), daemon=True).start()
+        return True
+
+    def _wait(self, proc: subprocess.Popen[str], context: dict[str, object]) -> None:
+        if proc.stdout is None:
+            return
+        nid = -1
+        try:
+            first = proc.stdout.readline().strip()
+            if first.isdigit():
+                nid = int(first)
+                with self._lock:
+                    self.open[nid] = proc
+                if self.on_shown is not None:
+                    self.on_shown(nid, context)
+            action = proc.stdout.readline().strip()
+            proc.wait(timeout=24 * 3600)
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            proc.kill()
+            return
+        finally:
+            with self._lock:
+                self.open.pop(nid, None)
+        if action:
+            self.answers.put(PopupAnswer(action, context))
+
+    def close_all(self) -> int:
+        with self._lock:
+            procs = list(self.open.values())
+            self.open.clear()
+        for proc in procs:
+            try:
+                proc.send_signal(signal.SIGINT)
+                proc.wait(timeout=3)
+            except (OSError, subprocess.TimeoutExpired):
+                proc.kill()
+        return len(procs)
+
+
+def _int(ctx: dict[str, object], key: str) -> int:
+    value = ctx.get(key)
+    return value if isinstance(value, int) else int(str(value))
+
+
+def _strs(ctx: dict[str, object], key: str) -> list[str]:
+    value = ctx.get(key)
+    return [str(v) for v in value] if isinstance(value, list | tuple) else []
+
+
+def _results(verdict: ProcessVerdict) -> list[DetectionResult]:
+    now = datetime.now(UTC)
+    return [
+        DetectionResult(
+            device_id=uuid4(), source_event_id=uuid4(), rule_id=f.rule_id, timestamp=now,
+            severity=f.severity,  # type: ignore[arg-type]
+            score_contribution=f.score, reason=f.detail, evidence_event_ids=(),
+        )
+        for f in verdict.findings
+    ]
+
+
+class Guardian:
+    def __init__(
+        self,
+        config: ProtectConfig,
+        *,
+        popups: Popups | None = None,
+        log: EventLog | None = None,
+        quarantine: Quarantine | None = None,
+        trust: TrustList | None = None,
+        frozen: FrozenStore | None = None,
+        verbose: bool = True,
+    ) -> None:
+        self.config = config
+        self.engine = create_default_engine()
+        self.inspector = ProcessInspector(self.engine, scan_code=config.scan_executables)
+        self.popups = popups or Popups(enabled=config.desktop_notifications)
+        self.popups.on_shown = self._popup_shown
+        self.log = log or EventLog()
+        self.quarantine = quarantine or Quarantine()
+        self.trust = trust or TrustList()
+        self.frozen = frozen or FrozenStore()
+        self.responder = Responder(arm=config.mode == "freeze", threshold=config.freeze_threshold)
+        self.verbose = verbose
+        # How the details window is shown (tests substitute a fake one).
+        self.asker: dialogs.Asker | None = None
+        self.remind_frozen = True  # `aegisx try` cleans its own fixture: no reminder
+        self.phase = "starting"  # → "running" once the first sweep is done
+        self.seen_procs: set[tuple[int, int]] = set()
+        self.alerted: dict[tuple[object, ...], float] = {}
+        self.file_cache: dict[tuple[int, int, int, int], int] = {}
+        self.counts = {"files_scanned": 0, "files_flagged": 0, "quarantined": 0,
+                       "processes_inspected": 0, "processes_flagged": 0, "frozen": 0,
+                       "sweeps": 0}
+        self.started_at = datetime.now(UTC).isoformat()
+        self.watcher: InotifyWatcher | None = None
+        self._stop = False
+        self._dirty = False
+
+    # ---------- output ----------
+    def say(self, text: str) -> None:
+        if self.verbose:
+            print(f"{_DIM}{time.strftime('%H:%M:%S')}{_RESET} {text}", flush=True)
+
+    # ---------- files ----------
+    def _should_scan(self, path: str) -> bool:
+        name = path.rsplit("/", 1)[-1]
+        if name.startswith(".") or name.endswith(SKIP_SUFFIXES):
+            return False
+        try:
+            st = os.lstat(path)
+        except OSError:
+            return False
+        import stat as stat_mod
+        if not stat_mod.S_ISREG(st.st_mode) or st.st_size == 0:
+            return False
+        if st.st_size > self.config.max_file_bytes:
+            return False
+        return st.st_uid == os.geteuid() or os.geteuid() == 0
+
+    def _in_temp(self, path: str) -> bool:
+        return any(path.startswith(t.rstrip("/") + "/") for t in self.config.temp_dirs)
+
+    def handle_file(self, path: str, *, origin: str = "download") -> ScanReport | None:
+        if not self._should_scan(path):
+            return None
+        try:
+            st = os.stat(path)
+        except OSError:
+            return None
+        key = (st.st_dev, st.st_ino, int(st.st_mtime_ns), st.st_size)
+        if key in self.file_cache:
+            return None
+        try:
+            report = scan_file(path, engine=self.engine)
+        except OSError:
+            return None
+        self.file_cache[key] = report.score
+        if len(self.file_cache) > 20000:
+            self.file_cache.clear()
+        self.counts["files_scanned"] += 1
+        if not report.hits or report.score < self.config.notify_threshold:
+            return report
+        if report.sha256 in self.trust:
+            self.say(f"{_DIM}trusted by user, skipped: {path}{_RESET}")
+            return report
+        rules = [h.rule_id for h in report.hits]
+        top = report.hits[0]
+        # Temp folders are where programs churn files: only a strong signal acts there.
+        in_temp = self._in_temp(path)
+        hold_at = self.config.quarantine_threshold if in_temp else self.config.notify_threshold
+        if report.score < hold_at:
+            self.log.write("file_flagged", path=path, origin=origin, score=report.score,
+                           severity=report.severity, rules=rules, sha256=report.sha256,
+                           response="logged")
+            return report
+        self.counts["files_flagged"] += 1
+        self._dirty = True
+        if self.config.download_action == "quarantine":
+            try:
+                entry = self.quarantine.add(path, sha256=report.sha256, score=report.score,
+                                            severity=report.severity, rules=rules)
+            except (OSError, ValueError) as error:
+                self.say(f"{_RED}could not hold {path}: {error}{_RESET}")
+            else:
+                self.counts["quarantined"] += 1
+                self.log.write("file_quarantined", path=path, origin=origin, id=entry.id,
+                               score=report.score, severity=report.severity, rules=rules,
+                               sha256=report.sha256)
+                self.say(f"{_RED}⛔ HELD{_RESET} {path}  score={report.score} {top.rule_id}"
+                         f"  (waiting for the user: keep / delete)")
+                self._alert(self._held_context(entry.id, path, report))
+                return report
+        self.log.write("file_flagged", path=path, origin=origin, score=report.score,
+                       severity=report.severity, rules=rules, sha256=report.sha256,
+                       response="asked")
+        self.say(f"{_YEL}⚠ UNUSUAL FILE{_RESET} {path}  score={report.score} {top.rule_id}")
+        self._alert({
+            "kind": "file", "path": path, "sha256": report.sha256, "score": report.score,
+            "severity": report.severity, "rules": rules, "name": Path(path).name,
+            "reason": short_reason(rules),
+            "details": file_details(report, path, held=False),
+        })
+        return report
+
+    def _held_context(self, entry_id: str, path: str, report: ScanReport) -> dict[str, object]:
+        rules = [h.rule_id for h in report.hits]
+        return {"kind": "held", "id": entry_id, "name": Path(path).name,
+                "reason": short_reason(rules), "score": report.score,
+                "details": file_details(report, path, held=True)}
+
+    def initial_file_scan(self) -> int:
+        cutoff = time.time() - self.config.initial_scan_hours * 3600
+        count = 0
+        for root in self.config.watch_dirs:
+            for dirpath, dirnames, filenames in os.walk(root):
+                depth = dirpath[len(root):].count("/")
+                dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+                if depth >= self.config.watch_depth:
+                    dirnames[:] = []
+                for name in filenames:
+                    path = os.path.join(dirpath, name)
+                    try:
+                        if os.stat(path).st_mtime < cutoff:
+                            continue
+                    except OSError:
+                        continue
+                    self.handle_file(path, origin="startup-scan")
+                    count += 1
+        return count
+
+    # ---------- processes ----------
+    def _controllable(self, verdict: ProcessVerdict) -> bool:
+        """Can (and may) AegisX pause or end this process? Never for protected system
+        processes or its own lineage; only for the user's own processes unless root."""
+        if os.geteuid() != 0 and verdict.uid != os.geteuid():
+            return False
+        return not self.responder.is_protected(verdict.pid)
+
+    def handle_process(self, verdict: ProcessVerdict, *, origin: str) -> None:
+        self.counts["processes_inspected"] += 1
+        if not verdict.findings or verdict.score < self.config.notify_threshold:
+            return
+        rules = frozenset(f.rule_id for f in verdict.findings)
+        if verdict.runtime_score >= self.config.notify_threshold:
+            alert_key: tuple[object, ...] = (verdict.key, rules)  # this process incarnation
+        else:
+            # Only the file it runs is suspicious: every fork of the same script would
+            # otherwise re-alert. Alert once per (command, rules) per hour.
+            alert_key = (verdict.command, rules)
+        last = self.alerted.get(alert_key)
+        if last is not None and time.monotonic() - last < 3600:
+            return
+        self.alerted[alert_key] = time.monotonic()
+        if len(self.alerted) > 50000:
+            self.alerted.clear()
+        self.counts["processes_flagged"] += 1
+        self._dirty = True
+        top = verdict.findings[0]
+        command = verdict.command
+        controllable = self._controllable(verdict)
+        outcome = None
+        if controllable and verdict.runtime_score >= self.config.freeze_threshold:
+            outcome = self.responder.consider(
+                verdict.pid, command,
+                [r for r in _results(verdict) if not r.rule_id.startswith("CODE:")],
+            )
+        self.log.write(
+            "process_flagged", origin=origin, pid=verdict.pid, uid=verdict.uid,
+            exe=verdict.exe, command=command[:400], score=verdict.score,
+            severity=verdict.severity, response=outcome or "asked",
+            findings=[{"rule": f.rule_id, "score": f.score, "source": f.source,
+                       "detail": f.detail} for f in verdict.findings],
+        )
+        shown = command if len(command) <= 90 else command[:87] + "..."
+        cwd = ""
+        info = read_proc(verdict.pid)
+        if info is not None and info.start_ticks == verdict.start_ticks:
+            cwd = info.cwd
+        base: dict[str, object] = {
+            "pid": verdict.pid, "start_ticks": verdict.start_ticks, "command": command,
+            "score": verdict.score, "rules": sorted(rules), "name": program_name(verdict),
+            "reason": short_reason(f.rule_id for f in verdict.findings),
+        }
+        if outcome == "frozen":
+            self.counts["frozen"] += 1
+            self.frozen.add(verdict.pid, verdict.start_ticks, command, verdict.score,
+                            sorted(rules))
+            self.say(f"{_RED}⏸ PAUSED pid {verdict.pid}{_RESET} score={verdict.score} "
+                     f"{top.rule_id}  {shown}   (waiting for the user: release / end)")
+            self._alert({**base, "kind": "frozen",
+                         "details": process_details(verdict, frozen=True, cwd=cwd)})
+            return
+        self.say(f"{_YEL}⚠ {verdict.severity.upper()} process{_RESET} pid={verdict.pid} "
+                 f"score={verdict.score} {top.rule_id}  {shown}")
+        self._alert({**base, "kind": "process" if controllable else "process-info",
+                     "details": process_details(verdict, frozen=False, cwd=cwd)})
+
+    def check_new_processes(self) -> int:
+        new = 0
+        me = os.getpid()
+        for pid in list_pids():
+            if pid == me:
+                continue
+            info = read_proc(pid)
+            if info is None or info.key in self.seen_procs:
+                continue
+            self.seen_procs.add(info.key)
+            new += 1
+            self.handle_process(self.inspector.inspect(info), origin="new-process")
+        return new
+
+    def full_sweep(self, origin: str = "sweep") -> list[ProcessVerdict]:
+        verdicts = self.inspector.sweep()
+        live = set()
+        for pid in list_pids():
+            info = read_proc(pid)
+            if info is not None:
+                live.add(info.key)
+        self.seen_procs = live | {v.key for v in verdicts}
+        self.counts["processes_inspected"] += max(0, len(live) - len(verdicts))
+        for verdict in verdicts:
+            self.handle_process(verdict, origin=origin)
+        self.counts["sweeps"] += 1
+        return verdicts
+
+    # ---------- alerts and decisions ----------
+    # kind -> (notification title, question, buttons, dialog choices [primary, secondary, later])
+    _ALERTS: ClassVar[dict[str, tuple[str, str, dict[str, str], list[dialogs.Choice]]]] = {
+        "held": (
+            "⚠ File tải về có dấu hiệu lạ — đã tạm giữ",
+            "Bạn muốn giữ lại hay xoá file này?",
+            {"keep": "Giữ lại", "delete": "Xoá"},
+            [dialogs.Choice("delete", "Xoá file (vào Thùng rác)"),
+             dialogs.Choice("keep", "Giữ lại file (tôi tin nó)"),
+             dialogs.Choice("later", "Để sau")],
+        ),
+        "file": (
+            "⚠ File tải về có dấu hiệu lạ",
+            "Bạn muốn tạm giữ file này không?",
+            {"quarantine": "Tạm giữ", "trust": "Tin cậy"},
+            [dialogs.Choice("quarantine", "Tạm giữ file"),
+             dialogs.Choice("trust", "Tin cậy file này"),
+             dialogs.Choice("later", "Để sau")],
+        ),
+        "frozen": (
+            "🛑 Đã tạm dừng một chương trình nguy hiểm",
+            "Chương trình đang đứng yên (chưa bị tắt). Thả ra hay kết thúc?",
+            {"release": "Thả ra", "kill": "Kết thúc"},
+            [dialogs.Choice("kill", "Kết thúc chương trình"),
+             dialogs.Choice("release", "Thả ra (tôi tin nó)"),
+             dialogs.Choice("later", "Để tạm dừng")],
+        ),
+        "process": (
+            "⚠ Chương trình có hành vi lạ",
+            "Bạn muốn tạm dừng hay kết thúc nó?",
+            {"freeze": "Tạm dừng", "kill": "Kết thúc"},
+            [dialogs.Choice("freeze", "Tạm dừng"),
+             dialogs.Choice("kill", "Kết thúc chương trình"),
+             dialogs.Choice("later", "Bỏ qua")],
+        ),
+        "process-info": (
+            "⚠ Chương trình có hành vi lạ",
+            "AegisX không có quyền can thiệp tiến trình này — bấm để xem chi tiết.",
+            {},
+            [dialogs.Choice("later", "Đóng")],
+        ),
+    }
+
+    def _alert(self, ctx: dict[str, object], *, with_details: bool = True) -> None:
+        title, question, buttons, _choices = self._ALERTS[str(ctx["kind"])]
+        actions: dict[str, str] = {}
+        if with_details:
+            # "default" = clicking the notification itself; most desktops do not draw it.
+            actions = {"default": "Xem chi tiết", "details": "Xem chi tiết"}
+        actions.update(buttons)
+        body = f"{ctx.get('name')}\n{ctx.get('reason')}\n{question}"
+        if ctx.get("kind") in ("process", "frozen", "process-info"):
+            body = f"{ctx.get('name')} (pid {ctx.get('pid')})\n{ctx.get('reason')}\n{question}"
+        self.popups.show(title, body, actions=actions, context=ctx)
+
+    def _popup_shown(self, notification_id: int, ctx: dict[str, object]) -> None:
+        self.log.write("asked_user", notification=notification_id, about=ctx.get("kind"),
+                       pid=ctx.get("pid"), id=ctx.get("id"), name=ctx.get("name"))
+
+    def _open_details(self, ctx: dict[str, object]) -> None:
+        title, _question, _buttons, choices = self._ALERTS[str(ctx["kind"])]
+        has_dialog = dialogs.available_backend() is not None
+
+        def answered(key: str | None) -> None:
+            if key is None and not has_dialog and len(choices) > 1:
+                key = "reshow"  # details went to the browser: bring the buttons back
+            self.popups.answers.put(PopupAnswer(key or "later", ctx))
+
+        dialogs.ask_async(f"AegisX — {title}", str(ctx.get("details", "")), choices, answered,
+                          asker=self.asker)
+
+    def _kill(self, pid: int, ticks: int) -> str:
+        if not same_process(pid, ticks):
+            return "gone"
+        if self.responder.is_protected(pid):
+            return "protected"
+        try:
+            os.kill(pid, signal.SIGKILL)
+            try:
+                os.kill(pid, signal.SIGCONT)
+            except ProcessLookupError:
+                pass
+        except ProcessLookupError:
+            return "gone"
+        except PermissionError:
+            return "permission-denied"
+        return "killed"
+
+    def handle_answer(self, answer: PopupAnswer) -> None:
+        ctx = answer.context
+        kind, action = ctx.get("kind"), answer.action
+        if action in ("dismiss", "later"):
+            return
+        if action in ("default", "details"):
+            self._open_details(ctx)
+            return
+        if action == "reshow":
+            self._alert(ctx, with_details=False)
+            return
+        if kind == "frozen" and action in ("release", "kill"):
+            pid = _int(ctx, "pid")
+            result = thaw_process(pid, store=self.frozen, kill=action == "kill")
+            self.responder.frozen.pop(pid, None)
+            self.say(f"user chose {action} for pid {pid}: {result}")
+        elif kind == "process" and action == "kill":
+            pid = _int(ctx, "pid")
+            result = self._kill(pid, _int(ctx, "start_ticks"))
+            self.log.write("killed_by_user", pid=pid, command=str(ctx.get("command"))[:400],
+                           result=result)
+            self.say(f"user ended pid {pid}: {result}")
+        elif kind == "process" and action == "freeze":
+            pid, ticks = _int(ctx, "pid"), _int(ctx, "start_ticks")
+            if not same_process(pid, ticks) or self.responder.is_protected(pid):
+                self.say(f"cannot pause pid {pid} (gone or protected)")
+                return
+            if self.responder.freeze(pid, str(ctx.get("command", "")), _int(ctx, "score")):
+                self.frozen.add(pid, ticks, str(ctx.get("command", "")),
+                                _int(ctx, "score"), _strs(ctx, "rules"))
+                self.counts["frozen"] += 1
+                self.log.write("frozen_by_user", pid=pid, command=str(ctx.get("command"))[:400])
+                self.say(f"{_RED}⏸ paused pid {pid} on user request{_RESET}")
+                # A paused program needs a way out: ask release / end from now on.
+                details = str(ctx.get("details", "")).replace(
+                    "AegisX <b>chưa can thiệp</b> — chương trình vẫn đang chạy.",
+                    "<b>Bạn đã TẠM DỪNG chương trình này</b> (chưa tắt).")
+                self._alert({**ctx, "kind": "frozen", "details": details})
+        elif kind == "held" and action in ("keep", "delete"):
+            try:
+                entry = self.quarantine.get(str(ctx["id"]))
+                if action == "keep":
+                    self.trust.add(entry.sha256, entry.original_path)
+                    dest = self.quarantine.restore(entry.id)
+                    self.log.write("file_restored", id=entry.id, path=str(dest),
+                                   sha256=entry.sha256)
+                    self.say(f"user kept {dest} (trusted from now on)")
+                else:
+                    dest = self.quarantine.trash(entry.id)
+                    self.log.write("file_trashed", id=entry.id, path=entry.original_path,
+                                   trash=str(dest), sha256=entry.sha256)
+                    self.say(f"user deleted {entry.original_path} (moved to the Trash)")
+            except (KeyError, OSError, ValueError) as error:
+                self.say(f"could not {action} held file: {error}")
+        elif kind == "file" and action == "quarantine":
+            path = str(ctx["path"])
+            try:
+                if sha256_file(path) != ctx["sha256"]:
+                    self.say(f"{path} changed since the scan; rescanning instead")
+                    self.handle_file(path)
+                    return
+                entry = self.quarantine.add(path, sha256=str(ctx["sha256"]),
+                                            score=_int(ctx, "score"),
+                                            severity=str(ctx["severity"]),
+                                            rules=_strs(ctx, "rules"))
+            except (OSError, ValueError) as error:
+                self.say(f"quarantine failed: {error}")
+                return
+            self.counts["quarantined"] += 1
+            self.log.write("file_quarantined", path=path, origin="user", id=entry.id,
+                           score=entry.score, rules=entry.rules, sha256=entry.sha256)
+            self.say(f"{_RED}⛔ held on user request{_RESET} {path} ({entry.id})")
+        elif kind == "file" and action == "trust":
+            self.trust.add(str(ctx["sha256"]), str(ctx.get("path", "")))
+            self.log.write("file_trusted", path=ctx.get("path"), sha256=ctx["sha256"])
+
+    def reraise_pending(self, max_files: int = 5) -> int:
+        """At start-up, ask again about decisions still open from an earlier run:
+        programs still paused, and the newest files still held."""
+        count = 0
+        for pid, entry in sorted(self.frozen.live().items()):
+            self._alert({
+                "kind": "frozen", "pid": pid, "start_ticks": entry.get("start_ticks"),
+                "command": entry.get("command"), "score": entry.get("score"),
+                "rules": entry.get("rules") or [], "name": str(entry.get("command", ""))[:40],
+                "reason": short_reason(str(r) for r in entry.get("rules") or []),  # type: ignore[attr-defined]
+                "details": frozen_details(pid, entry),
+            })
+            count += 1
+        held = sorted(self.quarantine.entries(), key=lambda e: e.quarantined_at)
+        for item in held[-max_files:]:
+            try:
+                data = self.quarantine.payload(item).read_bytes()
+            except OSError:
+                continue
+            report = scan_bytes(data, item.original_path, engine=self.engine)
+            if not report.hits:
+                continue
+            self._alert(self._held_context(item.id, item.original_path, report))
+            count += 1
+        return count
+
+    # ---------- status ----------
+    def write_status(self) -> None:
+        status = {
+            "pid": os.getpid(), "started_at": self.started_at, "phase": self.phase,
+            "heartbeat": datetime.now(UTC).isoformat(), "mode": self.config.mode,
+            "download_action": self.config.download_action,
+            "thresholds": {"notify": self.config.notify_threshold,
+                           "quarantine": self.config.quarantine_threshold,
+                           "freeze": self.config.freeze_threshold},
+            "watching": self.watcher.watched()[:50] if self.watcher else [],
+            "watch_count": self.watcher.watch_count if self.watcher else 0,
+            "desktop_popups": self.popups.available, "counts": self.counts,
+            "euid": os.geteuid(),
+        }
+        try:
+            path = status_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(status, indent=2), encoding="utf-8")
+            tmp.replace(path)
+        except OSError:
+            pass
+
+    def stop(self, *_args: object) -> None:
+        """First SIGTERM/SIGINT: finish the current step, then exit cleanly. A second
+        one interrupts whatever is running (the `finally` cleanup still runs), so the
+        daemon can never be left unkillable short of SIGKILL."""
+        if self._stop:
+            raise KeyboardInterrupt
+        self._stop = True
+
+    # ---------- main loop ----------
+    def run(self, *, max_seconds: float | None = None) -> int:
+        cfg = self.config
+        self.watcher = InotifyWatcher()
+        for root in cfg.watch_dirs:
+            if os.path.isdir(root):
+                self.watcher.add_tree(root, cfg.watch_depth)
+        for root in cfg.temp_dirs:
+            if os.path.isdir(root):
+                self.watcher.add_tree(root, 0)
+        pause = (f"{_RED}tự tạm dừng khi điểm ≥ {cfg.freeze_threshold}, rồi hỏi{_RESET}"
+                 if cfg.mode == "freeze" else "không tự tạm dừng, chỉ hỏi")
+        hold = ("tạm giữ rồi hỏi" if cfg.download_action == "quarantine" else "chỉ hỏi")
+        print(f"{_BOLD}AegisX Protect{_RESET} — chương trình: {pause}", flush=True)
+        print(f"{_DIM}  file tải về: {hold} khi điểm ≥ {cfg.notify_threshold} "
+              f"(thư mục tạm: ≥ {cfg.quarantine_threshold}); đang theo dõi "
+              f"{self.watcher.watch_count} thư mục "
+              f"({', '.join(cfg.watch_dirs + cfg.temp_dirs) or 'none'}){_RESET}", flush=True)
+        print(f"{_DIM}  hỏi qua: {'popup desktop + ' if self.popups.available else ''}"
+              f"nhật ký → {self.log.path}{_RESET}", flush=True)
+        self.log.write("started", mode=cfg.mode, watch=cfg.watch_dirs + cfg.temp_dirs)
+
+        self.write_status()  # "starting": status shows it before the first sweep ends
+        flagged = self.full_sweep(origin="startup-sweep")
+        self.say(f"startup: {len(self.seen_procs)} processes checked, "
+                 f"{len(flagged)} with findings")
+        if cfg.initial_scan_hours > 0:
+            n = self.initial_file_scan()
+            self.say(f"startup: {n} recent file(s) in download folders checked")
+        self.phase = "running"
+        pending = self.reraise_pending()
+        if pending:
+            self.say(f"startup: re-asked about {pending} decision(s) still open")
+        self.write_status()
+
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, self.stop)
+        deadline = time.monotonic() + max_seconds if max_seconds else None
+        next_proc = time.monotonic()
+        next_sweep = time.monotonic() + cfg.full_sweep_minutes * 60
+        next_status = time.monotonic() + 10
+        try:
+            while not self._stop:
+                now = time.monotonic()
+                if deadline is not None and now >= deadline:
+                    break
+                timeout = max(0.0, min(next_proc, next_status) - now)
+                try:
+                    ready, _, _ = select.select([self.watcher.fd], [], [], min(timeout, 1.0))
+                except InterruptedError:
+                    ready = []
+                if ready:
+                    for path in list(self.watcher.read()):
+                        self.handle_file(path)
+                while True:
+                    try:
+                        self.handle_answer(self.popups.answers.get_nowait())
+                    except queue.Empty:
+                        break
+                now = time.monotonic()
+                if now >= next_proc:
+                    self.check_new_processes()
+                    next_proc = now + cfg.process_interval
+                if now >= next_sweep:
+                    self.full_sweep()
+                    next_sweep = now + cfg.full_sweep_minutes * 60
+                if now >= next_status or self._dirty:
+                    self._dirty = False
+                    self.write_status()
+                    next_status = now + 10
+        finally:
+            closed = self.popups.close_all() + dialogs.close_all()
+            if closed:
+                self.say(f"closed {closed} unanswered popup(s); they will be asked again "
+                         "at the next start")
+            self.watcher.close()
+            self.log.write("stopped", counts=self.counts)
+            self.write_status()
+            still = self.frozen.live() if self.remind_frozen else {}
+            print(f"\n{_BOLD}AegisX Protect stopped.{_RESET} {self.counts}", flush=True)
+            if still:
+                print(f"{_YEL}{len(still)} process(es) remain frozen — release with "
+                      f"`aegisx thaw PID` or end with `aegisx thaw PID --kill`.{_RESET}")
+        return 0
