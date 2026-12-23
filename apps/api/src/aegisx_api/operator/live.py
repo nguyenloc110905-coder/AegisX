@@ -267,6 +267,7 @@ def run_live(
     demo: bool,
     notifier: AlertNotifier | None = None,
     responder: Responder | None = None,
+    action_notifier: AlertNotifier | None = None,
 ) -> int:
     engine = create_default_engine()
 
@@ -357,6 +358,11 @@ def run_live(
                         if outcome == "frozen":
                             print(f"      {_BOLD}\033[1;31m⏸ ĐÃ ĐÓNG BĂNG pid {proc.pid} "
                                   f"(SIGSTOP, đảo ngược được){_RESET}")
+                            if action_notifier is not None:
+                                action_notifier.notify_action(
+                                    "🛡 AegisX đã đóng băng tiến trình nguy hiểm",
+                                    f"pid {proc.pid} (SIGSTOP, đảo ngược được)\n{command[:120]}",
+                                )
                         elif outcome == "would-freeze":
                             print(f"      {_SEV_COLOR['high']}⏸ sẽ đóng băng pid {proc.pid} "
                                   f"(dry-run — thêm --arm để chặn thật){_RESET}")
@@ -440,6 +446,9 @@ def run_from_arguments(arguments: argparse.Namespace) -> int:
         if getattr(arguments, "respond", False)
         else None
     )
+    # A freeze must never be silent: when armed, always pop a desktop alert that an
+    # action was taken, even if the user did not ask for detection alerts (--notify).
+    action_notifier = AlertNotifier() if (responder is not None and responder.arm) else None
     return run_live(
         interval=max(0.05, min(60.0, arguments.interval)),
         show_clean=arguments.all,
@@ -447,6 +456,7 @@ def run_from_arguments(arguments: argparse.Namespace) -> int:
         demo=arguments.demo,
         notifier=notifier,
         responder=responder,
+        action_notifier=action_notifier,
     )
 
 

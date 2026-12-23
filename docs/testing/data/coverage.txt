@@ -1,0 +1,8 @@
+src/aegisx_api/detection/behavior_risk.py                               17      0   100%
+src/aegisx_api/detection/rules/command_line.py                         687     62    91%
+src/aegisx_api/detection/severity.py                                    12      0   100%
+src/aegisx_api/operator/notify.py                                      123     29    76%
+src/aegisx_api/operator/scan.py                                        360     63    82%
+src/aegisx_api/operator/scan_watch.py                                  253    179    29%
+TOTAL                                                                 4482    714    84%
+1124 passed, 79 skipped in 45.74s

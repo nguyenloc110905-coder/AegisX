@@ -1,0 +1,15 @@
+{
+  "date": "2026-11-27",
+  "host_kernel": "7.2.8-200.fc44.x86_64",
+  "method": "live eBPF + ingest pipeline; benign reverse-shell-shaped probes to a closed localhost port, unique port per probe",
+  "positive_rule": "BASH_SOCKET_SHELL_V1",
+  "probes": 80,
+  "argv_captured": 80,
+  "detected": 80,
+  "detected_via_kernel_argv_path": 80,
+  "detection_rate": 1.0,
+  "false_positives_command_rules_on_benign_exec": 0,
+  "benign_exec_window_approx": 4274,
+  "note_exec_fd_path": "393 EXEC_FD_PATH detections are a separate pre-existing execution.py rule, not this change",
+  "contrast_snapshot_short_lived_recall": "0.74-0.83 (2026-11-16)"
+}

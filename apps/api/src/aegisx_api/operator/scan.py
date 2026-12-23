@@ -403,9 +403,16 @@ def _png_chunks(data: bytes) -> list[tuple[bytes, bytes]]:
 
 
 def scan_file(path: str, *, engine: DetectionEngine | None = None) -> ScanReport:
-    engine = engine or create_default_engine()
     with open(path, "rb") as handle:
         data = handle.read(MAX_READ_BYTES)
+    return scan_bytes(data, path, engine=engine)
+
+
+def scan_bytes(data: bytes, path: str, *, engine: DetectionEngine | None = None) -> ScanReport:
+    """Scan already-read bytes. Used by on-access blocking, which must read from the
+    fanotify event's own open fd rather than re-opening (a re-open would itself raise
+    a permission event and deadlock the handler)."""
+    engine = engine or create_default_engine()
     size = len(data)
     sha = hashlib.sha256(data).hexdigest()
     ftype = _file_type(data)

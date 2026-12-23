@@ -1,0 +1,227 @@
+{
+  "info": {
+    "name": "AegisX API — Kiểm thử",
+    "description": "Bộ kiểm thử API AegisX bằng Postman/Newman. Kiểm: đăng ký thiết bị (201), nhận telemetry (202), từ chối token sai (401), payload sai (422), vượt giới hạn lô (422), health (200). Chạy: newman run AegisX-API.postman_collection.json -e local.postman_environment.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "TC-API-01 Health live → 200",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health/live"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('status=ok', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-02 Health ready → 200",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health/ready"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('status=ready', () => pm.expect(pm.response.json().status).to.eql('ready'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-03 Đăng ký thiết bị → 201 + token",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/devices/register",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"external_id\": \"{{device_external_id}}\",\n  \"name\": \"Postman Test Device\",\n  \"os\": \"Linux\",\n  \"os_version\": \"Fedora 44\",\n  \"kernel\": \"7.2.8\",\n  \"architecture\": \"x86_64\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set('device_external_id', 'pm-dev-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "const b = pm.response.json();",
+              "pm.test('trả về token', () => pm.expect(b.token).to.be.a('string').and.not.empty);",
+              "pm.test('trả về device.id', () => pm.expect(b.device.id).to.be.a('string'));",
+              "pm.collectionVariables.set('device_token', b.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-04 Nhận telemetry hợp lệ → 202",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{device_token}}" }
+        ],
+        "url": "{{base_url}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"events\": [\n    {\n      \"id\": \"{{$guid}}\",\n      \"schema_version\": 1,\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": 4242,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"{{$isoTimestamp}}\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('202 Accepted', () => pm.response.to.have.status(202));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-05 Token sai → 401",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer invalid-token-xxx" }
+        ],
+        "url": "{{base_url}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"events\": [\n    {\n      \"id\": \"{{$guid}}\",\n      \"schema_version\": 1,\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": 4242,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"{{$isoTimestamp}}\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-06 Thiếu Authorization → 401",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base_url}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"events\": []\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-07 Payload sai (pid âm) → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{device_token}}" }
+        ],
+        "url": "{{base_url}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"events\": [\n    {\n      \"id\": \"{{$guid}}\",\n      \"schema_version\": 1,\n      \"timestamp\": \"{{$isoTimestamp}}\",\n      \"event_type\": \"process.started\",\n      \"source\": \"process_collector\",\n      \"severity_hint\": \"normal\",\n      \"data\": {\n        \"pid\": -5,\n        \"ppid\": 1,\n        \"name\": \"python\",\n        \"executable\": \"/usr/bin/python3\",\n        \"user\": \"student\",\n        \"command_line\": [\"python3\", \"demo.py\"],\n        \"started_at\": \"{{$isoTimestamp}}\"\n      },\n      \"metadata\": {}\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "TC-API-08 Vượt giới hạn lô (>100 sự kiện) → 422",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{device_token}}" }
+        ],
+        "url": "{{base_url}}/api/v1/telemetry/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{{oversized_batch}}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const events = [];",
+              "for (let i = 0; i < 101; i++) {",
+              "  events.push({",
+              "    id: pm.variables.replaceIn('{{$guid}}'),",
+              "    schema_version: 1,",
+              "    timestamp: new Date().toISOString(),",
+              "    event_type: 'process.started',",
+              "    source: 'process_collector',",
+              "    severity_hint: 'normal',",
+              "    data: { pid: 4242, ppid: 1, name: 'python', executable: '/usr/bin/python3', user: 'student', command_line: ['python3','demo.py'], started_at: new Date().toISOString() },",
+              "    metadata: {}",
+              "  });",
+              "}",
+              "pm.collectionVariables.set('oversized_batch', JSON.stringify({ events }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('422 Unprocessable (vượt giới hạn 100)', () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "device_external_id", "value": "" },
+    { "key": "device_token", "value": "" },
+    { "key": "oversized_batch", "value": "" }
+  ]
+}
