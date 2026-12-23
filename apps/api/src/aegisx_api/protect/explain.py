@@ -73,6 +73,16 @@ RULE_TEXT: dict[str, str] = {
                               "chương trình nằm trong thư mục tạm — cách mã độc bám trụ.",
     "PERSIST_WINDOWS_NAME": "Dùng tên chương trình hệ thống của Windows (như svchost) trên "
                             "Linux — kiểu nguỵ trang để trông vô hại.",
+    "PIPE_DECODE_TO_SHELL": "Giải mã dữ liệu (base64…) rồi đưa thẳng vào shell để chạy — "
+                            "cách giấu lệnh thật khỏi mắt người xem.",
+    "PIPE_DOWNLOAD_TO_SHELL": "Tải nội dung từ mạng (curl/wget) rồi đưa thẳng vào shell để chạy, "
+                              "không kiểm tra — cách rất phổ biến để cài mã độc.",
+    "PROC_SCRIPT_FROM_SHM": "Script chạy từ /dev/shm (bộ nhớ dùng chung, không ghi ra đĩa) — chỗ "
+                            "mã độc hay dùng để chạy rồi biến mất.",
+    "PROC_SCRIPT_FROM_TEMP": "Script chạy từ thư mục tạm.",
+    "CONTEXT_TIMESTOMP": "Sửa tay thời gian của file (touch -t/-d/-r) — hay dùng để che việc "
+                         "file vừa xuất hiện.",
+    "CONTEXT_SUID_SEARCH": "Tìm các chương trình setuid — bước dò đường leo thang quyền root.",
     "PROC_KTHREAD_MASQUERADE": "Chương trình giả tên một tiến trình của nhân Linux (như "
                                "[kworker]) để trà trộn.",
     # File content.
@@ -177,7 +187,8 @@ def _findings_html(findings: Iterable[tuple[str, int, str]]) -> str:
     return "<br>".join(rows)
 
 
-def process_details(verdict: ProcessVerdict, *, frozen: bool, cwd: str = "") -> str:
+def process_details(verdict: ProcessVerdict, *, frozen: bool, cwd: str = "",
+                    done: bool = False) -> str:
     sev = SEVERITY_VI.get(verdict.severity, verdict.severity)
     chain = parent_chain(verdict.pid)
     findings = [(f.rule_id, f.score, f.detail if f.source != "behavior" else "")
@@ -185,6 +196,9 @@ def process_details(verdict: ProcessVerdict, *, frozen: bool, cwd: str = "") -> 
     if frozen:
         action = ("<b>AegisX đã TẠM DỪNG chương trình này</b> (chưa tắt). Nó đứng yên cho tới khi "
                   "bạn chọn. \"Thả ra\" nếu bạn tin nó; \"Kết thúc\" nếu không.")
+    elif done:
+        action = ("Lệnh này <b>đã chạy xong</b> trong tích tắc, trước khi kịp chặn. Hãy xem lại "
+                  "dòng lệnh ở trên để biết nó đã làm gì.")
     else:
         action = "AegisX <b>chưa can thiệp</b> — chương trình vẫn đang chạy."
     advice = ("Nếu bạn <b>không chủ động</b> chạy chương trình này, hãy chọn \"Kết thúc\". "

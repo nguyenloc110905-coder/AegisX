@@ -198,7 +198,10 @@ def test_suspicious_but_not_critical_program_is_only_asked(tmp_path: Path) -> No
 def test_programs_aegisx_cannot_control_get_details_only(tmp_path: Path) -> None:
     guardian = _guardian(tmp_path)
     other_uid = 0 if os.geteuid() != 0 else 65534
-    verdict = ProcessVerdict(pid=1, ppid=0, uid=other_uid, start_ticks=1, exe="/usr/bin/x",
+    init = read_proc(1)  # a live process AegisX may not touch
+    assert init is not None
+    verdict = ProcessVerdict(pid=1, ppid=0, uid=other_uid, start_ticks=init.start_ticks,
+                             exe="/usr/bin/x",
                              argv=["bash", "-c", REVERSE_SHELL],
                              findings=[Finding("BASH_SOCKET_SHELL_V1", 90, "behavior", "")])
     guardian.handle_process(verdict, origin="test")
@@ -503,3 +506,22 @@ def test_running_the_same_script_again_alerts_again_but_its_forks_do_not(tmp_pat
         for proc in runs:
             os.killpg(proc.pid, signal.SIGKILL)
             proc.wait()
+
+
+def test_paused_question_is_withdrawn_once_released_elsewhere(tmp_path: Path) -> None:
+    """`aegisx thaw PID` from a terminal: the Thả ra/Kết thúc popup is now moot."""
+    guardian = _guardian(tmp_path)
+    proc = _spawn(REVERSE_SHELL)
+    try:
+        time.sleep(0.2)
+        info = read_proc(proc.pid)
+        assert info is not None
+        guardian.handle_process(guardian.inspector.inspect(info), origin="test")
+        assert _state(proc.pid, ("T",)) == "T"
+        from aegisx_api.protect.daemon import thaw_process
+
+        assert thaw_process(proc.pid) == "released"
+        assert proc.pid not in FrozenStore().live()
+    finally:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()

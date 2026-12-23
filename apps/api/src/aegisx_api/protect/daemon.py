@@ -45,6 +45,7 @@ from aegisx_api.operator.respond import Responder
 from aegisx_api.operator.scan import ScanReport, scan_bytes, scan_file
 from aegisx_api.protect import dialogs
 from aegisx_api.protect.config import ProtectConfig, state_home
+from aegisx_api.protect.execstream import ExecEvent, ExecStream, helper_usable
 from aegisx_api.protect.explain import (
     file_details,
     frozen_details,
@@ -55,7 +56,17 @@ from aegisx_api.protect.explain import (
 )
 from aegisx_api.protect.inotify import InotifyWatcher
 from aegisx_api.protect.persistence import PersistenceMonitor, PersistItem
-from aegisx_api.protect.procscan import ProcessInspector, ProcessVerdict, list_pids, read_proc
+from aegisx_api.protect.procscan import (
+    _CLK_TCK,
+    Finding,
+    ProcessInspector,
+    ProcessVerdict,
+    ProcInfo,
+    is_bare_shell,
+    list_pids,
+    pipe_feeder,
+    read_proc,
+)
 from aegisx_api.protect.quarantine import Quarantine, TrustList, sha256_file
 
 _WATCH_YOUNG = frozenset({"bash", "sh", "dash", "zsh", "ksh", "fish", "nc", "ncat", "netcat",
@@ -355,6 +366,9 @@ class Guardian:
         self.phase = "starting"  # → "running" once the first sweep is done
         self.seen_procs: set[tuple[int, int]] = set()
         self.young: dict[tuple[int, int], float] = {}
+        self.exec_stream: ExecStream | None = None
+        self.recent_execs: dict[int, list[tuple[float, int, tuple[str, ...]]]] = {}
+        self.noted: set[tuple[object, ...]] = set()
         self.alerted: dict[tuple[object, ...], float] = {}
         self.file_cache: dict[tuple[int, int, int, int], int] = {}
         self.counts = {"files_scanned": 0, "files_flagged": 0, "quarantined": 0,
@@ -487,9 +501,21 @@ class Guardian:
 
     def handle_process(self, verdict: ProcessVerdict, *, origin: str) -> None:
         self.counts["processes_inspected"] += 1
-        if not verdict.findings or verdict.score < self.config.notify_threshold:
+        if not verdict.findings:
             return
         rules = frozenset(f.rule_id for f in verdict.findings)
+        if verdict.score < self.config.notify_threshold:
+            # Context only (timestomp, SUID search, …): on record, never a popup.
+            note_key = (rules, verdict.command)  # once per command, not per process
+            if verdict.score >= 30 and note_key not in self.noted:
+                self.noted.add(note_key)
+                if len(self.noted) > 50000:
+                    self.noted.clear()
+                self.log.write("process_noted", origin=origin, pid=verdict.pid,
+                               command=verdict.command[:400], score=verdict.score,
+                               findings=[{"rule": f.rule_id, "score": f.score,
+                                          "detail": f.detail} for f in verdict.findings])
+            return
         if verdict.runtime_score >= self.config.notify_threshold:
             alert_key: tuple[object, ...] = (verdict.key, rules)  # this process incarnation
         else:
@@ -508,7 +534,8 @@ class Guardian:
         self._dirty = True
         top = verdict.findings[0]
         command = verdict.command
-        controllable = self._controllable(verdict)
+        alive = same_process(verdict.pid, verdict.start_ticks)
+        controllable = alive and self._controllable(verdict)
         outcome = None
         if controllable and verdict.runtime_score >= self.config.freeze_threshold:
             outcome = self.responder.consider(
@@ -543,8 +570,83 @@ class Guardian:
             return
         self.say(f"{_YEL}⚠ {verdict.severity.upper()} process{_RESET} pid={verdict.pid} "
                  f"score={verdict.score} {top.rule_id}  {shown}")
-        self._alert({**base, "kind": "process" if controllable else "process-info",
-                     "details": process_details(verdict, frozen=False, cwd=cwd)})
+        kind = "process" if controllable else "process-info" if alive else "process-done"
+        self._alert({**base, "kind": kind,
+                     "details": process_details(verdict, frozen=False, cwd=cwd, done=not alive)})
+
+    # ---------- kernel exec stream ----------
+    def handle_exec(self, event: ExecEvent) -> None:
+        """One program start reported by the eBPF helper (even if it already exited)."""
+        if event.pid == os.getpid() or not event.argv:
+            return
+        info = read_proc(event.pid)
+        if info is None or info.argv != list(event.argv):
+            ticks = int(event.start_boottime_ns * _CLK_TCK // 1_000_000_000)
+            info = ProcInfo(event.pid, event.ppid, event.uid, ticks, event.executable,
+                            list(event.argv), "")
+        self.seen_procs.add(info.key)
+        verdict = self.inspector.inspect(info)
+        for target, finding in self._pipeline(event, info):
+            if target is info:
+                verdict.findings.append(finding)
+            else:
+                other = self.inspector.inspect(target)
+                other.findings.append(finding)
+                other.findings.sort(key=lambda f: -f.score)
+                self.handle_process(other, origin="exec-stream")
+        verdict.findings.sort(key=lambda f: -f.score)
+        self.handle_process(verdict, origin="exec-stream")
+
+    def _pipeline(self, event: ExecEvent, info: ProcInfo) -> list[tuple[ProcInfo, Finding]]:
+        """`… | base64 -d | sh`, `curl … | sh`: a bare shell started alongside a decoder or
+        downloader by the same parent, within a moment — the pipeline, seen from outside."""
+        now = event.event_monotonic
+        siblings = [x for x in self.recent_execs.get(event.ppid, []) if now - x[0] < 3.0]
+        out: list[tuple[ProcInfo, Finding]] = []
+        if is_bare_shell(event.argv):
+            for _t, pid, argv in siblings:
+                fed = pipe_feeder(argv)
+                if fed and pid != event.pid:
+                    out.append((info, Finding(fed[0], fed[1], "behavior",
+                                              f"{' '.join(argv)[:100]} | {' '.join(event.argv)}")))
+                    break
+        else:
+            fed = pipe_feeder(event.argv)
+            if fed:
+                for _t, pid, argv in siblings:
+                    if is_bare_shell(argv) and pid != event.pid:
+                        shell = read_proc(pid) or ProcInfo(pid, event.ppid, event.uid, -1,
+                                                           "/usr/bin/" + argv[0].rsplit("/", 1)[-1],
+                                                           list(argv), "")
+                        pipe = f"{' '.join(event.argv)[:100]} | {' '.join(argv)}"
+                        out.append((shell, Finding(fed[0], fed[1], "behavior", pipe)))
+                        break
+        siblings.append((now, event.pid, event.argv))
+        self.recent_execs[event.ppid] = siblings[-32:]
+        if len(self.recent_execs) > 4096:
+            self.recent_execs = {k: v for k, v in self.recent_execs.items()
+                                 if v and now - v[-1][0] < 3.0}
+        return out
+
+    def drain_exec_stream(self, limit: int = 2000) -> int:
+        stream = self.exec_stream
+        if stream is None:
+            return 0
+        handled = 0
+        while handled < limit:
+            try:
+                event = stream.events.get_nowait()
+            except queue.Empty:
+                break
+            handled += 1
+            try:
+                self.handle_exec(event)
+            except Exception as error:  # one odd event must never stop protection
+                self.say(f"exec event skipped: {error}")
+        if stream.error and stream.running is False and handled == 0:
+            self.say(f"{_YEL}eBPF exec stream stopped ({stream.error}); polling only{_RESET}")
+            self.exec_stream = None
+        return handled
 
     def check_new_processes(self) -> int:
         new = 0
@@ -631,6 +733,12 @@ class Guardian:
              dialogs.Choice("keep", "Giữ lại (tôi tự tạo)"),
              dialogs.Choice("later", "Để sau")],
         ),
+        "process-done": (
+            "⚠ Vừa có một lệnh đáng ngờ chạy trên máy",
+            "Nó chạy xong quá nhanh để chặn — bấm để xem nó là gì.",
+            {},
+            [dialogs.Choice("later", "Đóng")],
+        ),
         "process-info": (
             "⚠ Chương trình có hành vi lạ",
             "AegisX không có quyền can thiệp tiến trình này — bấm để xem chi tiết.",
@@ -647,9 +755,18 @@ class Guardian:
             actions = {"default": "Xem chi tiết", "details": "Xem chi tiết"}
         actions.update(buttons)
         body = f"{ctx.get('name')}\n{ctx.get('reason')}\n{question}"
-        if ctx.get("kind") in ("process", "frozen", "process-info"):
+        if ctx.get("kind") in ("process", "frozen", "process-info", "process-done"):
             body = f"{ctx.get('name')} (pid {ctx.get('pid')})\n{ctx.get('reason')}\n{question}"
         self.popups.show(title, body, actions=actions, context=ctx)
+
+    def _moot(self, paused: set[int]) -> Callable[[dict[str, object]], bool]:
+        """A question nobody can act on any more: its program exited, or a paused
+        program was released/ended from elsewhere (e.g. `aegisx thaw`)."""
+        def moot(ctx: dict[str, object]) -> bool:
+            if self._process_gone(ctx):
+                return True
+            return ctx.get("kind") == "frozen" and ctx.get("pid") not in paused
+        return moot
 
     @staticmethod
     def _process_gone(ctx: dict[str, object]) -> bool:
@@ -844,6 +961,7 @@ class Guardian:
             "watching": self.watcher.watched()[:50] if self.watcher else [],
             "watch_count": self.watcher.watch_count if self.watcher else 0,
             "desktop_popups": self.popups.available, "counts": self.counts,
+            "exec_source": "ebpf" if self.exec_stream is not None else "polling",
             "euid": os.geteuid(),
         }
         try:
@@ -866,6 +984,13 @@ class Guardian:
     # ---------- main loop ----------
     def run(self, *, max_seconds: float | None = None) -> int:
         cfg = self.config
+        if cfg.use_ebpf and helper_usable():
+            stream = ExecStream()
+            if stream.start():
+                self.exec_stream = stream
+            else:
+                self.say(f"{_YEL}eBPF exec stream unavailable ({stream.error}); "
+                         f"polling only{_RESET}")
         self.watcher = InotifyWatcher()
         for root in cfg.watch_dirs:
             if os.path.isdir(root):
@@ -881,6 +1006,9 @@ class Guardian:
               f"(thư mục tạm: ≥ {cfg.quarantine_threshold}); đang theo dõi "
               f"{self.watcher.watch_count} thư mục "
               f"({', '.join(cfg.watch_dirs + cfg.temp_dirs) or 'none'}){_RESET}", flush=True)
+        src = ("eBPF thời gian thực (thấy cả lệnh chạy 1 ms)" if self.exec_stream is not None
+               else f"quét /proc mỗi {cfg.process_interval:g} s")
+        print(f"{_DIM}  theo dõi chương trình: {src}{_RESET}", flush=True)
         print(f"{_DIM}  hỏi qua: {'popup desktop + ' if self.popups.available else ''}"
               f"nhật ký → {self.log.path}{_RESET}", flush=True)
         self.log.write("started", mode=cfg.mode, watch=cfg.watch_dirs + cfg.temp_dirs)
@@ -915,12 +1043,14 @@ class Guardian:
                     break
                 timeout = max(0.0, min(next_proc, next_status) - now)
                 try:
-                    ready, _, _ = select.select([self.watcher.fd], [], [], min(timeout, 1.0))
+                    wait = 0.1 if self.exec_stream is not None else 1.0
+                    ready, _, _ = select.select([self.watcher.fd], [], [], min(timeout, wait))
                 except InterruptedError:
                     ready = []
                 if ready:
                     for path in list(self.watcher.read()):
                         self.handle_file(path)
+                self.drain_exec_stream()
                 while True:
                     try:
                         self.handle_answer(self.popups.answers.get_nowait())
@@ -941,8 +1071,10 @@ class Guardian:
                     self.write_status()
                     next_status = now + 10
                     # A question about a program that has since exited is moot.
-                    self.popups.withdraw_where(self._process_gone)
+                    self.popups.withdraw_where(self._moot(set(self.frozen.live())))
         finally:
+            if self.exec_stream is not None:
+                self.exec_stream.close()
             closed = self.popups.close_all() + dialogs.close_all()
             if closed:
                 self.say(f"closed {closed} unanswered popup(s); they will be asked again "

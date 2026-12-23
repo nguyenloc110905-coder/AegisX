@@ -203,8 +203,9 @@ def test_inspector_scores_behavior_and_code(tmp_path: Path) -> None:
     script.write_text(f"#!/bin/bash\n{REVERSE_SHELL}\n")
     verdict = inspector.inspect(_info("/usr/bin/bash", ["bash", str(script)]))
     assert verdict.score >= 90
-    assert verdict.runtime_score == 0  # static content alone never auto-freezes
-    assert all(f.source == "code" for f in verdict.findings)
+    # Static content alone never auto-freezes (a /tmp script adds only weak context).
+    assert verdict.runtime_score < 90
+    assert {f.rule_id for f in verdict.findings if f.score >= 90} == {"CODE:BASH_SOCKET_SHELL_V1"}
 
 
 def test_code_cache_ignores_container_rules_for_elf(tmp_path: Path) -> None:

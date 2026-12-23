@@ -90,6 +90,9 @@ class ProtectConfig:
     # Scan files already in the download folders modified within this many hours at start.
     initial_scan_hours: float = 24.0
     desktop_notifications: bool = True
+    # Use the installed AegisX eBPF helper (if present) to see every program start,
+    # including ones that finish within milliseconds. Falls back to /proc polling.
+    use_ebpf: bool = True
 
     def validate(self) -> ProtectConfig:
         default = ProtectConfig(watch_dirs=[], temp_dirs=[])
@@ -170,6 +173,7 @@ full_sweep_minutes = {full_sweep_minutes}
 scan_executables = {scan_executables}
 initial_scan_hours = {initial_scan_hours}
 desktop_notifications = {desktop_notifications}
+use_ebpf = {use_ebpf}
 """
 
 

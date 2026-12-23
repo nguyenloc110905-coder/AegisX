@@ -104,3 +104,26 @@ trong vòng 4 giây, và tự gỡ popup về `nc` sau khi `nc` thoát.
 Điểm mù còn lại: `$(echo … | base64 -d)` gõ trong shell đang mở chạy lệnh đã giải mã
 ngay trong shell đó; AegisX chỉ thấy các tiến trình con (`base64`, rồi lệnh thật). Nếu
 lệnh thật nguy hiểm, nó vẫn bị bắt theo hành vi của chính nó.
+
+## Bổ sung: lệnh chạy quá nhanh (eBPF exec stream)
+
+Lượt test thứ ba của người dùng: AegisX chỉ báo `[kworker]` giả (sống 5 giây). Mọi lệnh
+khác đều chạy xong trong vài mili giây, nằm giữa hai lần quét `/proc` cách nhau 1 giây.
+
+- **Luồng exec eBPF** (`protect/execstream.py`): Protect giờ đọc helper eBPF đã cài
+  (`/usr/libexec/aegisx/aegisx-ebpf-helper`, quyền `cap_bpf,cap_perfmon`, không cần root).
+  Mỗi lần chạy chương trình đều đi qua bộ luật kèm argv lấy từ kernel. Không có helper
+  thì quay về quét `/proc`.
+- **Pipeline vào shell**: một `sh`/`bash` không có script và không có `-c`, được chạy
+  trong vòng 3 giây cùng cha với `base64 -d`/`xxd -r`/`openssl -d` (70) hoặc
+  `curl`/`wget` (75), chính là `… | base64 -d | sh` / `curl … | sh` nhìn từ bên ngoài.
+- **Script chạy từ `/dev/shm`** (80), hoặc từ `/tmp` (55, chỉ ghi nhận).
+- **Ngữ cảnh** (chỉ ghi nhận, không popup): `touch -t/-d/-r` (50), `find -perm -4000` (45).
+- Lệnh đã chạy xong thì hiện popup *"Vừa có một lệnh đáng ngờ chạy trên máy"*, chỉ có
+  nút xem chi tiết, vì không còn gì để dừng.
+
+Chạy lại đúng các lệnh của người dùng trên dịch vụ thật: pipeline base64 → popup 70,
+script trong `/dev/shm` → popup 85, `[kworker]` → popup 85, `find -perm` và `touch -t` →
+ghi nhận. Không bị báo: `echo … > /dev/null`, `crontab -l | cat` (không cài gì), và
+`bash -i >& /dev/tcp/…` tới cổng đóng (kết nối thất bại trước khi chạy được gì).
+Soak 90 giây trên máy thật: 0 popup sai.

@@ -170,6 +170,64 @@ def trait_findings(info: ProcInfo) -> list[Finding]:
     return out
 
 
+def context_findings(info: ProcInfo) -> list[Finding]:
+    """Weak, context-only signals: recorded (``aegisx alerts``), never a popup alone.
+    Admins do these too; on an attacker's timeline they are the tell-tale steps."""
+    argv = info.argv
+    if not argv:
+        return []
+    name = Path(argv[0]).name
+    out: list[Finding] = []
+    if name == "touch" and any(a in ("-t", "-d", "-r") or a.startswith(("--date", "--reference"))
+                               for a in argv[1:]):
+        out.append(Finding("CONTEXT_TIMESTOMP", 50, "behavior",
+                           "file time set by hand (touch -t/-d/-r) — hides when a file appeared"))
+    if name == "find" and "-perm" in argv:
+        perm = " ".join(argv[argv.index("-perm") + 1 : argv.index("-perm") + 2])
+        if re.search(r"[-/]?[246]000|u=s|g=s", perm):
+            out.append(Finding("CONTEXT_SUID_SEARCH", 45, "behavior",
+                               "searching for setuid/setgid programs — privilege-escalation recon"))
+    script = _script_path(info)
+    if script:
+        if script.startswith("/dev/shm/"):  # noqa: S108 - matching a path, not creating one
+            out.append(Finding("PROC_SCRIPT_FROM_SHM", 80, "trait",
+                               f"script runs from shared memory: {script}"))
+        elif script.startswith(TEMP_PREFIXES):
+            out.append(Finding("PROC_SCRIPT_FROM_TEMP", 55, "trait",
+                               f"script runs from a temp folder: {script}"))
+    return out
+
+
+PIPE_FEEDERS = {  # program feeding a bare shell through a pipe → (rule, score)
+    "base64": ("PIPE_DECODE_TO_SHELL", 70), "base32": ("PIPE_DECODE_TO_SHELL", 70),
+    "xxd": ("PIPE_DECODE_TO_SHELL", 70), "openssl": ("PIPE_DECODE_TO_SHELL", 70),
+    "curl": ("PIPE_DOWNLOAD_TO_SHELL", 75), "wget": ("PIPE_DOWNLOAD_TO_SHELL", 75),
+}
+_DECODE_FLAGS = ("-d", "--decode", "-D", "-r", "-revert", "-base64")
+
+
+def is_bare_shell(argv: tuple[str, ...] | list[str]) -> bool:
+    """A shell reading its commands from stdin: no script file, no -c payload."""
+    if not argv or Path(argv[0]).name not in _SHELLS:
+        return False
+    return all(a.startswith("-") and "c" not in a.lstrip("-") for a in argv[1:])
+
+
+def pipe_feeder(argv: tuple[str, ...] | list[str]) -> tuple[str, int] | None:
+    """(rule, score) when this argv decodes or downloads into a pipe."""
+    if not argv:
+        return None
+    name = Path(argv[0]).name
+    if name not in PIPE_FEEDERS:
+        return None
+    if name in ("base64", "base32", "xxd", "openssl") and not any(
+        a in _DECODE_FLAGS or (a.startswith("-") and not a.startswith("--") and "d" in a)
+        for a in argv[1:]
+    ):
+        return None  # encoding (not decoding) is harmless
+    return PIPE_FEEDERS[name]
+
+
 def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float) -> list[Finding]:
     started = datetime.fromtimestamp(boot_epoch + info.start_ticks / _CLK_TCK, UTC)
     exe = info.exe_raw.removesuffix(" (deleted)") or (
@@ -427,6 +485,7 @@ class ProcessInspector:
         verdict.findings += trait_findings(info)
         verdict.findings += stdio_socket_findings(info)
         verdict.findings += listener_findings(info)
+        verdict.findings += context_findings(info)
         if self.scan_code:
             verdict.findings += code_findings(self.code_cache, info)
         # One finding per rule id (keep the strongest).
