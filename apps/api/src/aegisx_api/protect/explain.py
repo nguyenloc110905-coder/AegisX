@@ -71,6 +71,31 @@ RULE_TEXT: dict[str, str] = {
                            "vào — bước chuẩn bị của bind shell / cửa hậu.",
     "PERSIST_RUNS_FROM_TEMP": "Được cài để tự chạy lại (định kỳ hoặc khi đăng nhập) một "
                               "chương trình nằm trong thư mục tạm — cách mã độc bám trụ.",
+    "SSH_KEY_ADDED": "Có khoá SSH mới được thêm vào danh sách được phép đăng nhập — ai giữ khoá "
+                     "này có thể vào máy bạn mà không cần mật khẩu (cửa hậu phổ biến).",
+    "SHELL_NETWORK_REDIRECT": _SHELL,
+    "NETWORK_PIPE_SHELL": "Kết nối mạng được nối thẳng vào một shell (qua nc/telnet/openssl/"
+                          "mkfifo) — reverse shell: người ở xa gõ lệnh trên máy bạn.",
+    "SCRIPT_SOCKET_SHELL": "Đoạn mã (Python/Perl/Ruby/Node/awk…) mở kết nối mạng rồi chạy shell — "
+                           "reverse shell viết bằng ngôn ngữ script.",
+    "ENCODED_CODE_EXEC": "Chạy đoạn mã đã được mã hoá/nén (base64, zlib…) — giấu mục đích thật.",
+    "DOWNLOAD_CODE_EXEC": "Tải mã từ mạng rồi chạy luôn, không kiểm tra.",
+    "DOWNLOAD_CHMOD_EXEC": "Tải file vào thư mục tạm, gán quyền chạy rồi chạy — kiểu cài mã độc.",
+    "PROC_EXEC_FROM_FD": "Chạy chương trình thẳng từ một file đang mở trong bộ nhớ (fileless) — "
+                         "không để lại file trên ổ đĩa.",
+    "HISTORY_WIPE": "Xoá hoặc vô hiệu lịch sử lệnh — xoá dấu vết.",
+    "AEGISX_TAMPER": "Cố tắt hoặc giết chính AegisX — mã độc hay làm vậy trước khi hành động.",
+    "CRED_EXFIL": "Gửi khoá riêng / file chứa thông tin đăng nhập ra mạng.",
+    "CRED_FILE_READ": "Đọc khoá riêng / file chứa thông tin đăng nhập.",
+    "CRED_BROWSER_STORE": "Sao chép kho mật khẩu/cookie của trình duyệt.",
+    "CRED_SHADOW_READ": "Cố đọc file chứa mật khẩu (đã băm) của hệ thống.",
+    "CONTEXT_SECRET_SEARCH": "Lục tìm khoá/thông tin đăng nhập trên ổ đĩa.",
+    "CONTEXT_CAP_SEARCH": "Tìm chương trình có quyền đặc biệt (capabilities) — dò đường leo quyền.",
+    "CONTAINER_HOST_ESCAPE": "Chạy container được gắn toàn bộ ổ đĩa/quyền của máy thật — tương "
+                             "đương có quyền root trên máy bạn.",
+    "SERVE_FILES_TO_NETWORK": "Mở thư mục của bạn cho máy khác tải về qua mạng.",
+    "MASS_ENCRYPT": "Mã hoá hàng loạt file — hành vi của ransomware (mã độc tống tiền).",
+    "MASS_SHRED": "Huỷ không thể khôi phục rất nhiều file của bạn.",
     "PERSIST_WINDOWS_NAME": "Dùng tên chương trình hệ thống của Windows (như svchost) trên "
                             "Linux — kiểu nguỵ trang để trông vô hại.",
     "PIPE_DECODE_TO_SHELL": "Giải mã dữ liệu (base64…) rồi đưa thẳng vào shell để chạy — "
@@ -258,11 +283,13 @@ def persist_details(item: object) -> str:
     where = {"crontab": "Lịch chạy định kỳ của bạn (crontab)",
              "autostart": "Tự chạy khi đăng nhập (~/.config/autostart)",
              "systemd": "Dịch vụ systemd của người dùng (~/.config/systemd/user)",
-             "shellrc": "File khởi động shell (chạy mỗi lần mở terminal)"}
+             "shellrc": "File khởi động shell (chạy mỗi lần mở terminal)",
+             "ssh_keys": "Danh sách khoá được phép đăng nhập SSH (~/.ssh/authorized_keys)"}
     findings = [(f.rule_id, f.score, f.detail) for f in item.findings]  # type: ignore[attr-defined]
     kind = item.where  # type: ignore[attr-defined]
     undo = {"crontab": "xoá đúng dòng này khỏi crontab (bản sao lưu được giữ lại)",
             "shellrc": "xoá đúng dòng này khỏi file (bản sao lưu được giữ lại)",
+            "ssh_keys": "xoá khoá này khỏi authorized_keys (bản sao lưu được giữ lại)",
             "autostart": "tắt mục tự chạy và tạm giữ file (khôi phục được)",
             "systemd": "dừng + tắt dịch vụ và tạm giữ file unit (khôi phục được)"}[kind]
     return (

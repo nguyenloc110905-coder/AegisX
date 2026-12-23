@@ -69,6 +69,9 @@ class ExecStream:
         self._sock: socket.socket | None = None
         self._session: str | None = None
         self._stop = threading.Event()
+        # Self-pipe: the reader thread pokes it on every event so the main loop wakes at
+        # once instead of on its next tick — milliseconds matter against a live shell.
+        self.wake_r, self._wake_w = os.pipe2(os.O_NONBLOCK | os.O_CLOEXEC)
 
     @property
     def running(self) -> bool:
@@ -159,6 +162,10 @@ class ExecStream:
                         event_monotonic=time.monotonic(),
                     )
                     self.events.put_nowait(event)
+                    try:
+                        os.write(self._wake_w, b"!")
+                    except (BlockingIOError, OSError):
+                        pass  # pipe full: the loop is already awake
                 except queue.Full:
                     self.dropped += 1
                 except (KeyError, TypeError, ValueError):
@@ -182,3 +189,15 @@ class ExecStream:
         if self._sock is not None:
             self._sock.close()
             self._sock = None
+        for fd in (self.wake_r, self._wake_w):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    def clear_wake(self) -> None:
+        try:
+            while os.read(self.wake_r, 4096):
+                pass
+        except (BlockingIOError, OSError):
+            pass

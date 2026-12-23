@@ -43,6 +43,7 @@ INTERPRETERS = frozenset({
 })
 # memfd users that are expected to exec from an anonymous file.
 _MEMFD_OK = re.compile(r"runc|crun|containerd|systemd|snap|flatpak|bwrap|steam", re.I)
+_FD_EXEC_OK = frozenset({"systemd-executor", "crun", "runc", "conmon", "podman", "youki"})
 _KTHREAD_NAME = re.compile(r"^\[[\w/:.\-+ ]{2,40}\]$")
 MAX_SCRIPT_BYTES = 4 * 1024 * 1024
 
@@ -151,6 +152,16 @@ def trait_findings(info: ProcInfo) -> list[Finding]:
     if exe.startswith("/memfd:") and not _MEMFD_OK.search(exe):
         out.append(Finding("PROC_FILELESS_MEMFD", 85, "trait",
                            f"code runs from an anonymous memory file ({exe[:80]}) — fileless"))
+    arg0 = info.argv[0] if info.argv else ""
+    if re.match(r"^/(?:proc/(?:self|\d+)|dev)/fd/\d+$", clean) and not (
+        arg0.startswith(SYSTEM_PREFIXES) or Path(arg0).name in _FD_EXEC_OK
+    ):
+        # systemd-executor (systemd >= 255) and container runtimes (crun/runc) start
+        # programs this way with a system path as argv[0]; fileless malware names
+        # itself anything ("k", "[kworker]").
+        out.append(Finding("PROC_EXEC_FROM_FD", 85, "trait",
+                           f"program started straight from an open file descriptor ({clean}) "
+                           "— fileless execution"))
     if clean.startswith("/dev/shm/"):  # noqa: S108 - matching a path, not creating one
         out.append(Finding("PROC_EXEC_FROM_SHM", 85, "trait",
                            f"executable lives in shared memory: {clean}"))
@@ -202,6 +213,12 @@ PIPE_FEEDERS = {  # program feeding a bare shell through a pipe → (rule, score
     "base64": ("PIPE_DECODE_TO_SHELL", 70), "base32": ("PIPE_DECODE_TO_SHELL", 70),
     "xxd": ("PIPE_DECODE_TO_SHELL", 70), "openssl": ("PIPE_DECODE_TO_SHELL", 70),
     "curl": ("PIPE_DOWNLOAD_TO_SHELL", 75), "wget": ("PIPE_DOWNLOAD_TO_SHELL", 75),
+    "rev": ("PIPE_DECODE_TO_SHELL", 70), "gunzip": ("PIPE_DECODE_TO_SHELL", 70),
+    "zcat": ("PIPE_DECODE_TO_SHELL", 70),
+    # A network client feeding a shell is a reverse shell (mkfifo/telnet/openssl variants).
+    "nc": ("NETWORK_PIPE_SHELL", 90), "ncat": ("NETWORK_PIPE_SHELL", 90),
+    "netcat": ("NETWORK_PIPE_SHELL", 90), "telnet": ("NETWORK_PIPE_SHELL", 90),
+    "socat": ("NETWORK_PIPE_SHELL", 90),
 }
 _DECODE_FLAGS = ("-d", "--decode", "-D", "-r", "-revert", "-base64")
 
@@ -210,7 +227,8 @@ def is_bare_shell(argv: tuple[str, ...] | list[str]) -> bool:
     """A shell reading its commands from stdin: no script file, no -c payload."""
     if not argv or Path(argv[0]).name not in _SHELLS:
         return False
-    return all(a.startswith("-") and "c" not in a.lstrip("-") for a in argv[1:])
+    rest = [a for a in argv[1:] if not re.match(r"^/(?:dev|proc/self)/fd/\d+$", a)]  # bash <(…)
+    return all(a.startswith("-") and "c" not in a.lstrip("-") for a in rest)
 
 
 def pipe_feeder(argv: tuple[str, ...] | list[str]) -> tuple[str, int] | None:
@@ -218,8 +236,13 @@ def pipe_feeder(argv: tuple[str, ...] | list[str]) -> tuple[str, int] | None:
     if not argv:
         return None
     name = Path(argv[0]).name
+    if name == "openssl" and "s_client" in argv:
+        return ("NETWORK_PIPE_SHELL", 90)
     if name not in PIPE_FEEDERS:
         return None
+    if name in ("nc", "ncat", "netcat") and any(a in ("-l", "-lp", "-lvnp", "-lvp", "-nlvp")
+                                               for a in argv[1:]):
+        return None  # a listener feeding a shell is a bind shell: covered by its own check
     if name in ("base64", "base32", "xxd", "openssl") and not any(
         a in _DECODE_FLAGS or (a.startswith("-") and not a.startswith("--") and "d" in a)
         for a in argv[1:]
@@ -241,24 +264,43 @@ def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float
     except (ValueError, IndexError):
         return []
     results = list(engine.evaluate(event))
+    if "/" in info.argv[0] and not info.argv[0].startswith("/"):
+        # `./xmrig …`: rules know commands by name, not by a relative path.
+        try:
+            named = command_event([Path(info.argv[0]).name, *info.argv[1:]],
+                                  exe[:4096] or "/unknown", pid=info.pid, ppid=info.ppid,
+                                  uid=info.uid, started_at=started)
+            results += engine.evaluate(named)
+        except (ValueError, IndexError):
+            pass
     # A shell's `-c` payload is a script: also score each statement in it, the same
     # way a script file is scanned. Without this, wrapping a reverse shell in a loop
     # (`bash -c 'while :; do bash -i >& /dev/tcp/…; done'`) scored 0.
     payload = _shell_payload(info.argv)
+    sub_argvs: list[list[str]] = []
     if payload:
         from aegisx_api.operator.scan import _candidate_argvs, _executable_for
 
         for argv in _candidate_argvs(payload, 200):
+            if argv[0].startswith("./") or ("/" in argv[0] and not argv[0].startswith("/")):
+                argv = [Path(argv[0]).name, *argv[1:]]  # `./xmrig` → `xmrig`
             try:
                 sub = command_event(argv, _executable_for(argv), pid=info.pid, ppid=info.ppid,
                                     uid=info.uid, started_at=started)
             except (ValueError, IndexError):
                 continue
             results += engine.evaluate(sub)
+            sub_argvs.append(argv)
+    from aegisx_api.protect.rules_extra import extra_findings
+
+    extra = extra_findings(info.argv, info.cwd)
+    for argv in sub_argvs:
+        if argv and argv[0] not in ("bash", "sh"):  # the -c wrapper itself is covered above
+            extra += extra_findings(argv, info.cwd)
     return [
         Finding(r.rule_id, r.score_contribution, "behavior", " ".join(info.argv)[:160])
         for r in results
-    ]
+    ] + extra
 
 
 _SHELLS = frozenset({"bash", "sh", "dash", "zsh", "ksh", "ash", "fish"})

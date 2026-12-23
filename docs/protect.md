@@ -72,6 +72,14 @@ qua nút thông báo thật: xem
 Lần kiểm thử này tìm và sửa 7 lỗi, trong đó có cảnh báo sai trên PDF bình thường (từ 38
 file xuống 0 cảnh báo sai trên 716 file thật).
 
+## Độ phủ tấn công và "chặn thật hay chỉ báo"
+
+72 kỹ thuật tấn công Linux phổ biến (bộ red-team `labs/redteam/corpus.py`): **72/72**
+được phát hiện đúng mức, 0 cảnh báo sai trên máy thật. Reverse shell (bash, Python, Perl,
+mkfifo+nc) bị tạm dừng **trước khi kẻ tấn công chạy được lệnh nào** (0/30 lượt). Những
+chỗ vẫn chỉ báo mà không chặn được, và lý do: xem
+[validation/2026-12-24-redteam-coverage.md](validation/2026-12-24-redteam-coverage.md).
+
 ## Bằng chứng chạy thật (tái lập được)
 
 `bash labs/demo/protect_demo.sh` không cần root, tự dọn dẹp, và cô lập config/state vào

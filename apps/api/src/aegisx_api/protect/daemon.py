@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import re
 import select
 import shutil
 import signal
@@ -69,6 +70,11 @@ from aegisx_api.protect.procscan import (
 )
 from aegisx_api.protect.quarantine import Quarantine, TrustList, sha256_file
 
+_TEMP_PREFIXES = ("/tmp/", "/var/tmp/", "/dev/shm/")  # noqa: S108 - matching paths
+_SENDERS = frozenset({"nc", "ncat", "netcat", "socat", "curl", "wget", "telnet", "ftp"})
+_SECRET_ARG = __import__("re").compile(
+    r"\.ssh(?:/id_(?:rsa|dsa|ecdsa|ed25519)(?!\.pub)\b|/?$)|\.gnupg/?|\.aws/credentials|"
+    r"Login Data|logins\.json|key[34]\.db|\.kube/config")
 _WATCH_YOUNG = frozenset({"bash", "sh", "dash", "zsh", "ksh", "fish", "nc", "ncat", "netcat",
                           "socat", "python", "python3", "perl", "ruby", "php"})
 SKIP_SUFFIXES = (".part", ".crdownload", ".download", ".tmp", ".swp", ".swx", ".lock", "~",
@@ -368,6 +374,7 @@ class Guardian:
         self.young: dict[tuple[int, int], float] = {}
         self.exec_stream: ExecStream | None = None
         self.recent_execs: dict[int, list[tuple[float, int, tuple[str, ...]]]] = {}
+        self.recent_downloads: dict[tuple[int, str], float] = {}
         self.noted: set[tuple[object, ...]] = set()
         self.alerted: dict[tuple[object, ...], float] = {}
         self.file_cache: dict[tuple[int, int, int, int], int] = {}
@@ -586,6 +593,11 @@ class Guardian:
                             list(event.argv), "")
         self.seen_procs.add(info.key)
         verdict = self.inspector.inspect(info)
+        if any(f.rule_id == "AEGISX_TAMPER" for f in verdict.findings):
+            parent = read_proc(event.ppid)
+            if parent is not None and "aegisx_api.protect.cli" in " ".join(parent.argv):
+                # `aegisx off` itself stopping the service is not tampering.
+                verdict.findings = [f for f in verdict.findings if f.rule_id != "AEGISX_TAMPER"]
         for target, finding in self._pipeline(event, info):
             if target is info:
                 verdict.findings.append(finding)
@@ -621,6 +633,40 @@ class Guardian:
                         pipe = f"{' '.join(event.argv)[:100]} | {' '.join(argv)}"
                         out.append((shell, Finding(fed[0], fed[1], "behavior", pipe)))
                         break
+        # Typed one by one: `curl … -o /tmp/x` then `chmod +x /tmp/x` (then `/tmp/x`).
+        name = Path(event.argv[0]).name
+        if name in ("curl", "wget"):
+            words = list(event.argv)
+            for i, arg in enumerate(words[:-1]):
+                if arg in ("-o", "-O", "--output", "--output-document") and \
+                        words[i + 1].startswith(_TEMP_PREFIXES):
+                    self.recent_downloads[(event.ppid, words[i + 1])] = now
+        elif name == "chmod" and any("+x" in a or re.fullmatch(r"[0-7]?[157][0-7]{2}", a)
+                                     for a in event.argv[1:]):
+            for target in event.argv[1:]:
+                seen = self.recent_downloads.get((event.ppid, target))
+                if seen is not None and now - seen < 60:
+                    out.append((info, Finding("DOWNLOAD_CHMOD_EXEC", 75, "behavior",
+                                              f"downloaded {target}, now making it executable")))
+                    break
+        if len(self.recent_downloads) > 1000:
+            self.recent_downloads.clear()
+        # `tar cz ~/.ssh | nc host port`: a secret read next to a network sender.
+        if Path(event.argv[0]).name in _SENDERS:
+            for _t, pid, argv in siblings:
+                if pid != event.pid and any(_SECRET_ARG.search(a) for a in argv[1:]):
+                    pipe = f"{' '.join(argv)[:80]} | {' '.join(event.argv)[:60]}"
+                    out.append((info, Finding("CRED_EXFIL", 85, "behavior", pipe)))
+                    break
+        elif any(_SECRET_ARG.search(a) for a in event.argv[1:]):
+            for _t, pid, argv in siblings:
+                if pid != event.pid and Path(argv[0]).name in _SENDERS:
+                    sender = read_proc(pid) or ProcInfo(pid, event.ppid, event.uid, -1,
+                                                        "/usr/bin/" + Path(argv[0]).name,
+                                                        list(argv), "")
+                    pipe = f"{' '.join(event.argv)[:80]} | {' '.join(argv)[:60]}"
+                    out.append((sender, Finding("CRED_EXFIL", 85, "behavior", pipe)))
+                    break
         siblings.append((now, event.pid, event.argv))
         self.recent_execs[event.ppid] = siblings[-32:]
         if len(self.recent_execs) > 4096:
@@ -916,7 +962,8 @@ class Guardian:
         self.say(f"{_YEL}⚠ PERSISTENCE{_RESET} {item.where} score={item.score} "
                  f"{top.rule_id}  {item.entry[:90]}")
         label = {"crontab": "crontab", "autostart": "tự chạy khi đăng nhập",
-                 "systemd": "dịch vụ systemd", "shellrc": Path(item.path).name}[item.where]
+                 "systemd": "dịch vụ systemd", "shellrc": Path(item.path).name,
+                 "ssh_keys": "khoá SSH mới"}[item.where]
         self._alert({
             "kind": "persist", "key": item.key, "name": f"{label}: {item.entry[:70]}",
             "reason": short_reason(f.rule_id for f in item.findings), "score": item.score,
@@ -1043,13 +1090,17 @@ class Guardian:
                     break
                 timeout = max(0.0, min(next_proc, next_status) - now)
                 try:
-                    wait = 0.1 if self.exec_stream is not None else 1.0
-                    ready, _, _ = select.select([self.watcher.fd], [], [], min(timeout, wait))
+                    fds = [self.watcher.fd]
+                    if self.exec_stream is not None:
+                        fds.append(self.exec_stream.wake_r)
+                    ready, _, _ = select.select(fds, [], [], min(timeout, 1.0))
                 except InterruptedError:
                     ready = []
-                if ready:
+                if self.watcher.fd in ready:
                     for path in list(self.watcher.read()):
                         self.handle_file(path)
+                if self.exec_stream is not None:
+                    self.exec_stream.clear_wake()
                 self.drain_exec_stream()
                 while True:
                     try:

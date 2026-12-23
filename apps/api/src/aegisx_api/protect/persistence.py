@@ -194,6 +194,7 @@ class PersistenceMonitor:
                     for command in extract(text):
                         items.append(PersistItem(where, str(path), command,
                                                  command_findings(self.engine, command)))
+        items += self._new_ssh_keys()
         for name in SHELL_RC:
             path = self.home / name
             try:
@@ -204,6 +205,32 @@ class PersistenceMonitor:
                 items.append(PersistItem("shellrc", str(path), line,
                                          command_findings(self.engine, line)))
         return [i for i in items if i.score >= self.threshold]
+
+    def _new_ssh_keys(self) -> list[PersistItem]:
+        """Keys added to authorized_keys since AegisX first looked: whoever holds one can log
+        in. The keys present the first time are the baseline (yours), never asked about."""
+        path = self.home / ".ssh/authorized_keys"
+        try:
+            keys = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines()
+                    if ln.strip() and not ln.strip().startswith("#")]
+        except OSError:
+            keys = []
+        seen_path = state_home() / "ssh-keys-baseline.json"
+        try:
+            baseline = set(json.loads(seen_path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            seen_path.parent.mkdir(parents=True, exist_ok=True)
+            seen_path.write_text(json.dumps(sorted(keys)), encoding="utf-8")
+            return []
+        out = []
+        for key in keys:
+            if key in baseline:
+                continue
+            comment = key.split()[-1] if len(key.split()) >= 3 else "?"
+            out.append(PersistItem("ssh_keys", str(path), key, [Finding(
+                "SSH_KEY_ADDED", 70, "persist",
+                f"new key '{comment}' can log in to this account over SSH")]))
+        return out
 
     def check(self) -> list[PersistItem]:
         """Suspicious entries not reported yet in this run and not kept by the user."""
@@ -241,7 +268,7 @@ class PersistenceMonitor:
                 return "could not write the crontab"
             return f"removed from crontab (backup: {backup})"
         path = Path(item.path)
-        if item.where == "shellrc":
+        if item.where in ("shellrc", "ssh_keys"):
             try:
                 text = path.read_text(encoding="utf-8")
             except OSError:
