@@ -39,10 +39,10 @@ MAX_STRINGS = 20000
 MAX_COMMAND_CHARS = 4096
 MAX_CANDIDATES = 20000  # ~270 µs each through the engine → worst case ≈ 5 s per file
 _PRINTABLE = re.compile(rb"[\x20-\x7e]{4,}")
-# Split a line into independent sub-commands for direct-command rules. Pipes and
-# lone '&' are left intact (the latter appears in '>&'/'0>&1' redirections) and the
-# shell-wrapped / whole-line forms carry those patterns.
-_SUBCMD = re.compile(r";|&&|\|\||\n")
+# Split a line into independent sub-commands for direct-command rules. Pipes stay
+# intact, and so does '&' inside a redirection ('>&', '&>', '0>&1', '|&'); a lone '&'
+# ends a background command, so `true & nc -e /bin/sh …` is two commands.
+_SUBCMD = re.compile(r";|&&|\|\||\n|(?<![<>&|])&(?![&>])")
 # Binary prefilter: an embedded string can only match a command rule if it names one
 # of the commands those rules inspect, so only such strings are scored. A large ELF
 # carries >100k printable runs; without this one binary takes ~20 s to scan.

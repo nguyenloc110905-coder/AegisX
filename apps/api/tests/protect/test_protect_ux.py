@@ -417,8 +417,8 @@ def test_benign_shell_loop_stays_quiet() -> None:
 
 
 def test_shell_driven_over_a_network_socket_is_caught_whatever_its_command_line() -> None:
-    """A reverse shell launched from a script has a plain `bash -i` command line: the
-    only evidence is that its stdin/stdout are a TCP connection."""
+    """The evidence is that its stdin/stdout are a TCP connection. It rewires itself
+    without starting a new shell, which the kernel exec guard (if installed) cannot see."""
     import socket
 
     from aegisx_api.protect.procscan import read_proc, stdio_socket_findings
@@ -426,7 +426,7 @@ def test_shell_driven_over_a_network_socket_is_caught_whatever_its_command_line(
     server = socket.create_server(("127.0.0.1", 0))
     port = server.getsockname()[1]
     proc = subprocess.Popen(  # noqa: S603 - connects only to our own loopback listener
-        ["/bin/bash", "-c", f"exec 3<>/dev/tcp/127.0.0.1/{port}; exec bash -i <&3 >&3 2>&3"],
+        ["/bin/bash", "-c", f"exec 0<>/dev/tcp/127.0.0.1/{port} 1>&0; sleep 5; :"],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True,
     )

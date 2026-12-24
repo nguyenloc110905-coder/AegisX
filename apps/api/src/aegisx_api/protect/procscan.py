@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -266,6 +266,17 @@ def pipe_feeder(argv: tuple[str, ...] | list[str]) -> tuple[str, int] | None:
 
 
 def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float) -> list[Finding]:
+    from aegisx_api.protect.rules_extra import extra_findings
+    from aegisx_api.protect.shelltext import runnable
+
+    # Score what the shell will run, not text it only writes, searches or prints.
+    programs: list[tuple[str, str]] = []
+    slot = _payload_index(info.argv)
+    if slot is not None:
+        commands, programs = runnable(info.argv[slot])
+        commands = "\n".join(ln for ln in commands.split("\n") if not ln.lstrip().startswith("#"))
+        info = replace(info, argv=[*info.argv[:slot], commands[:MAX_PAYLOAD] or ":",
+                                   *info.argv[slot + 1:]])
     started = datetime.fromtimestamp(boot_epoch + info.start_ticks / _CLK_TCK, UTC)
     exe = info.exe_raw.removesuffix(" (deleted)") or (
         info.argv[0] if info.argv[0].startswith("/") else "/usr/bin/" + info.argv[0]
@@ -305,12 +316,17 @@ def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float
                 continue
             results += engine.evaluate(sub)
             sub_argvs.append(argv)
-    from aegisx_api.protect.rules_extra import extra_findings
-
     extra = extra_findings(info.argv, info.cwd)
     for argv in sub_argvs:
         if argv and argv[0] not in ("bash", "sh"):  # the -c wrapper itself is covered above
             extra += extra_findings(argv, info.cwd)
+    # A heredoc program (`python3 - <<EOF`) is content, like a script file: it may alert,
+    # but only what the process then does can pause it.
+    for interpreter, body in programs:
+        flag = {"perl": "-e", "ruby": "-e", "node": "-e", "php": "-r", "lua": "-e"}.get(
+            interpreter, "-c")
+        extra += [Finding(f"CODE:{f.rule_id}", f.score, "code", f.detail)
+                  for f in extra_findings([interpreter, flag, body], info.cwd)]
     return [
         Finding(r.rule_id, r.score_contribution, "behavior", " ".join(info.argv)[:160])
         for r in results
@@ -320,13 +336,22 @@ def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float
 _SHELLS = frozenset({"bash", "sh", "dash", "zsh", "ksh", "ash", "fish"})
 
 
-def _shell_payload(argv: list[str]) -> str | None:
+MAX_PAYLOAD = 8192
+
+
+def _payload_index(argv: list[str]) -> int | None:
+    """Index of the script text in `sh -c <text>`, or None."""
     if len(argv) < 3 or Path(argv[0]).name not in _SHELLS:
         return None
     for i, arg in enumerate(argv[1:4], start=1):
         if arg == "-c" or (arg.startswith("-") and not arg.startswith("--") and "c" in arg):
-            return argv[i + 1][:8192] if i + 1 < len(argv) else None
+            return i + 1 if i + 1 < len(argv) else None
     return None
+
+
+def _shell_payload(argv: list[str]) -> str | None:
+    slot = _payload_index(argv)
+    return None if slot is None else argv[slot][:MAX_PAYLOAD]
 
 
 def stdio_socket_findings(info: ProcInfo) -> list[Finding]:

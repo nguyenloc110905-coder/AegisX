@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+import os
+import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -144,3 +147,160 @@ def test_context_only_is_recorded_without_a_popup() -> None:
     assert guardian.shown == []  # type: ignore[attr-defined]
     noted = [e for e in read_events() if e["kind"] == "process_noted"]
     assert len(noted) == 1 and noted[0]["findings"][0]["rule"] == "CONTEXT_TIMESTOMP"
+
+
+STRICT_HELPER = r'''#!{python}
+import json, os, socket, struct, sys, time, uuid
+sock = socket.socket(fileno=int(os.environ["AEGISX_HELPER_FD"]))
+H = struct.Struct(">4sHHI")
+session, boot = str(uuid.uuid4()), str(uuid.uuid4())
+def send(kind, payload):
+    body = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    sock.send(H.pack(b"AGXR", 1, kind, len(body)) + body)
+send(1, {{"helper_version": "t", "boot_id": boot, "session_id": session,
+          "supported_hooks": ["sched_process_fork", "sched_process_exec", "sched_process_exit"]}})
+send(3, {{"session_id": session, "sequence": 1, "boot_id": boot, "pid": 5, "tgid": 5,
+          "parent_tgid": 1, "uid": 0, "comm": "x", "process_start_boottime_ns": 1,
+          "event_boottime_ns": 2, "executable": "/x", "command_line": ["x"]}})
+last, end = 0, time.monotonic() + 3.0
+sock.settimeout(0.2)
+while time.monotonic() < end:  # a quiet machine: nothing new for 3 s
+    try:
+        data = sock.recv(4096)
+    except TimeoutError:
+        continue
+    seq = json.loads(data[H.size:])["sequence"]
+    if seq <= last:
+        sys.exit(3)  # the real helper refuses a repeated ACK and exits
+    last = seq
+'''
+
+
+def test_quiet_machine_does_not_kill_the_stream(tmp_path: Path) -> None:
+    """Regression: re-ACKing the same sequence made the real helper exit."""
+    helper = tmp_path / "strict-helper"
+    helper.write_text(STRICT_HELPER.format(python=sys.executable))
+    helper.chmod(0o755)
+    stream = ExecStream(helper)
+    assert stream.start(), stream.error
+    try:
+        stream.events.get(timeout=5)
+        time.sleep(2.5)
+        assert stream.error is None and stream.running
+        assert stream._proc is not None and stream._proc.wait(timeout=5) == 0  # never exit(3)
+    finally:
+        stream.close()
+
+
+# ---- the reflex: stop first, explain after, never leave anything stopped silently ----
+def _live_event(argv: list[str]) -> tuple[subprocess.Popen[bytes], ExecEvent]:
+    proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,  # noqa: S603
+                            stderr=subprocess.DEVNULL, start_new_session=True)
+    time.sleep(0.2)
+    return proc, ExecEvent(pid=proc.pid, ppid=os.getpid(), uid=os.geteuid(),
+                           executable="/usr/bin/" + argv[0], argv=tuple(argv),
+                           start_boottime_ns=10**9, event_monotonic=time.monotonic())
+
+
+def _state(pid: int, want: str) -> str:
+    end = time.monotonic() + 3
+    while True:
+        state = Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0]
+        if state in want or time.monotonic() > end:
+            return state
+        time.sleep(0.01)
+
+
+@pytest.mark.parametrize(("payload", "paused"), [
+    ("sleep 20; : bash -i '>&' x; nc 127.0.0.1 9 -e /bin/sh", True),
+    ("sleep 20; echo done", False),
+])
+def test_reflex_pauses_only_critical_programs(payload: str, paused: bool) -> None:
+    guardian = _guardian()
+    proc, event = _live_event(["bash", "-c", payload])
+    try:
+        assert guardian.pause_at_once(event) is paused
+        assert _state(proc.pid, "T" if paused else "S") == ("T" if paused else "S")
+        guardian.handle_exec(event)
+        guardian.release_unconfirmed(event)  # confirmed by the full look: stays paused
+        assert _state(proc.pid, "T" if paused else "S") == ("T" if paused else "S")
+        assert len(guardian.shown) == int(paused)  # type: ignore[attr-defined]
+        assert guardian.fast_paused == {}
+    finally:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+
+
+def test_reflex_pause_is_undone_when_not_confirmed() -> None:
+    guardian = _guardian()
+    proc, event = _live_event(["bash", "-c", "sleep 20; nc 127.0.0.1 9 -e /bin/sh"])
+    try:
+        assert guardian.pause_at_once(event) and _state(proc.pid, "T") == "T"
+        guardian.release_unconfirmed(event)  # e.g. the main loop failed on this event
+        assert _state(proc.pid, "S") == "S"
+    finally:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+
+
+def test_monitor_mode_has_no_reflex() -> None:
+    guardian = _guardian()
+    guardian.responder.arm = False
+    proc, event = _live_event(["bash", "-c", "sleep 20; nc 127.0.0.1 9 -e /bin/sh"])
+    try:
+        assert not guardian.pause_at_once(event) and _state(proc.pid, "S") == "S"
+    finally:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+
+
+def test_truncated_kernel_argv_still_matches_the_live_process() -> None:
+    from aegisx_api.protect.daemon import _same_program
+
+    info = _info(["bash", "-c", "x" * 5000])
+    assert _same_program(info, _event(1, ["bash", "-c", "x" * 2000]))
+    assert not _same_program(info, _event(1, ["bash", "-c", "y"]))
+    assert not _same_program(info, _event(1, ["bash", "-c", "x" * 5000, "more"]))
+
+
+@pytest.mark.parametrize("kill", [False, True])
+def test_pause_release_and_end_cover_the_whole_process_tree(kill: bool) -> None:
+    """`mkfifo … | sh -i | nc …`: stopping only the parent left its children running."""
+    from aegisx_api.protect.daemon import FrozenStore, thaw_process
+
+    guardian = _guardian()
+    proc, event = _live_event(["bash", "-c", "sleep 21 | (sleep 22; :) & nc 127.0.0.1 9 -e "
+                                             "/bin/sh; sleep 23; :"])
+
+    def tree() -> list[int]:
+        pids, queue = [], [proc.pid]
+        while queue:
+            pids.append(queue.pop())
+            queue += map(int, Path(f"/proc/{pids[-1]}/task/{pids[-1]}/children").read_text()
+                         .split())
+        return pids
+
+    members = tree()
+    assert len(members) >= 4
+    try:
+        assert guardian.pause_at_once(event)
+        assert [_state(p, "T") for p in members] == ["T"] * len(members)
+        guardian.handle_exec(event)
+        guardian.release_unconfirmed(event)
+        assert [_state(p, "T") for p in members] == ["T"] * len(members)
+        assert thaw_process(proc.pid, kill=kill) == ("killed" if kill else "released")
+        if kill:
+            proc.wait(timeout=3)
+            end = time.monotonic() + 3
+            while any(Path(f"/proc/{p}").exists() for p in members) and time.monotonic() < end:
+                time.sleep(0.02)
+            assert not [p for p in members if Path(f"/proc/{p}").exists()]
+        else:
+            assert [_state(p, "S") for p in members] == ["S"] * len(members)
+        assert FrozenStore().load() == {}
+    finally:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        proc.wait()

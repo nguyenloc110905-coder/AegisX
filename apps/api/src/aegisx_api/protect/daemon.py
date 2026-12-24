@@ -64,10 +64,13 @@ from aegisx_api.protect.procscan import (
     ProcessInspector,
     ProcessVerdict,
     ProcInfo,
+    behavior_findings,
     is_bare_shell,
     list_pids,
     pipe_feeder,
     read_proc,
+    stdio_socket_findings,
+    trait_findings,
 )
 from aegisx_api.protect.quarantine import Quarantine, TrustList, sha256_file
 
@@ -154,10 +157,12 @@ class FrozenStore:
         tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(self.path)
 
-    def add(self, pid: int, start_ticks: int, command: str, score: int, rules: list[str]) -> None:
+    def add(self, pid: int, start_ticks: int, command: str, score: int, rules: list[str],
+            family: list[tuple[int, int]] | None = None) -> None:
         data = self.load()
         data[str(pid)] = {"start_ticks": start_ticks, "command": command[:400], "score": score,
-                          "rules": rules, "frozen_at": datetime.now(UTC).isoformat()}
+                          "rules": rules, "family": family or [],
+                          "frozen_at": datetime.now(UTC).isoformat()}
         self.save(data)
 
     def remove(self, pid: int) -> None:
@@ -180,6 +185,51 @@ def same_process(pid: int, start_ticks: int) -> bool:
     return info is not None and info.start_ticks == start_ticks
 
 
+def _signal_quietly(pid: int, sig: int) -> bool:
+    try:
+        os.kill(pid, sig)
+    except OSError:
+        return False
+    return True
+
+
+def pause_children(pid: int) -> list[tuple[int, int]]:
+    """Stop everything the (already stopped) process started, e.g. the `sh` and `nc` of
+    a pipeline it had time to launch. Returns (pid, start_ticks) of each."""
+    family: dict[int, int] = {}
+    for _ in range(3):  # a child may fork between listing and stopping it
+        before = len(family)
+        queue_ = [pid, *family]
+        while queue_:
+            parent = queue_.pop()
+            try:
+                listed = Path(f"/proc/{parent}/task/{parent}/children").read_text().split()
+            except OSError:
+                continue
+            for child in map(int, listed):
+                info = read_proc(child)
+                if child in family or info is None:
+                    continue
+                if _signal_quietly(child, signal.SIGSTOP):
+                    family[child] = info.start_ticks
+                    queue_.append(child)
+        if len(family) == before:
+            break
+    return list(family.items())
+
+
+def _settle_family(entry: dict[str, object], store: FrozenStore, *, kill: bool) -> None:
+    """Release or end what was stopped together with a paused process."""
+    family = entry.get("family")
+    for member in family if isinstance(family, list) else []:
+        child, ticks = int(member[0]), int(member[1])
+        if same_process(child, ticks):
+            if kill:
+                _signal_quietly(child, signal.SIGKILL)
+            _signal_quietly(child, signal.SIGCONT)
+        store.remove(child)
+
+
 def thaw_process(pid: int, *, store: FrozenStore | None = None, kill: bool = False) -> str:
     """Release (SIGCONT) or end (SIGKILL) a process Protect froze. Refuses a pid it did
     not freeze, or one that was reused by a different process."""
@@ -189,6 +239,7 @@ def thaw_process(pid: int, *, store: FrozenStore | None = None, kill: bool = Fal
         return "not-frozen-by-aegisx"
     if not same_process(pid, _int(entry, "start_ticks") if "start_ticks" in entry else -1):
         store.remove(pid)
+        _settle_family(entry, store, kill=kill)
         return "gone"
     try:
         if kill:
@@ -205,6 +256,7 @@ def thaw_process(pid: int, *, store: FrozenStore | None = None, kill: bool = Fal
     except PermissionError:
         return "permission-denied"
     store.remove(pid)
+    _settle_family(entry, store, kill=kill)
     EventLog().write("killed" if kill else "released", pid=pid, command=entry.get("command"))
     return "killed" if kill else "released"
 
@@ -322,6 +374,14 @@ def _run_root(pid: int, argv: list[str]) -> tuple[int, int]:
     return (root.pid, root.start_ticks)
 
 
+def _same_program(info: ProcInfo, event: ExecEvent) -> bool:
+    """Is the live process still the program this event started? The kernel record cuts a
+    long command line short, so its last argument may only be a prefix."""
+    argv = list(event.argv)
+    return (info.argv[: len(argv) - 1] == argv[:-1] and len(info.argv) >= len(argv)
+            and info.argv[len(argv) - 1].startswith(argv[-1].rstrip("\ufffd")))
+
+
 def _guard_status() -> dict[str, object] | None:
     try:
         data = json.loads((GUARD_DIR / "status.json").read_text(encoding="utf-8"))
@@ -383,6 +443,10 @@ class Guardian:
         self.seen_procs: set[tuple[int, int]] = set()
         self.young: dict[tuple[int, int], float] = {}
         self.exec_stream: ExecStream | None = None
+        self.exec_stream_retry = 0.0
+        # stopped by the reflex, not yet confirmed: pid → the children stopped with it
+        self.fast_paused: dict[int, list[tuple[int, int]]] = {}
+        self.exec_stream_failures = 0
         self.recent_execs: dict[int, list[tuple[float, int, tuple[str, ...]]]] = {}
         self.recent_downloads: dict[tuple[int, str], float] = {}
         # pid -> (parent pid, command) from exec events: the call chain of programs that
@@ -588,7 +652,7 @@ class Guardian:
         if outcome == "frozen":
             self.counts["frozen"] += 1
             self.frozen.add(verdict.pid, verdict.start_ticks, command, verdict.score,
-                            sorted(rules))
+                            sorted(rules), pause_children(verdict.pid))
             self.say(f"{_RED}⏸ PAUSED pid {verdict.pid}{_RESET} score={verdict.score} "
                      f"{top.rule_id}  {shown}   (waiting for the user: release / end)")
             self._alert({**base, "kind": "frozen",
@@ -685,6 +749,37 @@ class Guardian:
         return shown
 
     # ---------- kernel exec stream ----------
+    def pause_at_once(self, event: ExecEvent) -> bool:
+        """Reader-thread reflex: stop a critical command line NOW; the main loop, which may
+        be showing a popup or scanning a download, confirms and explains it afterwards
+        (or releases it: `release_unconfirmed`)."""
+        if not self.responder.arm or not event.argv or event.pid == os.getpid():
+            return False
+        if os.geteuid() not in (0, event.uid):
+            return False
+        info = read_proc(event.pid)
+        if info is None or not _same_program(info, event):
+            return False
+        findings = behavior_findings(self.engine, info, self.inspector.boot_epoch)
+        findings += trait_findings(info) + stdio_socket_findings(info)
+        if max((f.score for f in findings if f.source != "code"), default=0) \
+                < self.config.freeze_threshold or self.responder.is_protected(event.pid):
+            return False
+        try:
+            os.kill(event.pid, signal.SIGSTOP)
+        except OSError:
+            return False
+        self.fast_paused[event.pid] = pause_children(event.pid)
+        return True
+
+    def release_unconfirmed(self, event: ExecEvent) -> None:
+        """Undo a reflex pause the full look did not turn into a recorded, askable one:
+        nothing may stay stopped without the user being told."""
+        family = self.fast_paused.pop(event.pid, None)
+        if family is not None and str(event.pid) not in self.frozen.load():
+            for pid in (*(child for child, _ in family), event.pid):
+                _signal_quietly(pid, signal.SIGCONT)
+
     def handle_exec(self, event: ExecEvent) -> None:
         """One program start reported by the eBPF helper (even if it already exited)."""
         if event.pid == os.getpid() or not event.argv:
@@ -694,7 +789,7 @@ class Guardian:
             for stale in list(self.lineage_cache)[:5000]:
                 del self.lineage_cache[stale]
         info = read_proc(event.pid)
-        if info is None or info.argv != list(event.argv):
+        if info is None or not _same_program(info, event):
             ticks = int(event.start_boottime_ns * _CLK_TCK // 1_000_000_000)
             info = ProcInfo(event.pid, event.ppid, event.uid, ticks, event.executable,
                             list(event.argv), "")
@@ -796,10 +891,31 @@ class Guardian:
                 self.handle_exec(event)
             except Exception as error:  # one odd event must never stop protection
                 self.say(f"exec event skipped: {error}")
-        if stream.error and stream.running is False and handled == 0:
-            self.say(f"{_YEL}eBPF exec stream stopped ({stream.error}); polling only{_RESET}")
+            finally:
+                self.release_unconfirmed(event)
+        if stream.error and not stream.running and handled == 0:
+            self.say(f"{_YEL}eBPF exec stream stopped ({stream.error}); restarting{_RESET}")
+            self.log.write("exec_stream_lost", error=stream.error)
+            stream.close()
             self.exec_stream = None
+            self.exec_stream_retry = time.monotonic() + 2
         return handled
+
+    def ensure_exec_stream(self) -> None:
+        """Keep the real-time view alive: a lost helper is restarted (backing off)."""
+        if self.exec_stream is not None or not self.config.use_ebpf:
+            return
+        if time.monotonic() < self.exec_stream_retry:
+            return
+        stream = ExecStream(react=self.pause_at_once, undo=self.release_unconfirmed)
+        if helper_usable() and stream.start():
+            self.exec_stream = stream
+            self.exec_stream_failures = 0
+            self.say("eBPF exec stream (re)started")
+            self.log.write("exec_stream_started")
+        else:
+            self.exec_stream_failures += 1
+            self.exec_stream_retry = time.monotonic() + min(300, 2 ** self.exec_stream_failures)
 
     def check_new_processes(self) -> int:
         new = 0
@@ -998,7 +1114,7 @@ class Guardian:
                 return
             if self.responder.freeze(pid, str(ctx.get("command", "")), _int(ctx, "score")):
                 self.frozen.add(pid, ticks, str(ctx.get("command", "")),
-                                _int(ctx, "score"), _strs(ctx, "rules"))
+                                _int(ctx, "score"), _strs(ctx, "rules"), pause_children(pid))
                 self.counts["frozen"] += 1
                 self.log.write("frozen_by_user", pid=pid, command=str(ctx.get("command"))[:400])
                 self.say(f"{_RED}⏸ paused pid {pid} on user request{_RESET}")
@@ -1146,7 +1262,7 @@ class Guardian:
     def run(self, *, max_seconds: float | None = None) -> int:
         cfg = self.config
         if cfg.use_ebpf and helper_usable():
-            stream = ExecStream()
+            stream = ExecStream(react=self.pause_at_once, undo=self.release_unconfirmed)
             if stream.start():
                 self.exec_stream = stream
             else:
@@ -1216,6 +1332,7 @@ class Guardian:
                 if self.exec_stream is not None:
                     self.exec_stream.clear_wake()
                 self.drain_exec_stream()
+                self.ensure_exec_stream()
                 self.poll_guard()
                 while True:
                     try:
@@ -1241,6 +1358,7 @@ class Guardian:
         finally:
             if self.exec_stream is not None:
                 self.exec_stream.close()
+                self.drain_exec_stream()  # confirm or release every reflex pause
             closed = self.popups.close_all() + dialogs.close_all()
             if closed:
                 self.say(f"closed {closed} unanswered popup(s); they will be asked again "

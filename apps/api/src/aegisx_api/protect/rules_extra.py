@@ -22,12 +22,15 @@ _INTERPRETER_FLAG = {"python": "-c", "python3": "-c", "python2": "-c", "perl": "
 _SHELLS = {"bash", "sh", "dash", "zsh", "ksh", "ash", "fish"}
 
 _SOCKET = re.compile(
-    r"socket\.socket|create_connection|\bTCPSocket\b|\bfsockopen\b|IO::Socket|"
+    r"socket\.socket\s*\(|create_connection|\bTCPSocket\b|\bfsockopen\b|IO::Socket|"
     r"\bsocket\s*\(\s*S\b|require\(\s*['\"]net['\"]\s*\)|\bnet\.connect\b|net\.Socket|"
     r"/inet/tcp/|/inet/udp/|\bztcp\b|socket\.tcp\(", re.I)
+# A real shell on that connection, or a loop that runs what it receives. Starting some
+# other program (`subprocess.run(["make"])`) next to a socket is ordinary code.
 _SPAWN_SHELL = re.compile(
-    r"/bin/(?:ba|da|z|k)?sh\b|['\"](?:ba|z)?sh['\"]|pty\.spawn|os\.dup2|subprocess\.|"
-    r"\bexec\s*\(|\bexec\s+sprintf|spawn\(|\|&\s*getline|\bsystem\s*\(|popen|>&\$REPLY", re.I)
+    r"/bin/(?:ba|da|z|k)?sh\b|['\"](?:ba|z)?sh['\"]|pty\.spawn|os\.dup2|>&\$REPLY|"
+    r"\brecv\w*\s*\(.*(?:subprocess\.|popen|\bsystem\s*\(|\bexec\s*\()|"
+    r"(?:subprocess\.|popen|\bsystem\s*\(|\bexec\s*\().*\brecv\w*\s*\(", re.I | re.S)
 _DEVNET = re.compile(r"/dev/(?:tcp|udp)/[^/\s]+/\d+")
 _INTERACTIVE = re.compile(
     r"\b(?:ba|da|z|k)?sh\b[^|;&]*\s-i\b|\{(?:ba|z)?sh,-i\}|0>&1|<&\d|>&\d|"
@@ -116,7 +119,10 @@ def extra_findings(argv: list[str], cwd: str = "") -> list[Finding]:
             add("SHELL_NETWORK_REDIRECT", 90, f"shell wired to a network device: {code[:120]}")
         if _NET_INTO_SHELL.search(code) or _FIFO_SHELL.search(code):
             add("NETWORK_PIPE_SHELL", 90, f"network client piped into a shell: {code[:120]}")
-        if _SOCKET.search(code) and _SPAWN_SHELL.search(code):
+        # Interpreter code only: in a shell script "socket" and "subprocess" are just words
+        # (zsh's ztcp is the one real shell socket call).
+        if _SOCKET.search(code) and _SPAWN_SHELL.search(code) and (
+                name not in _SHELLS or "ztcp" in code):
             add("SCRIPT_SOCKET_SHELL", 90, f"{name} opens a network socket and runs a shell")
         if name in ("awk", "gawk", "mawk", "nawk") and "/inet/" in code:
             add("SCRIPT_SOCKET_SHELL", 90, "awk with a TCP/UDP network connection (/inet/)")

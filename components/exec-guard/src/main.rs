@@ -8,8 +8,10 @@
 //! Safety first:
 //!   * fail-open self-test: if a normal program cannot start under the guard, the
 //!     guard switches itself to audit (log, never deny) before doing anything else;
-//!   * circuit breaker: more than BREAKER_DENIALS refusals within a minute also
-//!     drops to audit — a mistake costs a log line, not a broken desktop;
+//!   * circuit breaker: BREAKER_PROGRAMS *different* programs refused within a minute
+//!     drops to audit for BREAKER_REARM — a mistake costs log lines, not a broken
+//!     desktop. One program retrying in a loop (what a reverse shell does) never
+//!     trips it, or an attacker could switch the guard off by being refused;
 //!   * stopping the process detaches the program (nothing persists in the kernel).
 
 use std::ffi::{CString, OsStr};
@@ -27,13 +29,48 @@ const OBJECT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/exec_guard.bpf.o
 const MODE_AUDIT: u32 = 1;
 const MODE_ENFORCE: u32 = 2;
 const EVENT_SIZE: usize = 4 * 4 + 16 + 32 + 256;
-const BREAKER_DENIALS: usize = 20;
+const BREAKER_PROGRAMS: usize = 8;
+const BREAKER_WINDOW: Duration = Duration::from_secs(60);
+const BREAKER_REARM: Duration = Duration::from_secs(300);
 const NOBODY: u32 = 65534;
 
 static STOP: AtomicBool = AtomicBool::new(false);
 
 extern "C" fn on_signal(_: libc::c_int) {
     STOP.store(true, Ordering::SeqCst);
+}
+
+/// Trips on many different (starter, program) pairs, re-arms by itself.
+#[derive(Default)]
+struct Breaker {
+    recent: Vec<(Instant, String)>,
+    tripped: Option<Instant>,
+}
+
+impl Breaker {
+    fn refused(&mut self, now: Instant, starter: &str, program: &str) {
+        self.recent.push((now, format!("{starter}\0{program}")));
+    }
+
+    /// Some(true) = just tripped, Some(false) = just re-armed, None = no change.
+    fn update(&mut self, now: Instant) -> Option<bool> {
+        self.recent.retain(|(t, _)| now.duration_since(*t) < BREAKER_WINDOW);
+        if let Some(since) = self.tripped {
+            if now.duration_since(since) < BREAKER_REARM {
+                return None;
+            }
+            self.tripped = None;
+            self.recent.clear();
+            return Some(false);
+        }
+        let programs: std::collections::HashSet<&str> =
+            self.recent.iter().map(|(_, key)| key.as_str()).collect();
+        if programs.len() < BREAKER_PROGRAMS {
+            return None;
+        }
+        self.tripped = Some(now);
+        Some(true)
+    }
 }
 
 struct Options {
@@ -334,8 +371,7 @@ fn run() -> Result<(), String> {
         libc::signal(libc::SIGINT, on_signal as extern "C" fn(libc::c_int) as libc::sighandler_t);
     }
     let mut denied_total: u64 = 0;
-    let mut recent: Vec<Instant> = Vec::new();
-    let mut breaker = false;
+    let mut breaker = Breaker::default();
     let mut last_status = Instant::now();
     while !STOP.load(Ordering::SeqCst) {
         let _ = ring.poll(Duration::from_millis(500));
@@ -348,7 +384,7 @@ fn run() -> Result<(), String> {
             let (pid, uid, reason, denied) = (u(0), u(4), u(8), u(12) != 0);
             if denied {
                 denied_total += 1;
-                recent.push(Instant::now());
+                breaker.refused(Instant::now(), &cstr(&data[16..32]), &cstr(&data[32..64]));
             }
             log.write(&serde_json::json!({
                 "ts": now_iso(), "kind": if denied {"exec_blocked"} else if reason == 4 {"exec_observed"} else {"exec_would_block"},
@@ -357,17 +393,23 @@ fn run() -> Result<(), String> {
                 "filename": cstr(&data[64..320]),
             }));
         }
-        recent.retain(|t| t.elapsed() < Duration::from_secs(60));
-        if !breaker && mode == MODE_ENFORCE && recent.len() > BREAKER_DENIALS {
-            breaker = true;
-            mode = MODE_AUDIT;
-            let config = object.maps().find(|m| m.name() == OsStr::new("guard_config")).ok_or("config")?;
-            set_mode(&config, mode, opts.min_uid)?;
-            log.write(&serde_json::json!({"ts": now_iso(), "kind": "guard_breaker",
-                "message": "too many refusals in a minute: switched to audit (log only)"}));
+        if opts.mode == MODE_ENFORCE && self_test["normal_program_runs"] != false {
+            if let Some(tripped) = breaker.update(Instant::now()) {
+                mode = if tripped { MODE_AUDIT } else { MODE_ENFORCE };
+                let config =
+                    object.maps().find(|m| m.name() == OsStr::new("guard_config")).ok_or("config")?;
+                set_mode(&config, mode, opts.min_uid)?;
+                log.write(&serde_json::json!({
+                    "ts": now_iso(),
+                    "kind": if tripped {"guard_breaker"} else {"guard_rearmed"},
+                    "message": if tripped {
+                        "many different programs refused in a minute: audit (log only) for 5 minutes"
+                    } else { "enforcing again" }}));
+                write_status(&opts.state, &status(mode, denied_total, tripped));
+            }
         }
         if last_status.elapsed() > Duration::from_secs(10) {
-            write_status(&opts.state, &status(mode, denied_total, breaker));
+            write_status(&opts.state, &status(mode, denied_total, breaker.tripped.is_some()));
             last_status = Instant::now();
         }
     }
@@ -381,5 +423,42 @@ fn main() {
     if let Err(error) = run() {
         eprintln!("aegisx-exec-guard: {error}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_program_retrying_never_disarms_the_guard() {
+        let (mut breaker, start) = (Breaker::default(), Instant::now());
+        for i in 0..500 {
+            let now = start + Duration::from_millis(i * 100);
+            breaker.refused(now, "bash", "bash");
+            assert_eq!(breaker.update(now), None);
+        }
+    }
+
+    #[test]
+    fn many_different_programs_trip_then_rearm() {
+        let (mut breaker, start) = (Breaker::default(), Instant::now());
+        for i in 0..BREAKER_PROGRAMS {
+            breaker.refused(start, &format!("app{i}"), "sh");
+        }
+        assert_eq!(breaker.update(start), Some(true));
+        assert_eq!(breaker.update(start + BREAKER_REARM / 2), None);
+        assert_eq!(breaker.update(start + BREAKER_REARM), Some(false));
+        assert_eq!(breaker.update(start + BREAKER_REARM), None);
+    }
+
+    #[test]
+    fn refusals_spread_over_time_do_not_add_up() {
+        let (mut breaker, start) = (Breaker::default(), Instant::now());
+        for i in 0..50u32 {
+            let now = start + BREAKER_WINDOW * i;
+            breaker.refused(now, &format!("app{i}"), "sh");
+            assert_eq!(breaker.update(now), None);
+        }
     }
 }

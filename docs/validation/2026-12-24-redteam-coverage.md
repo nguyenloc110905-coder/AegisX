@@ -133,3 +133,40 @@ thức vòng lặp ngay khi có sự kiện (self-pipe).
   chạy thì phải có enforcement trong kernel. Kernel máy này có bật BPF LSM
   (`/sys/kernel/security/lsm` có `bpf`), nhưng việc nạp chương trình LSM cần
   `CAP_MAC_ADMIN`, tức người dùng phải cài một lần bằng sudo. Phần này chưa làm.
+
+## 3. Chặn trong kernel (`aegisx-exec-guard`, BPF LSM) — sau khi cài
+
+Tự kiểm tra lúc khởi động: chương trình thường chạy được; reverse shell, memfd và
+`/dev/shm` đều bị từ chối. Hai lớp (kernel + Protect), 5 kiểu tấn công chạy **cùng lúc**:
+
+| Kiểu | Lệnh kẻ tấn công chạy được | Lớp chặn |
+|---|---|---|
+| bash (2 kiểu) | 0/8 | kernel từ chối exec |
+| Perl | 0/4 | kernel, hoặc Protect dừng trước |
+| Python + pty | 0/20 | Protect |
+| `mkfifo + nc` | **1/20** (41 ms) | Protect |
+
+**Đính chính mục 2:** con số 0/30 ở trên đo *tuần tự*. Khi nhiều tấn công xảy ra cùng lúc,
+lớp không gian người dùng vẫn có thể lọt (51/52 lượt chặn kịp). Chỉ phần kernel từ chối
+là không có cuộc đua.
+
+Bộ red-team: 82/82 (gồm 10 bài né tránh của người dùng). 716 file thật: 0 báo nhầm.
+Terminal, systemd-run, git, node, cargo, flatpak, podman ps, shell trên unix socket: 0
+lần bị kernel chặn nhầm. `podman exec` chưa thử được (không có container đang chạy).
+
+Lỗi tìm ra và đã sửa trong đợt này:
+
+- Luồng eBPF chết khi máy rảnh (client gửi ACK trùng), Protect lặng lẽ quay về quét
+  `/proc`. Giờ không gửi trùng, và tự khởi động lại nếu mất.
+- **Tạm dừng nhầm**: nội dung heredoc ghi ra file, chuỗi của `grep`/`echo`/`git commit`
+  bị coi là lệnh; `socket.socketpair()` + `subprocess` bị coi là reverse shell. Các lần
+  công cụ test bị dừng vì *ghi* mẫu tấn công ra file từng được mô tả là "phát hiện đúng"
+  là sai; đó là báo nhầm.
+- Tạm dừng/thả/kết thúc giờ áp dụng cho cả cây tiến trình, không chỉ tiến trình cha.
+- `lệnh & nc … -e /bin/sh`: dấu `&` đứng một mình không được tách, nên lọt.
+- Cầu dao của guard đếm số lần chặn, nên một reverse shell thử lại liên tục có thể tắt
+  guard. Giờ đếm số *chương trình khác nhau* và tự bật lại sau 5 phút.
+
+Giới hạn còn lại: guard chỉ áp dụng cho uid ≥ 1000, và không thấy shell tự nối lại
+stdin/stdout mà không exec shell mới, hay shell nối qua pty/FIFO; các trường hợp này dựa
+vào Protect. Mã độc chạy cùng tài khoản vẫn có thể tắt Protect, nhưng không tắt được guard.

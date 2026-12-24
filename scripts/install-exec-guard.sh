@@ -63,7 +63,8 @@ LimitMEMLOCK=infinity
 WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload
-systemctl enable --now aegisx-exec-guard.service
+systemctl enable aegisx-exec-guard.service
+systemctl restart aegisx-exec-guard.service  # an update must replace the running guard
 sleep 3
 if [ -f /run/aegisx-guard/status.json ]; then
   echo "[ok] AegisX exec guard đang chạy:"; cat /run/aegisx-guard/status.json

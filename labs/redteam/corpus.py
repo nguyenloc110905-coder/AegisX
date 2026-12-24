@@ -145,11 +145,15 @@ CASES: list[Case] = [
 ]
 
 
+_GUARD_MARK = {"MEMFD": "memfd", "SHM": "/dev/shm/", "SHELL_SOCKET": DEV}
+
+
 def _band(score: int) -> str:
     return "alert" if score >= 60 else "note" if score >= 30 else "quiet"
 
 
-def run_corpus(only: str | None = None) -> list[dict[str, object]]:
+def run_corpus(only: str | None = None, shard: tuple[int, int] = (0, 1)
+               ) -> list[dict[str, object]]:
     sandbox = Path(tempfile.mkdtemp(prefix="aegisx-redteam-"))
     home = sandbox / "home"
     home.mkdir()
@@ -203,10 +207,12 @@ def run_corpus(only: str | None = None) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     env = {**os.environ, "HOME": str(home), "HISTFILE": str(home / ".bash_history")}
     pump(1.0)
-    for case in CASES:
-        if only and case.id != only:
+    for number, case in enumerate(CASES):
+        if (only and case.id != only) or number % shard[1] != shard[0]:
             continue
+        guardian.guard_shown.clear()
         before = len(read_events(100000))
+        blocked = False
         mode = case.mode
         missing = [t for t in case.needs if shutil.which(t) is None]
         if mode == "run" and missing:
@@ -243,15 +249,21 @@ def run_corpus(only: str | None = None) -> list[dict[str, object]]:
             new = read_events(100000)[before:]
             score, rules = 0, []
             for event in new:
+                if event["kind"] == "exec_blocked":  # the kernel guard refused it: never ran
+                    # The guard log is shared by parallel shards: match technique to case.
+                    if _GUARD_MARK[str(event["reason"])] not in case.command:
+                        continue
+                    blocked = True
+                    rules.append(f"BLOCKED:{event['reason']}")
                 if event["kind"] in ("process_flagged", "process_noted") and event.get("pid") not in tree:
                     continue
                 if event["kind"] in ("process_flagged", "process_noted", "persistence_flagged"):
                     if int(event["score"]) > score:  # type: ignore[call-overload]
                         score = int(event["score"])  # type: ignore[call-overload]
                     rules += [f["rule"] for f in event.get("findings", [])]  # type: ignore[union-attr,index]
-        got = _band(score)
+        got = "block" if blocked else _band(score)
         ok = (got == case.expect) if case.expect == "quiet" else (
-            {"alert": 2, "note": 1, "quiet": 0}[got] >= {"alert": 2, "note": 1}[case.expect])
+            {"block": 3, "alert": 2, "note": 1, "quiet": 0}[got] >= {"alert": 2, "note": 1}[case.expect])
         rows.append({"id": case.id, "tactic": case.tactic, "name": case.name, "mode": mode,
                      "expect": case.expect, "got": got, "score": score, "ok": ok,
                      "rules": sorted(set(rules))})
@@ -271,8 +283,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--only")
+    parser.add_argument("--shard", default="0/1", help="I/N: run every Nth case (parallel runs)")
     args = parser.parse_args()
-    rows = run_corpus(args.only)
+    index, total = (int(x) for x in args.shard.split("/"))
+    rows = run_corpus(args.only, (index, total))
     source = rows.pop()["source"]
     if args.json:
         print(json.dumps({"source": source, "rows": rows}, ensure_ascii=False))

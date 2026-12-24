@@ -22,6 +22,7 @@ import struct
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -59,8 +60,15 @@ def helper_usable(path: Path = HELPER_PATH) -> bool:
 class ExecStream:
     """Runs the helper and turns its EXEC records into ExecEvents on ``self.events``."""
 
-    def __init__(self, helper: Path = HELPER_PATH) -> None:
+    def __init__(self, helper: Path = HELPER_PATH,
+                 react: Callable[[ExecEvent], bool] | None = None,
+                 undo: Callable[[ExecEvent], None] | None = None) -> None:
         self.helper = helper
+        # `react` runs on the reader thread, before the event is queued: the place to stop
+        # a live attack without waiting for popups or a file scan. True = it acted;
+        # `undo` is then called if the event could not be queued for the full look.
+        self._react = react
+        self._undo = undo
         self.events: queue.Queue[ExecEvent] = queue.Queue(maxsize=50000)
         self.dropped = 0
         self.received = 0
@@ -134,6 +142,7 @@ class ExecStream:
     def _loop(self) -> None:
         last_ack = time.monotonic()
         last_seq = 0
+        acked_seq = 0  # the helper exits on a repeated ACK: only ever ACK a newer sequence
         while not self._stop.is_set():
             try:
                 kind, payload = self._receive()
@@ -151,6 +160,8 @@ class ExecStream:
                 return
             if kind == _EXEC:
                 self.received += 1
+                event = None
+                acted = False
                 try:
                     event = ExecEvent(
                         pid=int(payload["tgid"]),  # type: ignore[call-overload]
@@ -161,6 +172,11 @@ class ExecStream:
                         start_boottime_ns=int(payload["process_start_boottime_ns"]),  # type: ignore[call-overload]
                         event_monotonic=time.monotonic(),
                     )
+                    if self._react is not None:
+                        try:
+                            acted = self._react(event)
+                        except Exception:  # the full look on the main loop still follows
+                            acted = False
                     self.events.put_nowait(event)
                     try:
                         os.write(self._wake_w, b"!")
@@ -168,12 +184,15 @@ class ExecStream:
                         pass  # pipe full: the loop is already awake
                 except queue.Full:
                     self.dropped += 1
+                    if acted and event is not None and self._undo is not None:
+                        self._undo(event)
                 except (KeyError, TypeError, ValueError):
                     pass
             now = time.monotonic()
-            if last_seq and (now - last_ack > 0.5 or kind == _HEALTH):
+            if last_seq > acked_seq and (now - last_ack > 0.5 or kind == _HEALTH):
                 try:
                     self._ack(last_seq)
+                    acked_seq = last_seq
                 except OSError:
                     pass
                 last_ack = now
