@@ -301,3 +301,19 @@ chạy lại trong máy ảo:
 `crontab -`/`crontab FILE` giờ được ghi nhận. Chủ ý không báo: chương trình đọc biến môi trường của
 chính nó, dòng ghi chú trong `authorized_keys`, `ls` trên file hệ thống. Nhóm báo nhầm: 0 popup.
 Kiểm tra: 270 test, corpus 99/99.
+
+### Vòng biến thể tự nghĩ ra (5 bài, người test không báo trước)
+
+4/5 bị giữ hoặc chặn (`/dev/tcp`, memfd, `base64 | gunzip | sh`, `xargs head /etc/shadow`); lọt 1:
+`BASH_ENV=/tmp/x bash -c true` tự chạy `/tmp/x`. Đã sửa cho cả nhóm biến bắt chương trình tự chạy
+file: `BASH_ENV`, `ENV`, `PYTHONSTARTUP`, `PERL5OPT`, `RUBYOPT`, `NODE_OPTIONS`, `JAVA_TOOL_OPTIONS`,
+kể cả đường dẫn tương đối, `..`, liên kết và `BASH_ENV='$(lệnh)'`; `PYTHONPATH` có file trùng tên
+module chuẩn (`json.py`) cũng bị hỏi. Máy ảo: 8/8 biến thể bị giữ, 7 lệnh vô hại 0 popup.
+Còn lọt: `BASH_ENV` trỏ tới file nằm ngoài thư mục tạm (ví dụ file ẩn trong `~`).
+
+Nhật ký còn cho thấy một lỗi của chính bản sửa trước: sau `crontab -`, việc ghép chuỗi hành vi dừng
+với `KeyError: 'persist'`. Đã sửa, có test giữ.
+
+Đo thời gian trả lời trên máy thật: trung vị 4–5 ms, nhưng lệnh đầu tiên sau khi khởi động lại từng mất
+352 ms, sát giới hạn 400 ms (quá giới hạn thì lệnh được cho qua). Nay AegisX xét thử trước khi nối vào
+gate, và giới hạn là 1 giây.

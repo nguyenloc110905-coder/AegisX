@@ -115,6 +115,10 @@ RULE_TEXT: dict[str, str] = {
     "SCRIPT_FROM_MEMFD": "Chạy script nằm hoàn toàn trong bộ nhớ, không có file trên đĩa.",
     "CONTEXT_FILE_HELD_DELETED": "Xoá file nhưng vẫn giữ nó mở để đọc/ghi — dữ liệu còn đó mà "
                                  "không ai nhìn thấy file.",
+    "STARTUP_CODE_FROM_TEMP": "Một biến môi trường (như BASH_ENV) bắt chương trình tự chạy một "
+                              "file trong thư mục tạm trước khi làm việc của nó — cách chèn mã.",
+    "CONTEXT_STARTUP_TEMP": "Một biến môi trường bảo chương trình tự chạy một file trong thư mục "
+                            "tạm, nhưng file đó không tồn tại.",
     "LIBRARY_SHADOWED_FROM_TEMP": "Chương trình hệ thống bị trỏ sang thư mục tạm có thư viện trùng "
                                   "tên thư viện thật — cách chèn mã vào chương trình khác.",
     "CONTEXT_SEARCH_PATH_TEMP": "Chương trình được bảo tìm thư viện trong thư mục tạm "

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from pathlib import Path
 
 _TEMP = ("/tmp/", "/var/tmp/", "/dev/shm/")  # noqa: S108 - recognized, not used
@@ -34,18 +35,64 @@ _BUNDLE = re.compile(r"^/tmp/(?:\.mount_|_MEI)")
 _LIBRARY_DIRS = ("/usr/lib64", "/usr/lib/x86_64-linux-gnu", "/usr/lib")
 
 
-def search_path_facts(variable: str, value: str) -> dict[str, object]:
+def in_temp(path: str, cwd: str = "") -> str:
+    """The plain form of `path` when it leads into a temp folder (./x, /usr/../tmp/x), or ""."""
+    if not path.startswith("/") and not cwd:
+        return ""
+    plain = re.sub("^/+", "/", os.path.normpath(os.path.join(cwd or "/", path)))
+    return plain if (plain + "/").startswith(_TEMP) else ""
+
+
+# Variables naming code that a program runs by itself before its real work:
+# variable -> (programs that obey it, where the file stands in the value; None: all of it).
+STARTUP_VARIABLES: dict[str, tuple[re.Pattern[str], re.Pattern[str] | None]] = {
+    "BASH_ENV": (re.compile(r"bash"), None),
+    "ENV": (re.compile(r"sh|bash|dash|m?ksh\w*|ash|busybox"), None),
+    "PYTHONSTARTUP": (re.compile(r"python[\d.]*"), None),
+    "PERL5OPT": (re.compile(r"perl[\d.]*"), re.compile(r"(?:-I\s*|-Mlib=)(\S+)")),
+    "RUBYOPT": (re.compile(r"ruby[\d.]*|irb"), re.compile(r"-[rI]\s*([./]\S+)")),
+    "NODE_OPTIONS": (re.compile(r"node(?:js)?[\d.-]*"), re.compile(
+        r"(?:--require|-r|--import|--(?:experimental-)?loader)[= ]\s*[\"']?(?:file://)?"
+        r"([./][^\s\"']+)")),
+    "JAVA_TOOL_OPTIONS": (re.compile(r"javac?"), re.compile(
+        r"-(?:javaagent|agentpath):([^\s=]+)")),
+}
+
+
+def startup_facts(env: dict[str, str], program: str, argv0: str, cwd: str) -> dict[str, object]:
+    """`BASH_ENV=/tmp/x bash -c true` runs /tmp/x: which such file will this program load?"""
+    for variable, (programs, where) in STARTUP_VARIABLES.items():
+        value = env.get(variable, "")
+        if not value or not programs.fullmatch(program.rsplit("/", 1)[-1]):
+            continue
+        called_sh = argv0.rsplit("/", 1)[-1].lstrip("-") == "sh"
+        if variable == "BASH_ENV":
+            if called_sh:  # bash called as `sh` ignores it
+                continue
+            if "$(" in value or "`" in value:  # bash runs commands written in the value itself
+                return {"startup": f"BASH_ENV={value[:120]}", "startup_exists": True}
+        for name in (where.findall(value) if where else [value]):
+            path = in_temp(name, cwd) or in_temp(os.path.realpath(os.path.join(cwd or "/", name)))
+            exists = bool(path) and os.path.exists(path)
+            if path and (exists or name.startswith("/")):
+                return {"startup": f"{variable}={path}", "startup_exists": exists}
+    return {}
+
+
+def search_path_facts(variable: str, value: str, cwd: str = "") -> dict[str, object]:
     """LD_LIBRARY_PATH / PYTHONPATH leading into a temp folder, and what there would take the
     place of a system library (or run by itself in every Python program)."""
-    for folder in value.split(":"):
-        if not (folder.rstrip("/") + "/").startswith(_TEMP) or _BUNDLE.match(folder):
+    for entry in value.split(":"):
+        folder = in_temp(entry, cwd) if entry else ""
+        if not folder or _BUNDLE.match(folder):
             continue
         try:
             names = os.listdir(folder)[:500]
         except OSError:
             names = []
         if variable == "PYTHONPATH":
-            fakes = [n for n in names if n in ("sitecustomize.py", "usercustomize.py")]
+            fakes = [n for n in names if n in ("sitecustomize.py", "usercustomize.py")
+                     or n.removesuffix(".py") in sys.stdlib_module_names]
         else:
             fakes = [n for n in names if ".so" in n
                      and any(Path(d, n).exists() for d in _LIBRARY_DIRS)]
@@ -66,6 +113,7 @@ def capture_facts(pid: int, ppid: int, argv: tuple[str, ...],
     """Read what would be gone by the time the main loop looks. Must stay cheap."""
     # Most fleeting first: a pipeline stage or `ls` is gone within a millisecond.
     facts: dict[str, object] = {}
+    hooks: dict[str, str] = {}
     try:
         facts["stdin_pipe"] = os.readlink(f"/proc/{pid}/fd/0").startswith("pipe:")
     except OSError:
@@ -90,6 +138,9 @@ def capture_facts(pid: int, ppid: int, argv: tuple[str, ...],
                 elif entry.startswith((b"LD_LIBRARY_PATH=", b"PYTHONPATH=")):
                     name, _, value = entry.decode("utf-8", "replace").partition("=")
                     facts.update(search_path_facts(name, value))
+                elif entry.partition(b"=")[0].decode("utf-8", "replace") in STARTUP_VARIABLES:
+                    name, _, value = entry.decode("utf-8", "replace").partition("=")
+                    hooks[name] = value
     except OSError:
         pass
     cwd = ""
@@ -106,6 +157,12 @@ def capture_facts(pid: int, ppid: int, argv: tuple[str, ...],
         real = os.path.realpath(started) if started and os.path.exists(started) else started
     if real:
         facts["exe_real"] = real
+    if hooks and argv:
+        try:
+            here = os.readlink(f"/proc/{pid}/cwd")
+        except OSError:
+            here = ""
+        facts.update(startup_facts(hooks, real, argv[0], here))
     if started.startswith(_TEMP) and started != real and os.path.islink(started) \
             and os.path.realpath(started) == real:
         facts["run_link"] = started

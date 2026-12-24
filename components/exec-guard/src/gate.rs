@@ -24,7 +24,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-const ANSWER_TIME: Duration = Duration::from_millis(400);
+const ANSWER_TIME: Duration = Duration::from_millis(1000);
 const HOLD_LIMIT: Duration = Duration::from_secs(3600);
 const MAX_PENDING: usize = 128;
 const STALL_LIMIT_MS: u64 = 3000;
@@ -56,6 +56,20 @@ fn in_temp(path: &str) -> bool {
     TEMP.iter().any(|t| path.starts_with(t))
 }
 
+/// Could lead into a temp folder once links, `..` and the working folder are followed.
+fn may_be_temp(path: &str) -> bool {
+    in_temp(&format!("{path}/"))
+        || (path.contains('/') && !path.starts_with('/'))
+        || path.contains("/../")
+        || path.contains("//")
+}
+
+/// Variables naming code that a program runs by itself before its real work.
+const STARTUP: [&str; 7] = [
+    "BASH_ENV", "ENV", "PYTHONSTARTUP", "PERL5OPT", "RUBYOPT", "NODE_OPTIONS", "JAVA_TOOL_OPTIONS",
+];
+const KEPT_VARIABLES: [&str; 5] = ["PATH", "LD_PRELOAD", "LD_AUDIT", "LD_LIBRARY_PATH", "PYTHONPATH"];
+
 fn is_interpreter(name: &str) -> bool {
     const SHELLS: [&str; 9] = ["sh", "bash", "dash", "zsh", "ksh", "mksh", "ash", "fish", "busybox"];
     const CODE: [&str; 10] =
@@ -72,14 +86,23 @@ fn worth_a_look(s: &Start) -> bool {
     // AppImage and PyInstaller programs point LD_LIBRARY_PATH at their own unpacked copy.
     if ["LD_LIBRARY_PATH", "PYTHONPATH"].iter().any(|k| {
         s.env.get(*k).is_some_and(|v| v.split(':').any(|p| {
-            (in_temp(p) || TEMP.contains(&format!("{p}/").as_str()))
+            (may_be_temp(p) || p == ".")
                 && !p.starts_with("/tmp/.mount_") && !p.starts_with("/tmp/_MEI")
         }))
     }) {
         return true;
     }
     if ["LD_PRELOAD", "LD_AUDIT"].iter().any(|k| {
-        s.env.get(*k).is_some_and(|v| v.split([':', ' ']).any(in_temp))
+        s.env.get(*k).is_some_and(|v| v.split([':', ' ']).any(may_be_temp))
+    }) {
+        return true;
+    }
+    // BASH_ENV may be a bare name, a link or `$(command)`; only system files are waved through.
+    if STARTUP.iter().any(|k| {
+        s.env.get(*k).is_some_and(|v| match *k {
+            "BASH_ENV" => !v.is_empty() && (v.contains("..") || !(v.starts_with("/usr/") || v.starts_with("/etc/"))),
+            _ => TEMP.iter().any(|t| v.contains(t)) || v.contains("./"),
+        })
     }) {
         return true;
     }
@@ -211,9 +234,9 @@ impl Caller {
             }
         }
         for p in self.pointers(self.envp, 512) {
-            let mut head = [0u8; 16];
+            let mut head = [0u8; 20];
             let n = self.memory.read_at(&mut head, p).unwrap_or(0);
-            if [&b"PATH="[..], b"LD_PRELOAD=", b"LD_AUDIT=", b"LD_LIBRARY_PATH=", b"PYTHONPATH="].iter().any(|k| head[..n].starts_with(k))
+            if KEPT_VARIABLES.iter().chain(&STARTUP).any(|k| head[..n].strip_prefix(k.as_bytes()).is_some_and(|r| r.first() == Some(&b'=')))
                 && let Some(entry) = self.text(p, 4096)
                 && let Some((key, value)) = entry.split_once('=')
             {
@@ -697,6 +720,21 @@ mod tests {
         assert!(worth_a_look(&library));
         library.env.insert("LD_LIBRARY_PATH".into(), "/tmp/.mount_App1/usr/lib".into());
         assert!(!worth_a_look(&library));
+        for (key, value, looked_at) in [
+            ("BASH_ENV", "/tmp/b_env.sh", true),
+            ("BASH_ENV", "b_env.sh", true),
+            ("BASH_ENV", "/usr/share/lmod/lmod/init/bash", false),
+            ("ENV", "production", false),
+            ("NODE_OPTIONS", "--require /tmp/x.js", true),
+            ("NODE_OPTIONS", "--max-old-space-size=4096", false),
+            ("LD_PRELOAD", "./x.so", true),
+            ("LD_PRELOAD", "/usr/../tmp/x.so", true),
+            ("LD_PRELOAD", "libjemalloc.so.2", false),
+        ] {
+            let mut hooked = start("/usr/bin/true", &["true"]);
+            hooked.env.insert(key.into(), value.into());
+            assert_eq!(worth_a_look(&hooked), looked_at, "{key}={value}");
+        }
         piped.stdin_pipe = true;
         assert!(worth_a_look(&piped));
         let mut hooked = start("/usr/bin/id", &["id"]);

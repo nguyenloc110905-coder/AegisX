@@ -3,7 +3,7 @@
 The root service keeps a suspicious command waiting inside ``execve`` and describes it here.
 Nothing of it has run yet, so "Chặn" always works; without the service Protect goes on as
 before and reacts after the start. ``judge`` runs on worker threads: the main loop may be
-busy with a scan or a dialog, and the command waits at most 0.4 s for a first answer.
+busy with a scan or a dialog, and the command waits at most 1 s for a first answer.
 """
 
 from __future__ import annotations
@@ -21,7 +21,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from aegisx_api.protect.execstream import ExecEvent
-from aegisx_api.protect.facts import WORTH_SHADOWING, search_path_facts, temp_path_dirs
+from aegisx_api.protect.facts import (
+    WORTH_SHADOWING,
+    in_temp,
+    search_path_facts,
+    startup_facts,
+    temp_path_dirs,
+)
 from aegisx_api.protect.procscan import (
     TEMP_PREFIXES,
     Finding,
@@ -72,13 +78,17 @@ class Request:
         path = self.env.get("PATH", "")
         fakes = tuple(f"{folder}/{name}" for folder in temp_path_dirs(path)
                       for name in WORTH_SHADOWING if os.path.lexists(f"{folder}/{name}"))
-        libraries = [x for key in ("LD_PRELOAD", "LD_AUDIT")
+        try:
+            cwd = os.readlink(f"/proc/{self.pid}/cwd")
+        except OSError:
+            cwd = ""
+        libraries = [path for key in ("LD_PRELOAD", "LD_AUDIT")
                      for x in re.split(r"[ :]+", self.env.get(key, ""))
-                     if x.startswith(TEMP_PREFIXES)]
+                     if "/" in x and (path := in_temp(x, cwd))]
         link = os.path.normpath(asked) if asked else ""
-        searched: dict[str, object] = {}
+        searched = startup_facts(self.env, exe, argv[0], cwd)
         for key in ("PYTHONPATH", "LD_LIBRARY_PATH"):
-            searched.update(search_path_facts(key, self.env.get(key, "")))
+            searched.update(search_path_facts(key, self.env.get(key, ""), cwd))
         return ExecEvent(
             self.pid, self.ppid, self.uid, exe, argv, 0, time.monotonic(), exe_real=exe,
             run_link=link if link.startswith(TEMP_PREFIXES) and link != exe

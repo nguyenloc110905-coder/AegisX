@@ -262,3 +262,36 @@ def test_a_link_elsewhere_to_a_script_in_a_temp_folder(guardian: Guardian) -> No
         verdict = guardian.judge_start(ask([str(link)], str(script), asked=str(link),
                                            shebang="/bin/sh"))
     assert verdict is not None and verdict.findings[0].rule_id == "PROC_SCRIPT_TEMP_LINK"
+
+
+def test_variables_that_make_a_program_run_a_file_first(guardian: Guardian) -> None:
+    def rules(program: str, argv0: str = "", **env: str) -> list[str]:
+        event = ask([argv0 or program, "-c", "true"], f"/usr/bin/{program}", env=env).event()
+        return [f.rule_id for f in event_findings(event)]
+
+    asked, noted = ["STARTUP_CODE_FROM_TEMP"], ["CONTEXT_STARTUP_TEMP"]
+    with tempfile.TemporaryDirectory(prefix="axg", dir="/tmp") as folder, \
+            tempfile.TemporaryDirectory(dir=Path.home()) as home:
+        hook, link = Path(folder, "hook"), Path(home, "link")
+        assert rules("bash", BASH_ENV=str(hook)) == noted  # nothing there to run
+        hook.touch()
+        link.symlink_to(hook)
+        for value in (str(hook), f"/usr/..{hook}", f"/{hook}", str(link), "$(id)"):
+            assert rules("bash", BASH_ENV=value) == asked, value
+        assert rules("bash", "sh", BASH_ENV=str(hook)) == []  # called as sh, bash ignores it
+        assert rules("ls", BASH_ENV=str(hook)) == []
+        assert rules("bash", "sh", ENV=str(hook)) == asked
+        assert rules("bash", ENV="production") == []
+        assert rules("python3.14", PYTHONSTARTUP=str(hook)) == asked
+        assert rules("perl", PERL5OPT=f"-I{folder} -Mevil") == asked
+        assert rules("ruby", RUBYOPT=f"-r{hook}") == asked
+        assert rules("node-22", NODE_OPTIONS=f"--require {hook}") == asked
+        assert rules("node-22", NODE_OPTIONS="--max-old-space-size=4096 --cpu-prof-dir=/tmp") == []
+        assert rules("java", JAVA_TOOL_OPTIONS=f"-javaagent:{hook}") == asked
+        assert rules("java", JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=/tmp") == []
+        verdict = guardian.judge_start(ask(["bash", "-c", "true"], "/usr/bin/bash",
+                                           env={"BASH_ENV": str(hook)}))
+        assert verdict is not None and verdict.score >= 60
+        Path(folder, "json.py").touch()  # takes the place of Python's own module
+        assert rules("python3.14", PYTHONPATH=folder) == ["LIBRARY_SHADOWED_FROM_TEMP"]
+    assert rules("bash", BASH_ENV="/usr/share/lmod/lmod/init/bash") == []

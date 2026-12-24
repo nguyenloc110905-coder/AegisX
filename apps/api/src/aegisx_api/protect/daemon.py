@@ -855,6 +855,15 @@ class Guardian:
             pid = info.ppid
         return False
 
+    def warm_up(self) -> None:
+        """The first judgement loads rules and libraries, and once took 350 ms. Do that before
+        real commands wait for an answer: one that takes too long lets them through."""
+        try:
+            self.inspector.inspect(ProcInfo(os.getpid(), os.getppid(), os.getuid(), 0,
+                                            "/usr/bin/bash", ["bash", "-c", "true"], "/"))
+        except Exception as error:
+            self.say(f"warm-up skipped: {error}")
+
     def judge_start(self, request: Request) -> ProcessVerdict | None:
         """Worker thread: a verdict to ask the user about, or None to let the command start."""
         if not self.responder.arm or not self.popups.available or not request.argv:
@@ -1599,6 +1608,7 @@ class Guardian:
         next_persist = time.monotonic() + 15
         next_moot = 0.0
         self.gate = GateClient(self.judge_start)
+        self.warm_up()
         self.gate.start()
         try:
             while not self._stop:

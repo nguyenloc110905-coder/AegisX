@@ -43,6 +43,7 @@ _STAGE = {
     "CONTEXT_PATH_TEMP": "path", "PATH_SHADOWS_COMMAND": "path",
     "PRELOAD_FROM_TEMP": "inject", "CONTEXT_PRELOAD_TEMP": "inject",
     "LIBRARY_SHADOWED_FROM_TEMP": "inject", "CONTEXT_SEARCH_PATH_TEMP": "inject",
+    "STARTUP_CODE_FROM_TEMP": "inject", "CONTEXT_STARTUP_TEMP": "inject",
     "PROC_SCRIPT_TEMP_LINK": "temp", "CONTEXT_CRON_EDIT": "persist",
     "CONTEXT_DETACHED": "detach", "CONTEXT_RAW_CONNECT": "network",
     "CONTEXT_RECON_SWEEP": "recon", "CONTEXT_SUID_SEARCH": "recon",
@@ -55,7 +56,7 @@ _STAGE = {
 STAGE_VI = {
     "fileless": "chạy lệnh không để lại file", "path": "chèn thư mục tạm vào PATH",
     "detach": "tách khỏi terminal", "recon": "dò thông tin máy",
-    "inject": "chèn thư viện lạ vào chương trình",
+    "inject": "chèn mã lạ vào chương trình", "persist": "sửa lịch chạy định kỳ",
     "secrets": "đọc khoá/mật khẩu", "network": "tự mở kết nối mạng",
     "temp": "chạy đồ trong thư mục tạm", "disguise": "nguỵ trang",
     "attack": "hành vi tấn công",
@@ -66,7 +67,8 @@ STAGE_VI = {
 _BUILD_DIR = re.compile(r"/(?:pip-|yarn--|npm-|npx-|uv-|\.mount_|nix-|cargo-|bazel|tox-|pytest-)")
 _INHERITED = frozenset({"CONTEXT_PATH_TEMP", "PATH_SHADOWS_COMMAND", "PRELOAD_FROM_TEMP",
                         "CONTEXT_PRELOAD_TEMP", "LIBRARY_SHADOWED_FROM_TEMP",
-                        "CONTEXT_SEARCH_PATH_TEMP"})
+                        "CONTEXT_SEARCH_PATH_TEMP", "STARTUP_CODE_FROM_TEMP",
+                        "CONTEXT_STARTUP_TEMP"})
 _DETACH_CODE = re.compile(r"start_new_session\s*=\s*True|\bos\.setsid\b|\bPOSIX::setsid\b")
 
 
@@ -101,6 +103,12 @@ def event_findings(event: ExecEvent) -> list[Finding]:
     elif event.preload:
         out.append(Finding("CONTEXT_PRELOAD_TEMP", 45, "trait",
                            f"{name} bị yêu cầu nạp {event.preload[:120]} (file không tồn tại)"))
+    if event.startup and event.startup_exists:
+        out.append(Finding("STARTUP_CODE_FROM_TEMP", 75, "trait",
+                           f"{name} tự chạy {event.startup} trước khi làm việc của nó"))
+    elif event.startup:
+        out.append(Finding("CONTEXT_STARTUP_TEMP", 45, "trait",
+                           f"{name} được bảo tự chạy {event.startup} (file không tồn tại)"))
     if event.search_path:
         system = event.exe_real.startswith("/usr/")
         if event.search_fakes and system:

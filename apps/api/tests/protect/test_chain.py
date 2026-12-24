@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from aegisx_api.protect import chain as chain_module
-from aegisx_api.protect.chain import ChainTracker, event_findings, recon_items
+from aegisx_api.protect.chain import _STAGE, STAGE_VI, ChainTracker, event_findings, recon_items
 from aegisx_api.protect.config import ProtectConfig
 from aegisx_api.protect.daemon import Guardian, Popups, read_events
 from aegisx_api.protect.execstream import ExecEvent
@@ -31,9 +31,10 @@ from aegisx_api.protect.rules_extra import extra_findings
 
 def live_facts(proc: subprocess.Popen[bytes], *argv: str) -> dict[str, object]:
     """The kernel reports an exec once it is complete; Popen may return a moment earlier."""
+    ours = Path("/proc/self/cmdline").read_bytes()  # what the child shows until its exec
     for _ in range(200):
         try:
-            if Path(f"/proc/{proc.pid}/environ").read_bytes():
+            if Path(f"/proc/{proc.pid}/cmdline").read_bytes() not in (b"", ours):
                 break
         except ProcessLookupError:  # exactly between the old program and the new one
             pass
@@ -347,3 +348,7 @@ def test_a_failing_rule_is_put_on_record(
     assert guardian.drain_exec_stream() == 2  # protection goes on
     errors = [e for e in read_events(100) if e["kind"] == "internal_error"]
     assert [e["error"] for e in errors] == ["NameError: a rule is broken"]
+
+
+def test_every_stage_of_a_chain_has_a_name() -> None:
+    assert set(_STAGE.values()) <= set(STAGE_VI)
