@@ -369,6 +369,7 @@ NOTICE_RULES = frozenset({
     "CONTEXT_CAP_SEARCH", "CONTEXT_SECRET_SEARCH", "CONTEXT_TIMESTOMP", "CONTEXT_PATH_TEMP",
     "CONTEXT_RECON_SWEEP", "CONTEXT_CHAIN", "CRED_FILE_READ",
     "CONTEXT_RAW_CONNECT", "CONTEXT_PRELOAD_TEMP",
+    "CONTEXT_ENVIRON_READ",
 })
 NOTICE_AGAIN = 600.0  # seconds before the same kind of notice is shown again
 NOTE_AGAIN = 60.0  # seconds before the same quiet observation is recorded again
@@ -471,6 +472,7 @@ class Guardian:
         self.guard_offset: int | None = None  # start at the end: old refusals are history
         self.guard_last_poll = 0.0
         self.guard_shown: dict[tuple[str, str], float] = {}
+        self.internal_errors: set[str] = set()
         self.noticed: dict[str, float] = {}
         self.noted: dict[tuple[object, ...], float] = {}
         self.alerted: dict[tuple[object, ...], float] = {}
@@ -933,6 +935,7 @@ class Guardian:
                 self.handle_exec(event)
             except Exception as error:  # one odd event must never stop protection
                 self.say(f"exec event skipped: {error}")
+                self._internal_error(error)
             finally:
                 self.release_unconfirmed(event)
         if stream.error and not stream.running and handled == 0:
@@ -942,6 +945,13 @@ class Guardian:
             self.exec_stream = None
             self.exec_stream_retry = time.monotonic() + 2
         return handled
+
+    def _internal_error(self, error: Exception) -> None:
+        """A failing rule means missed attacks: put it on record, once per kind of failure."""
+        key = f"{type(error).__name__}: {error}"[:200]
+        if key not in self.internal_errors and len(self.internal_errors) < 100:
+            self.internal_errors.add(key)
+            self.log.write("internal_error", error=key)
 
     def ensure_exec_stream(self) -> None:
         """Keep the real-time view alive: a lost helper is restarted (backing off)."""

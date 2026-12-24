@@ -224,7 +224,7 @@ bài, nhưng điểm dưới mức hỏi. Đã sửa:
   build/test làm vậy cả ngày.
 
 Kiểm lại trên dịch vụ thật: 5/5 bài có thông báo. Khoảng một phút chạy git, node, cargo,
-flatpak, systemd-run…: 0 thông báo. Bộ red-team: 93/93.
+flatpak, systemd-run…: 0 thông báo. Bộ red-team: 95/95.
 
 Thêm sau đó: đoạn mã một dòng tự mở kết nối mạng thô (`python3 -c '…connect(…)'`) trước đây
 không để lại dấu vết; giờ có thông báo nhẹ và tính là một bước trong chuỗi.
@@ -232,3 +232,16 @@ không để lại dấu vết; giờ có thông báo nhẹ và tính là một 
 `LD_PRELOAD`/`LD_AUDIT` trỏ vào thư mục tạm trước đây cũng không thấy. Giờ: thư viện có thật →
 popup (75); file không tồn tại → thông báo nhẹ; thư viện hệ thống → im lặng. Với lệnh có sẵn
 trong shell (`LD_PRELOAD=… echo`) thì không có chương trình nào chạy nên không có gì để thấy.
+
+Đọc `/proc/<pid>/environ` của chương trình khác (nơi hay có token) giờ có thông báo nhẹ, từ 3
+chương trình trở lên thì popup (70). `/proc/self/environ` chỉ là biến của chính lệnh `cat`, giống
+gõ `env`, nên chỉ tính vào bước dò thông tin.
+
+**Hai lỗi lộ ra nhờ vài bài "thỉnh thoảng trượt":**
+
+- *Lỗi thật của AegisX:* bản sửa báo nhầm `scp -i KHOÁ` xoá cả đoạn `-i…` nằm giữa đường dẫn,
+  nên `cat /tmp/x-itv/.ssh/id_ed25519` không bị báo. Đã sửa, có test riêng.
+- *Lỗi của bộ đo:* vòng chờ có thể hết giờ đúng lúc đang quét tiến trình, sự kiện vừa tới bị
+  tính sang bài sau. Đã sửa.
+
+Luồng eBPF không mất gì: 3000/3000 lệnh `cat` chạy dồn dập đều tới nơi, đủ dòng lệnh.

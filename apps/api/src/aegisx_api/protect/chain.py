@@ -35,6 +35,7 @@ _STAGE = {
     "CONTEXT_SCRIPT_FROM_PIPE": "fileless", "CONTEXT_SHELL_FROM_PIPE": "fileless",
     "PIPE_DECODE_TO_SHELL": "fileless", "PIPE_DOWNLOAD_TO_SHELL": "fileless",
     "CRED_FILE_READ": "secrets", "CRED_SHADOW_READ": "secrets", "CRED_EXFIL": "secrets",
+    "ENVIRON_HARVEST": "secrets", "CONTEXT_ENVIRON_READ": "secrets",
     "CRED_BROWSER_STORE": "secrets", "PROC_SCRIPT_HIDDEN_TEMP": "temp",
     "CONTEXT_FILE_HELD_DELETED": "fileless", "SCRIPT_FROM_DELETED_FILE": "fileless",
     "SCRIPT_FROM_MEMFD": "fileless", "PROC_FILELESS_MEMFD": "fileless",
@@ -121,7 +122,7 @@ _RECON_FILES = {
     "/etc/shadow": "accounts", "/etc/login.defs": "accounts",
     "/proc/version": "system", "/etc/os-release": "system", "/etc/issue": "system",
     "/proc/cpuinfo": "system", "/etc/hostname": "system", "/etc/fstab": "system",
-    "/proc/mounts": "system", "/proc/modules": "system",
+    "/proc/self/environ": "system", "/proc/mounts": "system", "/proc/modules": "system",
     "/etc/hosts": "network", "/etc/resolv.conf": "network", "/proc/net/tcp": "network",
     "/proc/net/arp": "network", "/proc/net/route": "network",
 }

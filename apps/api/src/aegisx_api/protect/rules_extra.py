@@ -159,8 +159,12 @@ def extra_findings(argv: list[str], cwd: str = "") -> list[Finding]:
                "od", "strings", "tar", "zip", "7z", "sqlite3", "gpg"}
     senders = {"curl", "wget", "nc", "ncat", "netcat", "socat", "scp", "rsync", "ftp", "sftp"}
     # `scp -i KEY …` / `rsync -e "ssh -i KEY"` log in with the key; they do not send it.
-    data_args = [re.sub(r"-i\s*\S+", "", a) for before, a in itertools.pairwise(argv)
-                 if before not in ("-i", "--key", "--netrc-file")]
+    # Only these programs, only a whole `-i` word: a folder named `x-in/` is not an option.
+    data_args = argv[1:]
+    if name in senders:
+        data_args = [re.sub(r"(?:^|(?<=\s))-i\s+\S+", "", a)
+                     for before, a in itertools.pairwise(argv)
+                     if before not in ("-i", "--key", "--netrc-file")]
     secrets = [a for a in data_args if _SECRET_FILES.search(a)]
     if secrets:
         if name in senders:
@@ -175,6 +179,13 @@ def extra_findings(argv: list[str], cwd: str = "") -> list[Finding]:
         add("CRED_BROWSER_STORE", 75, "copies a browser password/cookie database")
     if name in readers | {"grep"} and any(a in ("/etc/shadow", "/etc/gshadow") for a in argv):
         add("CRED_SHADOW_READ", 65, "tries to read the system password hashes")
+    # Other programs' variables hold tokens and passwords. `self` is only the reader's own.
+    others = {m[1] for a in argv[1:] if (m := re.fullmatch(r"/proc/(\d+)/environ", a))}
+    if others and name in readers | {"grep", "egrep", "awk", "sed", "tr", "cut", "sort"}:
+        if len(others) > 2:
+            add("ENVIRON_HARVEST", 70, f"reads the environment of {len(others)} programs")
+        else:
+            add("CONTEXT_ENVIRON_READ", 45, "reads another program's environment variables")
     if name == "find" and any(_SECRET_NAMES.search(a) for a in argv[1:]):
         add("CONTEXT_SECRET_SEARCH", 45, "searches the disk for keys / credential files")
     if name == "getcap" and "-r" in argv:

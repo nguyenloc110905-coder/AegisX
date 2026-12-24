@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import queue
 import subprocess
 import tempfile
 import time
@@ -15,7 +16,7 @@ import pytest
 from aegisx_api.protect import chain as chain_module
 from aegisx_api.protect.chain import ChainTracker, event_findings, recon_items
 from aegisx_api.protect.config import ProtectConfig
-from aegisx_api.protect.daemon import Guardian, Popups
+from aegisx_api.protect.daemon import Guardian, Popups, read_events
 from aegisx_api.protect.execstream import ExecEvent
 from aegisx_api.protect.facts import capture_facts, temp_path_dirs
 from aegisx_api.protect.procscan import (
@@ -254,7 +255,13 @@ def test_a_decoded_pipeline_is_part_of_the_story(
     (["cat", "/home/u/.ssh/id_rsa"], 65),
     (["cat", "/home/u/.netrc", "/home/u/.aws/credentials"], 65),
     (["cat", "/home/u/.kube/config"], 45),
+    (["cat", "/tmp/x-itv/.ssh/id_ed25519"], 65),  # "-i" inside a folder name hides nothing
+    (["scp", "/tmp/x-itv/.ssh/id_ed25519", "h:"], 85),
+    (["grep", "-i", "/home/u/.netrc", "/home/u/.ssh/id_rsa"], 0),  # grep is not a reader here
     (["cat", "/home/u/.ssh/id_rsa.pub"], 0),
+    (["cat", "/proc/self/environ"], 0),  # the reader's own variables, same as `env`
+    (["strings", "/proc/812/environ"], 45),
+    (["grep", "-a", "TOKEN", "/proc/1/environ", "/proc/2/environ", "/proc/3/environ"], 70),
     (["scp", "/home/u/.ssh/id_rsa", "h:"], 85),
     (["scp", "-i", "/home/u/.ssh/id_rsa", "report.pdf", "h:"], 0),
     (["rsync", "-e", "ssh -i /home/u/.ssh/id_ed25519", "a", "h:"], 0),
@@ -305,3 +312,25 @@ def test_hidden_script_in_a_temp_folder_asks() -> None:
 
     assert rules("/tmp/.hidden_test.sh") == {"PROC_SCRIPT_HIDDEN_TEMP": 65}
     assert rules("/tmp/build.sh") == {"PROC_SCRIPT_FROM_TEMP": 55}
+
+
+def test_a_failing_rule_is_put_on_record(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    guardian, _shown = _guardian(tmp_path, monkeypatch)
+
+    class Stream:
+        error = None
+        running = True
+        events: queue.Queue[ExecEvent] = queue.Queue()
+
+    for pid in (1, 2):
+        Stream.events.put(ev(SHELL + pid, "ls"))
+
+    def broken(_event: ExecEvent) -> None:
+        raise NameError("a rule is broken")
+
+    guardian.exec_stream = Stream()  # type: ignore[assignment]
+    monkeypatch.setattr(guardian, "handle_exec", broken)
+    assert guardian.drain_exec_stream() == 2  # protection goes on
+    errors = [e for e in read_events(100) if e["kind"] == "internal_error"]
+    assert [e["error"] for e in errors] == ["NameError: a rule is broken"]

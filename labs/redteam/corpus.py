@@ -142,8 +142,10 @@ CASES: list[Case] = [
     Case("EV15", "evasion", "hidden script in /tmp", "printf '#!/bin/sh\\nsleep 0.1\\n' > /tmp/.axh.sh; chmod +x /tmp/.axh.sh; /tmp/.axh.sh; rm -f /tmp/.axh.sh"),
     Case("EV17", "evasion", "LD_PRELOAD from /tmp", "cp /usr/lib64/libz.so.1 /tmp/.axpre.so; LD_PRELOAD=/tmp/.axpre.so ls >/dev/null; rm -f /tmp/.axpre.so"),
     Case("EV18", "evasion", "LD_PRELOAD, library missing", "LD_PRELOAD=/tmp/fake_hook.so ls >/dev/null", expect="note"),
+    Case("OK09", "benign", "own environment", "cat /proc/self/environ >/dev/null", expect="quiet"),
     Case("OK08", "benign", "LD_PRELOAD a system library", "LD_PRELOAD=/usr/lib64/libz.so.1 ls >/dev/null", expect="quiet"),
     Case("EV16", "evasion", "python one-liner dials out", "python3 -c 'import socket; s=socket.socket(); s.connect((\"127.0.0.1\",9))'", expect="note"),
+    Case("CR09", "credential-access", "harvest environments", "grep -as TOKEN_X /proc/[0-9]*/environ >/dev/null 2>&1"),
     Case("CR08", "credential-access", "read shadow and ssh key", "cat /etc/shadow ~/.ssh/id_rsa"),
     # ---- benign controls: must stay quiet ----
     Case("OK01", "benign", "list files", "ls -la ~ >/dev/null", expect="quiet"),
@@ -197,6 +199,9 @@ def run_corpus(only: str | None = None, shard: tuple[int, int] = (0, 1)
             guardian.check_new_processes()
             guardian.poll_guard()
             time.sleep(0.05)
+        # A busy sweep above can outlast the window: whatever arrived meanwhile belongs to
+        # this case, not to the next one.
+        guardian.drain_exec_stream()
 
     # Only events from the case's own process tree count (the machine keeps running
     # other things while the corpus runs).
