@@ -331,6 +331,8 @@ def test_unit_file_is_valid_for_systemd(tmp_path: Path) -> None:
     analyze = shutil.which("systemd-analyze")
     if analyze is None:
         pytest.skip("systemd-analyze not available")
+    if not Path(os.environ.get("XDG_RUNTIME_DIR", "/nonexistent"), "systemd").is_dir():
+        pytest.skip("no systemd user session to verify against")
     unit = tmp_path / protect_cli.UNIT_NAME
     unit.write_text(protect_cli._unit_text())
     result = subprocess.run([analyze, "--user", "verify", str(unit)],  # noqa: S603

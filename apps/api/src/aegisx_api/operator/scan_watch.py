@@ -22,12 +22,13 @@ from collections import OrderedDict
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from aegisx_api.detection.defaults import create_default_engine
+from aegisx_api.detection.engine import DetectionEngine
 from aegisx_api.detection.types import DetectionResult
 from aegisx_api.operator.notify import AlertNotifier
 from aegisx_api.operator.scan import (
     _SEV_RANK,
     MAX_READ_BYTES,
-    create_default_engine,
     render,
     scan_bytes,
     scan_file,
@@ -294,7 +295,10 @@ def watch_block(roots: list[str], threshold: int, max_bytes: int, expire_ms: int
     return 0
 
 
-def _verdict(fd, roots, max_bytes, threshold, engine, cache):  # type: ignore[no-untyped-def]
+def _verdict(
+    fd: int, roots: list[str], max_bytes: int, threshold: int, engine: DetectionEngine,
+    cache: dict[tuple[int, int], bool],
+) -> tuple[bool, str | None]:
     """(allow, danger_path): scan the file via its open fd; deny only a dangerous one."""
     path = os.readlink(f"/proc/self/fd/{fd}")
     if not _should_scan(path, roots, max_bytes):
@@ -309,7 +313,8 @@ def _verdict(fd, roots, max_bytes, threshold, engine, cache):  # type: ignore[no
     return (not dangerous), (path if dangerous else None)
 
 
-def _scan_and_alert(path: str, ino: int, engine, notifier: AlertNotifier, threshold: int) -> None:
+def _scan_and_alert(path: str, ino: int, engine: DetectionEngine, notifier: AlertNotifier,
+                    threshold: int) -> None:
     try:
         report = scan_file(path, engine=engine)
     except OSError:

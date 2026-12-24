@@ -85,12 +85,12 @@ Kết quả cuối (mỗi dòng: mã, chế độ, kỳ vọng, kết quả, đi
 ✓ IM04  static expect=alert got=alert  80  shred documents                  MASS_SHRED
 ✓ IM05  static expect=alert got=alert  60  crypto miner                     STRATUM_MINER_V1
 ✓ IM06  run    expect=alert got=alert  90  force-delete Documents (throw-away HOME) MASS_DELETE
-✓ OK01  run    expect=quiet got=quiet   0  list files                       
-✓ OK02  run    expect=quiet got=quiet   0  encode (not decode) base64       
-✓ OK03  run    expect=quiet got=quiet   0  local web request                
-✓ OK04  run    expect=quiet got=quiet   0  python one-liner                 
-✓ OK05  run    expect=quiet got=quiet   0  git status                       
-✓ OK06  run    expect=quiet got=quiet   0  shell loop                       
+✓ OK01  run    expect=quiet got=quiet   0  list files
+✓ OK02  run    expect=quiet got=quiet   0  encode (not decode) base64
+✓ OK03  run    expect=quiet got=quiet   0  local web request
+✓ OK04  run    expect=quiet got=quiet   0  python one-liner
+✓ OK05  run    expect=quiet got=quiet   0  git status
+✓ OK06  run    expect=quiet got=quiet   0  shell loop
 ```
 
 Lỗ hổng đã vá (luật trong `protect/rules_extra.py` và phần nối pipeline trong `daemon.py`):

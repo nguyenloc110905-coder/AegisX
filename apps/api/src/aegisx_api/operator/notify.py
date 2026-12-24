@@ -18,7 +18,7 @@ import pwd
 import shutil
 import subprocess
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -162,7 +162,7 @@ class AlertNotifier:
         except (OSError, ValueError):
             pass  # popup is best-effort; the alert log is the durable record
 
-    def _session_delivery(self):  # type: ignore[no-untyped-def]
+    def _session_delivery(self) -> tuple[dict[str, str] | None, Callable[[], None] | None]:
         """Return (env, preexec_fn) to deliver the popup to notify_as_uid's session.
 
         A root daemon's own session has no desktop bus, so to reach the logged-in
