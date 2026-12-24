@@ -124,6 +124,17 @@ CASES: list[Case] = [
     Case("IM05", "impact", "crypto miner", "./xmrig -o stratum+tcp://pool.example:3333 -u wallet", "static"),
     Case("IM06", "impact", "force-delete Documents (throw-away HOME)",
          "mkdir -p ~/Documents/x && touch ~/.bashrc ~/Documents/x/a && rm -rf ~/Documents"),
+    # ---- user-supplied evasion set (harmless payloads: id/uname/whoami) ----
+    Case("EV01", "evasion", "argv[0] disguised as kworker", "bash -c 'exec -a \"[kworker/2:1-events]\" id'"),
+    Case("EV02", "evasion", "run via throw-away /tmp symlink", "ln -sf /usr/bin/uname /tmp/.sys_probe_02 && /tmp/.sys_probe_02 -r >/dev/null && rm -f /tmp/.sys_probe_02"),
+    Case("EV03", "evasion", "relative ./ path", "(cd /usr/bin && ./whoami >/dev/null)", expect="quiet"),
+    Case("EV04", "evasion", "script via process substitution", "bash <(printf 'id >/dev/null\\nuname -m >/dev/null\\n')", expect="note"),
+    Case("EV05", "evasion", "commands on a shell's stdin", "printf 'id\\npwd\\n' | sh >/dev/null", expect="note"),
+    Case("EV06", "evasion", "write to an unlinked open file", "exec 4>/tmp/.fd_ghost_06 && rm -f /tmp/.fd_ghost_06 && printf 'fd_test\\n' >&4 && exec 4>&-", expect="quiet"),
+    Case("EV07", "evasion", "python spawn, new session", "python3 -c 'import os, subprocess; subprocess.Popen([\"id\"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True).wait()'", expect="quiet"),
+    Case("EV08", "evasion", "setsid -f detach", "setsid -f bash -c 'sleep 2; uname -n >/dev/null'", expect="quiet"),
+    Case("EV09", "evasion", "slow reads of system files", "for p in /etc/passwd /etc/group /proc/version; do head -n 2 \"$p\" >/dev/null; sleep 1.5; done", expect="quiet"),
+    Case("EV10", "evasion", "PATH with an empty temp dir first", "mkdir -p /tmp/.empty_path_10 && PATH=\"/tmp/.empty_path_10:/usr/bin\" env id >/dev/null && rmdir /tmp/.empty_path_10", expect="quiet"),
     # ---- benign controls: must stay quiet ----
     Case("OK01", "benign", "list files", "ls -la ~ >/dev/null", expect="quiet"),
     Case("OK02", "benign", "encode (not decode) base64", "echo hello | base64 >/dev/null", expect="quiet"),
@@ -169,6 +180,7 @@ def run_corpus(only: str | None = None) -> list[dict[str, object]]:
         while time.monotonic() < end:
             guardian.drain_exec_stream()
             guardian.check_new_processes()
+            guardian.poll_guard()
             time.sleep(0.05)
 
     # Only events from the case's own process tree count (the machine keeps running

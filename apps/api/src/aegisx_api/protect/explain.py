@@ -96,6 +96,13 @@ RULE_TEXT: dict[str, str] = {
     "SERVE_FILES_TO_NETWORK": "Mở thư mục của bạn cho máy khác tải về qua mạng.",
     "MASS_ENCRYPT": "Mã hoá hàng loạt file — hành vi của ransomware (mã độc tống tiền).",
     "MASS_SHRED": "Huỷ không thể khôi phục rất nhiều file của bạn.",
+    "GUARD_SHELL_SOCKET": "Một shell định chạy với đầu vào và đầu ra nối thẳng vào kết nối mạng — "
+                          "reverse shell. Kernel đã từ chối nó trước khi kịp chạy.",
+    "GUARD_MEMFD": "Một chương trình định chạy thẳng từ bộ nhớ (fileless). Kernel đã từ chối.",
+    "GUARD_SHM": "Một chương trình định chạy từ /dev/shm. Kernel đã từ chối.",
+    "CONTEXT_SCRIPT_FROM_PIPE": "Shell chạy một script chỉ tồn tại trong pipe (<(…)), không "
+                                "có file trên đĩa — né việc bị quét file.",
+    "CONTEXT_SHELL_FROM_PIPE": "Shell đọc lệnh từ một pipe thay vì từ bàn phím hay file.",
     "PERSIST_WINDOWS_NAME": "Dùng tên chương trình hệ thống của Windows (như svchost) trên "
                             "Linux — kiểu nguỵ trang để trông vô hại.",
     "PIPE_DECODE_TO_SHELL": "Giải mã dữ liệu (base64…) rồi đưa thẳng vào shell để chạy — "
@@ -213,9 +220,9 @@ def _findings_html(findings: Iterable[tuple[str, int, str]]) -> str:
 
 
 def process_details(verdict: ProcessVerdict, *, frozen: bool, cwd: str = "",
-                    done: bool = False) -> str:
+                    done: bool = False, chain: list[str] | None = None) -> str:
     sev = SEVERITY_VI.get(verdict.severity, verdict.severity)
-    chain = parent_chain(verdict.pid)
+    chain = chain or parent_chain(verdict.pid)
     findings = [(f.rule_id, f.score, f.detail if f.source != "behavior" else "")
                 for f in verdict.findings]
     if frozen:
@@ -303,6 +310,22 @@ def persist_details(item: object) -> str:
         "máy hoặc theo lịch, kể cả khi bạn đã tắt nó.<br>"
         f"<br><b>\"Gỡ bỏ\"</b> sẽ {_e(undo)}. <b>\"Giữ lại\"</b> nếu chính bạn đã tạo mục "
         "này — AegisX sẽ không hỏi lại."
+        "</html>"
+    )
+
+
+def blocked_details(event: dict[str, object]) -> str:
+    rule = {"SHELL_SOCKET": "GUARD_SHELL_SOCKET", "MEMFD": "GUARD_MEMFD",
+            "SHM": "GUARD_SHM"}.get(str(event.get("reason")), str(event.get("reason")))
+    return (
+        "<html>"
+        f"<b>Chương trình định chạy:</b> <tt>{_wrapped(str(event.get('filename', '?')))}</tt><br>"
+        f"<b>Được khởi chạy bởi:</b> {_e(event.get('comm', '?'))} (pid {_e(event.get('pid'))})<br>"
+        f"<br><b>Vì sao bị chặn:</b><br>• {_e(explain(rule))}<br>"
+        "<br><b>AegisX đã làm:</b> kernel <b>từ chối khởi chạy</b> "
+        "(lỗi \"Operation not permitted\"). "
+        "Chương trình <b>không hề chạy</b>, nên không có gì cần dọn.<br>"
+        "<br>Nếu đây là việc bạn chủ động làm (ví dụ bài lab), đây là AegisX đang bảo vệ đúng."
         "</html>"
     )
 

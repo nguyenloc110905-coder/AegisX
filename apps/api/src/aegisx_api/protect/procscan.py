@@ -198,6 +198,13 @@ def context_findings(info: ProcInfo) -> list[Finding]:
         if re.search(r"[-/]?[246]000|u=s|g=s", perm):
             out.append(Finding("CONTEXT_SUID_SEARCH", 45, "behavior",
                                "searching for setuid/setgid programs — privilege-escalation recon"))
+    if Path(argv[0]).name in _SHELLS and len(argv) >= 2 and re.match(
+            r"^/(?:dev|proc/self)/fd/\d+$", argv[1]):
+        out.append(Finding("CONTEXT_SCRIPT_FROM_PIPE", 40, "behavior",
+                           "shell runs a script that exists only in a pipe (<(…)), never on disk"))
+    elif is_bare_shell(argv) and _stdin_is_pipe(info.pid):
+        out.append(Finding("CONTEXT_SHELL_FROM_PIPE", 35, "behavior",
+                           "shell reads its commands from a pipe instead of a terminal or file"))
     script = _script_path(info)
     if script:
         if script.startswith("/dev/shm/"):  # noqa: S108 - matching a path, not creating one
@@ -207,6 +214,13 @@ def context_findings(info: ProcInfo) -> list[Finding]:
             out.append(Finding("PROC_SCRIPT_FROM_TEMP", 55, "trait",
                                f"script runs from a temp folder: {script}"))
     return out
+
+
+def _stdin_is_pipe(pid: int) -> bool:
+    try:
+        return os.readlink(f"/proc/{pid}/fd/0").startswith("pipe:")
+    except OSError:
+        return False
 
 
 PIPE_FEEDERS = {  # program feeding a bare shell through a pipe → (rule, score)

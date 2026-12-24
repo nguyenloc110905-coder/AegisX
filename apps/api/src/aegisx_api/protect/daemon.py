@@ -48,6 +48,7 @@ from aegisx_api.protect import dialogs
 from aegisx_api.protect.config import ProtectConfig, state_home
 from aegisx_api.protect.execstream import ExecEvent, ExecStream, helper_usable
 from aegisx_api.protect.explain import (
+    blocked_details,
     file_details,
     frozen_details,
     persist_details,
@@ -70,6 +71,7 @@ from aegisx_api.protect.procscan import (
 )
 from aegisx_api.protect.quarantine import Quarantine, TrustList, sha256_file
 
+GUARD_DIR = Path("/run/aegisx-guard")
 _TEMP_PREFIXES = ("/tmp/", "/var/tmp/", "/dev/shm/")  # noqa: S108 - matching paths
 _SENDERS = frozenset({"nc", "ncat", "netcat", "socat", "curl", "wget", "telnet", "ftp"})
 _SECRET_ARG = __import__("re").compile(
@@ -320,6 +322,14 @@ def _run_root(pid: int, argv: list[str]) -> tuple[int, int]:
     return (root.pid, root.start_ticks)
 
 
+def _guard_status() -> dict[str, object] | None:
+    try:
+        data = json.loads((GUARD_DIR / "status.json").read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
 def _int(ctx: dict[str, object], key: str) -> int:
     value = ctx.get(key)
     return value if isinstance(value, int) else int(str(value))
@@ -375,6 +385,13 @@ class Guardian:
         self.exec_stream: ExecStream | None = None
         self.recent_execs: dict[int, list[tuple[float, int, tuple[str, ...]]]] = {}
         self.recent_downloads: dict[tuple[int, str], float] = {}
+        # pid -> (parent pid, command) from exec events: the call chain of programs that
+        # already exited, which /proc can no longer tell.
+        self.lineage_cache: dict[int, tuple[int, str]] = {}
+        self.guard_events = GUARD_DIR / "events.jsonl"
+        self.guard_offset: int | None = None  # start at the end: old refusals are history
+        self.guard_last_poll = 0.0
+        self.guard_shown: dict[tuple[str, str], float] = {}
         self.noted: set[tuple[object, ...]] = set()
         self.alerted: dict[tuple[object, ...], float] = {}
         self.file_cache: dict[tuple[int, int, int, int], int] = {}
@@ -521,7 +538,8 @@ class Guardian:
                 self.log.write("process_noted", origin=origin, pid=verdict.pid,
                                command=verdict.command[:400], score=verdict.score,
                                findings=[{"rule": f.rule_id, "score": f.score,
-                                          "detail": f.detail} for f in verdict.findings])
+                                          "detail": f.detail} for f in verdict.findings],
+                               lineage=self._lineage(verdict.pid))
             return
         if verdict.runtime_score >= self.config.notify_threshold:
             alert_key: tuple[object, ...] = (verdict.key, rules)  # this process incarnation
@@ -549,8 +567,9 @@ class Guardian:
                 verdict.pid, command,
                 [r for r in _results(verdict) if not r.rule_id.startswith("CODE:")],
             )
+        lineage = self._lineage(verdict.pid)
         self.log.write(
-            "process_flagged", origin=origin, pid=verdict.pid, uid=verdict.uid,
+            "process_flagged", origin=origin, pid=verdict.pid, uid=verdict.uid, lineage=lineage,
             exe=verdict.exe, command=command[:400], score=verdict.score,
             severity=verdict.severity, response=outcome or "asked",
             findings=[{"rule": f.rule_id, "score": f.score, "source": f.source,
@@ -573,19 +592,107 @@ class Guardian:
             self.say(f"{_RED}⏸ PAUSED pid {verdict.pid}{_RESET} score={verdict.score} "
                      f"{top.rule_id}  {shown}   (waiting for the user: release / end)")
             self._alert({**base, "kind": "frozen",
-                         "details": process_details(verdict, frozen=True, cwd=cwd)})
+                         "details": process_details(verdict, frozen=True, cwd=cwd, chain=lineage)})
             return
         self.say(f"{_YEL}⚠ {verdict.severity.upper()} process{_RESET} pid={verdict.pid} "
                  f"score={verdict.score} {top.rule_id}  {shown}")
         kind = "process" if controllable else "process-info" if alive else "process-done"
         self._alert({**base, "kind": kind,
-                     "details": process_details(verdict, frozen=False, cwd=cwd, done=not alive)})
+                     "details": process_details(verdict, frozen=False, cwd=cwd, done=not alive,
+                                                     chain=lineage)})
+
+    def _lineage(self, pid: int, depth: int = 5) -> list[str]:
+        """Call chain parent ← … for pid: live /proc first, then what exec events told us."""
+        chain: list[str] = []
+        current = pid
+        for _ in range(depth):
+            info = read_proc(current)
+            if info is not None and current != pid:
+                chain.append(f"{' '.join(info.argv)[:60]} (pid {current})")
+            known = self.lineage_cache.get(current)
+            parent = info.ppid if info is not None else (known[0] if known else 0)
+            if current != pid and info is None and known:
+                chain.append(f"{known[1][:60]} (pid {current}, đã kết thúc)")
+            if parent <= 1:
+                break
+            current = parent
+        if current != pid and current > 1 and read_proc(current) is None and \
+                current not in self.lineage_cache:
+            chain.append(f"pid {current}")
+        return chain
+
+    # ---------- in-kernel exec guard (aegisx-exec-guard, BPF LSM) ----------
+    def poll_guard(self) -> int:
+        """Show the refusals the kernel guard made for this user's programs."""
+        now = time.monotonic()
+        if now - self.guard_last_poll < 0.5:
+            return 0
+        self.guard_last_poll = now
+        try:
+            size = self.guard_events.stat().st_size
+        except OSError:
+            return 0
+        if self.guard_offset is None or size < self.guard_offset:  # first look / rotated
+            self.guard_offset = size if self.guard_offset is None else 0
+            return 0
+        if size == self.guard_offset:
+            return 0
+        try:
+            with open(self.guard_events, encoding="utf-8", errors="replace") as handle:
+                handle.seek(self.guard_offset)
+                chunk = handle.read(256 * 1024)
+                self.guard_offset = handle.tell()
+        except OSError:
+            return 0
+        shown = 0
+        for line in chunk.splitlines():
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if event.get("kind") == "guard_breaker":
+                self.popups.show("⚠ AegisX exec guard chuyển sang chỉ ghi nhận",
+                                 "Chặn quá nhiều trong một phút nên guard tự an toàn: chỉ ghi "
+                                 "nhận, không chặn. Xem: aegisx alerts", urgency="normal")
+                continue
+            if event.get("uid") != os.geteuid():
+                continue
+            if event.get("kind") == "exec_observed" and event.get("reason") == "SHELL_PIPE":
+                self.log.write("process_noted", origin="exec-guard", pid=event.get("pid"),
+                               command=str(event.get("filename"))[:400], score=35,
+                               findings=[{"rule": "CONTEXT_SHELL_FROM_PIPE", "score": 35,
+                                          "detail": f"started by {event.get('comm')}"}],
+                               lineage=self._lineage(int(event.get("pid") or 0)))
+                continue
+            if event.get("kind") != "exec_blocked":
+                continue
+            key = (str(event.get("reason")), str(event.get("name")))
+            if now - self.guard_shown.get(key, -1e9) < 60:
+                continue
+            self.guard_shown[key] = now
+            reason = str(event.get("reason"))
+            self.log.write("exec_blocked", pid=event.get("pid"), reason=reason,
+                           name=event.get("name"), filename=event.get("filename"),
+                           comm=event.get("comm"))
+            self.say(f"{_RED}🛡 BLOCKED by kernel{_RESET} {event.get('filename')} ({reason}) "
+                     f"started by {event.get('comm')}")
+            rule = {"SHELL_SOCKET": "GUARD_SHELL_SOCKET", "MEMFD": "GUARD_MEMFD",
+                    "SHM": "GUARD_SHM"}.get(reason, reason)
+            self._alert({"kind": "blocked", "name": f"{event.get('filename')}",
+                         "reason": short_reason([rule]), "pid": event.get("pid"),
+                         "details": blocked_details(event)})
+            shown += 1
+        return shown
 
     # ---------- kernel exec stream ----------
     def handle_exec(self, event: ExecEvent) -> None:
         """One program start reported by the eBPF helper (even if it already exited)."""
         if event.pid == os.getpid() or not event.argv:
             return
+        self.lineage_cache[event.pid] = (event.ppid, " ".join(event.argv)[:80])
+        if len(self.lineage_cache) > 20000:
+            for stale in list(self.lineage_cache)[:5000]:
+                del self.lineage_cache[stale]
         info = read_proc(event.pid)
         if info is None or info.argv != list(event.argv):
             ticks = int(event.start_boottime_ns * _CLK_TCK // 1_000_000_000)
@@ -779,6 +886,12 @@ class Guardian:
              dialogs.Choice("keep", "Giữ lại (tôi tự tạo)"),
              dialogs.Choice("later", "Để sau")],
         ),
+        "blocked": (
+            "🛡 AegisX đã CHẶN không cho chạy",
+            "Chương trình bị kernel từ chối trước khi kịp chạy — bấm để xem chi tiết.",
+            {},
+            [dialogs.Choice("later", "Đóng")],
+        ),
         "process-done": (
             "⚠ Vừa có một lệnh đáng ngờ chạy trên máy",
             "Nó chạy xong quá nhanh để chặn — bấm để xem nó là gì.",
@@ -801,7 +914,7 @@ class Guardian:
             actions = {"default": "Xem chi tiết", "details": "Xem chi tiết"}
         actions.update(buttons)
         body = f"{ctx.get('name')}\n{ctx.get('reason')}\n{question}"
-        if ctx.get("kind") in ("process", "frozen", "process-info", "process-done"):
+        if ctx.get("kind") in ("process", "frozen", "process-info", "process-done", "blocked"):
             body = f"{ctx.get('name')} (pid {ctx.get('pid')})\n{ctx.get('reason')}\n{question}"
         self.popups.show(title, body, actions=actions, context=ctx)
 
@@ -1009,6 +1122,7 @@ class Guardian:
             "watch_count": self.watcher.watch_count if self.watcher else 0,
             "desktop_popups": self.popups.available, "counts": self.counts,
             "exec_source": "ebpf" if self.exec_stream is not None else "polling",
+            "exec_guard": _guard_status(),
             "euid": os.geteuid(),
         }
         try:
@@ -1102,6 +1216,7 @@ class Guardian:
                 if self.exec_stream is not None:
                     self.exec_stream.clear_wake()
                 self.drain_exec_stream()
+                self.poll_guard()
                 while True:
                     try:
                         self.handle_answer(self.popups.answers.get_nowait())

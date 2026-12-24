@@ -42,3 +42,4 @@ Thumbs.db
 # Local worktrees
 .worktrees/
 worktrees/
+components/exec-guard/target/

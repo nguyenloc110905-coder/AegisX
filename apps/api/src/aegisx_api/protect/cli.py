@@ -357,6 +357,15 @@ def cmd_status(arguments: argparse.Namespace) -> int:
               f"tiến trình đã kiểm tra={counts.get('processes_inspected', 0)} cảnh báo="
               f"{counts.get('processes_flagged', 0)} đóng băng={counts.get('frozen', 0)}")
         print(f"  khởi động lúc {status.get('started_at')}, heartbeat {int(age or 0)}s trước")
+        guard = status.get("exec_guard")
+        if guard:
+            st = guard.get("self_test") or {}
+            print(f"  chặn trong kernel (exec guard): {guard.get('mode')} · tự kiểm tra: "
+                  f"chương trình thường chạy={st.get('normal_program_runs')}, reverse shell bị "
+                  f"chặn={st.get('reverse_shell_refused')} · đã chặn {guard.get('denied_total')}")
+        else:
+            print("  chặn trong kernel (exec guard): chưa cài — "
+                  "sudo bash scripts/install-exec-guard.sh")
     else:
         if doc["service"] in ("active", "activating"):
             print("  dịch vụ vừa bật, đang quét lần đầu — xem lại sau vài giây")
