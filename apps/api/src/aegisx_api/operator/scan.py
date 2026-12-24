@@ -173,12 +173,16 @@ def _scan_lines(engine: DetectionEngine, lines: list[str]) -> dict[str, RuleHit]
     hits: dict[str, RuleHit] = {}
     started = datetime.now(UTC)
     budget = MAX_CANDIDATES
-    for line in lines[:MAX_LINES]:
+    seen: set[tuple[str, ...]] = set()  # repeated text costs neither time nor budget
+    for line in dict.fromkeys(line.strip() for line in lines[:MAX_LINES]):
         if budget <= 0:
             break
         candidates = _candidate_argvs(line, budget)
         budget -= len(candidates)
         for argv in candidates:
+            if tuple(argv) in seen:
+                continue
+            seen.add(tuple(argv))
             try:
                 event = command_event(
                     argv, _executable_for(argv), pid=1, ppid=1, uid=0, started_at=started

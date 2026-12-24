@@ -35,6 +35,7 @@ from aegisx_api.protect.procscan import (
     is_bare_shell,
     pipe_feeder,
     read_proc,
+    short_argv,
 )
 
 GATE_SOCKET = Path("/run/aegisx-gate/gate.sock")
@@ -63,7 +64,8 @@ class Request:
             id=int(str(data["id"])), pid=int(str(data["pid"])), ppid=int(str(data["ppid"])),
             uid=int(str(data["uid"])), file=str(data.get("file") or ""),
             asked=str(data.get("asked") or ""),
-            argv=tuple(str(a) for a in argv) if isinstance(argv, list) else (),
+            argv=tuple(short_argv([str(a) for a in argv])) if isinstance(argv, list) and argv
+            else (),
             env={str(k): str(v) for k, v in env.items()} if isinstance(env, dict) else {},
             stdin_pipe=bool(data.get("stdin_pipe")), shebang=str(data.get("shebang") or ""),
         )
@@ -183,12 +185,25 @@ class GateClient:
         self.connected = False
         self.held: queue.Queue[tuple[Request, ProcessVerdict]] = queue.Queue()
         self.gone: queue.Queue[int] = queue.Queue()  # held commands that ended by themselves
+        self._judging: dict[int, float] = {}  # request id -> when it came in
+        self.slow = 0
         self.wake_r, self._wake_w = os.pipe()
         os.set_blocking(self.wake_r, False)
         os.set_blocking(self._wake_w, False)
 
     def start(self) -> None:
         threading.Thread(target=self._run, name="aegisx-gate", daemon=True).start()
+        threading.Thread(target=self._ask_for_time, name="aegisx-gate-time", daemon=True).start()
+
+    def _ask_for_time(self) -> None:
+        """A long command or a busy computer must not let a start through unjudged. The gate
+        grants the extra time once, so a Protect that hangs still cannot keep it waiting."""
+        while not self._stop.wait(0.1):
+            now = time.monotonic()
+            for request_id, since in list(self._judging.items()):
+                if now - since > 0.2 and self._judging.pop(request_id, None) is not None:
+                    self.slow += 1
+                    self.answer(request_id, "wait")
 
     def answer(self, request_id: int, do: str, **extra: object) -> bool:
         line = json.dumps({"id": request_id, "do": do, **extra}) + "\n"
@@ -259,6 +274,7 @@ class GateClient:
             request = Request.parse(data)
         except (ValueError, KeyError, TypeError, AttributeError):
             return
+        self._judging[request.id] = time.monotonic()
         pool.submit(self._decide, request)
 
     def _decide(self, request: Request) -> None:
@@ -266,6 +282,7 @@ class GateClient:
             verdict = self._judge(request)
         except Exception:  # a broken rule must not keep programs from starting
             verdict = None
+        self._judging.pop(request.id, None)
         if verdict is None:
             self.answer(request.id, "allow")
         elif self.answer(request.id, "hold", refuse_if_lost=verdict.score >= 90):

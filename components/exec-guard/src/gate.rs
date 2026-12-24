@@ -25,6 +25,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 const ANSWER_TIME: Duration = Duration::from_millis(1000);
+const EXTRA_TIME: Duration = Duration::from_secs(5);
+const MAX_ARG: usize = 128 * 1024; // the kernel allows no longer argument
+const MAX_ARGV: usize = 256 * 1024;
 const HOLD_LIMIT: Duration = Duration::from_secs(3600);
 const MAX_PENDING: usize = 128;
 const STALL_LIMIT_MS: u64 = 3000;
@@ -225,11 +228,11 @@ impl Caller {
         let mut s = Start { file, asked: self.text(self.path, 4096).unwrap_or_default(),
                             ..Default::default() };
         let mut total = 0;
-        for p in self.pointers(self.argv, 256) {
-            let arg = self.text(p, 8192).unwrap_or_default();
+        for p in self.pointers(self.argv, 4096) {
+            let arg = self.text(p, MAX_ARG).unwrap_or_default();
             total += arg.len();
             s.argv.push(arg);
-            if total > 64 * 1024 {
+            if total > MAX_ARGV {
                 break;
             }
         }
@@ -276,6 +279,7 @@ struct Pending {
     uid: u32,
     until: Instant,
     held: bool,
+    extended: bool, // the client asked for more time to judge
     refuse_if_lost: bool,
     key: u64,
 }
@@ -386,6 +390,7 @@ impl Gate {
         self.pending.insert(id, Pending {
             fd, tid, uid, key, held: false, refuse_if_lost: false,
             until: Instant::now() + ANSWER_TIME,
+            extended: false,
         });
         let mut head = [0u8; 256];
         let n = unsafe { libc::pread(fd, head.as_mut_ptr() as *mut libc::c_void, 256, 0) };
@@ -450,6 +455,13 @@ impl Gate {
             // One Protect per user; a second one cannot push a living one aside.
             if ok && cred.uid >= 1000 && !self.clients.contains_key(&cred.uid) {
                 let _ = stream.set_nonblocking(true);
+                // A long command line must fit in one write, or the client would be dropped.
+                let room: libc::c_int = 4 * 1024 * 1024;
+                unsafe {
+                    libc::setsockopt(stream.as_raw_fd(), libc::SOL_SOCKET, libc::SO_SNDBUFFORCE,
+                                     &room as *const _ as *const libc::c_void,
+                                     std::mem::size_of::<libc::c_int>() as libc::socklen_t);
+                }
                 self.clients.insert(cred.uid, Client { stream, pid: cred.pid, buffer: Vec::new() });
             }
         }
@@ -489,6 +501,15 @@ impl Gate {
                         p.refuse_if_lost = reply["refuse_if_lost"].as_bool().unwrap_or(false);
                         p.until = Instant::now() + HOLD_LIMIT;
                         self.counts.held += 1;
+                    }
+                }
+                // Still judging. Granted once: a client that hangs cannot hold anything up.
+                Some("wait") => {
+                    if let Some(p) = self.pending.get_mut(&id)
+                        && !p.held && !p.extended
+                    {
+                        p.extended = true;
+                        p.until = Instant::now() + EXTRA_TIME;
                     }
                 }
                 _ => {}

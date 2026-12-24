@@ -317,3 +317,16 @@ với `KeyError: 'persist'`. Đã sửa, có test giữ.
 Đo thời gian trả lời trên máy thật: trung vị 4–5 ms, nhưng lệnh đầu tiên sau khi khởi động lại từng mất
 352 ms, sát giới hạn 400 ms (quá giới hạn thì lệnh được cho qua). Nay AegisX xét thử trước khi nối vào
 gate, và giới hạn là 1 giây.
+
+### Né bằng cách chèn rác hoặc làm AegisX bận (tự tìm ra khi đo thời gian)
+
+| Vấn đề | Trước | Sau |
+|---|---|---|
+| Hơn 8192 ký tự rác đứng trước lệnh nguy hiểm | 90 điểm tụt còn 0 | xét toàn bộ, thử tới 125.000 ký tự: vẫn bị giữ |
+| `nc` với 400 tham số lặp trước `-e` | chưa đo | bị giữ |
+| Script đệm hàng nghìn dòng lặp | 60 KB quét 3,8 s | 5 ms; dòng lặp không ăn hết hạn mức |
+| AegisX bận, trả lời quá hạn | lệnh được cho qua | xin thêm tối đa 5 s, một lần; AegisX hỏng hẳn thì vẫn cho qua |
+
+Còn lại: script đệm bằng hàng nghìn dòng **khác nhau** vẫn có thể vượt hạn mức quét file; lệnh ghép
+từ biến (`a=/dev/t; b=cp`) chỉ bị nhận ra khi shell đã nối ra mạng.
+Kiểm tra: protect 274, detection 636, operator 210 (18 bỏ qua), corpus 99/99.

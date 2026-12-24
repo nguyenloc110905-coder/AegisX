@@ -1527,6 +1527,7 @@ class Guardian:
             "exec_source": "ebpf" if self.exec_stream is not None else "polling",
             "exec_guard": _guard_status(),
             "exec_gate": {"connected": self.gate is not None and self.gate.connected,
+                          "slow": self.gate.slow if self.gate is not None else 0,
                           "waiting": len(self.gate_waiting)},
             "euid": os.geteuid(),
         }
