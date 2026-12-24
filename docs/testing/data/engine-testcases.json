@@ -1,0 +1,287 @@
+{
+  "generated_at": "2026-12-09T08:13:11.870954+00:00",
+  "bva_severity": [
+    {
+      "id": "TC-SEV-01",
+      "input": "-1",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-02",
+      "input": "0",
+      "expected": "informational",
+      "actual": "informational",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-03",
+      "input": "9",
+      "expected": "informational",
+      "actual": "informational",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-04",
+      "input": "10",
+      "expected": "low",
+      "actual": "low",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-05",
+      "input": "29",
+      "expected": "low",
+      "actual": "low",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-06",
+      "input": "30",
+      "expected": "medium",
+      "actual": "medium",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-07",
+      "input": "59",
+      "expected": "medium",
+      "actual": "medium",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-08",
+      "input": "60",
+      "expected": "high",
+      "actual": "high",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-09",
+      "input": "79",
+      "expected": "high",
+      "actual": "high",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-10",
+      "input": "80",
+      "expected": "critical",
+      "actual": "critical",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-11",
+      "input": "100",
+      "expected": "critical",
+      "actual": "critical",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-12",
+      "input": "101",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-13",
+      "input": "True",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-SEV-14",
+      "input": "59.9",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS"
+    }
+  ],
+  "decision_table_risk": [
+    {
+      "id": "TC-RISK-01",
+      "desc": "Rỗng (không detection)",
+      "expected": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-02",
+      "desc": "1 chiều mạnh (reverse shell 90)",
+      "expected": 90,
+      "actual": 90,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-03",
+      "desc": "1 chiều yếu (history 35)",
+      "expected": 35,
+      "actual": 35,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-04",
+      "desc": "2 chiều, mạnh nhất <80 (history35 + firewall60)",
+      "expected": 60,
+      "actual": 60,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-05",
+      "desc": "2 chiều ĐỘC LẬP, mạnh nhất>=80 -> +10 (shell90 + audit85)",
+      "expected": 100,
+      "actual": 100,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-06",
+      "desc": "2 detection CÙNG chiều network_shell -> KHÔNG +10 (90 + 95)",
+      "expected": 95,
+      "actual": 95,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-07",
+      "desc": "2 chiều độc lập, mạnh nhất>=80, +10 chạm trần 100 (shell95 + persistence85)",
+      "expected": 100,
+      "actual": 100,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-08",
+      "desc": "rule không map chiều -> bỏ qua",
+      "expected": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-09",
+      "desc": "score <=0 -> bỏ qua",
+      "expected": 0,
+      "actual": 0,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-10",
+      "desc": "2 chiều, mạnh nhất=80 vừa đủ ngưỡng +10 (setuid80 + firewall60)",
+      "expected": 90,
+      "actual": 90,
+      "status": "PASS"
+    },
+    {
+      "id": "TC-RISK-11",
+      "desc": "2 detection CÙNG chiều defense_evasion, mạnh nhất 80 -> KHÔNG +10 (tamper80 + firewall60)",
+      "expected": 80,
+      "actual": 80,
+      "status": "PASS"
+    }
+  ],
+  "equivalence_rules": [
+    {
+      "id": "TC-EP-01",
+      "desc": "Bash reverse shell /dev/tcp",
+      "partition": "malicious",
+      "expected": "khớp BASH_SOCKET_SHELL_V1",
+      "actual": "BASH_SOCKET_SHELL_V1",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-02",
+      "desc": "Netcat -e shell",
+      "partition": "malicious",
+      "expected": "khớp NETCAT_EXEC_SHELL_V1",
+      "actual": "NETCAT_EXEC_SHELL_V1",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-03",
+      "desc": "Python socket shell",
+      "partition": "malicious",
+      "expected": "khớp PYTHON_SOCKET_SHELL_V1",
+      "actual": "PYTHON_SOCKET_SHELL_V1",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-04",
+      "desc": "curl | sh (tải rồi chạy)",
+      "partition": "malicious",
+      "expected": "khớp DOWNLOAD_PIPE_SHELL_V1",
+      "actual": "DOWNLOAD_PIPE_SHELL_V1",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-05",
+      "desc": "Tắt security agent",
+      "partition": "malicious",
+      "expected": "khớp SECURITY_TOOL_TAMPER_V1",
+      "actual": "SECURITY_TOOL_TAMPER_V1",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-06",
+      "desc": "Bash in chuỗi tcp (không redirect)",
+      "partition": "benign",
+      "expected": "không luật nào khớp",
+      "actual": "(không khớp)",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-07",
+      "desc": "Netcat không có -e",
+      "partition": "benign",
+      "expected": "không luật nào khớp",
+      "actual": "(không khớp)",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-08",
+      "desc": "Python in chuỗi socket (không dup2+shell)",
+      "partition": "benign",
+      "expected": "không luật nào khớp",
+      "actual": "(không khớp)",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-09",
+      "desc": "curl tải xuống file (không pipe shell)",
+      "partition": "benign",
+      "expected": "không luật nào khớp",
+      "actual": "(không khớp)",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-10",
+      "desc": "systemctl restart dịch vụ app thường",
+      "partition": "benign",
+      "expected": "không luật nào khớp",
+      "actual": "(không khớp)",
+      "status": "PASS"
+    },
+    {
+      "id": "TC-EP-11",
+      "desc": "git status (lệnh thường)",
+      "partition": "benign",
+      "expected": "không luật nào khớp",
+      "actual": "(không khớp)",
+      "status": "PASS"
+    }
+  ],
+  "bva_severity_summary": {
+    "total": 14,
+    "passed": 14,
+    "failed": 0
+  },
+  "decision_table_risk_summary": {
+    "total": 11,
+    "passed": 11,
+    "failed": 0
+  },
+  "equivalence_rules_summary": {
+    "total": 11,
+    "passed": 11,
+    "failed": 0
+  }
+}

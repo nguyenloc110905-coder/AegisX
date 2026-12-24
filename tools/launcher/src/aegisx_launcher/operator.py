@@ -17,7 +17,27 @@ COMMANDS = (
     "watch",
     "live",
     "scan",
+    "scan-watch",
+    "scan-watch-enable",
+    "scan-watch-disable",
     "fd-summary",
+    # AegisX Protect product commands (apps/api/src/aegisx_api/protect).
+    "on",
+    "off",
+    "toggle",
+    "try",
+    "protect",
+    "protect-enable",
+    "protect-disable",
+    "protect-status",
+    "protect-config",
+    "scan-procs",
+    "scan-downloads",
+    "alerts",
+    "quarantine",
+    "frozen",
+    "thaw",
+    "trust",
 )
 
 

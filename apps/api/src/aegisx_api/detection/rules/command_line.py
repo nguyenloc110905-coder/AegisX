@@ -11,13 +11,14 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import lru_cache
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from aegisx_api.detection.rules.base import DetectionRule
 from aegisx_api.detection.types import DetectionSeverity, RuleMatch
 from aegisx_api.models.event import Event
-from aegisx_api.schemas.event import ProcessCommandLineObservedData
+from aegisx_api.schemas.event import ProcessCommandLineObservedData, ProcessExecObservedData
 
 _SHELLS = frozenset({"sh", "bash", "dash", "ash", "ksh", "zsh"})
 _HELP = frozenset({"-h", "--help", "--version", "-V"})
@@ -29,9 +30,13 @@ def _basename(path: str) -> str:
 
 
 def _safe_path(path: object) -> bool:
+    return isinstance(path, str) and _safe_text(path)
+
+
+@lru_cache(maxsize=4096)  # every rule asks about the same few paths
+def _safe_text(path: str) -> bool:
     return (
-        isinstance(path, str)
-        and 1 < len(path) <= 4096
+        1 < len(path) <= 4096
         and path.startswith("/")
         and all(part not in {"", ".", ".."} for part in path[1:].split("/"))
         and not any(unicodedata.category(char).startswith("C") for char in path)
@@ -53,10 +58,22 @@ class _Command:
 
 
 def _evidence(event: Event) -> _Command | None:
-    if event.event_type != "process.command_line_observed" or event.source != "process_snapshot":
-        return None
     data = event.data
-    if not isinstance(data, dict) or data.get("command_line_complete") is not True:
+    if not isinstance(data, dict):
+        return None
+    schema: type[BaseModel]
+    if event.event_type == "process.command_line_observed" and event.source == "process_snapshot":
+        # Periodic /proc snapshot: only a completely-read command line is evidence.
+        if data.get("command_line_complete") is not True:
+            return None
+        if not isinstance(data.get("started_at"), (str, datetime)):
+            return None
+        schema = ProcessCommandLineObservedData
+    elif event.event_type == "process.exec_observed" and event.source == "process_ebpf":
+        # argv captured in-kernel at sched_process_exec is complete by construction
+        # and catches the short-lived processes the periodic snapshot races past.
+        schema = ProcessExecObservedData
+    else:
         return None
     for key, minimum, maximum in (("pid", 1, 2**31 - 1), ("ppid", 0, 2**31 - 1)):
         value = data.get(key)
@@ -64,8 +81,6 @@ def _evidence(event: Event) -> _Command | None:
             return None
     uid = data.get("uid")
     if uid is not None and (type(uid) is not int or not 0 <= uid <= 2**32 - 1):
-        return None
-    if not isinstance(data.get("started_at"), (str, datetime)):
         return None
     argv = data.get("command_line")
     if (
@@ -80,7 +95,7 @@ def _evidence(event: Event) -> _Command | None:
     # Validate inherited process identity/timestamp fields without letting Pydantic
     # turn malformed raw PID/argv types into authoritative evidence.
     try:
-        ProcessCommandLineObservedData.model_validate(data)
+        schema.model_validate(data)
     except (ValidationError, TypeError, ValueError):
         return None
     executable = data["executable"]
@@ -1044,15 +1059,22 @@ class _CommandRule:
     predicate: Callable[[_Command], bool]
     category: str = "command_behavior"
     description: str = "Complete snapshot command pattern; execution and intent remain unproven."
-    event_types: frozenset[str] = frozenset({"process.command_line_observed"})
+    event_types: frozenset[str] = frozenset(
+        {"process.command_line_observed", "process.exec_observed"}
+    )
 
     def evaluate(self, event: Event) -> RuleMatch | None:
         command = _evidence(event)
         if command is None or not self.predicate(command):
             return None
+        origin = (
+            "the exec event's in-kernel argv"
+            if event.event_type == "process.exec_observed"
+            else "a complete process snapshot"
+        )
         return RuleMatch(
             reason=(
-                f"{self.name} command pattern observed in a complete process snapshot; "
+                f"{self.name} command pattern observed in {origin}; "
                 "not proof of successful execution, exploitation or malware. "
                 "Priority score is urgency, not probability."
             ),

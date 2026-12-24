@@ -1,0 +1,9 @@
+1) arming on-access BLOCKING on /tmp/tmp.BzdFaQybVm …
+   armed.
+2) open the BENIGN file (expect: allowed)…
+   holiday.txt  -> OPENED (allowed) ✓
+3) open the EVIL image with hidden script (expect: DENIED)…
+   wallpaper.png -> DENIED on open (EPERM) ✓
+
+   watcher: [04:55:23] BLOCKED (denied open) /tmp/tmp.BzdFaQybVm/wallpaper.png
+RESULT: AegisX allowed the safe file and blocked the malicious one on access.

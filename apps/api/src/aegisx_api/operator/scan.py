@@ -32,11 +32,33 @@ from aegisx_api.operator.notify import AlertNotifier
 MAX_READ_BYTES = 16 * 1024 * 1024  # bound: never pull an unbounded file into memory
 MAX_LINES = 20000  # bound candidate commands from a huge script/binary
 MAX_STRINGS = 20000
+# shlex builds each token by string concatenation (O(n²) in the token length): one
+# multi-MB minified line used to pin a CPU for over an hour and hang the scanner. A
+# real command is short, so only command-sized pieces are tokenized, and the whole
+# file gets a bounded budget of candidate commands for the engine.
+MAX_COMMAND_CHARS = 4096
+MAX_CANDIDATES = 20000  # ~270 µs each through the engine → worst case ≈ 5 s per file
 _PRINTABLE = re.compile(rb"[\x20-\x7e]{4,}")
-# Split a line into independent sub-commands for direct-command rules. Pipes and
-# lone '&' are left intact (the latter appears in '>&'/'0>&1' redirections) and the
-# shell-wrapped / whole-line forms carry those patterns.
-_SUBCMD = re.compile(r";|&&|\|\||\n")
+# Split a line into independent sub-commands for direct-command rules. Pipes stay
+# intact, and so does '&' inside a redirection ('>&', '&>', '0>&1', '|&'); a lone '&'
+# ends a background command, so `true & nc -e /bin/sh …` is two commands.
+_SUBCMD = re.compile(r";|&&|\|\||\n|(?<![<>&|])&(?![&>])")
+# Binary prefilter: an embedded string can only match a command rule if it names one
+# of the commands those rules inspect, so only such strings are scored. A large ELF
+# carries >100k printable runs; without this one binary takes ~20 s to scan.
+_BINARY_COMMAND_HINT = re.compile(
+    r"(?:^|[\s/;|&(`'\"])(?:ba|da|z|k)?sh\b|\b(?:curl|wget|nc|ncat|netcat|socat|python[0-9.]*|"
+    r"perl|php|ruby|base64|chmod|chattr|setenforce|auditctl|ufw|ip6?tables|systemctl|service|"
+    r"useradd|usermod|dd|rm|shred|truncate|unlink|kill|killall|pkill|tee|echo|printf|unset|"
+    r"xmrig|minerd|cpuminer|cgminer|bfgminer|t-rex|history)\b|/dev/(?:tcp|udp)/|stratum\+|"
+    r"authorized_keys|HISTFILE"
+)
+# Keywords that can start a statement without being its command.
+_SHELL_KEYWORD_PREFIX = re.compile(
+    r"^(?:(?:do|then|else|elif|if|while|until|time|exec|!|\{|\()\s+)+"
+)
+# Shell syntax that only a `bash -c` payload form lets the pipe/redirect rules see.
+_SHELL_SYNTAX = re.compile(r"[|<>`]|\$\(|HISTFILE|\bhistory\b")
 _ENTROPY_PACKED = 7.2  # bits/byte; above this the body is likely compressed/packed
 
 _SEV_RANK = {"informational": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
@@ -91,36 +113,53 @@ def _file_type(data: bytes) -> str:
         return "binary"
 
 
-def _candidate_argvs(line: str) -> list[list[str]]:
-    """Every (executable-agreeing) argv a line could launch, for engine scoring."""
+def _candidate_argvs(line: str, limit: int = MAX_CANDIDATES) -> list[list[str]]:
+    """Every (executable-agreeing) argv a line could launch, for engine scoring.
+
+    At most ``limit`` are produced. A line longer than a command (minified code) is
+    handled as a list of statements: only those naming a command the rules inspect
+    are kept, and one with shell syntax is also offered in its ``bash -c`` form so
+    pipe/redirect rules still see a payload buried mid-line.
+    """
     line = line.strip()
-    if not line or line.startswith("#"):
+    if not line or line.startswith("#") or limit <= 0:
         return []
+    long_line = len(line) > MAX_COMMAND_CHARS
     out: list[list[str]] = []
     # Whole line as a shell -c payload: catches pipe/redirect rules
     # (download|sh, decode|bash, bash -i >& /dev/tcp, history disable).
-    out.append(["bash", "-c", line[:4096]])
+    out.append(["bash", "-c", line[:MAX_COMMAND_CHARS]])
     # Whole line tokenized: unwraps an explicit `bash -c "…"` (e.g. a .desktop
     # Exec= value) into the real command so shell/socket rules can match it.
-    try:
-        whole = shlex.split(line)
-        if whole and len(whole) <= 64:
-            out.append(whole)
-    except ValueError:
-        pass
+    if not long_line:
+        try:
+            whole = shlex.split(line)
+            if whole and len(whole) <= 64:
+                out.append(whole)
+        except ValueError:
+            pass
     # Each separator-split sub-command, tokenized: catches direct-command rules
     # (setenforce, useradd, chattr, chmod, dd, rm, auditctl, ufw, nc, socat, xmrig).
-    for piece in _SUBCMD.split(line):
-        piece = piece.strip()
-        if not piece:
+    pieces = _SUBCMD.split(line)
+    for piece in pieces:
+        if len(out) >= limit:
+            break
+        # `while :; do bash -i >& /dev/tcp/…; done` splits into "do bash -i …": the
+        # leading shell keyword hid the real command from every rule.
+        piece = _SHELL_KEYWORD_PREFIX.sub("", piece.strip())
+        if not piece or len(piece) > MAX_COMMAND_CHARS:
             continue
+        if long_line and not _BINARY_COMMAND_HINT.search(piece):
+            continue
+        if (long_line or len(pieces) > 1) and _SHELL_SYNTAX.search(piece):
+            out.append(["bash", "-c", piece])  # pipe/redirect rules see the statement
         try:
             toks = shlex.split(piece)
         except ValueError:
             continue
         if toks and len(toks) <= 64:
             out.append(toks)
-    return out
+    return out[:limit]
 
 
 def _executable_for(argv: list[str]) -> str:
@@ -133,8 +172,17 @@ def _executable_for(argv: list[str]) -> str:
 def _scan_lines(engine: DetectionEngine, lines: list[str]) -> dict[str, RuleHit]:
     hits: dict[str, RuleHit] = {}
     started = datetime.now(UTC)
-    for line in lines[:MAX_LINES]:
-        for argv in _candidate_argvs(line):
+    budget = MAX_CANDIDATES
+    seen: set[tuple[str, ...]] = set()  # repeated text costs neither time nor budget
+    for line in dict.fromkeys(line.strip() for line in lines[:MAX_LINES]):
+        if budget <= 0:
+            break
+        candidates = _candidate_argvs(line, budget)
+        budget -= len(candidates)
+        for argv in candidates:
+            if tuple(argv) in seen:
+                continue
+            seen.add(tuple(argv))
             try:
                 event = command_event(
                     argv, _executable_for(argv), pid=1, ppid=1, uid=0, started_at=started
@@ -179,12 +227,16 @@ def _active_content_hits(data: bytes, path: str, ftype: str) -> list[RuleHit]:
         if data[:4] == b"\x7fELF" or data[:2] == b"#!" or data[:2] == b"MZ":
             add("FILE_TYPE_MISMATCH", 70, f".{ext} extension but content is executable/script")
 
-    # 2) Executable/script signature embedded past the start (polyglot payload).
-    for sig, label in _EXEC_SIGS:
-        at = data.find(sig)
-        if at > 0 and ftype in ("elf", "binary", "text"):
-            add("EMBEDDED_EXECUTABLE", 60, f"{label} embedded at offset {at}")
-            break
+    # 2) Executable/script signature embedded past the start (polyglot payload). Only
+    #    meaningful for a media/document file: archives (asar, tar, iso), programs and
+    #    plain text carry scripts and shebangs legitimately (measured: an extracted
+    #    Electron app.asar in ~/Downloads was the false positive).
+    if _is_media(data, ext):
+        for sig, label in _EXEC_SIGS:
+            at = data.find(sig)
+            if at > 0:
+                add("EMBEDDED_EXECUTABLE", 60, f"{label} embedded at offset {at}")
+                break
 
     # 3) Data appended after an image's logical end (classic image polyglot).
     if data[:4] == b"\x89PNG":
@@ -208,14 +260,21 @@ def _active_content_hits(data: bytes, path: str, ftype: str) -> list[RuleHit]:
 
     # 5) PDF active/launch content.
     if data[:5] == b"%PDF-":
+        # Whole PDF *names* only, outside compressed stream bytes: a substring search
+        # matched font subsets ("/AAAAAB+Calibri") and random bytes inside deflate data,
+        # flagging most ordinary PDFs (measured on a real Downloads folder).
+        objects = _pdf_object_text(data)
         for token, score, note in (
-            (b"/Launch", 75, "/Launch action (runs a program)"),
-            (b"/JavaScript", 70, "/JavaScript"), (b"/JS", 70, "/JS code"),
-            (b"/OpenAction", 60, "/OpenAction (auto-run on open)"), (b"/AA", 60, "/AA auto-action"),
-            (b"/EmbeddedFile", 50, "/EmbeddedFile"), (b"/URI", 40, "/URI link"),
+            (b"Launch", 75, "/Launch action (runs a program)"),
+            (b"JavaScript", 70, "/JavaScript"), (b"JS", 70, "/JS code"),
+            (b"EmbeddedFiles?", 50, "/EmbeddedFile"),
+            # Context only: forms use /AA, and /OpenAction usually just opens page 1.
+            (b"AA", 40, "/AA auto-action"), (b"URI", 40, "/URI link"),
+            (b"OpenAction", 30, "/OpenAction (action on open)"),
         ):
-            if token in data:
-                add(f"PDF{token.decode()}", score, note)
+            if re.search(rb"/" + token + _PDF_NAME_END, objects):
+                name = token.decode().removesuffix("s?")
+                add(f"PDF/{name}", score, note)
 
     # 6) GIF data appended after the trailer (0x3B) — polyglot.
     if data[:6] in (b"GIF87a", b"GIF89a"):
@@ -226,12 +285,14 @@ def _active_content_hits(data: bytes, path: str, ftype: str) -> list[RuleHit]:
     # 7) HTML active content (scripts/handlers/iframes run when the page opens).
     low = data[:65536].lower()
     if b"<html" in low or b"<!doctype html" in low or ext in ("html", "htm"):
+        # Every saved web page has scripts, frames and handlers: context, not alarm.
+        # Obfuscation (eval/atob/document.write: HTML smuggling) is what stands out.
         if b"<script" in low:
-            add("HTML_SCRIPT", 70, "<script> in HTML")
+            add("HTML_SCRIPT", 40, "<script> in HTML")
         if b"<iframe" in low:
-            add("HTML_IFRAME", 60, "<iframe> in HTML")
+            add("HTML_IFRAME", 40, "<iframe> in HTML")
         if re.search(rb"\son\w+\s*=", low):
-            add("HTML_EVENT_HANDLER", 60, "inline on*= event handler in HTML")
+            add("HTML_EVENT_HANDLER", 40, "inline on*= event handler in HTML")
         if re.search(rb"eval\s*\(|atob\s*\(|document\.write|unescape\s*\(", low):
             add("HTML_OBFUSCATION", 60, "eval/atob/document.write — obfuscated JavaScript")
 
@@ -245,6 +306,41 @@ def _active_content_hits(data: bytes, path: str, ftype: str) -> list[RuleHit]:
         hits.extend(_zip_hits(data))
 
     return hits
+
+
+_MEDIA_MAGIC = (b"\x89PNG", b"\xff\xd8\xff", b"GIF87a", b"GIF89a", b"BM", b"RIFF",
+                b"\x00\x00\x01\x00", b"%PDF")
+_PDF_NAME_END = rb"(?=[\s/<>\[\]()%{}]|$)"
+_PDF_STREAM = re.compile(rb"stream\r?\n(.*?)endstream", re.S)
+_PDF_MAX_INFLATE = 8 * 1024 * 1024
+
+
+def _is_media(data: bytes, ext: str) -> bool:
+    """A file that is (or claims to be) an image or document, not a program/archive."""
+    return ext in _EXT_MAGIC or any(data.startswith(m) for m in _MEDIA_MAGIC)
+
+
+def _pdf_object_text(data: bytes) -> bytes:
+    """PDF object syntax with stream bodies removed, plus the inflated contents of
+    object streams (/ObjStm), where /JavaScript is often hidden. Bounded."""
+    import zlib
+
+    pieces: list[bytes] = []
+    inflated = 0
+    last = 0
+    for match in _PDF_STREAM.finditer(data):
+        head = data[last : match.start()]
+        pieces.append(head)
+        last = match.end()
+        if b"/ObjStm" in head[-512:] and inflated < _PDF_MAX_INFLATE:
+            try:
+                body = zlib.decompressobj().decompress(match.group(1), _PDF_MAX_INFLATE - inflated)
+            except zlib.error:
+                continue
+            inflated += len(body)
+            pieces.append(body)
+    pieces.append(data[last:])
+    return b"\n".join(pieces)
 
 
 _ARCHIVE_EXEC_EXT = (".exe", ".scr", ".bat", ".cmd", ".js", ".vbs", ".ps1", ".jar", ".dll", ".hta")
@@ -271,7 +367,9 @@ def _zip_hits(data: bytes) -> list[RuleHit]:
         add("OFFICE_MACRO", 70, "macro/Basic script directory inside document")
     for n in lower:
         if n.endswith(_ARCHIVE_EXEC_EXT):
-            add("EMBEDDED_EXECUTABLE", 60, f"executable entry inside archive: {n}")
+            # Windows/Java programs inside an archive do not run on this Linux host by
+            # themselves (and software zips are full of them): context, not alarm.
+            add("EMBEDDED_EXECUTABLE", 45, f"executable entry inside archive: {n}")
             break
     return out
 
@@ -403,9 +501,16 @@ def _png_chunks(data: bytes) -> list[tuple[bytes, bytes]]:
 
 
 def scan_file(path: str, *, engine: DetectionEngine | None = None) -> ScanReport:
-    engine = engine or create_default_engine()
     with open(path, "rb") as handle:
         data = handle.read(MAX_READ_BYTES)
+    return scan_bytes(data, path, engine=engine)
+
+
+def scan_bytes(data: bytes, path: str, *, engine: DetectionEngine | None = None) -> ScanReport:
+    """Scan already-read bytes. Used by on-access blocking, which must read from the
+    fanotify event's own open fd rather than re-opening (a re-open would itself raise
+    a permission event and deadlock the handler)."""
+    engine = engine or create_default_engine()
     size = len(data)
     sha = hashlib.sha256(data).hexdigest()
     ftype = _file_type(data)
@@ -428,7 +533,11 @@ def scan_file(path: str, *, engine: DetectionEngine | None = None) -> ScanReport
                 lines.append(match.group(1).strip())
     else:
         # Binary/ELF: scan embedded printable strings as candidate commands.
-        lines = [m.decode("ascii", "replace") for m in _PRINTABLE.findall(data)[:MAX_STRINGS]]
+        lines = [
+            text
+            for text in (m.decode("ascii", "replace") for m in _PRINTABLE.findall(data))
+            if " " in text.strip() and _BINARY_COMMAND_HINT.search(text)
+        ][:MAX_STRINGS]
 
     hits = _scan_lines(engine, lines)
     # Hidden/active-content findings (polyglots, SVG script, PDF /Launch, …) merge

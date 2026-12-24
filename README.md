@@ -28,11 +28,30 @@ Milestones through 6A plus the realtime process-telemetry foundation are impleme
 PostgreSQL-backed typed ingestion, a durable endpoint journal, Linux system/network polling,
 consent-driven eBPF process lifecycle capture with in-kernel argv captured at `sched_process_exec`,
 deterministic Detection rules, lineage-based attack-sequence correlation, static pre-execution
-file scanning (`aegisx scan`), a reversible process-freeze response (dry-run by default, opt-in,
-never auto-armed), and Incident persistence/promotion infrastructure. No production Incident
+file scanning (`aegisx scan`) with an on-access fanotify watcher (`aegisx scan-watch`, root) that
+scans files the moment they finish writing anywhere on a mount — notify-only by default, with an
+opt-in `--block` mode that denies opening a file that scans dangerous (fail-open) — a reversible
+process-freeze response (dry-run by default, opt-in, never auto-armed), and Incident
+persistence/promotion infrastructure. No production Incident
 promotion policy exists for the current low-confidence listener candidate.
 
 See [progress](docs/progress.md) for verification evidence and known limitations.
+
+## AegisX Protect (always-on guard)
+
+Two commands, or the "AegisX — Bật/Tắt bảo vệ" entry in the application menu:
+
+```bash
+aegisx on    # protect now and at every login (no sudo)
+aegisx off
+```
+
+When on, an unusual download (score ≥ 60) is **held** at once and you are asked to keep
+or delete it (to the Trash). A critical program (≥ 90, e.g. a reverse shell) is **paused**
+first and you are asked to release or end it. Anything else unusual only asks: pause,
+end, or ignore. Every alert opens a details window explaining in Vietnamese what the file
+or program does and why it is worrying. `aegisx try` shows the alerts with harmless fake
+threats. See [docs/protect.md](docs/protect.md) for the design, evidence and limits.
 
 ## Prerequisites
 
@@ -68,6 +87,7 @@ aegisx detections --severity medium --limit 20
 aegisx incidents --status OPEN
 aegisx events --event-type process.exec_observed --limit 20 --json
 aegisx scan ./suspicious-file            # static pre-execution scan (no sudo)
+sudo aegisx scan-watch                    # on-access scan of files written anywhere (root, notify-only)
 aegisx watch --interval 5
 aegisx data-status
 aegisx prune --dry-run
