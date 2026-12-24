@@ -224,7 +224,11 @@ bài, nhưng điểm dưới mức hỏi. Đã sửa:
   build/test làm vậy cả ngày.
 
 Kiểm lại trên dịch vụ thật: 5/5 bài có thông báo. Khoảng một phút chạy git, node, cargo,
-flatpak, systemd-run…: 0 thông báo. Bộ red-team: 90/90.
+flatpak, systemd-run…: 0 thông báo. Bộ red-team: 93/93.
 
 Thêm sau đó: đoạn mã một dòng tự mở kết nối mạng thô (`python3 -c '…connect(…)'`) trước đây
 không để lại dấu vết; giờ có thông báo nhẹ và tính là một bước trong chuỗi.
+
+`LD_PRELOAD`/`LD_AUDIT` trỏ vào thư mục tạm trước đây cũng không thấy. Giờ: thư viện có thật →
+popup (75); file không tồn tại → thông báo nhẹ; thư viện hệ thống → im lặng. Với lệnh có sẵn
+trong shell (`LD_PRELOAD=… echo`) thì không có chương trình nào chạy nên không có gì để thấy.

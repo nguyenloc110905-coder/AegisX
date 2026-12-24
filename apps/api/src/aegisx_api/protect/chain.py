@@ -40,6 +40,7 @@ _STAGE = {
     "SCRIPT_FROM_MEMFD": "fileless", "PROC_FILELESS_MEMFD": "fileless",
     "PROC_EXEC_FROM_FD": "fileless", "PROC_EXE_DELETED": "fileless",
     "CONTEXT_PATH_TEMP": "path", "PATH_SHADOWS_COMMAND": "path",
+    "PRELOAD_FROM_TEMP": "inject", "CONTEXT_PRELOAD_TEMP": "inject",
     "CONTEXT_DETACHED": "detach", "CONTEXT_RAW_CONNECT": "network",
     "CONTEXT_RECON_SWEEP": "recon", "CONTEXT_SUID_SEARCH": "recon",
     "CONTEXT_CAP_SEARCH": "recon", "CONTEXT_SECRET_SEARCH": "recon",
@@ -50,6 +51,7 @@ _STAGE = {
 STAGE_VI = {
     "fileless": "chạy lệnh không để lại file", "path": "chèn thư mục tạm vào PATH",
     "detach": "tách khỏi terminal", "recon": "dò thông tin máy",
+    "inject": "chèn thư viện lạ vào chương trình",
     "secrets": "đọc khoá/mật khẩu", "network": "tự mở kết nối mạng",
     "temp": "chạy đồ trong thư mục tạm", "disguise": "nguỵ trang",
     "attack": "hành vi tấn công",
@@ -58,6 +60,8 @@ STAGE_VI = {
 # ---------- facts about one program start ----------
 # Build tools put their own throw-away environment first on PATH; that alone says nothing.
 _BUILD_DIR = re.compile(r"/(?:pip-|yarn--|npm-|npx-|uv-|\.mount_|nix-|cargo-|bazel|tox-|pytest-)")
+_INHERITED = frozenset({"CONTEXT_PATH_TEMP", "PATH_SHADOWS_COMMAND", "PRELOAD_FROM_TEMP",
+                        "CONTEXT_PRELOAD_TEMP"})
 _DETACH_CODE = re.compile(r"start_new_session\s*=\s*True|\bos\.setsid\b|\bPOSIX::setsid\b")
 
 
@@ -76,6 +80,12 @@ def event_findings(event: ExecEvent) -> list[Finding]:
         elif not _BUILD_DIR.search(folder + "/"):
             out.append(Finding("CONTEXT_PATH_TEMP", 45, "trait",
                                f"PATH tìm chương trình trong {folder} trước /usr/bin"))
+    if event.preload and event.preload_exists:
+        out.append(Finding("PRELOAD_FROM_TEMP", 75, "trait",
+                           f"{name} bị ép nạp thư viện {event.preload[:120]}"))
+    elif event.preload:
+        out.append(Finding("CONTEXT_PRELOAD_TEMP", 45, "trait",
+                           f"{name} bị yêu cầu nạp {event.preload[:120]} (file không tồn tại)"))
     if event.script_fd.startswith("/memfd:"):
         out.append(Finding("SCRIPT_FROM_MEMFD", 80, "trait",
                            f"{name} chạy script nằm trong bộ nhớ ({event.script_fd[:80]})"))
@@ -147,7 +157,7 @@ class _Story:
     told: int = 1  # kinds of step already reported
     recon_told: bool = False
     asked: bool = False  # one question per story; later steps only go on record
-    paths: set[str] = field(default_factory=set)  # PATH findings already reported
+    paths: set[str] = field(default_factory=set)  # inherited-variable findings already reported
     last: float = 0.0
 
     def expire(self, now: float) -> None:
@@ -232,11 +242,14 @@ class ChainTracker:
         story.last = now
         out = []
         for finding in findings:
-            if finding.rule_id in ("CONTEXT_PATH_TEMP", "PATH_SHADOWS_COMMAND"):
-                # Every command under an exported PATH carries it: one report is enough.
-                if finding.detail in story.paths:
+            if finding.rule_id in _INHERITED:
+                # Every command under an exported variable carries it: one report is enough.
+                what = finding.detail
+                if finding.rule_id.endswith(("PRELOAD_FROM_TEMP", "PRELOAD_TEMP")):
+                    what = f"{finding.rule_id} {event.preload}"
+                if what in story.paths:
                     continue
-                story.paths.add(finding.detail)
+                story.paths.add(what)
             out.append(finding)
         for item, topic in looked_up:
             story.recon[item] = (now, topic)

@@ -49,6 +49,8 @@ class ExecEvent:
     # Facts /proc only offers while the program lives (~1 ms), read as the event arrives:
     path_env: str = ""  # its PATH
     path_fakes: tuple[str, ...] = ()  # stand-ins for system commands in a temp PATH folder
+    preload: str = ""  # library in a temp folder forced into it (LD_PRELOAD, LD_AUDIT)
+    preload_exists: bool = False
     script_fd: str = ""  # what `/dev/fd/N`, given as the script to run, really is
     stdin_pipe: bool = False  # its input comes from another program
     held_deleted: str = ""  # `rm FILE` while the shell that runs rm keeps FILE open

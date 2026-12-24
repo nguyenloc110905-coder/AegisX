@@ -45,7 +45,12 @@ def capture_facts(pid: int, ppid: int, argv: tuple[str, ...]) -> dict[str, objec
                                   if os.path.lexists(f"{folder}/{name}"))
                     if fakes:
                         facts["path_fakes"] = fakes
-                    break
+                elif entry.startswith((b"LD_PRELOAD=", b"LD_AUDIT=")):
+                    value = entry.partition(b"=")[2].decode("utf-8", "replace")
+                    for library in re.split(r"[ :]+", value):
+                        if library.startswith(_TEMP):
+                            facts["preload"] = library
+                            facts["preload_exists"] = os.path.exists(library)
     except OSError:
         pass
     script = next((a for a in argv[1:] if not a.startswith("-")), "")

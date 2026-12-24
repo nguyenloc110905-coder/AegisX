@@ -278,6 +278,26 @@ def test_one_liner_that_dials_out(argv: list[str], rules: list[str]) -> None:
     assert [f.rule_id for f in extra_findings(argv, "/")] == rules
 
 
+def test_library_forced_in_from_a_temp_folder(tracker: ChainTracker) -> None:
+    with tempfile.NamedTemporaryFile(prefix="hook", suffix=".so", dir="/tmp") as library:
+        for variable, value in (("LD_PRELOAD", f"/usr/lib64/libc.so.6:{library.name}"),
+                                ("LD_AUDIT", library.name)):
+            # The loader prints that it cannot load an empty library, then runs sleep anyway.
+            proc = subprocess.Popen(["/usr/bin/sleep", "5"], stderr=subprocess.DEVNULL,
+                                    env={"PATH": "/usr/bin", variable: value})
+            try:
+                facts = live_facts(proc, "sleep", "5")
+            finally:
+                proc.kill()
+                proc.wait()
+            assert facts["preload"] == library.name and facts["preload_exists"] is True
+    loaded = {"preload": "/tmp/hook.so", "preload_exists": True}
+    assert step(tracker, ev(SHELL + 1, "ls", **loaded)) == {"PRELOAD_FROM_TEMP": 75}
+    assert step(tracker, ev(SHELL + 2, "id", **loaded)) == {}  # exported: said once
+    assert step(tracker, ev(SHELL + 3, "ls", preload="/tmp/none.so")) == {
+        "CONTEXT_PRELOAD_TEMP": 45}
+
+
 def test_hidden_script_in_a_temp_folder_asks() -> None:
     def rules(script: str) -> dict[str, int]:
         info = ProcInfo(SHELL, 1, 1000, 1, "/usr/bin/sh", ["sh", script], "/")

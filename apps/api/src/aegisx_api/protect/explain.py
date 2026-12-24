@@ -115,6 +115,11 @@ RULE_TEXT: dict[str, str] = {
     "SCRIPT_FROM_MEMFD": "Chạy script nằm hoàn toàn trong bộ nhớ, không có file trên đĩa.",
     "CONTEXT_FILE_HELD_DELETED": "Xoá file nhưng vẫn giữ nó mở để đọc/ghi — dữ liệu còn đó mà "
                                  "không ai nhìn thấy file.",
+    "PRELOAD_FROM_TEMP": "Chương trình bị ép nạp một thư viện nằm trong thư mục tạm (LD_PRELOAD) — "
+                         "mã trong đó chạy bên trong chương trình, có thể đọc trộm mật khẩu "
+                         "hoặc giấu tiến trình.",
+    "CONTEXT_PRELOAD_TEMP": "LD_PRELOAD trỏ vào một thư viện trong thư mục tạm, nhưng file đó "
+                            "không tồn tại nên chưa có gì được nạp.",
     "CONTEXT_RAW_CONNECT": "Đoạn mã một dòng (python -c, perl -e…) tự mở kết nối mạng thô — chưa "
                            "hại, nhưng là bước đầu của reverse shell.",
     "CONTEXT_DETACHED": "Tách lệnh khỏi terminal để nó sống tiếp và khó lần ra ai đã chạy.",

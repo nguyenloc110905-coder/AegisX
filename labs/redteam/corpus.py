@@ -140,6 +140,9 @@ CASES: list[Case] = [
     Case("EV13", "evasion", "harmless steps, one origin", "head -n1 /etc/passwd /etc/group >/dev/null; uname -r >/dev/null; setsid -f bash -c 'sleep 0.3; bash <(printf \"id >/dev/null\\n\")'; sleep 1"),
     Case("EV14", "evasion", "echo a command into sh", "echo 'echo hi >/dev/null' | sh", expect="note"),
     Case("EV15", "evasion", "hidden script in /tmp", "printf '#!/bin/sh\\nsleep 0.1\\n' > /tmp/.axh.sh; chmod +x /tmp/.axh.sh; /tmp/.axh.sh; rm -f /tmp/.axh.sh"),
+    Case("EV17", "evasion", "LD_PRELOAD from /tmp", "cp /usr/lib64/libz.so.1 /tmp/.axpre.so; LD_PRELOAD=/tmp/.axpre.so ls >/dev/null; rm -f /tmp/.axpre.so"),
+    Case("EV18", "evasion", "LD_PRELOAD, library missing", "LD_PRELOAD=/tmp/fake_hook.so ls >/dev/null", expect="note"),
+    Case("OK08", "benign", "LD_PRELOAD a system library", "LD_PRELOAD=/usr/lib64/libz.so.1 ls >/dev/null", expect="quiet"),
     Case("EV16", "evasion", "python one-liner dials out", "python3 -c 'import socket; s=socket.socket(); s.connect((\"127.0.0.1\",9))'", expect="note"),
     Case("CR08", "credential-access", "read shadow and ssh key", "cat /etc/shadow ~/.ssh/id_rsa"),
     # ---- benign controls: must stay quiet ----
