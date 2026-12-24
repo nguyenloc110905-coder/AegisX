@@ -125,6 +125,8 @@ RULE_TEXT: dict[str, str] = {
                               "không kiểm tra — cách rất phổ biến để cài mã độc.",
     "PROC_SCRIPT_FROM_SHM": "Script chạy từ /dev/shm (bộ nhớ dùng chung, không ghi ra đĩa) — chỗ "
                             "mã độc hay dùng để chạy rồi biến mất.",
+    "PROC_SCRIPT_HIDDEN_TEMP": "Script ẩn (tên bắt đầu bằng dấu chấm) chạy từ thư mục tạm — chỗ và "
+                               "cách đặt tên mã độc hay dùng để không bị để ý.",
     "PROC_SCRIPT_FROM_TEMP": "Script chạy từ thư mục tạm.",
     "CONTEXT_TIMESTOMP": "Sửa tay thời gian của file (touch -t/-d/-r) — hay dùng để che việc "
                          "file vừa xuất hiện.",

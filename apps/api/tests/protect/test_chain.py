@@ -14,9 +14,18 @@ import pytest
 
 from aegisx_api.protect import chain as chain_module
 from aegisx_api.protect.chain import ChainTracker, event_findings, recon_items
+from aegisx_api.protect.config import ProtectConfig
+from aegisx_api.protect.daemon import Guardian, Popups
 from aegisx_api.protect.execstream import ExecEvent
 from aegisx_api.protect.facts import capture_facts, temp_path_dirs
-from aegisx_api.protect.procscan import Finding, _script_path, read_proc
+from aegisx_api.protect.procscan import (
+    Finding,
+    ProcInfo,
+    _script_path,
+    context_findings,
+    read_proc,
+)
+from aegisx_api.protect.rules_extra import extra_findings
 
 
 def live_facts(proc: subprocess.Popen[bytes], *argv: str) -> dict[str, object]:
@@ -31,8 +40,9 @@ def live_facts(proc: subprocess.Popen[bytes], *argv: str) -> dict[str, object]:
 SHELL = 4_000_000  # pids above pid_max: never a real process
 
 
-def ev(pid: int, *argv: str, ppid: int = SHELL, at: float = 100.0, **facts: str) -> ExecEvent:
-    return ExecEvent(pid, ppid, 1000, "/usr/bin/" + Path(argv[0]).name, argv, 0, at, **facts)
+def ev(pid: int, *argv: str, ppid: int = SHELL, at: float = 100.0, **facts: object) -> ExecEvent:
+    return ExecEvent(pid, ppid, 1000, "/usr/bin/" + Path(argv[0]).name, argv, 0, at,
+                     **facts)  # type: ignore[arg-type]
 
 
 @pytest.fixture
@@ -198,3 +208,65 @@ def test_rerunning_a_quiet_step_is_recorded_again(
     monkeypatch.setattr(daemon, "NOTE_AGAIN", 0.0)
     guardian.handle_exec(ev(SHELL + 4, "setsid", "-f", "true"))
     assert notes() == 2
+
+
+def _guardian(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Guardian, list[str]]:
+    for name in ("XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_DATA_HOME"):
+        monkeypatch.setenv(name, str(tmp_path / name.lower()))
+    popups = Popups(enabled=False)
+    shown: list[str] = []
+
+    def show(title: str, body: str, *, urgency: str = "critical", **_: object) -> bool:
+        shown.append(urgency)
+        return True
+
+    monkeypatch.setattr(popups, "show", show)
+    return Guardian(ProtectConfig(watch_dirs=[], temp_dirs=[]).validate(), popups=popups,
+                    verbose=False), shown
+
+
+def test_weak_steps_give_a_small_notice_once_and_build_noise_none(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    guardian, shown = _guardian(tmp_path, monkeypatch)
+    guardian.handle_exec(ev(SHELL + 1, "nohup", "make"))
+    assert shown == []
+    guardian.handle_exec(ev(SHELL + 2, "sh", ppid=SHELL + 50, stdin_pipe=True))
+    guardian.handle_exec(ev(SHELL + 3, "sh", ppid=SHELL + 60, stdin_pipe=True))
+    assert shown == ["low"]  # `echo … | sh`: told once, not asked
+
+
+def test_a_decoded_pipeline_is_part_of_the_story(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The shell of `… | base64 -d | sh` is judged when base64 shows up, after the shell."""
+    guardian, shown = _guardian(tmp_path, monkeypatch)
+    guardian.handle_exec(ev(SHELL, "bash", ppid=1))
+    guardian.handle_exec(ev(SHELL + 1, "setsid", "-f", "true"))
+    guardian.handle_exec(ev(SHELL + 2, "find", "/usr/bin", "-perm", "-4000"))
+    guardian.handle_exec(ev(SHELL + 3, "sh"))
+    guardian.handle_exec(ev(SHELL + 4, "base64", "-d"))
+    story = next(iter(guardian.chain._stories.values()))
+    assert set(story.stages) == {"detach", "recon", "fileless"}
+    assert shown[-1] == "critical"
+
+
+@pytest.mark.parametrize(("argv", "score"), [
+    (["cat", "/etc/shadow"], 65),
+    (["cat", "/home/u/.ssh/id_rsa"], 65),
+    (["cat", "/home/u/.netrc", "/home/u/.aws/credentials"], 65),
+    (["cat", "/home/u/.kube/config"], 45),
+    (["cat", "/home/u/.ssh/id_rsa.pub"], 0),
+    (["scp", "/home/u/.ssh/id_rsa", "h:"], 85),
+    (["scp", "-i", "/home/u/.ssh/id_rsa", "report.pdf", "h:"], 0),
+    (["rsync", "-e", "ssh -i /home/u/.ssh/id_ed25519", "a", "h:"], 0),
+])
+def test_reading_secrets(argv: list[str], score: int) -> None:
+    assert max((f.score for f in extra_findings(argv, "/")), default=0) == score
+
+
+def test_hidden_script_in_a_temp_folder_asks() -> None:
+    def rules(script: str) -> dict[str, int]:
+        info = ProcInfo(SHELL, 1, 1000, 1, "/usr/bin/sh", ["sh", script], "/")
+        return {f.rule_id: f.score for f in context_findings(info)}
+
+    assert rules("/tmp/.hidden_test.sh") == {"PROC_SCRIPT_HIDDEN_TEMP": 65}
+    assert rules("/tmp/build.sh") == {"PROC_SCRIPT_FROM_TEMP": 55}

@@ -55,6 +55,10 @@ def capture_facts(pid: int, ppid: int, argv: tuple[str, ...]) -> dict[str, objec
             facts["script_fd"] = os.readlink(f"/proc/{pid}/fd/{named[1]}")
         except OSError:
             pass
+    try:
+        facts["stdin_pipe"] = os.readlink(f"/proc/{pid}/fd/0").startswith("pipe:")
+    except OSError:
+        pass
     if argv and argv[0].rsplit("/", 1)[-1] in ("rm", "unlink", "shred"):
         targets = {a for a in argv[1:] if a.startswith("/")}
         try:

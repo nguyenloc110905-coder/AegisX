@@ -74,7 +74,7 @@ file xuống 0 cảnh báo sai trên 716 file thật).
 
 ## Độ phủ tấn công và "chặn thật hay chỉ báo"
 
-86 bài kiểm tra, gồm 7 đối chứng vô hại (`labs/redteam/corpus.py`): **86/86** đúng mức. Khi 5 kiểu
+89 bài kiểm tra, gồm 7 đối chứng vô hại (`labs/redteam/corpus.py`): **89/89** đúng mức. Khi 5 kiểu
 reverse shell tấn công cùng lúc, 101/104 lượt bị chặn trước lệnh đầu tiên của kẻ tấn công;
 bash và Perl do kernel từ chối (0 lọt). Các bước nhỏ vô hại khi đứng riêng (dò tài khoản,
 `setsid`, PATH tạm, script trong pipe) được nối lại và hỏi một lần khi đủ 3 loại từ cùng một

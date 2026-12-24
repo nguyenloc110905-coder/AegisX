@@ -50,6 +50,7 @@ class ExecEvent:
     path_env: str = ""  # its PATH
     path_fakes: tuple[str, ...] = ()  # stand-ins for system commands in a temp PATH folder
     script_fd: str = ""  # what `/dev/fd/N`, given as the script to run, really is
+    stdin_pipe: bool = False  # its input comes from another program
     held_deleted: str = ""  # `rm FILE` while the shell that runs rm keeps FILE open
 
 

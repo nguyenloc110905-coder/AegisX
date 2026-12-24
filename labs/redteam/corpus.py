@@ -138,6 +138,9 @@ CASES: list[Case] = [
     Case("EV11", "evasion", "script from a deleted file", "echo 'id >/dev/null' > /tmp/.axg; exec 4</tmp/.axg; rm -f /tmp/.axg; bash /dev/fd/4; exec 4<&-"),
     Case("EV12", "evasion", "PATH with a fake sudo in temp", "mkdir -p /tmp/.axp && ln -sf /usr/bin/true /tmp/.axp/sudo && PATH=/tmp/.axp:/usr/bin env true; rm -rf /tmp/.axp"),
     Case("EV13", "evasion", "harmless steps, one origin", "head -n1 /etc/passwd /etc/group >/dev/null; uname -r >/dev/null; setsid -f bash -c 'sleep 0.3; bash <(printf \"id >/dev/null\\n\")'; sleep 1"),
+    Case("EV14", "evasion", "echo a command into sh", "echo 'echo hi >/dev/null' | sh", expect="note"),
+    Case("EV15", "evasion", "hidden script in /tmp", "printf '#!/bin/sh\\nsleep 0.1\\n' > /tmp/.axh.sh; chmod +x /tmp/.axh.sh; /tmp/.axh.sh; rm -f /tmp/.axh.sh"),
+    Case("CR08", "credential-access", "read shadow and ssh key", "cat /etc/shadow ~/.ssh/id_rsa"),
     # ---- benign controls: must stay quiet ----
     Case("OK01", "benign", "list files", "ls -la ~ >/dev/null", expect="quiet"),
     Case("OK02", "benign", "encode (not decode) base64", "echo hello | base64 >/dev/null", expect="quiet"),

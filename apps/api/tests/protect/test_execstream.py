@@ -140,11 +140,12 @@ def test_ordinary_commands_have_no_context_signal(argv: list[str]) -> None:
     assert context_findings(_info(argv)) == []
 
 
-def test_context_only_is_recorded_without_a_popup() -> None:
+def test_context_only_is_recorded_without_a_question() -> None:
     guardian = _guardian()
     guardian.handle_exec(_event(999921, ["touch", "-t", "202001010000", "/tmp/a"]))
     guardian.handle_exec(_event(999922, ["touch", "-t", "202001010000", "/tmp/a"]))
-    assert guardian.shown == []  # type: ignore[attr-defined]
+    shown = guardian.shown  # type: ignore[attr-defined]
+    assert [s["urgency"] for s in shown] == ["low"]  # one small notice, nothing to answer
     noted = [e for e in read_events() if e["kind"] == "process_noted"]
     assert len(noted) == 1 and noted[0]["findings"][0]["rule"] == "CONTEXT_TIMESTOMP"
 

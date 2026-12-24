@@ -34,7 +34,7 @@ import sys
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import ClassVar
@@ -362,6 +362,14 @@ class Popups:
         return len(procs)
 
 
+# Recorded-only steps also worth a small notice. Left out: what build tools and test suites
+# do all day (scripts in /tmp, nohup, deleting a file they hold open).
+NOTICE_RULES = frozenset({
+    "CONTEXT_SHELL_FROM_PIPE", "CONTEXT_SCRIPT_FROM_PIPE", "CONTEXT_SUID_SEARCH",
+    "CONTEXT_CAP_SEARCH", "CONTEXT_SECRET_SEARCH", "CONTEXT_TIMESTOMP", "CONTEXT_PATH_TEMP",
+    "CONTEXT_RECON_SWEEP", "CONTEXT_CHAIN", "CRED_FILE_READ",
+})
+NOTICE_AGAIN = 600.0  # seconds before the same kind of notice is shown again
 NOTE_AGAIN = 60.0  # seconds before the same quiet observation is recorded again
 
 
@@ -462,6 +470,7 @@ class Guardian:
         self.guard_offset: int | None = None  # start at the end: old refusals are history
         self.guard_last_poll = 0.0
         self.guard_shown: dict[tuple[str, str], float] = {}
+        self.noticed: dict[str, float] = {}
         self.noted: dict[tuple[object, ...], float] = {}
         self.alerted: dict[tuple[object, ...], float] = {}
         self.file_cache: dict[tuple[int, int, int, int], int] = {}
@@ -612,6 +621,7 @@ class Guardian:
                                findings=[{"rule": f.rule_id, "score": f.score,
                                           "detail": f.detail} for f in verdict.findings],
                                lineage=self._lineage(verdict.pid))
+                self._notice(verdict)
             return
         if verdict.runtime_score >= self.config.notify_threshold:
             alert_key: tuple[object, ...] = (verdict.key, rules)  # this process incarnation
@@ -673,6 +683,21 @@ class Guardian:
                      "details": process_details(verdict, frozen=False, cwd=cwd, done=not alive,
                                                      chain=lineage)})
 
+    def _notice(self, verdict: ProcessVerdict) -> None:
+        """Say that a weak step was seen: no question, no buttons, gone by itself."""
+        now = time.monotonic()
+        fresh = [f for f in verdict.findings if f.rule_id in NOTICE_RULES
+                 and now - self.noticed.get(f.rule_id, -1e9) > NOTICE_AGAIN]
+        if not fresh or not self.config.quiet_notices:
+            return
+        for finding in fresh:
+            self.noticed[finding.rule_id] = now
+        self.popups.show("AegisX đã ghi nhận một việc hơi lạ",
+                         f"{verdict.command[:80]}\n{short_reason([fresh[0].rule_id])}\n"
+                         "Chưa đủ để cảnh báo, bạn không cần làm gì.",
+                         urgency="low", context={"kind": "noted", "pid": verdict.pid,
+                                                 "name": program_name(verdict)})
+
     def _lineage(self, pid: int, depth: int = 5) -> list[str]:
         """Call chain parent ← … for pid: live /proc first, then what exec events told us."""
         chain: list[str] = []
@@ -729,6 +754,8 @@ class Guardian:
                 continue
             if event.get("uid") != os.geteuid():
                 continue
+            if event.get("kind") == "exec_observed" and self.exec_stream is not None:
+                continue  # the exec stream sees the same start, with its command line
             if event.get("kind") == "exec_observed" and event.get("reason") == "SHELL_PIPE":
                 self.log.write("process_noted", origin="exec-guard", pid=event.get("pid"),
                                command=str(event.get("filename"))[:400], score=35,
@@ -814,6 +841,9 @@ class Guardian:
             else:
                 other = self.inspector.inspect(target)
                 other.findings.append(finding)
+                other.findings = self.chain.observe(
+                    replace(event, pid=target.pid, ppid=target.ppid, argv=tuple(target.argv),
+                            executable=target.exe_raw), other.findings)
                 other.findings.sort(key=lambda f: -f.score)
                 self.handle_process(other, origin="exec-stream")
         known = {f.rule_id for f in verdict.findings}
@@ -1065,6 +1095,8 @@ class Guardian:
             return False
 
     def _popup_shown(self, notification_id: int, ctx: dict[str, object]) -> None:
+        if ctx.get("kind") == "noted":
+            return  # a notice, not a question; the observation itself is already on record
         self.log.write("asked_user", notification=notification_id, about=ctx.get("kind"),
                        pid=ctx.get("pid"), id=ctx.get("id"), name=ctx.get("name"))
 

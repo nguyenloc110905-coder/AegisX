@@ -210,6 +210,9 @@ def context_findings(info: ProcInfo) -> list[Finding]:
         if script.startswith("/dev/shm/"):  # noqa: S108 - matching a path, not creating one
             out.append(Finding("PROC_SCRIPT_FROM_SHM", 80, "trait",
                                f"script runs from shared memory: {script}"))
+        elif script.startswith(TEMP_PREFIXES) and Path(script).name.startswith("."):
+            out.append(Finding("PROC_SCRIPT_HIDDEN_TEMP", 65, "trait",
+                               f"hidden script runs from a temp folder: {script}"))
         elif script.startswith(TEMP_PREFIXES):
             out.append(Finding("PROC_SCRIPT_FROM_TEMP", 55, "trait",
                                f"script runs from a temp folder: {script}"))

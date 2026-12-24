@@ -12,6 +12,7 @@ which is what keeps ordinary admin one-liners quiet; scores follow the shared ba
 
 from __future__ import annotations
 
+import itertools
 import re
 from pathlib import Path
 
@@ -150,16 +151,23 @@ def extra_findings(argv: list[str], cwd: str = "") -> list[Finding]:
     readers = {"cat", "less", "more", "head", "tail", "cp", "scp", "rsync", "base64", "xxd",
                "od", "strings", "tar", "zip", "7z", "sqlite3", "gpg"}
     senders = {"curl", "wget", "nc", "ncat", "netcat", "socat", "scp", "rsync", "ftp", "sftp"}
-    if any(_SECRET_FILES.search(a) for a in argv[1:]):
+    # `scp -i KEY …` / `rsync -e "ssh -i KEY"` log in with the key; they do not send it.
+    data_args = [re.sub(r"-i\s*\S+", "", a) for before, a in itertools.pairwise(argv)
+                 if before not in ("-i", "--key", "--netrc-file")]
+    secrets = [a for a in data_args if _SECRET_FILES.search(a)]
+    if secrets:
         if name in senders:
             add("CRED_EXFIL", 85, "sends a private key / credential file over the network")
         elif name in readers:
-            add("CRED_FILE_READ", 45, "reads a private key / credential file")
+            # Printing or copying a private key, or several secrets at once, is worth a
+            # question; one tool config (~/.kube/config) is everyday work.
+            serious = len(secrets) > 1 or ".ssh/id_" in secrets[0]
+            add("CRED_FILE_READ", 65 if serious else 45, "reads a private key / credential file")
     copies_store = any(_BROWSER_STORES.search(a) for a in argv[1:])
     if name in readers and name != "cat" and copies_store:
         add("CRED_BROWSER_STORE", 75, "copies a browser password/cookie database")
     if name in readers | {"grep"} and any(a in ("/etc/shadow", "/etc/gshadow") for a in argv):
-        add("CRED_SHADOW_READ", 55, "tries to read the system password hashes")
+        add("CRED_SHADOW_READ", 65, "tries to read the system password hashes")
     if name == "find" and any(_SECRET_NAMES.search(a) for a in argv[1:]):
         add("CONTEXT_SECRET_SEARCH", 45, "searches the disk for keys / credential files")
     if name == "getcap" and "-r" in argv:

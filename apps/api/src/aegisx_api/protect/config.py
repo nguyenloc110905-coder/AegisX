@@ -90,6 +90,8 @@ class ProtectConfig:
     # Scan files already in the download folders modified within this many hours at start.
     initial_scan_hours: float = 24.0
     desktop_notifications: bool = True
+    # A small notice, without a question, for unusual steps too weak to ask about.
+    quiet_notices: bool = True
     # Use the installed AegisX eBPF helper (if present) to see every program start,
     # including ones that finish within milliseconds. Falls back to /proc polling.
     use_ebpf: bool = True
@@ -173,6 +175,8 @@ full_sweep_minutes = {full_sweep_minutes}
 scan_executables = {scan_executables}
 initial_scan_hours = {initial_scan_hours}
 desktop_notifications = {desktop_notifications}
+# A small notice, without a question, for unusual steps too weak to ask about.
+quiet_notices = {quiet_notices}
 use_ebpf = {use_ebpf}
 """
 

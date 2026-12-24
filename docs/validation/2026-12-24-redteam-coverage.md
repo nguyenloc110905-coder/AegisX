@@ -203,3 +203,25 @@ dịch vụ, nên test lại thấy trống. Giờ ghi lại sau 60 giây.
 Không thấy được: thao tác chỉ dùng lệnh có sẵn trong shell (`echo $(</etc/passwd)`,
 `printf >&4`) hoặc gọi thẳng syscall trong một chương trình, vì không có tiến trình mới.
 Chuỗi kéo dài hơn 10 phút, hoặc chia ra nhiều terminal, không được nối.
+
+## 5. Đợt test tay thứ ba: thấy hết nhưng im lặng
+
+Người dùng chạy khoảng 6 bài trong hai terminal và chỉ nhận **1 popup**. Nhật ký có đủ các
+bài, nhưng điểm dưới mức hỏi. Đã sửa:
+
+| Bài | Trước | Giờ |
+|---|---|---|
+| `echo "…" \| sh` | ghi im lặng | thông báo nhẹ (không hỏi) |
+| Script ẩn `/tmp/.x.sh` | ghi im lặng (55) | popup (65–70) |
+| `… \| base64 -d \| sh` | popup | popup |
+| `find -perm -4000` | ghi im lặng | thông báo nhẹ |
+| `cat /etc/shadow ~/.ssh/id_rsa` | ghi im lặng (55) | popup (65) |
+
+- Cảnh báo từ pipeline và từ guard không được đưa vào chuỗi, nên chuỗi đếm thiếu bước.
+- **Báo nhầm có sẵn:** `scp -i KHOÁ …` và `rsync -e "ssh -i KHOÁ"` bị coi là gửi trộm khoá.
+- Thông báo nhẹ: mỗi loại tối đa 10 phút một lần, tắt bằng `quiet_notices = false`. Script
+  thường trong /tmp, `nohup` và file xoá khi đang mở vẫn chỉ ghi nhật ký, vì công cụ
+  build/test làm vậy cả ngày.
+
+Kiểm lại trên dịch vụ thật: 5/5 bài có thông báo. Khoảng một phút chạy git, node, cargo,
+flatpak, systemd-run…: 0 thông báo. Bộ red-team: 89/89.

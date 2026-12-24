@@ -22,7 +22,7 @@ from pathlib import Path
 
 from aegisx_api.protect.execstream import ExecEvent
 from aegisx_api.protect.facts import temp_path_dirs
-from aegisx_api.protect.procscan import INTERPRETERS, Finding, read_proc
+from aegisx_api.protect.procscan import INTERPRETERS, Finding, is_bare_shell, read_proc
 
 WINDOW = 600.0  # seconds a step stays part of the story
 # Two kinds of step: on record. A third: ask the user. Never reaches the pause level.
@@ -33,6 +33,9 @@ _CARRIERS = INTERPRETERS | {"setsid", "nohup", "env", "timeout", "nice", "xargs"
 
 _STAGE = {
     "CONTEXT_SCRIPT_FROM_PIPE": "fileless", "CONTEXT_SHELL_FROM_PIPE": "fileless",
+    "PIPE_DECODE_TO_SHELL": "fileless", "PIPE_DOWNLOAD_TO_SHELL": "fileless",
+    "CRED_FILE_READ": "secrets", "CRED_SHADOW_READ": "secrets", "CRED_EXFIL": "secrets",
+    "CRED_BROWSER_STORE": "secrets", "PROC_SCRIPT_HIDDEN_TEMP": "temp",
     "CONTEXT_FILE_HELD_DELETED": "fileless", "SCRIPT_FROM_DELETED_FILE": "fileless",
     "SCRIPT_FROM_MEMFD": "fileless", "PROC_FILELESS_MEMFD": "fileless",
     "PROC_EXEC_FROM_FD": "fileless", "PROC_EXE_DELETED": "fileless",
@@ -47,7 +50,9 @@ _STAGE = {
 STAGE_VI = {
     "fileless": "chạy lệnh không để lại file", "path": "chèn thư mục tạm vào PATH",
     "detach": "tách khỏi terminal", "recon": "dò thông tin máy",
-    "temp": "chạy đồ trong thư mục tạm", "disguise": "nguỵ trang", "attack": "hành vi tấn công",
+    "secrets": "đọc khoá/mật khẩu",
+    "temp": "chạy đồ trong thư mục tạm", "disguise": "nguỵ trang",
+    "attack": "hành vi tấn công",
 }
 
 # ---------- facts about one program start ----------
@@ -77,6 +82,9 @@ def event_findings(event: ExecEvent) -> list[Finding]:
     elif event.script_fd.endswith(" (deleted)"):
         out.append(Finding("SCRIPT_FROM_DELETED_FILE", 70, "trait",
                            f"{name} chạy script từ file đã bị xoá: {event.script_fd[:120]}"))
+    elif event.stdin_pipe and is_bare_shell(event.argv):
+        out.append(Finding("CONTEXT_SHELL_FROM_PIPE", 35, "behavior",
+                           "shell reads its commands from a pipe instead of a terminal or file"))
     if event.held_deleted:
         out.append(Finding("CONTEXT_FILE_HELD_DELETED", 40, "trait",
                            f"xoá {event.held_deleted[:120]} trong khi vẫn giữ nó mở"))
