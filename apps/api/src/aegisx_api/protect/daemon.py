@@ -374,7 +374,7 @@ NOTICE_RULES = frozenset({
     "CONTEXT_CAP_SEARCH", "CONTEXT_SECRET_SEARCH", "CONTEXT_TIMESTOMP", "CONTEXT_PATH_TEMP",
     "CONTEXT_RECON_SWEEP", "CONTEXT_CHAIN", "CRED_FILE_READ",
     "CONTEXT_RAW_CONNECT", "CONTEXT_PRELOAD_TEMP",
-    "CONTEXT_ENVIRON_READ",
+    "CONTEXT_ENVIRON_READ", "CONTEXT_CRON_EDIT",
 })
 GATE_WAIT = 120.0  # seconds a held command waits for the user; then it may run…
 GATE_WAIT_CRITICAL = 3500.0  # …unless it is critical: then it is refused in the end

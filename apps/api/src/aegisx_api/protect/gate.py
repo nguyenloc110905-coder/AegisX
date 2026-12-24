@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from aegisx_api.protect.execstream import ExecEvent
-from aegisx_api.protect.facts import WORTH_SHADOWING, temp_path_dirs
+from aegisx_api.protect.facts import WORTH_SHADOWING, search_path_facts, temp_path_dirs
 from aegisx_api.protect.procscan import (
     TEMP_PREFIXES,
     Finding,
@@ -76,6 +76,9 @@ class Request:
                      for x in re.split(r"[ :]+", self.env.get(key, ""))
                      if x.startswith(TEMP_PREFIXES)]
         link = os.path.normpath(asked) if asked else ""
+        searched: dict[str, object] = {}
+        for key in ("PYTHONPATH", "LD_LIBRARY_PATH"):
+            searched.update(search_path_facts(key, self.env.get(key, "")))
         return ExecEvent(
             self.pid, self.ppid, self.uid, exe, argv, 0, time.monotonic(), exe_real=exe,
             run_link=link if link.startswith(TEMP_PREFIXES) and link != exe
@@ -83,6 +86,7 @@ class Request:
             path_env=path, path_fakes=fakes, stdin_pipe=self.stdin_pipe,
             preload=libraries[0] if libraries else "",
             preload_exists=bool(libraries) and os.path.exists(libraries[0]),
+            **searched,  # type: ignore[arg-type]
         )
 
 

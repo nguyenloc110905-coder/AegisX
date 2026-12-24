@@ -54,6 +54,8 @@ class ExecEvent:
     path_env: str = ""  # its PATH
     path_fakes: tuple[str, ...] = ()  # stand-ins for system commands in a temp PATH folder
     preload: str = ""  # library in a temp folder forced into it (LD_PRELOAD, LD_AUDIT)
+    search_path: str = ""  # "LD_LIBRARY_PATH=/tmp/x" or PYTHONPATH
+    search_fakes: tuple[str, ...] = ()  # files there that replace a system library
     preload_exists: bool = False
     script_fd: str = ""  # what `/dev/fd/N`, given as the script to run, really is
     stdin_pipe: bool = False  # its input comes from another program

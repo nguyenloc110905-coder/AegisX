@@ -69,6 +69,15 @@ fn worth_a_look(s: &Start) -> bool {
     if in_temp(&s.file) || in_temp(&s.asked) || s.file.starts_with("/memfd:") {
         return true;
     }
+    // AppImage and PyInstaller programs point LD_LIBRARY_PATH at their own unpacked copy.
+    if ["LD_LIBRARY_PATH", "PYTHONPATH"].iter().any(|k| {
+        s.env.get(*k).is_some_and(|v| v.split(':').any(|p| {
+            (in_temp(p) || TEMP.contains(&format!("{p}/").as_str()))
+                && !p.starts_with("/tmp/.mount_") && !p.starts_with("/tmp/_MEI")
+        }))
+    }) {
+        return true;
+    }
     if ["LD_PRELOAD", "LD_AUDIT"].iter().any(|k| {
         s.env.get(*k).is_some_and(|v| v.split([':', ' ']).any(in_temp))
     }) {
@@ -102,10 +111,10 @@ fn worth_a_look(s: &Start) -> bool {
         "docker" | "podman" => args.iter().any(|a| a.contains("privileged") || a.contains(":/")),
         n if n.starts_with("socat") || n.starts_with("nc.") => true,
         n if is_interpreter(n) => {
-            const CODE: [&str; 26] = [
+            const CODE: [&str; 28] = [
                 "/dev/tcp", "/dev/udp", "socket", "Socket", "base64", "exec(", "eval", "urlopen",
                 "pty", "/inet/", "| sh", "|sh", "| bash", "|bash", "mkfifo", "exec -a",
-                "fsockopen", "ztcp", "http.server", "xmrig", "b64", "nc ", "ncat", "netcat", "socat",
+                "fsockopen", "ztcp", "/etc/shadow", "requests", "http.server", "xmrig", "b64", "nc ", "ncat", "netcat", "socat",
                 "telnet",
             ];
             (args.is_empty() && s.stdin_pipe)
@@ -202,9 +211,9 @@ impl Caller {
             }
         }
         for p in self.pointers(self.envp, 512) {
-            let mut head = [0u8; 11];
+            let mut head = [0u8; 16];
             let n = self.memory.read_at(&mut head, p).unwrap_or(0);
-            if [&b"PATH="[..], b"LD_PRELOAD=", b"LD_AUDIT="].iter().any(|k| head[..n].starts_with(k))
+            if [&b"PATH="[..], b"LD_PRELOAD=", b"LD_AUDIT=", b"LD_LIBRARY_PATH=", b"PYTHONPATH="].iter().any(|k| head[..n].starts_with(k))
                 && let Some(entry) = self.text(p, 4096)
                 && let Some((key, value)) = entry.split_once('=')
             {
@@ -683,6 +692,11 @@ mod tests {
             assert!(worth_a_look(&start(file, &argv)), "{argv:?}");
         }
         let mut piped = start("/usr/bin/bash", &["sh"]);
+        let mut library = start("/usr/bin/id", &["id"]);
+        library.env.insert("LD_LIBRARY_PATH".into(), "/tmp/fake_lib".into());
+        assert!(worth_a_look(&library));
+        library.env.insert("LD_LIBRARY_PATH".into(), "/tmp/.mount_App1/usr/lib".into());
+        assert!(!worth_a_look(&library));
         piped.stdin_pipe = true;
         assert!(worth_a_look(&piped));
         let mut hooked = start("/usr/bin/id", &["id"]);

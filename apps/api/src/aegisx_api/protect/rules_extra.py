@@ -51,7 +51,8 @@ _PY_ENCODED = re.compile(r"\b(?:exec|eval)\s*\(.*(?:b64decode|base64|decodebytes
                          r"marshal\.loads|bytes\.fromhex|codecs\.decode)", re.S)
 _DOWNLOAD_EXEC = re.compile(r"(?:urlopen|requests\.get|urllib\.request|http\.client|"
                             r"Net::HTTP|LWP::|file_get_contents\(\s*['\"]https?)"
-                            r".*\b(?:exec|eval)\b|\b(?:exec|eval)\b.*(?:urlopen|requests\.get)",
+                            r".*\b(?:exec|eval|subprocess|popen|os\.system|os\.exec\w+)\b|"
+                            r"\b(?:exec|eval)\b.*(?:urlopen|requests\.get)",
                             re.S)
 _TEMP = r"(?:/tmp|/var/tmp|/dev/shm)/\S+"
 _DOWNLOAD_TO_TEMP = re.compile(r"\b(?:curl|wget)\b[^;|&]*\s(?:-o|-O|--output)\s*(" + _TEMP + r")")
@@ -156,7 +157,8 @@ def extra_findings(argv: list[str], cwd: str = "") -> list[Finding]:
         add("AEGISX_TAMPER", 85, "tries to stop or kill AegisX itself")
     # ---- credentials ----
     readers = {"cat", "less", "more", "head", "tail", "cp", "scp", "rsync", "base64", "xxd",
-               "od", "strings", "tar", "zip", "7z", "sqlite3", "gpg"}
+               "od", "strings", "tar", "zip", "7z", "sqlite3", "gpg", "awk", "gawk", "mawk",
+               "sed", "tac", "nl", "dd", "cut", "sort", "rev", "vim", "vi", "nano"}
     senders = {"curl", "wget", "nc", "ncat", "netcat", "socat", "scp", "rsync", "ftp", "sftp"}
     # `scp -i KEY …` / `rsync -e "ssh -i KEY"` log in with the key; they do not send it.
     # Only these programs, only a whole `-i` word: a folder named `x-in/` is not an option.
@@ -177,8 +179,13 @@ def extra_findings(argv: list[str], cwd: str = "") -> list[Finding]:
     copies_store = any(_BROWSER_STORES.search(a) for a in argv[1:])
     if name in readers and name != "cat" and copies_store:
         add("CRED_BROWSER_STORE", 75, "copies a browser password/cookie database")
-    if name in readers | {"grep"} and any(a in ("/etc/shadow", "/etc/gshadow") for a in argv):
+    if name in readers | {"grep", "egrep", "fgrep", "tr", "wc", "diff"} and any(
+            a.removeprefix("if=") in ("/etc/shadow", "/etc/gshadow") for a in argv):
         add("CRED_SHADOW_READ", 65, "tries to read the system password hashes")
+    elif code and name not in _SHELLS and re.search(r"['\"]/etc/g?shadow['\"]", code):
+        add("CRED_SHADOW_READ", 65, f"{name} one-liner opens the system password hashes")
+    if name == "crontab" and len(argv) > 1 and argv[-1] not in ("-l", "-e", "-T"):
+        add("CONTEXT_CRON_EDIT", 45, "replaces or removes the user's scheduled jobs")
     # Other programs' variables hold tokens and passwords. `self` is only the reader's own.
     others = {m[1] for a in argv[1:] if (m := re.fullmatch(r"/proc/(\d+)/environ", a))}
     if others and name in readers | {"grep", "egrep", "awk", "sed", "tr", "cut", "sort"}:

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from aegisx_api.protect.chain import event_findings
 from aegisx_api.protect.config import ProtectConfig
 from aegisx_api.protect.daemon import Guardian, PopupAnswer, Popups, read_events
 from aegisx_api.protect.gate import Feeders, GateClient, Request, feeding
@@ -232,3 +233,32 @@ def test_a_question_about_an_ended_program_turns_into_a_report(
     monkeypatch.setattr(guardian.popups, "withdraw_where", withdraw)
     guardian.replace_ended()
     assert [c["kind"] for c in guardian.shown] == ["process-done"]  # type: ignore[attr-defined]
+
+
+def test_search_paths_into_temp_folders(guardian: Guardian) -> None:
+    def rules(env: dict[str, str]) -> list[str]:
+        event = ask(["id"], "/usr/bin/id", env=env).event()
+        return [f.rule_id for f in event_findings(event)]
+
+    with tempfile.TemporaryDirectory(prefix="axg", dir="/tmp") as folder:
+        assert rules({"LD_LIBRARY_PATH": folder}) == ["CONTEXT_SEARCH_PATH_TEMP"]
+        assert rules({"PYTHONPATH": folder}) == ["CONTEXT_SEARCH_PATH_TEMP"]
+        Path(folder, "mylib.so").touch()  # a library of one's own replaces nothing
+        assert rules({"LD_LIBRARY_PATH": folder}) == ["CONTEXT_SEARCH_PATH_TEMP"]
+        Path(folder, "libc.so.6").touch()
+        assert rules({"LD_LIBRARY_PATH": folder}) == ["LIBRARY_SHADOWED_FROM_TEMP"]
+        assert guardian.judge_start(ask(["id"], env={"LD_LIBRARY_PATH": folder})) is not None
+        Path(folder, "sitecustomize.py").touch()
+        assert rules({"PYTHONPATH": folder}) == ["LIBRARY_SHADOWED_FROM_TEMP"]
+    assert rules({"LD_LIBRARY_PATH": "/tmp/.mount_App1/usr/lib:/usr/lib"}) == []
+
+
+def test_a_link_elsewhere_to_a_script_in_a_temp_folder(guardian: Guardian) -> None:
+    with tempfile.TemporaryDirectory(prefix="axg", dir="/tmp") as folder, \
+            tempfile.TemporaryDirectory(dir=Path.home()) as home:
+        script, link = Path(folder, "real.sh"), Path(home, "vlink")
+        script.write_text("#!/bin/sh\nid\n")
+        link.symlink_to(script)
+        verdict = guardian.judge_start(ask([str(link)], str(script), asked=str(link),
+                                           shebang="/bin/sh"))
+    assert verdict is not None and verdict.findings[0].rule_id == "PROC_SCRIPT_TEMP_LINK"

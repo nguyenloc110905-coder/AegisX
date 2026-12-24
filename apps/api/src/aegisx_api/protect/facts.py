@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+from pathlib import Path
 
 _TEMP = ("/tmp/", "/var/tmp/", "/dev/shm/")  # noqa: S108 - recognized, not used
 # Commands worth impersonating: they see passwords, or people trust what they print.
@@ -26,6 +27,30 @@ def temp_path_dirs(path: str) -> list[str]:
         if (folder.rstrip("/") + "/").startswith(_TEMP):
             out.append(folder.rstrip("/"))
     return out
+
+
+# AppImage and PyInstaller programs unpack their own libraries here at every start.
+_BUNDLE = re.compile(r"^/tmp/(?:\.mount_|_MEI)")
+_LIBRARY_DIRS = ("/usr/lib64", "/usr/lib/x86_64-linux-gnu", "/usr/lib")
+
+
+def search_path_facts(variable: str, value: str) -> dict[str, object]:
+    """LD_LIBRARY_PATH / PYTHONPATH leading into a temp folder, and what there would take the
+    place of a system library (or run by itself in every Python program)."""
+    for folder in value.split(":"):
+        if not (folder.rstrip("/") + "/").startswith(_TEMP) or _BUNDLE.match(folder):
+            continue
+        try:
+            names = os.listdir(folder)[:500]
+        except OSError:
+            names = []
+        if variable == "PYTHONPATH":
+            fakes = [n for n in names if n in ("sitecustomize.py", "usercustomize.py")]
+        else:
+            fakes = [n for n in names if ".so" in n
+                     and any(Path(d, n).exists() for d in _LIBRARY_DIRS)]
+        return {"search_path": f"{variable}={folder}", "search_fakes": tuple(fakes[:5])}
+    return {}
 
 
 _FD_ARG = re.compile(r"^/(?:dev|proc/(?:self|\d+))/fd/(\d+)$")
@@ -62,6 +87,9 @@ def capture_facts(pid: int, ppid: int, argv: tuple[str, ...],
                         if library.startswith(_TEMP):
                             facts["preload"] = library
                             facts["preload_exists"] = os.path.exists(library)
+                elif entry.startswith((b"LD_LIBRARY_PATH=", b"PYTHONPATH=")):
+                    name, _, value = entry.decode("utf-8", "replace").partition("=")
+                    facts.update(search_path_facts(name, value))
     except OSError:
         pass
     cwd = ""

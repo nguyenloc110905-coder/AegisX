@@ -42,6 +42,8 @@ _STAGE = {
     "PROC_EXEC_FROM_FD": "fileless", "PROC_EXE_DELETED": "fileless",
     "CONTEXT_PATH_TEMP": "path", "PATH_SHADOWS_COMMAND": "path",
     "PRELOAD_FROM_TEMP": "inject", "CONTEXT_PRELOAD_TEMP": "inject",
+    "LIBRARY_SHADOWED_FROM_TEMP": "inject", "CONTEXT_SEARCH_PATH_TEMP": "inject",
+    "PROC_SCRIPT_TEMP_LINK": "temp", "CONTEXT_CRON_EDIT": "persist",
     "CONTEXT_DETACHED": "detach", "CONTEXT_RAW_CONNECT": "network",
     "CONTEXT_RECON_SWEEP": "recon", "CONTEXT_SUID_SEARCH": "recon",
     "CONTEXT_CAP_SEARCH": "recon", "CONTEXT_SECRET_SEARCH": "recon",
@@ -63,7 +65,8 @@ STAGE_VI = {
 # Build tools put their own throw-away environment first on PATH; that alone says nothing.
 _BUILD_DIR = re.compile(r"/(?:pip-|yarn--|npm-|npx-|uv-|\.mount_|nix-|cargo-|bazel|tox-|pytest-)")
 _INHERITED = frozenset({"CONTEXT_PATH_TEMP", "PATH_SHADOWS_COMMAND", "PRELOAD_FROM_TEMP",
-                        "CONTEXT_PRELOAD_TEMP"})
+                        "CONTEXT_PRELOAD_TEMP", "LIBRARY_SHADOWED_FROM_TEMP",
+                        "CONTEXT_SEARCH_PATH_TEMP"})
 _DETACH_CODE = re.compile(r"start_new_session\s*=\s*True|\bos\.setsid\b|\bPOSIX::setsid\b")
 
 
@@ -98,6 +101,15 @@ def event_findings(event: ExecEvent) -> list[Finding]:
     elif event.preload:
         out.append(Finding("CONTEXT_PRELOAD_TEMP", 45, "trait",
                            f"{name} bị yêu cầu nạp {event.preload[:120]} (file không tồn tại)"))
+    if event.search_path:
+        system = event.exe_real.startswith("/usr/")
+        if event.search_fakes and system:
+            out.append(Finding("LIBRARY_SHADOWED_FROM_TEMP", 70, "trait",
+                               f"{name} sẽ nạp {', '.join(event.search_fakes)} từ "
+                               f"{event.search_path}"))
+        elif system and not _BUILD_DIR.search(event.search_path + "/"):
+            out.append(Finding("CONTEXT_SEARCH_PATH_TEMP", 40, "trait",
+                               f"{name} tìm thư viện trong thư mục tạm: {event.search_path}"))
     if event.script_fd.startswith("/memfd:"):
         out.append(Finding("SCRIPT_FROM_MEMFD", 80, "trait",
                            f"{name} chạy script nằm trong bộ nhớ ({event.script_fd[:80]})"))

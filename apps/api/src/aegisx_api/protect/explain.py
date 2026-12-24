@@ -115,6 +115,13 @@ RULE_TEXT: dict[str, str] = {
     "SCRIPT_FROM_MEMFD": "Chạy script nằm hoàn toàn trong bộ nhớ, không có file trên đĩa.",
     "CONTEXT_FILE_HELD_DELETED": "Xoá file nhưng vẫn giữ nó mở để đọc/ghi — dữ liệu còn đó mà "
                                  "không ai nhìn thấy file.",
+    "LIBRARY_SHADOWED_FROM_TEMP": "Chương trình hệ thống bị trỏ sang thư mục tạm có thư viện trùng "
+                                  "tên thư viện thật — cách chèn mã vào chương trình khác.",
+    "CONTEXT_SEARCH_PATH_TEMP": "Chương trình được bảo tìm thư viện trong thư mục tạm "
+                                "(LD_LIBRARY_PATH/PYTHONPATH); chưa thấy file nào giả mạo ở đó.",
+    "PROC_SCRIPT_TEMP_LINK": "Lệnh này chỉ là liên kết tới một script nằm trong thư mục tạm — cách "
+                             "giấu nơi thật sự chứa script.",
+    "CONTEXT_CRON_EDIT": "Lịch chạy định kỳ (crontab) vừa bị thay hoặc xoá bằng lệnh.",
     "PRELOAD_FROM_TEMP": "Chương trình bị ép nạp một thư viện nằm trong thư mục tạm (LD_PRELOAD) — "
                          "mã trong đó chạy bên trong chương trình, có thể đọc trộm mật khẩu "
                          "hoặc giấu tiến trình.",

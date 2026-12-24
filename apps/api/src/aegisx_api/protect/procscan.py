@@ -216,6 +216,10 @@ def context_findings(info: ProcInfo) -> list[Finding]:
         elif script.startswith(TEMP_PREFIXES):
             out.append(Finding("PROC_SCRIPT_FROM_TEMP", 55, "trait",
                                f"script runs from a temp folder: {script}"))
+        elif os.path.islink(script) and (
+                real := os.path.realpath(script)).startswith(TEMP_PREFIXES):
+            out.append(Finding("PROC_SCRIPT_TEMP_LINK", 65, "trait",
+                               f"{script} is only a link to a script in a temp folder: {real}"))
     return out
 
 

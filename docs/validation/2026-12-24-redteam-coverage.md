@@ -284,3 +284,20 @@ QEMU/KVM, đúng kernel 7.2.8-200.fc44, ổ máy thật gắn chỉ đọc, Prot
 
 Lỗi tìm được nhờ máy ảo và đã sửa: `curl` thoát trước khi kịp nhìn thấy; "Cho chạy" một
 `curl | bash` vô tình cho phép mọi `curl | bash` khác; bash bên ngoài bị dừng sau khi `nc` bị chặn.
+
+## Vòng thử 20 bài trên desktop thật (24/12)
+
+Exec gate đã cài trên máy thật: bài 3, 4, 9, 11 được giữ trước khi chạy. Năm bài lọt thật, đã sửa và
+chạy lại trong máy ảo:
+
+| Bài | Trước | Sau khi sửa |
+|---|---|---|
+| 6: link trong `~` tới script ở `/var/tmp` | lọt | giữ, hỏi |
+| 7, 8: `LD_LIBRARY_PATH`/`PYTHONPATH` trỏ `/tmp`, có file giả mạo | lọt | giữ, hỏi |
+| 7, 8: như trên nhưng thư mục rỗng | lọt | ghi nhận, không hỏi |
+| 10: `urllib` tải về rồi đưa vào shell | lọt | giữ, hỏi |
+| 14: `awk` đọc `/etc/shadow` | lọt | giữ, hỏi |
+
+`crontab -`/`crontab FILE` giờ được ghi nhận. Chủ ý không báo: chương trình đọc biến môi trường của
+chính nó, dòng ghi chú trong `authorized_keys`, `ls` trên file hệ thống. Nhóm báo nhầm: 0 popup.
+Kiểm tra: 270 test, corpus 99/99.
