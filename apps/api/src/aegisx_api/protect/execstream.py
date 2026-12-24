@@ -47,6 +47,10 @@ class ExecEvent:
     start_boottime_ns: int
     event_monotonic: float  # time.monotonic() when received
     # Facts /proc only offers while the program lives (~1 ms), read as the event arrives:
+    exe_real: str = ""  # the file that runs, links resolved ("executable" is what was asked for)
+    build_argv: tuple[str, ...] = ()  # compilers only: the whole command line
+    cwd: str = ""  # only for relative paths and compilers
+    run_link: str = ""  # a link in a temp folder it was started through
     path_env: str = ""  # its PATH
     path_fakes: tuple[str, ...] = ()  # stand-ins for system commands in a temp PATH folder
     preload: str = ""  # library in a temp folder forced into it (LD_PRELOAD, LD_AUDIT)
@@ -190,7 +194,8 @@ class ExecStream:
                         argv=argv,
                         start_boottime_ns=int(payload["process_start_boottime_ns"]),  # type: ignore[call-overload]
                         event_monotonic=time.monotonic(),
-                        **capture_facts(pid, ppid, argv),  # type: ignore[arg-type]
+                        **capture_facts(pid, ppid, argv,
+                                        str(payload.get("executable") or "")),  # type: ignore[arg-type]
                     )
                     if self._react is not None:
                         try:

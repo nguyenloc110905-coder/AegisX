@@ -245,3 +245,22 @@ gõ `env`, nên chỉ tính vào bước dò thông tin.
   tính sang bài sau. Đã sửa.
 
 Luồng eBPF không mất gì: 3000/3000 lệnh `cat` chạy dồn dập đều tới nơi, đủ dòng lệnh.
+
+## Vòng 3 của người test ngoài
+
+**Báo nhầm khi lập trình (đã sửa).** Biên dịch rồi chạy trong `/tmp`, `go run` và Python trong venv ở
+`/tmp` từng hiện popup. AegisX giờ nhớ file nào do trình biên dịch trên máy vừa ghi: chỉ ghi nhận
+(35), trừ khi file bị thay sau đó. Đánh đổi: mã độc được *biên dịch ngay trên máy* cũng không còn bị
+hỏi chỉ vì nằm ở `/tmp`; hành vi và nội dung của nó vẫn bị chấm như thường.
+
+**`nc -e`, `socat exec:` đang chạy bị chấm 0 điểm (đã sửa).** Trên Fedora `nc` là liên kết tới `ncat`,
+`socat` tới `socat1`; luật chỉ khớp khi tên lệnh trùng tên file. Bài RS03/RS11 "thỉnh thoảng trượt"
+là dấu hiệu của lỗi này. Giờ chấm theo cả hai tên, kể cả tên giả bằng `exec -a`.
+
+**Bấm "Kết thúc" khi chương trình đã xong (đã sửa).** Trước đây nhật ký ghi `killed_by_user` dù
+không có gì để dừng. Giờ ghi `kill_failed` và báo cho người dùng.
+
+**Vẫn còn:** `nc -e` nối về cổng cục bộ, dịch vụ thật. Lúc rảnh 0/12 lượt kịp chạy lệnh; ngay sau
+vài lệnh bị báo 3/50; giữa 300 lệnh dồn dập 19/50. Bộ đọc bằng Python phải xếp hàng xử lý từng
+lệnh; giảm thời gian nhường luồng không giúp. Muốn chắc chắn phải từ chối trong kernel như với
+bash. Khi máy quá tải, thông tin của chương trình sống dưới 1 ms (như `LD_PRELOAD`) cũng có thể mất.

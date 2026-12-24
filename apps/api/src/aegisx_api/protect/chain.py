@@ -45,6 +45,7 @@ _STAGE = {
     "CONTEXT_DETACHED": "detach", "CONTEXT_RAW_CONNECT": "network",
     "CONTEXT_RECON_SWEEP": "recon", "CONTEXT_SUID_SEARCH": "recon",
     "CONTEXT_CAP_SEARCH": "recon", "CONTEXT_SECRET_SEARCH": "recon",
+    "CONTEXT_BUILT_HERE": "temp", "PROC_RUN_VIA_TEMP_LINK": "disguise",
     "PROC_SCRIPT_FROM_TEMP": "temp", "PROC_EXEC_FROM_TEMP": "temp",
     "PROC_SCRIPT_FROM_SHM": "temp", "PROC_EXEC_FROM_SHM": "temp",
     "CONTEXT_TIMESTOMP": "disguise", "PROC_KTHREAD_MASQUERADE": "disguise",
@@ -66,6 +67,13 @@ _INHERITED = frozenset({"CONTEXT_PATH_TEMP", "PATH_SHADOWS_COMMAND", "PRELOAD_FR
 _DETACH_CODE = re.compile(r"start_new_session\s*=\s*True|\bos\.setsid\b|\bPOSIX::setsid\b")
 
 
+def _same_name(link: str, real: str) -> bool:
+    """`venv/bin/python3` → python3.14, `sh` → bash: a link that does not hide its target."""
+    a, b = (re.sub(r"[\d.\-]+$", "", Path(p).name) for p in (link, real))
+    return bool(a) and not a.startswith(".") and (
+        a.startswith(b) or b.startswith(a) or b.endswith(a))
+
+
 def event_findings(event: ExecEvent) -> list[Finding]:
     """What the kernel event and the /proc facts captured with it say about one start."""
     if not event.argv:
@@ -81,6 +89,9 @@ def event_findings(event: ExecEvent) -> list[Finding]:
         elif not _BUILD_DIR.search(folder + "/"):
             out.append(Finding("CONTEXT_PATH_TEMP", 45, "trait",
                                f"PATH tìm chương trình trong {folder} trước /usr/bin"))
+    if event.run_link and not _same_name(event.run_link, event.exe_real):
+        out.append(Finding("PROC_RUN_VIA_TEMP_LINK", 70, "trait",
+                           f"{event.exe_real} chạy dưới tên khác qua liên kết {event.run_link}"))
     if event.preload and event.preload_exists:
         out.append(Finding("PRELOAD_FROM_TEMP", 75, "trait",
                            f"{name} bị ép nạp thư viện {event.preload[:120]}"))

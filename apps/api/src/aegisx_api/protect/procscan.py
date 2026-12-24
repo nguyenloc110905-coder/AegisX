@@ -292,15 +292,24 @@ def behavior_findings(engine: DetectionEngine, info: ProcInfo, boot_epoch: float
     except (ValueError, IndexError):
         return []
     results = list(engine.evaluate(event))
-    if "/" in info.argv[0] and not info.argv[0].startswith("/"):
-        # `./xmrig …`: rules know commands by name, not by a relative path.
-        try:
-            named = command_event([Path(info.argv[0]).name, *info.argv[1:]],
-                                  exe[:4096] or "/unknown", pid=info.pid, ppid=info.ppid,
-                                  uid=info.uid, started_at=started)
-            results += engine.evaluate(named)
-        except (ValueError, IndexError):
-            pass
+    # Rules know a command by one name, but a program has two: what was typed (`nc`,
+    # `./xmrig`, or anything after `exec -a`) and its file (`ncat`, `socat1`). Judge both;
+    # otherwise a running `nc -e /bin/sh` scores 0 wherever nc is a link to ncat.
+    typed, file_name = Path(info.argv[0]).name, Path(exe).name
+    if typed != file_name or ("/" in info.argv[0] and not info.argv[0].startswith("/")):
+        plain = file_name.rstrip("0123456789.-")
+        aliases = {(typed, f"/usr/bin/{typed}"), (file_name, exe), (plain, f"/usr/bin/{plain}")}
+        if "/" in info.argv[0]:
+            aliases.add((typed, exe))
+        for name, path in sorted(aliases - {(info.argv[0], exe)}):
+            if not name:
+                continue
+            try:
+                results += engine.evaluate(command_event(
+                    [name, *info.argv[1:]], path[:4096], pid=info.pid, ppid=info.ppid,
+                    uid=info.uid, started_at=started))
+            except (ValueError, IndexError):
+                continue
     # A shell's `-c` payload is a script: also score each statement in it, the same
     # way a script file is scanned. Without this, wrapping a reverse shell in a loop
     # (`bash -c 'while :; do bash -i >& /dev/tcp/…; done'`) scored 0.
@@ -485,7 +494,10 @@ def _script_path(info: ProcInfo) -> str | None:
     interp = re.sub(r"[\d.]+$", "", interp) or interp
     if interp not in INTERPRETERS:
         return None
-    for arg in info.argv[1:4]:
+    words = info.argv[1:6]
+    for before, arg in zip(["", *words], words, strict=False):
+        if before in ("-W", "-X"):
+            continue  # python's options that take a value
         if arg in ("-c", "-e", "-m", "-"):
             return None  # inline code: already covered by the behavior rules
         if arg.startswith("-"):

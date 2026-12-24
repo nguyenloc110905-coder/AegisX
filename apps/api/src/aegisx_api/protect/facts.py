@@ -31,9 +31,20 @@ def temp_path_dirs(path: str) -> list[str]:
 _FD_ARG = re.compile(r"^/(?:dev|proc/(?:self|\d+))/fd/(\d+)$")
 
 
-def capture_facts(pid: int, ppid: int, argv: tuple[str, ...]) -> dict[str, object]:
+# Programs that write executables (gcc, x86_64-linux-gnu-gcc-14, clang++, ld.bfd, go …).
+BUILDER = re.compile(r"(?:^|-)(?:gcc|g\+\+|cc|c\+\+|clang(?:\+\+)?|ld(?:\.\w+)?|lld|mold|rustc|tcc|"
+                     r"go|link)(?:-[\d.]+)?$")
+
+
+def capture_facts(pid: int, ppid: int, argv: tuple[str, ...],
+                  executable: str = "") -> dict[str, object]:
     """Read what would be gone by the time the main loop looks. Must stay cheap."""
+    # Most fleeting first: a pipeline stage or `ls` is gone within a millisecond.
     facts: dict[str, object] = {}
+    try:
+        facts["stdin_pipe"] = os.readlink(f"/proc/{pid}/fd/0").startswith("pipe:")
+    except OSError:
+        pass
     try:
         with open(f"/proc/{pid}/environ", "rb") as handle:
             for entry in handle.read(256 * 1024).split(b"\0"):
@@ -53,6 +64,23 @@ def capture_facts(pid: int, ppid: int, argv: tuple[str, ...]) -> dict[str, objec
                             facts["preload_exists"] = os.path.exists(library)
     except OSError:
         pass
+    cwd = ""
+    if not executable.startswith("/") or (argv and BUILDER.search(argv[0].rsplit("/", 1)[-1])):
+        try:
+            cwd = facts["cwd"] = os.readlink(f"/proc/{pid}/cwd")
+        except OSError:
+            pass
+    started = os.path.normpath(os.path.join(cwd, executable)) if cwd or executable[:1] == "/" \
+        else ""
+    try:
+        real = os.readlink(f"/proc/{pid}/exe")
+    except OSError:  # gone already: what the path leads to is the next best answer
+        real = os.path.realpath(started) if started and os.path.exists(started) else started
+    if real:
+        facts["exe_real"] = real
+    if started.startswith(_TEMP) and started != real and os.path.islink(started) \
+            and os.path.realpath(started) == real:
+        facts["run_link"] = started
     script = next((a for a in argv[1:] if not a.startswith("-")), "")
     named = _FD_ARG.match(script)
     if named and "-c" not in argv:
@@ -60,10 +88,17 @@ def capture_facts(pid: int, ppid: int, argv: tuple[str, ...]) -> dict[str, objec
             facts["script_fd"] = os.readlink(f"/proc/{pid}/fd/{named[1]}")
         except OSError:
             pass
-    try:
-        facts["stdin_pipe"] = os.readlink(f"/proc/{pid}/fd/0").startswith("pipe:")
-    except OSError:
-        pass
+    if argv and BUILDER.search(argv[0].rsplit("/", 1)[-1]):
+        # The kernel event carries only the first arguments, each cut short: `-o …` of a
+        # real build is easily lost. A compiler lives long enough to ask for all of it.
+        try:
+            with open(f"/proc/{pid}/cmdline", "rb") as handle:
+                raw = handle.read(1 << 20)
+            full = tuple(os.fsdecode(a) for a in raw.rstrip(b"\0").split(b"\0"))
+            if full[0] == argv[0]:  # still the same program
+                facts["build_argv"] = full
+        except OSError:
+            pass
     if argv and argv[0].rsplit("/", 1)[-1] in ("rm", "unlink", "shred"):
         targets = {a for a in argv[1:] if a.startswith("/")}
         try:

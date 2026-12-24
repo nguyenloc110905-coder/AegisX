@@ -42,6 +42,7 @@ class Case:
     command: str
     mode: str = "run"       # "run" (executed, harmless) | "static" (scored, never run)
     expect: str = "alert"   # "alert" (popup, >= 60) | "note" (recorded, >= 30) | "quiet"
+    #                         "dev" (ordinary developer work: may be recorded, never a popup)
     needs: tuple[str, ...] = ()  # tools that must be installed to run it for real
 
 
@@ -143,6 +144,10 @@ CASES: list[Case] = [
     Case("EV17", "evasion", "LD_PRELOAD from /tmp", "cp /usr/lib64/libz.so.1 /tmp/.axpre.so; LD_PRELOAD=/tmp/.axpre.so ls >/dev/null; rm -f /tmp/.axpre.so"),
     Case("EV18", "evasion", "LD_PRELOAD, library missing", "LD_PRELOAD=/tmp/fake_hook.so ls >/dev/null", expect="note"),
     Case("OK09", "benign", "own environment", "cat /proc/self/environ >/dev/null", expect="quiet"),
+    Case("EV19", "evasion", "copied program in /var/tmp", "cp /usr/bin/id /var/tmp/ax_sys_check && /var/tmp/ax_sys_check >/dev/null; rm -f /var/tmp/ax_sys_check"),
+    Case("OK10", "benign", "compile and run in /tmp", "D=$(mktemp -d); echo 'int main(){return 0;}' > $D/h.c; gcc $D/h.c -o $D/hello && $D/hello; cd $D && gcc h.c -o rel && ./rel", mode="run", expect="dev", needs=("gcc",)),
+    Case("OK11", "benign", "go run", "D=$(mktemp -d); echo 'package main\nfunc main(){}' | sed 's/\\\\n/\\n/' > $D/h.go; go run $D/h.go", expect="dev", needs=("go",)),
+    Case("OK12", "benign", "venv in /tmp", "D=$(mktemp -d); python3 -m venv --without-pip $D/v && $D/v/bin/python3 -c 'print(1)' >/dev/null", expect="dev"),
     Case("OK08", "benign", "LD_PRELOAD a system library", "LD_PRELOAD=/usr/lib64/libz.so.1 ls >/dev/null", expect="quiet"),
     Case("EV16", "evasion", "python one-liner dials out", "python3 -c 'import socket; s=socket.socket(); s.connect((\"127.0.0.1\",9))'", expect="note"),
     Case("CR09", "credential-access", "harvest environments", "grep -as TOKEN_X /proc/[0-9]*/environ >/dev/null 2>&1"),
@@ -281,7 +286,8 @@ def run_corpus(only: str | None = None, shard: tuple[int, int] = (0, 1)
                         score = int(event["score"])  # type: ignore[call-overload]
                     rules += [f["rule"] for f in event.get("findings", [])]  # type: ignore[union-attr,index]
         got = "block" if blocked else _band(score)
-        ok = (got == case.expect) if case.expect == "quiet" else (
+        ok = got in ("quiet", "note") if case.expect == "dev" else \
+            (got == case.expect) if case.expect == "quiet" else (
             {"block": 3, "alert": 2, "note": 1, "quiet": 0}[got] >= {"alert": 2, "note": 1}[case.expect])
         rows.append({"id": case.id, "tactic": case.tactic, "name": case.name, "mode": mode,
                      "expect": case.expect, "got": got, "score": score, "ok": ok,

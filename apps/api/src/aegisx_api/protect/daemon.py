@@ -45,6 +45,7 @@ from aegisx_api.detection.types import DetectionResult
 from aegisx_api.operator.respond import Responder
 from aegisx_api.operator.scan import ScanReport, scan_bytes, scan_file
 from aegisx_api.protect import dialogs
+from aegisx_api.protect.builds import BuildLog
 from aegisx_api.protect.chain import ChainTracker, event_findings
 from aegisx_api.protect.config import ProtectConfig, state_home
 from aegisx_api.protect.execstream import ExecEvent, ExecStream, helper_usable
@@ -371,6 +372,7 @@ NOTICE_RULES = frozenset({
     "CONTEXT_RAW_CONNECT", "CONTEXT_PRELOAD_TEMP",
     "CONTEXT_ENVIRON_READ",
 })
+DONE_GROUP = 2.0  # seconds in which finished commands of one origin share a popup
 NOTICE_AGAIN = 600.0  # seconds before the same kind of notice is shown again
 NOTE_AGAIN = 60.0  # seconds before the same quiet observation is recorded again
 
@@ -467,6 +469,8 @@ class Guardian:
         # already exited, which /proc can no longer tell.
         self.lineage_cache: dict[int, tuple[int, str]] = {}
         self.chain = ChainTracker()
+        self.builds = BuildLog()
+        self.done_shown: dict[int, tuple[float, int]] = {}  # origin → last "already ran" popup
         self.chain.barriers.add(os.getpid())  # AegisX's own helpers are not one story
         self.guard_events = GUARD_DIR / "events.jsonl"
         self.guard_offset: int | None = None  # start at the end: old refusals are history
@@ -607,6 +611,7 @@ class Guardian:
 
     def handle_process(self, verdict: ProcessVerdict, *, origin: str) -> None:
         self.counts["processes_inspected"] += 1
+        verdict.findings = self.builds.soften(verdict.exe, verdict.findings)
         if not verdict.findings:
             return
         rules = frozenset(f.rule_id for f in verdict.findings)
@@ -652,11 +657,22 @@ class Guardian:
                 verdict.pid, command,
                 [r for r in _results(verdict) if not r.rule_id.startswith("CODE:")],
             )
+        # `download && chmod && run && …` on one line is one event for the user: the strongest
+        # of several already finished commands is shown, all are on record.
+        grouped = False
+        if not alive:
+            origin_pid, now = self.chain.origin(verdict.pid), time.monotonic()
+            shown_at, shown_score = self.done_shown.get(origin_pid, (-1e9, 0))
+            grouped = now - shown_at < DONE_GROUP and verdict.score <= shown_score
+            if not grouped:
+                self.done_shown[origin_pid] = (now, verdict.score)
+                if len(self.done_shown) > 1000:
+                    del self.done_shown[next(iter(self.done_shown))]
         lineage = self._lineage(verdict.pid)
         self.log.write(
             "process_flagged", origin=origin, pid=verdict.pid, uid=verdict.uid, lineage=lineage,
             exe=verdict.exe, command=command[:400], score=verdict.score,
-            severity=verdict.severity, response=outcome or "asked",
+            severity=verdict.severity, response=outcome or ("grouped" if grouped else "asked"),
             findings=[{"rule": f.rule_id, "score": f.score, "source": f.source,
                        "detail": f.detail} for f in verdict.findings],
         )
@@ -681,6 +697,8 @@ class Guardian:
             return
         self.say(f"{_YEL}⚠ {verdict.severity.upper()} process{_RESET} pid={verdict.pid} "
                  f"score={verdict.score} {top.rule_id}  {shown}")
+        if grouped:
+            return
         kind = "process" if controllable else "process-info" if alive else "process-done"
         self._alert({**base, "kind": kind,
                      "details": process_details(verdict, frozen=False, cwd=cwd, done=not alive,
@@ -829,10 +847,12 @@ class Guardian:
         info = read_proc(event.pid)
         if info is None or not _same_program(info, event):
             ticks = int(event.start_boottime_ns * _CLK_TCK // 1_000_000_000)
-            info = ProcInfo(event.pid, event.ppid, event.uid, ticks, event.executable,
-                            list(event.argv), "")
+            info = ProcInfo(event.pid, event.ppid, event.uid, ticks,
+                            event.exe_real or event.executable, list(event.argv), event.cwd)
         self.seen_procs.add(info.key)
+        self.builds.observe(event)
         verdict = self.inspector.inspect(info)
+        verdict.findings = self.builds.soften(verdict.exe, verdict.findings)
         if any(f.rule_id == "AEGISX_TAMPER" for f in verdict.findings):
             parent = read_proc(event.ppid)
             if parent is not None and "aegisx_api.protect.cli" in " ".join(parent.argv):
@@ -1159,8 +1179,16 @@ class Guardian:
         elif kind == "process" and action == "kill":
             pid = _int(ctx, "pid")
             result = self._kill(pid, _int(ctx, "start_ticks"))
-            self.log.write("killed_by_user", pid=pid, command=str(ctx.get("command"))[:400],
-                           result=result)
+            ended = result == "killed"
+            self.log.write("killed_by_user" if ended else "kill_failed", pid=pid,
+                           command=str(ctx.get("command"))[:400], result=result)
+            if not ended:  # never let the user believe something was stopped when it was not
+                self.popups.show(
+                    "AegisX không kịp kết thúc chương trình",
+                    f"{ctx.get('name')} (pid {pid})\n" + (
+                        "Nó đã tự chạy xong trước khi bạn bấm. Hãy xem lại lệnh đó đã làm gì."
+                        if result == "gone" else "Hệ thống không cho phép AegisX dừng nó."),
+                    urgency="normal", context={"kind": "noted", "pid": pid})
             self.say(f"user ended pid {pid}: {result}")
         elif kind == "process" and action == "freeze":
             pid, ticks = _int(ctx, "pid"), _int(ctx, "start_ticks")

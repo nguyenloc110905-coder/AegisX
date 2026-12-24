@@ -124,6 +124,10 @@ RULE_TEXT: dict[str, str] = {
                        "mật khẩu mà chúng giữ trong đó.",
     "CONTEXT_ENVIRON_READ": "Đọc biến môi trường của một chương trình khác — có thể chứa token, "
                             "mật khẩu.",
+    "CONTEXT_BUILT_HERE": "Chương trình vừa được biên dịch ngay trên máy này rồi chạy từ thư mục "
+                          "tạm — việc bình thường khi lập trình.",
+    "PROC_RUN_VIA_TEMP_LINK": "Chạy một chương trình hệ thống qua liên kết mang tên khác trong thư "
+                              "mục tạm — cách giấu tên lệnh thật.",
     "CONTEXT_RAW_CONNECT": "Đoạn mã một dòng (python -c, perl -e…) tự mở kết nối mạng thô — chưa "
                            "hại, nhưng là bước đầu của reverse shell.",
     "CONTEXT_DETACHED": "Tách lệnh khỏi terminal để nó sống tiếp và khó lần ra ai đã chạy.",
