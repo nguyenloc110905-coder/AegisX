@@ -45,6 +45,7 @@ from aegisx_api.detection.types import DetectionResult
 from aegisx_api.operator.respond import Responder
 from aegisx_api.operator.scan import ScanReport, scan_bytes, scan_file
 from aegisx_api.protect import dialogs
+from aegisx_api.protect.chain import ChainTracker, event_findings
 from aegisx_api.protect.config import ProtectConfig, state_home
 from aegisx_api.protect.execstream import ExecEvent, ExecStream, helper_usable
 from aegisx_api.protect.explain import (
@@ -361,6 +362,9 @@ class Popups:
         return len(procs)
 
 
+NOTE_AGAIN = 60.0  # seconds before the same quiet observation is recorded again
+
+
 def _run_root(pid: int, argv: list[str]) -> tuple[int, int]:
     """(pid, start_ticks) of the topmost ancestor running the same command line."""
     root = read_proc(pid)
@@ -452,11 +456,13 @@ class Guardian:
         # pid -> (parent pid, command) from exec events: the call chain of programs that
         # already exited, which /proc can no longer tell.
         self.lineage_cache: dict[int, tuple[int, str]] = {}
+        self.chain = ChainTracker()
+        self.chain.barriers.add(os.getpid())  # AegisX's own helpers are not one story
         self.guard_events = GUARD_DIR / "events.jsonl"
         self.guard_offset: int | None = None  # start at the end: old refusals are history
         self.guard_last_poll = 0.0
         self.guard_shown: dict[tuple[str, str], float] = {}
-        self.noted: set[tuple[object, ...]] = set()
+        self.noted: dict[tuple[object, ...], float] = {}
         self.alerted: dict[tuple[object, ...], float] = {}
         self.file_cache: dict[tuple[int, int, int, int], int] = {}
         self.counts = {"files_scanned": 0, "files_flagged": 0, "quarantined": 0,
@@ -594,9 +600,11 @@ class Guardian:
         rules = frozenset(f.rule_id for f in verdict.findings)
         if verdict.score < self.config.notify_threshold:
             # Context only (timestomp, SUID search, …): on record, never a popup.
-            note_key = (rules, verdict.command)  # once per command, not per process
-            if verdict.score >= 30 and note_key not in self.noted:
-                self.noted.add(note_key)
+            # Once per command from one terminal/script, but again when it is re-run later.
+            note_key = (rules, verdict.command, self.chain.origin(verdict.pid))
+            now = time.monotonic()
+            if verdict.score >= 30 and now - self.noted.get(note_key, -1e9) > NOTE_AGAIN:
+                self.noted[note_key] = now
                 if len(self.noted) > 50000:
                     self.noted.clear()
                 self.log.write("process_noted", origin=origin, pid=verdict.pid,
@@ -808,6 +816,9 @@ class Guardian:
                 other.findings.append(finding)
                 other.findings.sort(key=lambda f: -f.score)
                 self.handle_process(other, origin="exec-stream")
+        known = {f.rule_id for f in verdict.findings}
+        verdict.findings += [f for f in event_findings(event) if f.rule_id not in known]
+        verdict.findings = self.chain.observe(event, verdict.findings)
         verdict.findings.sort(key=lambda f: -f.score)
         self.handle_process(verdict, origin="exec-stream")
 
@@ -907,7 +918,8 @@ class Guardian:
             return
         if time.monotonic() < self.exec_stream_retry:
             return
-        stream = ExecStream(react=self.pause_at_once, undo=self.release_unconfirmed)
+        stream = ExecStream(react=self.pause_at_once, undo=self.release_unconfirmed,
+                            on_fork=self.chain.fork)
         if helper_usable() and stream.start():
             self.exec_stream = stream
             self.exec_stream_failures = 0
@@ -1261,8 +1273,12 @@ class Guardian:
     # ---------- main loop ----------
     def run(self, *, max_seconds: float | None = None) -> int:
         cfg = self.config
+        # The reader thread must get in while the main loop computes: with Python's default
+        # 5 ms turns it can miss a program that lives for 1 ms.
+        sys.setswitchinterval(0.0005)
         if cfg.use_ebpf and helper_usable():
-            stream = ExecStream(react=self.pause_at_once, undo=self.release_unconfirmed)
+            stream = ExecStream(react=self.pause_at_once, undo=self.release_unconfirmed,
+                                on_fork=self.chain.fork)
             if stream.start():
                 self.exec_stream = stream
             else:

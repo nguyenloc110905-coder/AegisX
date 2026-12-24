@@ -103,6 +103,20 @@ RULE_TEXT: dict[str, str] = {
     "CONTEXT_SCRIPT_FROM_PIPE": "Shell chạy một script chỉ tồn tại trong pipe (<(…)), không "
                                 "có file trên đĩa — né việc bị quét file.",
     "CONTEXT_SHELL_FROM_PIPE": "Shell đọc lệnh từ một pipe thay vì từ bàn phím hay file.",
+    "BEHAVIOR_CHAIN": "Nhiều bước đáng ngờ khác loại nối tiếp nhau từ cùng một nơi. Từng bước "
+                      "thì vô hại; đi cùng nhau thì giống kẻ xâm nhập đang dò máy và lẩn trốn.",
+    "CONTEXT_CHAIN": "Thêm một loại bước đáng ngờ từ cùng một nơi (ghi vào nhật ký, không hỏi).",
+    "PATH_SHADOWS_COMMAND": "Thư mục tạm đứng đầu PATH và chứa chương trình trùng tên lệnh hệ "
+                            "thống — gõ lệnh quen thuộc sẽ chạy bản giả.",
+    "CONTEXT_PATH_TEMP": "PATH bị đổi để tìm chương trình trong thư mục tạm trước — bước chuẩn "
+                         "bị để thay lệnh hệ thống bằng bản giả.",
+    "SCRIPT_FROM_DELETED_FILE": "Chạy script từ một file đã bị xoá khỏi ổ đĩa — không còn gì để "
+                                "kiểm tra lại.",
+    "SCRIPT_FROM_MEMFD": "Chạy script nằm hoàn toàn trong bộ nhớ, không có file trên đĩa.",
+    "CONTEXT_FILE_HELD_DELETED": "Xoá file nhưng vẫn giữ nó mở để đọc/ghi — dữ liệu còn đó mà "
+                                 "không ai nhìn thấy file.",
+    "CONTEXT_DETACHED": "Tách lệnh khỏi terminal để nó sống tiếp và khó lần ra ai đã chạy.",
+    "CONTEXT_RECON_SWEEP": "Lần lượt xem tài khoản, hệ thống, mạng của máy — bước dò thông tin.",
     "PERSIST_WINDOWS_NAME": "Dùng tên chương trình hệ thống của Windows (như svchost) trên "
                             "Linux — kiểu nguỵ trang để trông vô hại.",
     "PIPE_DECODE_TO_SHELL": "Giải mã dữ liệu (base64…) rồi đưa thẳng vào shell để chạy — "

@@ -74,10 +74,11 @@ file xuống 0 cảnh báo sai trên 716 file thật).
 
 ## Độ phủ tấn công và "chặn thật hay chỉ báo"
 
-72 kỹ thuật tấn công Linux phổ biến (bộ red-team `labs/redteam/corpus.py`): **72/72**
-được phát hiện đúng mức, 0 cảnh báo sai trên máy thật. Reverse shell (bash, Python, Perl,
-mkfifo+nc) bị tạm dừng **trước khi kẻ tấn công chạy được lệnh nào** (0/30 lượt). Những
-chỗ vẫn chỉ báo mà không chặn được, và lý do: xem
+86 bài kiểm tra, gồm 7 đối chứng vô hại (`labs/redteam/corpus.py`): **86/86** đúng mức. Khi 5 kiểu
+reverse shell tấn công cùng lúc, 101/104 lượt bị chặn trước lệnh đầu tiên của kẻ tấn công;
+bash và Perl do kernel từ chối (0 lọt). Các bước nhỏ vô hại khi đứng riêng (dò tài khoản,
+`setsid`, PATH tạm, script trong pipe) được nối lại và hỏi một lần khi đủ 3 loại từ cùng một
+gốc. Số liệu và những gì vẫn không thấy được: xem
 [validation/2026-12-24-redteam-coverage.md](validation/2026-12-24-redteam-coverage.md).
 
 ## Bằng chứng chạy thật (tái lập được)
@@ -133,7 +134,7 @@ test), gồm một test quét toàn bộ máy và khẳng định không có ti�
   hiện tại (dòng lệnh của mọi tiến trình vẫn được kiểm tra), và chỉ đóng băng được tiến
   trình của chính người dùng. Muốn quét on-access toàn mount hoặc chặn mở file, dùng
   `sudo aegisx scan-watch-enable` / `scan-watch --block`.
-- Quét theo **chu kỳ /proc** (1 s), nên tiến trình sống cực ngắn có thể lọt. Đường eBPF
-  (`realtime-enable`) bắt argv ngay trong kernel cho trường hợp đó.
+- Khi có helper eBPF (`realtime-enable`), mọi lệnh được thấy ngay lúc chạy. Không có nó,
+  Protect quét `/proc` mỗi giây: tiến trình sống cực ngắn có thể lọt, và không nối được chuỗi.
 - Phát hiện dựa trên luật và đặc điểm, không phải chữ ký virus. "Không có cảnh báo"
   không phải giấy chứng nhận sạch.

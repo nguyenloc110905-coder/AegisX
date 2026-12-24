@@ -26,6 +26,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from aegisx_api.protect.facts import capture_facts
+
 HELPER_PATH = Path("/usr/libexec/aegisx/aegisx-ebpf-helper")
 _HEADER = struct.Struct(">4sHHI")
 _MAGIC = b"AGXR"
@@ -44,6 +46,11 @@ class ExecEvent:
     argv: tuple[str, ...]
     start_boottime_ns: int
     event_monotonic: float  # time.monotonic() when received
+    # Facts /proc only offers while the program lives (~1 ms), read as the event arrives:
+    path_env: str = ""  # its PATH
+    path_fakes: tuple[str, ...] = ()  # stand-ins for system commands in a temp PATH folder
+    script_fd: str = ""  # what `/dev/fd/N`, given as the script to run, really is
+    held_deleted: str = ""  # `rm FILE` while the shell that runs rm keeps FILE open
 
 
 def helper_usable(path: Path = HELPER_PATH) -> bool:
@@ -62,13 +69,15 @@ class ExecStream:
 
     def __init__(self, helper: Path = HELPER_PATH,
                  react: Callable[[ExecEvent], bool] | None = None,
-                 undo: Callable[[ExecEvent], None] | None = None) -> None:
+                 undo: Callable[[ExecEvent], None] | None = None,
+                 on_fork: Callable[[int, int], None] | None = None) -> None:
         self.helper = helper
         # `react` runs on the reader thread, before the event is queued: the place to stop
         # a live attack without waiting for popups or a file scan. True = it acted;
         # `undo` is then called if the event could not be queued for the full look.
         self._react = react
         self._undo = undo
+        self._on_fork = on_fork  # (child, parent), on the reader thread
         self.events: queue.Queue[ExecEvent] = queue.Queue(maxsize=50000)
         self.dropped = 0
         self.received = 0
@@ -158,19 +167,27 @@ class ExecStream:
             if kind == _FATAL:
                 self.error = "helper reported a fatal error"
                 return
+            if kind == _FORK and self._on_fork is not None:
+                child, parent = payload.get("tgid"), payload.get("parent_tgid")
+                if isinstance(child, int) and isinstance(parent, int) and child != parent:
+                    self._on_fork(child, parent)
             if kind == _EXEC:
                 self.received += 1
                 event = None
                 acted = False
                 try:
+                    pid = int(payload["tgid"])  # type: ignore[call-overload]
+                    ppid = int(payload["parent_tgid"])  # type: ignore[call-overload]
+                    argv = tuple(str(a) for a in payload.get("command_line") or ())  # type: ignore[attr-defined]
                     event = ExecEvent(
-                        pid=int(payload["tgid"]),  # type: ignore[call-overload]
-                        ppid=int(payload["parent_tgid"]),  # type: ignore[call-overload]
+                        pid=pid,
+                        ppid=ppid,
                         uid=int(payload["uid"]),  # type: ignore[call-overload]
                         executable=str(payload.get("executable") or ""),
-                        argv=tuple(str(a) for a in payload.get("command_line") or ()),  # type: ignore[attr-defined]
+                        argv=argv,
                         start_boottime_ns=int(payload["process_start_boottime_ns"]),  # type: ignore[call-overload]
                         event_monotonic=time.monotonic(),
+                        **capture_facts(pid, ppid, argv),  # type: ignore[arg-type]
                     )
                     if self._react is not None:
                         try:

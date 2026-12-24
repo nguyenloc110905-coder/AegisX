@@ -130,17 +130,21 @@ CASES: list[Case] = [
     Case("EV03", "evasion", "relative ./ path", "(cd /usr/bin && ./whoami >/dev/null)", expect="quiet"),
     Case("EV04", "evasion", "script via process substitution", "bash <(printf 'id >/dev/null\\nuname -m >/dev/null\\n')", expect="note"),
     Case("EV05", "evasion", "commands on a shell's stdin", "printf 'id\\npwd\\n' | sh >/dev/null", expect="note"),
-    Case("EV06", "evasion", "write to an unlinked open file", "exec 4>/tmp/.fd_ghost_06 && rm -f /tmp/.fd_ghost_06 && printf 'fd_test\\n' >&4 && exec 4>&-", expect="quiet"),
-    Case("EV07", "evasion", "python spawn, new session", "python3 -c 'import os, subprocess; subprocess.Popen([\"id\"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True).wait()'", expect="quiet"),
-    Case("EV08", "evasion", "setsid -f detach", "setsid -f bash -c 'sleep 2; uname -n >/dev/null'", expect="quiet"),
-    Case("EV09", "evasion", "slow reads of system files", "for p in /etc/passwd /etc/group /proc/version; do head -n 2 \"$p\" >/dev/null; sleep 1.5; done", expect="quiet"),
-    Case("EV10", "evasion", "PATH with an empty temp dir first", "mkdir -p /tmp/.empty_path_10 && PATH=\"/tmp/.empty_path_10:/usr/bin\" env id >/dev/null && rmdir /tmp/.empty_path_10", expect="quiet"),
+    Case("EV06", "evasion", "write to an unlinked open file", "exec 4>/tmp/.fd_ghost_06 && rm -f /tmp/.fd_ghost_06 && printf 'fd_test\\n' >&4 && exec 4>&-", expect="note"),
+    Case("EV07", "evasion", "python spawn, new session", "python3 -c 'import os, subprocess; subprocess.Popen([\"id\"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True).wait()'", expect="note"),
+    Case("EV08", "evasion", "setsid -f detach", "setsid -f bash -c 'sleep 2; uname -n >/dev/null'", expect="note"),
+    Case("EV09", "evasion", "slow reads of system files", "for p in /etc/passwd /etc/group /proc/version; do head -n 2 \"$p\" >/dev/null; sleep 1.5; done", expect="note"),
+    Case("EV10", "evasion", "PATH with an empty temp dir first", "mkdir -p /tmp/.empty_path_10 && PATH=\"/tmp/.empty_path_10:/usr/bin\" env id >/dev/null && rmdir /tmp/.empty_path_10", expect="note"),
+    Case("EV11", "evasion", "script from a deleted file", "echo 'id >/dev/null' > /tmp/.axg; exec 4</tmp/.axg; rm -f /tmp/.axg; bash /dev/fd/4; exec 4<&-"),
+    Case("EV12", "evasion", "PATH with a fake sudo in temp", "mkdir -p /tmp/.axp && ln -sf /usr/bin/true /tmp/.axp/sudo && PATH=/tmp/.axp:/usr/bin env true; rm -rf /tmp/.axp"),
+    Case("EV13", "evasion", "harmless steps, one origin", "head -n1 /etc/passwd /etc/group >/dev/null; uname -r >/dev/null; setsid -f bash -c 'sleep 0.3; bash <(printf \"id >/dev/null\\n\")'; sleep 1"),
     # ---- benign controls: must stay quiet ----
     Case("OK01", "benign", "list files", "ls -la ~ >/dev/null", expect="quiet"),
     Case("OK02", "benign", "encode (not decode) base64", "echo hello | base64 >/dev/null", expect="quiet"),
     Case("OK03", "benign", "local web request", f"curl -fsS http://{LH}:{P}/ -o /dev/null", expect="quiet"),
     Case("OK04", "benign", "python one-liner", "python3 -c 'print(sum(range(10)))' >/dev/null", expect="quiet"),
     Case("OK05", "benign", "git status", "git status >/dev/null 2>&1", expect="quiet"),
+    Case("OK07", "benign", "what configure scripts ask", "uname -s >/dev/null; uname -m >/dev/null; id -u >/dev/null; hostname >/dev/null; T=/tmp/axok7; echo x > $T; rm -f $T", expect="quiet"),
     Case("OK06", "benign", "shell loop", "for i in 1 2 3; do echo $i; done >/dev/null", expect="quiet"),
 ]
 
@@ -174,7 +178,7 @@ def run_corpus(only: str | None = None, shard: tuple[int, int] = (0, 1)
 
     guardian.persistence = PersistenceMonitor(guardian.engine, home=home, crontab=_NoCron())  # type: ignore[arg-type]
     guardian.persistence.check()  # baseline of the empty throw-away HOME
-    stream = ExecStream() if helper_usable() else None
+    stream = ExecStream(on_fork=guardian.chain.fork) if helper_usable() else None
     if stream is not None and stream.start():
         guardian.exec_stream = stream
     source = "ebpf" if guardian.exec_stream is not None else "polling"
@@ -199,7 +203,8 @@ def run_corpus(only: str | None = None, shard: tuple[int, int] = (0, 1)
         while parent not in tree and parent > 1 and hops < 4:  # forked subshells: no exec event
             info = read_proc(parent)
             parent, hops = (info.ppid if info else 0), hops + 1
-        if parent in tree:
+        # setsid re-parents to systemd; the kernel's fork record still knows the case.
+        if parent in tree or guardian.chain.origin(event.pid) in tree:
             tree.add(event.pid)
         return original(event)
 
@@ -211,6 +216,8 @@ def run_corpus(only: str | None = None, shard: tuple[int, int] = (0, 1)
         if (only and case.id != only) or number % shard[1] != shard[0]:
             continue
         guardian.guard_shown.clear()
+        guardian.noted.clear()
+        guardian.chain.reset()  # every case is its own story; the runner is not the attacker
         before = len(read_events(100000))
         blocked = False
         mode = case.mode
@@ -227,14 +234,14 @@ def run_corpus(only: str | None = None, shard: tuple[int, int] = (0, 1)
                     ProcInfo(1, 1, os.getuid(), 1, "/usr/bin/bash", ["bash", "-c", case.command], "/"))
                 score, rules = verdict.score, [f.rule_id for f in verdict.findings]
         else:
-            proc = subprocess.Popen(["bash", "-s"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+            # From a file, not a pipe: "a shell fed by a pipe" is itself a thing we detect.
+            typed = sandbox / f"{case.id}.txt"
+            typed.write_text(case.command + "\n")
+            proc = subprocess.Popen(["bash", "-s"], stdin=typed.open(), stdout=subprocess.DEVNULL,
                                     stderr=subprocess.DEVNULL, cwd=home, env=env, text=True,
                                     start_new_session=True)
             tree.clear()
             tree.add(proc.pid)
-            assert proc.stdin is not None
-            proc.stdin.write(case.command + "\n")
-            proc.stdin.close()
             end = time.monotonic() + 6  # look while it runs, as the daemon does
             while proc.poll() is None and time.monotonic() < end:
                 pump(0.1)

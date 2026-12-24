@@ -487,6 +487,9 @@ def _script_path(info: ProcInfo) -> str | None:
             return None  # inline code: already covered by the behavior rules
         if arg.startswith("-"):
             continue
+        opened = re.match(r"^/(?:dev|proc/self)/fd/(\d+)$", arg)
+        if opened:  # *its* descriptor, not the one AegisX itself has under that number
+            return f"/proc/{info.pid}/fd/{opened[1]}"
         path = arg if arg.startswith("/") else os.path.join(info.cwd or "/", arg)
         return path
     return None

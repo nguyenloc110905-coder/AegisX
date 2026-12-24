@@ -170,3 +170,36 @@ Lỗi tìm ra và đã sửa trong đợt này:
 Giới hạn còn lại: guard chỉ áp dụng cho uid ≥ 1000, và không thấy shell tự nối lại
 stdin/stdout mà không exec shell mới, hay shell nối qua pty/FIFO; các trường hợp này dựa
 vào Protect. Mã độc chạy cùng tài khoản vẫn có thể tắt Protect, nhưng không tắt được guard.
+
+## 4. Nối các bước nhỏ thành một chuỗi
+
+Người dùng chạy tay 10 bài né tránh và báo các bài #4, #5, #7–#10 "lọt". Nhật ký xác nhận:
+#4 được ghi (40 điểm) nhưng không báo; các bài còn lại không để lại dấu vết nào.
+
+| Bài | Trước | Giờ (đứng một mình) |
+|---|---|---|
+| #4 `bash <(…)` | ghi nhận | ghi nhận |
+| #5 xoá file nhưng vẫn giữ mở | không thấy | ghi nhận |
+| #7 Python `start_new_session` | không thấy | ghi nhận |
+| #8 `setsid -f` | không thấy | ghi nhận |
+| #9 đọc rải rác passwd/group/version | không thấy | ghi nhận |
+| #10 PATH có thư mục tạm đứng đầu | không thấy | ghi nhận |
+| Script chạy từ file đã xoá | ghi nhận | **popup** (70) |
+| PATH tạm chứa `sudo`/`ls`/… giả | không thấy | **popup** (75) |
+| **≥ 3 loại bước khác nhau, cùng một gốc, trong 10 phút** | không liên kết | **popup** (70), một lần |
+
+Từng bước ở trên là việc bình thường, nên không bật popup riêng lẻ. Bước được nối theo sự
+kiện *fork* của kernel, nên `setsid`/double-fork không cắt được liên kết. Chuỗi chỉ hỏi,
+không bao giờ tự tạm dừng.
+
+Đo trên dịch vụ thật, trong terminal thật: 3/3 lần chạy thấy đủ 6 bài, đúng 1 popup mỗi
+lần. Riêng #5 phải đọc `/proc` trong khoảng 1 ms: 105/107 lần kịp. Bộ red-team: 86/86 (một
+lượt trước đó 85/86: RS03 trượt ngẫu nhiên ở bài đầu tiên của shard, chạy lại 6/6 đạt).
+Đua 5 kiểu cùng lúc, hai lượt: 101/104 lần chặn kịp (Python 1/40, `mkfifo + nc` 2/40 lọt).
+
+Lỗi khác tìm ra: cùng một lệnh chỉ được ghi nhật ký **một lần** cho tới khi khởi động lại
+dịch vụ, nên test lại thấy trống. Giờ ghi lại sau 60 giây.
+
+Không thấy được: thao tác chỉ dùng lệnh có sẵn trong shell (`echo $(</etc/passwd)`,
+`printf >&4`) hoặc gọi thẳng syscall trong một chương trình, vì không có tiến trình mới.
+Chuỗi kéo dài hơn 10 phút, hoặc chia ra nhiều terminal, không được nối.

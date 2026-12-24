@@ -390,6 +390,10 @@ def _event_line(event: dict[str, object]) -> str:
         return (f"{ts} {_c(color, f'{sev.upper():<8}')} process pid={event.get('pid')} "
                 f"score={event.get('score')} {top} [{event.get('response')}] "
                 f"{str(event.get('command', ''))[:70]}")
+    if kind == "process_noted":
+        noted = ",".join(str(f["rule"]) for f in event.get("findings") or [])  # type: ignore[attr-defined]
+        return (f"{ts} {_c(_DIM, 'ghi nhận')} process pid={event.get('pid')} "
+                f"score={event.get('score')} {noted[:60]} {str(event.get('command', ''))[:70]}")
     if kind in ("file_flagged", "file_quarantined"):
         rules = ",".join(event.get("rules") or [])  # type: ignore[arg-type]
         verb = "QUARANTINED" if kind == "file_quarantined" else "flagged"
