@@ -263,6 +263,21 @@ def test_reading_secrets(argv: list[str], score: int) -> None:
     assert max((f.score for f in extra_findings(argv, "/")), default=0) == score
 
 
+@pytest.mark.parametrize(("argv", "rules"), [
+    (["python3", "-c", 'import socket; s=socket.socket(); s.connect(("127.0.0.1",4444))'],
+     ["CONTEXT_RAW_CONNECT"]),
+    (["python3", "-c", "import socket; socket.create_connection(('10.0.0.1', 9))"],
+     ["CONTEXT_RAW_CONNECT"]),
+    (["node", "-e", "const net=require('net'); net.connect(9,'10.0.0.1')"],
+     ["CONTEXT_RAW_CONNECT"]),
+    (["python3", "-c", "import socket; print(socket.gethostname())"], []),
+    (["python3", "-c", "import sqlite3; sqlite3.connect('a.db')"], []),
+    (["python3", "-c", "import urllib.request as u; u.urlopen('https://example.com')"], []),
+])
+def test_one_liner_that_dials_out(argv: list[str], rules: list[str]) -> None:
+    assert [f.rule_id for f in extra_findings(argv, "/")] == rules
+
+
 def test_hidden_script_in_a_temp_folder_asks() -> None:
     def rules(script: str) -> dict[str, int]:
         info = ProcInfo(SHELL, 1, 1000, 1, "/usr/bin/sh", ["sh", script], "/")

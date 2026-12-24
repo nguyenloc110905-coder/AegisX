@@ -368,6 +368,7 @@ NOTICE_RULES = frozenset({
     "CONTEXT_SHELL_FROM_PIPE", "CONTEXT_SCRIPT_FROM_PIPE", "CONTEXT_SUID_SEARCH",
     "CONTEXT_CAP_SEARCH", "CONTEXT_SECRET_SEARCH", "CONTEXT_TIMESTOMP", "CONTEXT_PATH_TEMP",
     "CONTEXT_RECON_SWEEP", "CONTEXT_CHAIN", "CRED_FILE_READ",
+    "CONTEXT_RAW_CONNECT",
 })
 NOTICE_AGAIN = 600.0  # seconds before the same kind of notice is shown again
 NOTE_AGAIN = 60.0  # seconds before the same quiet observation is recorded again

@@ -40,7 +40,7 @@ _STAGE = {
     "SCRIPT_FROM_MEMFD": "fileless", "PROC_FILELESS_MEMFD": "fileless",
     "PROC_EXEC_FROM_FD": "fileless", "PROC_EXE_DELETED": "fileless",
     "CONTEXT_PATH_TEMP": "path", "PATH_SHADOWS_COMMAND": "path",
-    "CONTEXT_DETACHED": "detach",
+    "CONTEXT_DETACHED": "detach", "CONTEXT_RAW_CONNECT": "network",
     "CONTEXT_RECON_SWEEP": "recon", "CONTEXT_SUID_SEARCH": "recon",
     "CONTEXT_CAP_SEARCH": "recon", "CONTEXT_SECRET_SEARCH": "recon",
     "PROC_SCRIPT_FROM_TEMP": "temp", "PROC_EXEC_FROM_TEMP": "temp",
@@ -50,7 +50,7 @@ _STAGE = {
 STAGE_VI = {
     "fileless": "chạy lệnh không để lại file", "path": "chèn thư mục tạm vào PATH",
     "detach": "tách khỏi terminal", "recon": "dò thông tin máy",
-    "secrets": "đọc khoá/mật khẩu",
+    "secrets": "đọc khoá/mật khẩu", "network": "tự mở kết nối mạng",
     "temp": "chạy đồ trong thư mục tạm", "disguise": "nguỵ trang",
     "attack": "hành vi tấn công",
 }

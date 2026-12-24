@@ -115,6 +115,8 @@ RULE_TEXT: dict[str, str] = {
     "SCRIPT_FROM_MEMFD": "Chạy script nằm hoàn toàn trong bộ nhớ, không có file trên đĩa.",
     "CONTEXT_FILE_HELD_DELETED": "Xoá file nhưng vẫn giữ nó mở để đọc/ghi — dữ liệu còn đó mà "
                                  "không ai nhìn thấy file.",
+    "CONTEXT_RAW_CONNECT": "Đoạn mã một dòng (python -c, perl -e…) tự mở kết nối mạng thô — chưa "
+                           "hại, nhưng là bước đầu của reverse shell.",
     "CONTEXT_DETACHED": "Tách lệnh khỏi terminal để nó sống tiếp và khó lần ra ai đã chạy.",
     "CONTEXT_RECON_SWEEP": "Lần lượt xem tài khoản, hệ thống, mạng của máy — bước dò thông tin.",
     "PERSIST_WINDOWS_NAME": "Dùng tên chương trình hệ thống của Windows (như svchost) trên "

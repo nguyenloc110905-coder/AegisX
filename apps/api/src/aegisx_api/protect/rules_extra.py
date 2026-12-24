@@ -32,6 +32,11 @@ _SPAWN_SHELL = re.compile(
     r"/bin/(?:ba|da|z|k)?sh\b|['\"](?:ba|z)?sh['\"]|pty\.spawn|os\.dup2|>&\$REPLY|"
     r"\brecv\w*\s*\(.*(?:subprocess\.|popen|\bsystem\s*\(|\bexec\s*\()|"
     r"(?:subprocess\.|popen|\bsystem\s*\(|\bexec\s*\().*\brecv\w*\s*\(", re.I | re.S)
+# One-liners that dial out on a raw socket. HTTP libraries are not raw sockets.
+_RAW_CONNECT = re.compile(
+    r"socket[\s\S]*\.connect(?:_ex)?\s*\(|create_connection\s*\(|\bTCPSocket\b|"
+    r"\bfsockopen\s*\(|\bnet\.(?:connect|createConnection)\s*\(|IO::Socket::INET|"
+    r"\bconnect\s*\(\s*\w+\s*,\s*(?:pack_)?sockaddr_in")
 _DEVNET = re.compile(r"/dev/(?:tcp|udp)/[^/\s]+/\d+")
 _INTERACTIVE = re.compile(
     r"\b(?:ba|da|z|k)?sh\b[^|;&]*\s-i\b|\{(?:ba|z)?sh,-i\}|0>&1|<&\d|>&\d|"
@@ -125,6 +130,8 @@ def extra_findings(argv: list[str], cwd: str = "") -> list[Finding]:
         if _SOCKET.search(code) and _SPAWN_SHELL.search(code) and (
                 name not in _SHELLS or "ztcp" in code):
             add("SCRIPT_SOCKET_SHELL", 90, f"{name} opens a network socket and runs a shell")
+        elif name not in _SHELLS and _RAW_CONNECT.search(code):
+            add("CONTEXT_RAW_CONNECT", 40, f"{name} one-liner opens a raw network connection")
         if name in ("awk", "gawk", "mawk", "nawk") and "/inet/" in code:
             add("SCRIPT_SOCKET_SHELL", 90, "awk with a TCP/UDP network connection (/inet/)")
         if _DECODE_INTO_SHELL.search(code):

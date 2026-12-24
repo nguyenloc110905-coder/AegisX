@@ -224,4 +224,7 @@ bài, nhưng điểm dưới mức hỏi. Đã sửa:
   build/test làm vậy cả ngày.
 
 Kiểm lại trên dịch vụ thật: 5/5 bài có thông báo. Khoảng một phút chạy git, node, cargo,
-flatpak, systemd-run…: 0 thông báo. Bộ red-team: 89/89.
+flatpak, systemd-run…: 0 thông báo. Bộ red-team: 90/90.
+
+Thêm sau đó: đoạn mã một dòng tự mở kết nối mạng thô (`python3 -c '…connect(…)'`) trước đây
+không để lại dấu vết; giờ có thông báo nhẹ và tính là một bước trong chuỗi.
