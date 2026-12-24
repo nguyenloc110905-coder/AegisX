@@ -181,9 +181,9 @@ def extra_findings(argv: list[str], cwd: str = "") -> list[Finding]:
         add("CRED_BROWSER_STORE", 75, "copies a browser password/cookie database")
     if name in readers | {"grep", "egrep", "fgrep", "tr", "wc", "diff"} and any(
             a.removeprefix("if=") in ("/etc/shadow", "/etc/gshadow") for a in argv):
-        add("CRED_SHADOW_READ", 6, "tries to read the system password hashes")
+        add("CRED_SHADOW_READ", 65, "tries to read the system password hashes")
     elif code and name not in _SHELLS and re.search(r"['\"]/etc/g?shadow['\"]", code):
-        add("CRED_SHADOW_READ", 6, f"{name} one-liner opens the system password hashes")
+        add("CRED_SHADOW_READ", 65, f"{name} one-liner opens the system password hashes")
     if name == "crontab" and len(argv) > 1 and argv[-1] not in ("-l", "-e", "-T"):
         add("CONTEXT_CRON_EDIT", 45, "replaces or removes the user's scheduled jobs")
     # Other programs' variables hold tokens and passwords. `self` is only the reader's own.
