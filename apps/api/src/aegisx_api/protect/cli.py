@@ -366,6 +366,13 @@ def cmd_status(arguments: argparse.Namespace) -> int:
         else:
             print("  chặn trong kernel (exec guard): chưa cài — "
                   "sudo bash scripts/install-exec-guard.sh")
+        gate = status.get("exec_gate") or {}
+        if gate.get("connected"):
+            print(f"  giữ lệnh đáng ngờ trước khi chạy: đang bật · đang chờ bạn: "
+                  f"{gate.get('waiting', 0)}")
+        else:
+            print("  giữ lệnh đáng ngờ trước khi chạy: chưa cài — "
+                  "sudo bash scripts/install-exec-guard.sh")
     else:
         if doc["service"] in ("active", "activating"):
             print("  dịch vụ vừa bật, đang quét lần đầu — xem lại sau vài giây")
@@ -394,6 +401,13 @@ def _event_line(event: dict[str, object]) -> str:
         noted = ",".join(str(f["rule"]) for f in event.get("findings") or [])  # type: ignore[attr-defined]
         return (f"{ts} {_c(_DIM, 'ghi nhận')} process pid={event.get('pid')} "
                 f"score={event.get('score')} {noted[:60]} {str(event.get('command', ''))[:70]}")
+    if kind in ("exec_held", "exec_allowed", "exec_refused", "exec_abandoned"):
+        verb = {"exec_held": "GIỮ LẠI", "exec_allowed": "CHO CHẠY", "exec_refused": "ĐÃ CHẶN",
+                "exec_abandoned": "tự thoát"}[kind]
+        who = {"user": "bạn chọn", "nobody_answered": "không ai trả lời",
+               "no_popup": "không hiện được popup"}.get(str(event.get("by")), "chưa chạy")
+        return (f"{ts} {verb:<8} trước khi chạy ({who}) pid={event.get('pid')} "
+                f"score={event.get('score', '')} {str(event.get('command', ''))[:70]}")
     if kind in ("file_flagged", "file_quarantined"):
         rules = ",".join(event.get("rules") or [])  # type: ignore[arg-type]
         verb = "QUARANTINED" if kind == "file_quarantined" else "flagged"

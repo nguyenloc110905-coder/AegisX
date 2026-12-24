@@ -251,12 +251,16 @@ def _findings_html(findings: Iterable[tuple[str, int, str]]) -> str:
 
 
 def process_details(verdict: ProcessVerdict, *, frozen: bool, cwd: str = "",
-                    done: bool = False, chain: list[str] | None = None) -> str:
+                    done: bool = False, waiting: bool = False,
+                    chain: list[str] | None = None) -> str:
     sev = SEVERITY_VI.get(verdict.severity, verdict.severity)
     chain = chain or parent_chain(verdict.pid)
     findings = [(f.rule_id, f.score, f.detail if f.source != "behavior" else "")
                 for f in verdict.findings]
-    if frozen:
+    if waiting:
+        action = ("<b>Lệnh này CHƯA CHẠY.</b> AegisX đang giữ nó ở cửa và chờ bạn: chưa có "
+                  "dòng nào của nó được thực hiện.")
+    elif frozen:
         action = ("<b>AegisX đã TẠM DỪNG chương trình này</b> (chưa tắt). Nó đứng yên cho tới khi "
                   "bạn chọn. \"Thả ra\" nếu bạn tin nó; \"Kết thúc\" nếu không.")
     elif done:
@@ -266,6 +270,10 @@ def process_details(verdict: ProcessVerdict, *, frozen: bool, cwd: str = "",
         action = "AegisX <b>chưa can thiệp</b> — chương trình vẫn đang chạy."
     advice = ("Nếu bạn <b>không chủ động</b> chạy chương trình này, hãy chọn \"Kết thúc\". "
               "Nếu đây là việc bạn đang làm (ví dụ công cụ quản trị, bài lab), có thể bỏ qua.")
+    if waiting:
+        advice = ("Không phải bạn chạy, hoặc không chắc: chọn \"Chặn\". Terminal sẽ báo "
+                  "\"Operation not permitted\" và bạn có thể chạy lại sau. Chỉ chọn \"Cho chạy\" "
+                  "khi đây đúng là việc bạn đang làm.")
     return (
         "<html>"
         f"<b>Chương trình:</b> {_e(program_name(verdict))} (pid {verdict.pid}, người dùng "

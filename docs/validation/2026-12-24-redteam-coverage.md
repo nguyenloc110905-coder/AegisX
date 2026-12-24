@@ -264,3 +264,23 @@ không có gì để dừng. Giờ ghi `kill_failed` và báo cho người dùng
 vài lệnh bị báo 3/50; giữa 300 lệnh dồn dập 19/50. Bộ đọc bằng Python phải xếp hàng xử lý từng
 lệnh; giảm thời gian nhường luồng không giúp. Muốn chắc chắn phải từ chối trong kernel như với
 bash. Khi máy quá tải, thông tin của chương trình sống dưới 1 ms (như `LD_PRELOAD`) cũng có thể mất.
+
+## Giữ lệnh trước khi chạy (exec gate), thử trong máy ảo
+
+QEMU/KVM, đúng kernel 7.2.8-200.fc44, ổ máy thật gắn chỉ đọc, Protect thật, popup giả lập.
+**Chưa thử trên desktop thật** ở thời điểm viết.
+
+| Bài | Kết quả |
+|---|---|
+| 10 kiểu lệnh nguy hiểm, bấm Chặn | cả 10 không chạy (`Operation not permitted`) |
+| Bấm Cho chạy | chạy bình thường, sau khi hỏi |
+| `curl \| bash`, `base64 -d \| sh`, 12 lượt | 12/12 bị giữ |
+| Build C rồi chạy, git, base64, script `/tmp`, 100 `sh -c`, 20 `python -c` | 0 popup |
+| 400 lệnh ngắn: không có gate / có gate | 0,73 s / 0,74–0,83 s |
+| Giết gate bằng `kill -9` khi đang giữ lệnh | lệnh chạy tiếp, máy bình thường |
+| Gate bị đóng băng rồi bị giết | lệnh đang chờ chạy tiếp; systemd làm việc này sau 6 s |
+| Protect không trả lời | cho qua sau 0,4 s |
+| btrfs, hai subvolume | đều bị giữ |
+
+Lỗi tìm được nhờ máy ảo và đã sửa: `curl` thoát trước khi kịp nhìn thấy; "Cho chạy" một
+`curl | bash` vô tình cho phép mọi `curl | bash` khác; bash bên ngoài bị dừng sau khi `nc` bị chặn.

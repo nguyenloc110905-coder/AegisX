@@ -58,6 +58,8 @@ from aegisx_api.protect.explain import (
     program_name,
     short_reason,
 )
+from aegisx_api.protect.facts import BUILDER
+from aegisx_api.protect.gate import Feeders, GateClient, Request, feeding
 from aegisx_api.protect.inotify import InotifyWatcher
 from aegisx_api.protect.persistence import PersistenceMonitor, PersistItem
 from aegisx_api.protect.procscan import (
@@ -337,6 +339,8 @@ class Popups:
                 self.contexts.pop(nid, None)
         if action:
             self.answers.put(PopupAnswer(action, context))
+        elif context.get("kind") == "waiting":  # closed without a choice: do not leave it hanging
+            self.answers.put(PopupAnswer("closed", context))
 
     def withdraw_where(self, stale: Callable[[dict[str, object]], bool]) -> int:
         """Withdraw open popups whose question no longer makes sense."""
@@ -372,6 +376,9 @@ NOTICE_RULES = frozenset({
     "CONTEXT_RAW_CONNECT", "CONTEXT_PRELOAD_TEMP",
     "CONTEXT_ENVIRON_READ",
 })
+GATE_WAIT = 120.0  # seconds a held command waits for the user; then it may run…
+GATE_WAIT_CRITICAL = 3500.0  # …unless it is critical: then it is refused in the end
+GATE_REMEMBER = 600.0  # seconds "let it run" holds for the very same command
 DONE_GROUP = 2.0  # seconds in which finished commands of one origin share a popup
 NOTICE_AGAIN = 600.0  # seconds before the same kind of notice is shown again
 NOTE_AGAIN = 60.0  # seconds before the same quiet observation is recorded again
@@ -396,6 +403,18 @@ def _same_program(info: ProcInfo, event: ExecEvent) -> bool:
     argv = list(event.argv)
     return (info.argv[: len(argv) - 1] == argv[:-1] and len(info.argv) >= len(argv)
             and info.argv[len(argv) - 1].startswith(argv[-1].rstrip("\ufffd")))
+
+
+def _same_start(request: Request, verdict: ProcessVerdict) -> tuple[object, ...]:
+    """What a "let it run" covers: this command, fed by the same thing (`curl URL | bash` is
+    just "bash" by itself), from the same unchanged file."""
+    try:
+        stat = os.stat(request.file)
+        file: tuple[int, ...] = (stat.st_dev, stat.st_ino, stat.st_mtime_ns)
+    except OSError:
+        file = ()
+    return (verdict.command, request.file, file,
+            frozenset((f.rule_id, f.detail) for f in verdict.findings))
 
 
 def _guard_status() -> dict[str, object] | None:
@@ -471,6 +490,12 @@ class Guardian:
         self.chain = ChainTracker()
         self.builds = BuildLog()
         self.done_shown: dict[int, tuple[float, int]] = {}  # origin → last "already ran" popup
+        self.gate: GateClient | None = None
+        self.feeders = Feeders()
+        self.gate_waiting: dict[int, tuple[Request, ProcessVerdict, float]] = {}
+        self.gate_allowed: dict[int, float] = {}  # pid the user let run → when
+        self.gate_remembered: dict[tuple[object, ...], float] = {}
+        self._judge_lock = threading.Lock()
         self.chain.barriers.add(os.getpid())  # AegisX's own helpers are not one story
         self.guard_events = GUARD_DIR / "events.jsonl"
         self.guard_offset: int | None = None  # start at the end: old refusals are history
@@ -630,6 +655,8 @@ class Guardian:
                                           "detail": f.detail} for f in verdict.findings],
                                lineage=self._lineage(verdict.pid))
                 self._notice(verdict)
+            return
+        if self._user_allowed(verdict.pid):  # asked and answered before it started
             return
         if verdict.runtime_score >= self.config.notify_threshold:
             alert_key: tuple[object, ...] = (verdict.key, rules)  # this process incarnation
@@ -805,6 +832,144 @@ class Guardian:
         return shown
 
     # ---------- kernel exec stream ----------
+    @staticmethod
+    def _excuse_own_cli(verdict: ProcessVerdict, ppid: int) -> None:
+        """`aegisx off` itself stopping the service is not tampering."""
+        if any(f.rule_id == "AEGISX_TAMPER" for f in verdict.findings):
+            parent = read_proc(ppid)
+            if parent is not None and "aegisx_api.protect.cli" in " ".join(parent.argv):
+                verdict.findings = [f for f in verdict.findings if f.rule_id != "AEGISX_TAMPER"]
+
+    # ---------- commands the kernel keeps waiting until AegisX answers ----------
+
+    def _user_allowed(self, pid: int) -> bool:
+        """Did the user let this program, or the one that started it, run?"""
+        if not self.gate_allowed:
+            return False
+        for _ in range(16):
+            if pid in self.gate_allowed:
+                return True
+            info = read_proc(pid)
+            if info is None or info.ppid <= 1:
+                return False
+            pid = info.ppid
+        return False
+
+    def judge_start(self, request: Request) -> ProcessVerdict | None:
+        """Worker thread: a verdict to ask the user about, or None to let the command start."""
+        if not self.responder.arm or not self.popups.available or not request.argv:
+            return None
+        self.feeders.note(request)
+        event = request.event()
+        now = read_proc(request.pid)
+        if BUILDER.search(Path(event.argv[0]).name):  # remember what is being built, first hand
+            self.builds.observe(replace(event, cwd=now.cwd if now else ""))
+        if self._user_allowed(request.pid):
+            return None
+        info = ProcInfo(request.pid, request.ppid, request.uid, now.start_ticks if now else 0,
+                        event.executable, list(event.argv), now.cwd if now else "")
+        with self._judge_lock:
+            verdict = self.inspector.inspect(info)
+        self._excuse_own_cli(verdict, request.ppid)
+        fed = feeding(request, self.feeders)
+        known = {f.rule_id for f in verdict.findings}
+        verdict.findings += [f for f in [*event_findings(event), *([fed] if fed else [])]
+                             if f.rule_id not in known]
+        # `gcc … && ./hello`: the main loop may be a moment behind in noting what gcc wrote.
+        deadline = time.monotonic() + 0.15
+        while any(f.rule_id == "PROC_EXEC_FROM_TEMP" for f in verdict.findings):
+            verdict.findings = self.builds.soften(verdict.exe, verdict.findings)
+            if time.monotonic() > deadline:
+                break
+            time.sleep(0.01)
+        verdict.findings.sort(key=lambda f: -f.score)
+        if verdict.score < self.config.notify_threshold:
+            return None
+        key = _same_start(request, verdict)
+        if time.monotonic() - self.gate_remembered.get(key, -1e9) < GATE_REMEMBER:
+            self.gate_allowed[request.pid] = time.monotonic()
+            return None
+        return verdict
+
+    def drain_gate(self) -> int:
+        """Main loop: ask about held commands, forget those that ended, answer for the absent."""
+        if self.gate is None:
+            return 0
+        handled = 0
+        while True:
+            try:
+                request, verdict = self.gate.held.get_nowait()
+            except queue.Empty:
+                break
+            handled += 1
+            critical = verdict.score >= self.config.freeze_threshold
+            self.gate_waiting[request.id] = (
+                request, verdict,
+                time.monotonic() + (GATE_WAIT_CRITICAL if critical else GATE_WAIT))
+            self.counts["processes_flagged"] += 1
+            lineage = self._lineage(request.pid)
+            rules = [f.rule_id for f in verdict.findings]
+            self.log.write("exec_held", pid=request.pid, command=verdict.command[:400],
+                           score=verdict.score, lineage=lineage,
+                           findings=[{"rule": f.rule_id, "score": f.score, "detail": f.detail}
+                                     for f in verdict.findings])
+            self.say(f"{_RED}⏳ HELD before start{_RESET} pid={request.pid} "
+                     f"score={verdict.score} {rules[0]}  {verdict.command[:90]}")
+            shown = self._alert({
+                "kind": "waiting", "gate_id": request.id, "pid": request.pid,
+                "command": verdict.command, "score": verdict.score, "rules": sorted(rules),
+                "name": program_name(verdict), "reason": short_reason(rules),
+                "details": process_details(verdict, frozen=False, waiting=True, chain=lineage)})
+            if not shown:
+                self._settle_waiting(request.id, not critical, "no_popup")
+        while True:
+            try:
+                gone = self.gate.gone.get_nowait()
+            except queue.Empty:
+                break
+            entry = self.gate_waiting.pop(gone, None)
+            if entry is not None:
+                self.log.write("exec_abandoned", pid=entry[0].pid, command=entry[1].command[:400])
+        now = time.monotonic()
+        for request_id, (_request, verdict, until) in list(self.gate_waiting.items()):
+            if not self.gate.connected:
+                self.gate_waiting.pop(request_id)  # the gate has settled it by itself
+            elif now >= until:
+                self._settle_waiting(request_id, verdict.score < self.config.freeze_threshold,
+                                     "nobody_answered")
+        self.popups.withdraw_where(lambda ctx: ctx.get("kind") == "waiting"
+                                   and ctx.get("gate_id") not in self.gate_waiting)
+        for pid, when in list(self.gate_allowed.items()):
+            if now - when > 60 and read_proc(pid) is None:
+                del self.gate_allowed[pid]
+        return handled
+
+    def _settle_waiting(self, request_id: int, allow: bool, by: str) -> None:
+        entry = self.gate_waiting.pop(request_id, None)
+        if entry is None or self.gate is None:
+            return
+        request, verdict, _until = entry
+        now = time.monotonic()
+        if allow:
+            self.gate_allowed[request.pid] = now
+            if by == "user":
+                self.gate_remembered[_same_start(request, verdict)] = now
+        sent = self.gate.answer(request_id, "allow" if allow else "deny")
+        self.log.write("exec_allowed" if allow else "exec_refused", pid=request.pid, by=by,
+                       command=verdict.command[:400], score=verdict.score, delivered=sent)
+        self.say(f"{'allowed' if allow else 'refused'} by {by}: {verdict.command[:90]}")
+
+    def _answer_waiting(self, ctx: dict[str, object], action: str) -> None:
+        request_id = _int(ctx, "gate_id")
+        if request_id not in self.gate_waiting:
+            return
+        if action in ("allow", "deny", "closed"):
+            self._settle_waiting(request_id, action == "allow", "user")
+        elif action in ("default", "details"):
+            self._open_details(ctx)
+        else:
+            self._alert(ctx)
+
     def pause_at_once(self, event: ExecEvent) -> bool:
         """Reader-thread reflex: stop a critical command line NOW; the main loop, which may
         be showing a popup or scanning a download, confirms and explains it afterwards
@@ -815,6 +980,8 @@ class Guardian:
             return False
         info = read_proc(event.pid)
         if info is None or not _same_program(info, event):
+            return False
+        if self._user_allowed(event.pid):
             return False
         findings = behavior_findings(self.engine, info, self.inspector.boot_epoch)
         findings += trait_findings(info) + stdio_socket_findings(info)
@@ -853,11 +1020,7 @@ class Guardian:
         self.builds.observe(event)
         verdict = self.inspector.inspect(info)
         verdict.findings = self.builds.soften(verdict.exe, verdict.findings)
-        if any(f.rule_id == "AEGISX_TAMPER" for f in verdict.findings):
-            parent = read_proc(event.ppid)
-            if parent is not None and "aegisx_api.protect.cli" in " ".join(parent.argv):
-                # `aegisx off` itself stopping the service is not tampering.
-                verdict.findings = [f for f in verdict.findings if f.rule_id != "AEGISX_TAMPER"]
+        self._excuse_own_cli(verdict, event.ppid)
         for target, finding in self._pipeline(event, info):
             if target is info:
                 verdict.findings.append(finding)
@@ -1035,6 +1198,14 @@ class Guardian:
     # ---------- alerts and decisions ----------
     # kind -> (notification title, question, buttons, dialog choices [primary, secondary, later])
     _ALERTS: ClassVar[dict[str, tuple[str, str, dict[str, str], list[dialogs.Choice]]]] = {
+        "waiting": (
+            "🛑 AegisX đang giữ một lệnh đáng ngờ",
+            "Lệnh CHƯA chạy, đang chờ bạn. Cho chạy hay chặn?",
+            {"deny": "Chặn", "allow": "Cho chạy"},
+            [dialogs.Choice("deny", "Chặn, không cho chạy"),
+             dialogs.Choice("allow", "Cho chạy (tôi biết lệnh này)"),
+             dialogs.Choice("later", "Quay lại thông báo")],
+        ),
         "held": (
             "⚠ File tải về có dấu hiệu lạ — đã tạm giữ",
             "Bạn muốn giữ lại hay xoá file này?",
@@ -1083,7 +1254,7 @@ class Guardian:
         ),
         "process-done": (
             "⚠ Vừa có một lệnh đáng ngờ chạy trên máy",
-            "Nó chạy xong quá nhanh để chặn — bấm để xem nó là gì.",
+            "Nó đã chạy xong nên không còn gì để dừng — bấm để xem nó đã làm gì.",
             {},
             [dialogs.Choice("later", "Đóng")],
         ),
@@ -1095,7 +1266,7 @@ class Guardian:
         ),
     }
 
-    def _alert(self, ctx: dict[str, object], *, with_details: bool = True) -> None:
+    def _alert(self, ctx: dict[str, object], *, with_details: bool = True) -> bool:
         title, question, buttons, _choices = self._ALERTS[str(ctx["kind"])]
         actions: dict[str, str] = {}
         if with_details:
@@ -1103,9 +1274,30 @@ class Guardian:
             actions = {"default": "Xem chi tiết", "details": "Xem chi tiết"}
         actions.update(buttons)
         body = f"{ctx.get('name')}\n{ctx.get('reason')}\n{question}"
-        if ctx.get("kind") in ("process", "frozen", "process-info", "process-done", "blocked"):
+        if ctx.get("kind") in ("process", "frozen", "process-info", "process-done", "blocked",
+                               "waiting"):
             body = f"{ctx.get('name')} (pid {ctx.get('pid')})\n{ctx.get('reason')}\n{question}"
-        self.popups.show(title, body, actions=actions, context=ctx)
+        return self.popups.show(title, body, actions=actions, context=ctx)
+
+    def replace_ended(self) -> None:
+        """A question about a program that has since ended is moot: take its buttons away, and
+        say that it finished instead of letting the user press "Kết thúc" on nothing."""
+        ended: list[dict[str, object]] = []
+        moot = self._moot(set(self.frozen.live()))
+
+        def stale(ctx: dict[str, object]) -> bool:
+            if ctx.get("kind") == "waiting" or not moot(ctx):
+                return False
+            if ctx.get("kind") == "process":
+                ended.append(ctx)
+            return True
+
+        self.popups.withdraw_where(stale)
+        for ctx in ended:
+            self._alert({**ctx, "kind": "process-done", "details": str(
+                ctx.get("details", "")).replace(
+                    "AegisX <b>chưa can thiệp</b> — chương trình vẫn đang chạy.",
+                    "Chương trình này <b>đã tự chạy xong</b>, không còn gì để dừng.")})
 
     def _moot(self, paused: set[int]) -> Callable[[dict[str, object]], bool]:
         """A question nobody can act on any more: its program exited, or a paused
@@ -1163,6 +1355,9 @@ class Guardian:
     def handle_answer(self, answer: PopupAnswer) -> None:
         ctx = answer.context
         kind, action = ctx.get("kind"), answer.action
+        if kind == "waiting":
+            self._answer_waiting(ctx, action)
+            return
         if action in ("dismiss", "later"):
             return
         if action in ("default", "details"):
@@ -1322,6 +1517,8 @@ class Guardian:
             "desktop_popups": self.popups.available, "counts": self.counts,
             "exec_source": "ebpf" if self.exec_stream is not None else "polling",
             "exec_guard": _guard_status(),
+            "exec_gate": {"connected": self.gate is not None and self.gate.connected,
+                          "waiting": len(self.gate_waiting)},
             "euid": os.geteuid(),
         }
         try:
@@ -1400,6 +1597,9 @@ class Guardian:
         next_sweep = time.monotonic() + cfg.full_sweep_minutes * 60
         next_status = time.monotonic() + 10
         next_persist = time.monotonic() + 15
+        next_moot = 0.0
+        self.gate = GateClient(self.judge_start)
+        self.gate.start()
         try:
             while not self._stop:
                 now = time.monotonic()
@@ -1410,6 +1610,7 @@ class Guardian:
                     fds = [self.watcher.fd]
                     if self.exec_stream is not None:
                         fds.append(self.exec_stream.wake_r)
+                    fds.append(self.gate.wake_r)
                     ready, _, _ = select.select(fds, [], [], min(timeout, 1.0))
                 except InterruptedError:
                     ready = []
@@ -1418,6 +1619,8 @@ class Guardian:
                         self.handle_file(path)
                 if self.exec_stream is not None:
                     self.exec_stream.clear_wake()
+                self.gate.clear_wake()
+                self.drain_gate()
                 self.drain_exec_stream()
                 self.ensure_exec_stream()
                 self.poll_guard()
@@ -1440,9 +1643,11 @@ class Guardian:
                     self._dirty = False
                     self.write_status()
                     next_status = now + 10
-                    # A question about a program that has since exited is moot.
-                    self.popups.withdraw_where(self._moot(set(self.frozen.live())))
+                if self.popups.open and now >= next_moot:
+                    next_moot = now + 1
+                    self.replace_ended()
         finally:
+            self.gate.close()  # what still waits: critical is refused, the rest may start
             if self.exec_stream is not None:
                 self.exec_stream.close()
                 self.drain_exec_stream()  # confirm or release every reflex pause

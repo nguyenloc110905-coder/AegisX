@@ -22,6 +22,21 @@ một file và một chương trình **giả**, vô hại, để bạn bấm th�
 | **Chương trình có hành vi lạ** (điểm 60–89, hoặc chỉ là mã trong file của nó) | Chưa can thiệp | **Tạm dừng**, **Kết thúc**, hoặc bỏ qua |
 | Dấu hiệu yếu (điểm < 60, ví dụ PDF có link) | Chỉ ghi nhật ký | Không làm phiền |
 
+### Giữ lệnh lại trước khi nó chạy (exec gate)
+
+Cài bằng `sudo bash scripts/install-exec-guard.sh`. Khi có dịch vụ này, lệnh từ 60 điểm **chưa được
+khởi động**: kernel giữ nó trong `execve` (fanotify `FAN_OPEN_EXEC_PERM`, cơ chế của các phần mềm
+diệt virus) và popup hỏi **Chặn** hay **Cho chạy**. Lệnh chưa chạy dòng nào nên bấm lúc nào cũng còn
+kịp; chọn Chặn thì terminal báo `Operation not permitted`.
+
+- Không ai trả lời: sau 2 phút lệnh dưới 90 điểm được chạy, lệnh từ 90 điểm bị từ chối (sau 1 giờ).
+- "Cho chạy" áp dụng cho đúng lệnh đó, đúng nguồn, đúng file, trong 10 phút, và cho các chương trình
+  do nó mở ra. `curl A | bash` được phép không có nghĩa là `curl B | bash` được phép.
+- Dịch vụ chết, treo, hoặc Protect tắt: mọi lệnh chạy như chưa cài. Chỉ tài khoản thường
+  (uid ≥ 1000) bị giữ. Tắt riêng: `sudo systemctl disable --now aegisx-exec-gate`.
+- Vẫn chỉ biết sau khi chạy: chuỗi nhiều bước vô hại, và việc làm bên trong một chương trình đã chạy.
+  Mã độc cùng tài khoản có thể tắt Protect; khi đó lệnh dưới 90 điểm đang giữ được chạy.
+
 Bấm vào thông báo (hoặc nút **"Xem chi tiết"**) sẽ mở một cửa sổ (kdialog trên KDE, zenity
 trên GNOME). Cửa sổ giải thích bằng tiếng Việt chương trình hoặc file đó **làm gì** và **vì
 sao đáng lo**, kèm các nút quyết định. Với chương trình, cửa sổ hiện tên, pid, người dùng,

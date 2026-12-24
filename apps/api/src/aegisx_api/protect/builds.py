@@ -9,6 +9,7 @@ code) is still judged as usual.
 from __future__ import annotations
 
 import os
+import threading
 import time
 from pathlib import Path
 
@@ -23,6 +24,7 @@ WRITE_WINDOW = 300.0
 
 class BuildLog:
     def __init__(self) -> None:
+        self._lock = threading.Lock()  # told by the main loop and by the gate's workers
         self._outputs: dict[str, float] = {}  # file (or "folder/") → wall-clock build time
 
     def observe(self, event: ExecEvent) -> None:
@@ -39,21 +41,24 @@ class BuildLog:
             elif "-c" not in argv:
                 outputs = ["a.out"]
         now = time.time()
-        for output in outputs:
-            path = os.path.normpath(os.path.join(event.cwd or "/", output))
-            path += "/" if output.endswith("/") else ""
-            if path.startswith(TEMP_PREFIXES):
-                self._outputs.pop(path, None)
-                self._outputs[path] = now
-        while len(self._outputs) > 500:
-            del self._outputs[next(iter(self._outputs))]
+        with self._lock:
+            for output in outputs:
+                path = os.path.normpath(os.path.join(event.cwd or "/", output))
+                path += "/" if output.endswith("/") else ""
+                if path.startswith(TEMP_PREFIXES):
+                    self._outputs.pop(path, None)
+                    self._outputs[path] = now
+            while len(self._outputs) > 500:
+                del self._outputs[next(iter(self._outputs))]
 
     def built(self, path: str) -> bool:
         """Did a compiler on this machine write ``path``, and nobody since?"""
         now = time.time()
-        when = self._outputs.get(path) or self._outputs.get(os.path.dirname(path) + "/")
+        with self._lock:
+            known = dict(self._outputs)
+        when = known.get(path) or known.get(os.path.dirname(path) + "/")
         if when is None:
-            for output, built_at in reversed(self._outputs.items()):
+            for output, built_at in reversed(known.items()):
                 try:  # cargo hard-links target/debug/deps/app-1a2b to target/debug/app
                     if os.path.samefile(output, path):
                         when = built_at
